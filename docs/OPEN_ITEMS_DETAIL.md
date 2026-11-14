@@ -2683,8 +2683,72 @@ written here or worked. Section 6 of the plan document carries it.)*
 | **House map** (`docs/house-plan`, `?v=20261114a`) | **81 Acer moved to the bench** · **87** Studio Driver · **88** Kiyo + light meter · **89** Dell P2012H · **90** Jiusion scope · **91** 32in onn · **92** bench lights · new category **Lab & Studio**. 87/88 + 81 carry live lamps; 89-92 have no HA entity yet and show none (honest). | Playwright, 7 scenarios at 1536×864 against the real states dump: Acer off → 81/87/88 **black**; OBS recording → 88 grey "meter paused"; heartbeat 20 min → amber, 45 min → **red**; dark bench → 88 black, lit → green; 0 page errors |
 | Map fix found on the way | **#37/#40 drew RED on a healthy house** — they watched `switch.ac_relay`, which left HA when the SONOFF retired 10-26. Now 37 = no lamp (unit does not report), **39 = `climate.hcc_thermostat`** (off = black), 40 = retired note. The duct airflow keyed off the same dead switch and could never draw; it now keys off `sensor.hcc_thermostat_cooling`. | same harness: problems list went from 3 to just the stubbed mower |
 
-**Still owed (row #300):** obs-websocket on the Acer + the OBS scenes/projector · the light actuator
-(waits on the LED reel label) · bench spots on the map are provisional until the bench is taped.
+**STEP 4 DONE — THE OBS CONTROL CHANNEL IS LIVE (2026-11-14 13:15 Central).**
+`windows-scripts/garage-studio/Enable-ObsWebsocket.ps1` turned obs-websocket on (it ships OFF)
+and `windows-scripts/garage-studio/Studio-Obs.ps1` drives it: an obs-websocket **v5** client in
+plain PowerShell 5.1 - no modules, nothing to install on the Acer.
+
+**Proof, not assertion:**
+- `Studio-Obs.ps1 status` -> `OBS 33.0.1 / obs-websocket 5.7.6 / rpc 1` over an **authenticated**
+  socket (sha256 challenge chain), i.e. a real request answered, not a port that merely listens.
+- `binary_sensor.hcc_studio_obs_control_channel` = **on** in HA, `last_changed 2026-11-14T19:15:03Z`.
+  That is the FEATURE check: the driver itself now sees the channel.
+- `record start` / `record stop` -> a real file, `1,932,261 B` on disk (test clips deleted after).
+- `shot "CAM Bench (Kiyo)"` -> a real `620,117 B` PNG. **First time anyone has SEEN this bench
+  from here.**
+
+**Collection `HCC Lab`, 5 scenes:** `00 IDLE` / `10 BENCH` / `20 MICROSCOPE` / `30 TALKING HEAD` /
+`40 MICRO + FACE` (which LAYERS the other two, so it needs no third camera). Built **through the
+API**, never by hand-editing OBS JSON - OBS rewrites those files from memory on exit, so a
+hand-edit is erased at the next shutdown. `build` is idempotent: re-running reports
+"scene present" / "input repaired".
+
+**Cameras are bound by PnP device path, NEVER by friendly name** - measured: the Kiyo enumerates
+as the generic `USB Video Device`, and a no-name UVC microscope will very likely claim that same
+name. Kiyo `usb#vid_1532&pid_0e05` -> `10 BENCH`; Acer lid cam `usb#vid_04f2&pid_b571` ->
+`30 TALKING HEAD`. `20 MICROSCOPE` is deliberately empty until the scope lands (week of 11-16);
+`build` says `microscope: not connected yet` rather than binding the wrong device.
+
+**THE LIGHT METER SURVIVES OBS - MEASURED, NOT ASSUMED.** This was the real design risk: the Kiyo
+IS the bench light meter, so an OBS that holds it blinds the meter. Every device input is created
+with `deactivate_when_not_showing = true` and `00 IDLE` holds only a colour source, so OBS parks
+without owning the camera. Forced driver cycle at `19:18:13Z` with OBS **running** and parked on
+`00 IDLE`: `meter_status = ok`, `YAVG 70.1`, `light level 27 %`. The meter only goes dark while OBS
+actually SHOWS the Kiyo, and the driver already reports that in words
+(`"no reading - OBS is running and likely holds the camera"`).
+
+**Limit found, write it down:** OBS answers `SaveSourceScreenshot` on a source that is not showing
+with **`code 702 Failed to render screenshot`**. So a future "meter through OBS" cannot read from
+`00 IDLE` - it must switch to `10 BENCH` first, and must not do that mid-recording.
+
+**WHAT THE FIRST STILL SHOWS - a correction to the lighting premise.** The Kiyo is **aimed high**:
+the frame is upper cabinets, the Braves sign and ceiling, with the bench surface dark and cut off
+at the bottom edge. The only real light in frame is the under-cabinet strip. So the measured
+`19 %` is partly a FRAMING artefact, not purely a lighting deficit - the meter is not currently
+measuring the work surface at all. **Re-measure after the Kiyo is aimed at the bench, before
+sizing the light grid.**
+
+**Four bugs found and fixed the same session** (each is now a comment in the script, so the next
+session cannot re-learn them):
+1. `Say` used `Write-Output`, so every message emitted inside a function was CAPTURED by the
+   caller's assignment instead of printed - the build log silently lost the lines proving the
+   cameras bound, and printed `System.Object[]`. Fixed: `[Console]::Out.WriteLine`.
+2. `[Console]::Out.WriteLine("..." -f $k, $m)` - PowerShell splits .NET method arguments on the
+   comma BEFORE `-f` runs. Needs double parens.
+3. `StopRecord` returns BEFORE the output is down; reading `GetRecordStatus` straight after a
+   successful stop still said `recording=True`. Now polls, then confirms the file on disk.
+4. `CreateSceneCollection` hands back a collection already containing a default scene named
+   `Scene` - removed, but only by that exact name, and only after ours exist.
+
+**Still owed (row #300):** the **mode machine** in `hcc-studio.ps1` (OBS record state -> RECORD) ·
+the **light actuator** (waits on the LED reel label) · the **Dell SOURCE projector at 1600x900**
+(waits on the Dell being on the Acer's VGA pipe; `projector` is written but UNTESTED - OBS exposes
+no way to read a projector back, so it can only ever be OBSERVED) · bench spots on the map are
+provisional until the bench is taped.
+
+**Owed by Jeff:** the LED reel label · **aim the Kiyo at the bench surface** · a yes/no on letting
+OBS auto-start at logon (the task `HCC OBS Launch` exists on the Acer and works; making it fire at
+logon was blocked pending his permission, so today OBS must be started deliberately).
 
 ## #299
 
