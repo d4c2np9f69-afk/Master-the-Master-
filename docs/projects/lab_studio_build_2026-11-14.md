@@ -52,7 +52,7 @@ Intel UHD 620 caps at **3 physical pipes**, and that is exactly 3. **Four screen
 | Spec | Value | Why it matters here |
 |---|---|---|
 | Panel | **TN**, 20 in | 🔑 **TN washes out worst viewed from ABOVE** — exactly the axis of a recessed bench monitor. **The recess must tilt by sinking the BACK edge ~1 in.** Not optional. |
-| Native | **1600 x 900 @ 60 Hz** | 🔑 **Run the OBS Source projector at 1600x900, NOT 1080p** — anything else makes the panel rescale fine traces. Note this is BELOW 1080p: a 1080p scope feed loses real detail on this screen. Free monitor, honest trade. |
+| Native | **1600 x 900 @ 60 Hz** | 🔑 **Run the OBS Source projector at 1600x900, NOT 1080p** - and it must be the **Source** projector, NEVER **Preview** (a Preview projector follows whatever scene is active, so any scene switch yanks the microscope off the Dell) — anything else makes the panel rescale fine traces. Note this is BELOW 1080p: a 1080p scope feed loses real detail on this screen. Free monitor, honest trade. |
 | Inputs | **DVI-D · VGA · USB-B** | **VGA confirmed → $0, no adapter, WAVLINK stays withdrawn.** 1600x900 over analog VGA is clean. DVI-D is a sharper digital path IF the Acer HDMI pipe ever frees — it has not, and this does **not** reopen the onn. |
 | Other | 5 ms · 250 cd/m² · 1000:1 · ~92 ppi · **built Oct 2011** · 11.9 W | 15 years of backlight on it. Build the recess as a **drop-in from above**, not a fixed frame, so swapping it is not demolition. |
 
@@ -287,7 +287,13 @@ about forty lines of code. A studio target is roughly **YAVG 100–140**; you ar
 
 ## 5. THE BRAIN — `hcc-studio`, one service on the Acer
 
-A small Python service that owns **"what the lab is doing right now"** and tells everything else.
+> 🟢 **BUILT 2026-11-14 4:25 PM. This section was the PLAN; §5b below is the AS-BUILT, and where
+> they disagree, §5b is right.** Two predictions here turned out wrong and are corrected in place:
+> it is **PowerShell 5.1, not Python** (no interpreter to install on the Acer, and the Kiyo/ffmpeg
+> and obs-websocket work was already PowerShell), and **the entity ids in the table below are NOT
+> the ids that exist** — see §5b.
+
+One service that owns **"what the lab is doing right now"** and tells everything else.
 
 ```
                        ┌──────────────────────────────────────┐
@@ -302,13 +308,18 @@ A small Python service that owns **"what the lab is doing right now"** and tells
 **It publishes MQTT discovery, so HA creates the entities itself — no `configuration.yaml` edit,
 which sidesteps the Beehive include gap entirely.** Everything lands in the existing Studio tab (#287).
 
-| Entity | What it is |
-|---|---|
-| `select.studio_mode` | OFF · BENCH · MICROSCOPE · RECORD · MICROSCOPE+RECORD |
-| `light.studio_key / fill / rim / task` | the four zones, dimmable |
-| `sensor.studio_frame_luma` | the live YAVG — the light meter, as a number in HA |
-| `binary_sensor.studio_recording` | is OBS rolling |
-| `camera.studio_microscope` | last scope frame — **this is how I get to see the board** |
+⚠️ **THE IDS BELOW WERE A GUESS WRITTEN BEFORE THE BUILD. THE REAL ONES ARE IN §5b.** HA builds
+an MQTT entity_id from `<device name>` + `<entity name>`, and the device is `HCC Studio`, so every
+real id is prefixed `hcc_studio_` — there is no `select.studio_mode` and never was. Left here only
+so the mapping is visible; **read the right-hand column.**
+
+| Entity PLANNED (does not exist) | What it is | AS BUILT |
+|---|---|---|
+| `select.studio_mode` | the mode | **split in two** — `select.hcc_studio_mode_request` (the ASK) + `sensor.hcc_studio_mode` (the TRUTH). See §5b for why one entity could not be both. |
+| `light.studio_key / fill / rim / task` | the four zones, dimmable | ❌ **NOT BUILT** — blocked on the LED reel label |
+| `sensor.studio_frame_luma` | the live YAVG | ✅ `sensor.hcc_studio_bench_luma_yavg` (+ `sensor.hcc_studio_bench_light_level` as a %) |
+| `binary_sensor.studio_recording` | is OBS rolling | ✅ `binary_sensor.hcc_studio_recording` — **published only when OBS was actually read** |
+| `camera.studio_microscope` | last scope frame | ❌ not built — the scope lands week of 11-16 |
 
 ### The modes, and what each one physically does
 
@@ -337,6 +348,96 @@ which sidesteps the Beehive include gap entirely.** Everything lands in the exis
 - 🔴 **No light in the lab gets fired to "test it" without telling you first.**
 
 ---
+
+## 5b. 🟢 THE BRAIN AS BUILT — 2026-11-14 4:25 PM
+
+**File:** `C:\Users\jeffl\HCC-Scripts\hcc-studio\hcc-studio.ps1` — **deliberately NOT in this
+repo.** It names the HA credential file and this repo is PUBLIC; the secret guard refused a repo
+copy and was right to. Deployed to the Acer, MD5 matched both sides.
+
+### The one rule the whole thing is built around
+
+**A mode is a CLAIM ABOUT THE PHYSICAL WORLD, not an echo of a request.** `RECORD` does not mean
+Jeff asked for RECORD — it means **OBS is rolling right now**. So a recording mode may only come
+from an **observation**, never from a request.
+
+That is not architecture for its own sake. It is the direct lesson of 2026-08-21, when a camera
+stream check printed `ALL GOOD` **eleven minutes after** the TV popups were dead — it reported what
+had been CONFIGURED instead of what was HAPPENING. A mode machine that echoed the knob back as
+truth would be the same bug in new clothes, and it would look perfect right up until a take was
+lost.
+
+### Why TWO entities and not the one the plan assumed
+
+| | |
+|---|---|
+| `select.hcc_studio_mode_request` | what Jeff/HA **asked for**. HA owns it. |
+| `sensor.hcc_studio_mode` | what the studio **IS**. The driver owns it. |
+| `sensor.hcc_studio_mode_source` | **why** it is that — in words |
+| `binary_sensor.hcc_studio_recording` | is OBS rolling — **absent when unknown** |
+
+One entity cannot be both without lying in one direction or the other: either the driver
+overwrites Jeff's selection every cycle, or the selection overwrites the truth.
+
+### The four branches
+
+1. **An observed recording outranks every request, including `OFF`.** Reporting OFF while the
+   output is live is a flat lie.
+2. **No readable request → `UNKNOWN`, act on nothing.** A mode that was not read is not a mode.
+3. **OBS read, not rolling →** a recording request **DEMOTES** to its base twin (RECORD→BENCH,
+   MICRO_RECORD→MICROSCOPE) and says so.
+4. **OBS unreadable →** hold at the non-recording twin and call the recording state
+   **"UNPROVEN, not false"**. 🔴 **"I could not ask" is NOT "the answer is no."**
+
+### Proven on the Acer, against the real OBS
+
+| step | observation |
+|---|---|
+| truth table | **15 of 15** + an independent **21-combination invariant sweep** — on the Beast and the Acer |
+| knob → driver → HA | knob **BENCH** → `mode=BENCH requested=BENCH observed=True` → `sensor.hcc_studio_mode` read back **BENCH** |
+| the demotion, live | knob **RECORD** with OBS idle → `EFFECTIVE: BENCH`, *"DEMOTED — 'RECORD' was requested but OBS is NOT rolling (observed)"* |
+| publish cycle | `luma=45.7 (18%) lit=OFF obs=ON cam='USB Video Device'` |
+
+### 🔴 Two traps that cost this session, written down so nobody pays again
+
+**1. HA IGNORES `object_id` in MQTT discovery.** entity_id = slug(`<device name>`) +
+slug(`<entity name>`). Device `HCC Studio` + name `Studio mode request` produced
+`select.hcc_studio_STUDIO_mode_request` and every lookup 404'd. **The `-Slug` only names the MQTT
+state topic.** Renaming an entity's `name` IS an entity_id change.
+
+**2. And clearing the discovery topic does NOT rename it** — this was written down as the fix
+*before* being tested, and it is wrong. Publishing the config topic **EMPTY** removed all four from
+`/api/states` (verified: `Entity not found`), **but HA kept the registry entries**, so the
+corrected re-publish updated only `friendly_name` and reattached to the **same doubled ids**. An
+entity_id is **registry** state. ✅ What actually worked:
+`{"type":"config/entity_registry/update","entity_id":"<old>","new_entity_id":"<new>"}` over HA's
+WebSocket with the long-lived token — reusable at
+`C:\Users\jeffl\HCC-Scripts\tools\Rename-HaEntityIds.py`.
+
+### 🔑 The request knob has no MQTT listener, and that is BY DESIGN
+
+MQTT 1883 answers but **anonymous auth is REFUSED** and there are no manual Mosquitto logins
+(`docs/zigbee/zigbee_mesh_routers_2026-08-27.md`). The driver therefore **cannot subscribe** to a
+command topic. The select is published **optimistic** (no `state_topic`): HA sets its own state the
+instant Jeff picks an option, and the driver **reads it back over REST**. The `command_topic` is
+required by HA's schema and genuinely has no subscriber. **Do not hunt for the listener, and do not
+give the knob a `state_topic`** — it would read `unknown` forever.
+
+### The gate, and it was proven to FAIL
+
+`scripts/studio-mode-gate-test.js` — **18 invariants, exit 0**, skips cleanly where the driver is
+absent, and runs the driver's own `-SelfTest` as its final check. 🔑 **Verified by breaking the
+driver on purpose:** reintroducing `Write-Output` in `Say` and deleting the `UNPROVEN` wording
+produced **5 FAILs, exit 1** — including the original silent-failure signature exactly,
+`-SelfTest` exiting **0 while printing nothing**. Driver restored, MD5 re-verified.
+
+### What the brain still does NOT do
+
+🔴 **It DESCRIBES. It does not yet DRIVE the lights.** `-Mode` prints a per-leg *"can each leg
+actually be driven right now?"* table for exactly that reason: **LIGHTS = NO** (actuator not built,
+reel unidentified, and the strip is already lit BLUE so it is not a white-only reel), **OBS SCENE =
+YES** (channel open, deliberately not fired — Jeff is in the house), **DELL = UNPROVEN** (OBS
+exposes no way to read a projector back).
 
 ## 6. ⚠️ SOMETHING I FOUND — not touching it, flagging it
 
@@ -494,12 +595,13 @@ session cannot re-learn them):
 4. `CreateSceneCollection` hands back a collection already containing a default scene named
    `Scene` - removed, but only by that exact name, and only after ours exist.
 
-**Still owed (row #300):** the **mode machine** in `hcc-studio.ps1` (OBS record state -> RECORD) ·
+**Still owed (row #300):** ~~the **mode machine** in `hcc-studio.ps1`~~ 🟢 **DONE 11-14 4:25 PM —
+see §5b** (proof: 15/15 + a 21-combo invariant, and a live knob→driver→HA round trip on the Acer) ·
 the **light actuator** (waits on the LED reel label) · the **Dell SOURCE projector at 1600x900**
 (waits on the Dell being on the Acer's VGA pipe; `projector` is written but UNTESTED - OBS exposes
 no way to read a projector back, so it can only ever be OBSERVED) · bench spots on the map are
 provisional until the bench is taped.
 
-**Owed by Jeff:** the LED reel label · **aim the Kiyo at the bench surface** · a yes/no on letting
+**Owed by Jeff:** the LED reel label · **a 10 ft USB-C-to-USB-A cable rated 5 Gbps for the Kiyo** (he asked 11-14; stock cable is 5 ft and unplugs AT THE CAMERA, so replace it rather than extend it - and it MUST say 5 Gbps/USB 3.x, a charge-only USB-C cable gives jerky or no video on a Kiyo Pro). 🔑 **ACCEPTANCE TEST FOR THE NEW CABLE, and it needs no eyeballing:** `Get-PnpDeviceProperty -InstanceId 'USBVID_1532&PID_0E05*' -KeyName DEVPKEY_Device_LocationPaths` - MEASURED 11-14, the stock green Razer cable puts the Kiyo on ACPI port **`SS01`** (SuperSpeed), while the Acer lid cam sits on `HS07` and the HID gear on `HS02`/`HS04`, so SS-vs-HS on this exact machine is a live discriminator, not a naming artifact. A new cable that lands the Kiyo on an `HS` port IS a USB 2.0 cable - that is the fault, proven, no guessing. **Connector COLOUR proves nothing:** USB-IF standardised only blue (Pantone 300C) for 5 Gbps; Razer green is paint · **aim the Kiyo at the bench surface** · a yes/no on letting
 OBS auto-start at logon (the task `HCC OBS Launch` exists on the Acer and works; making it fire at
 logon was blocked pending his permission, so today OBS must be started deliberately).

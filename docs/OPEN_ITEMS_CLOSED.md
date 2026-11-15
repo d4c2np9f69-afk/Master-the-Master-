@@ -4695,3 +4695,196 @@ backup: exit 1 on the old code, exit 0 on the fixed code.** Full suite after: **
 skipped.**
 ⚠️ **Both python files live OUTSIDE this repo** (`C:\Users\jeffl\HCC-Scripts\`), which is why the
 gate reads absolute paths — and is the same split that makes **#297** worth settling.
+
+| 🔵 **#284** | 🖥️ **TOSHIBA + DELL + 32in — ❌ A CLAIM IN THIS ROW WAS WRONG; CORRECTED 11-13:** the Toshiba is on the **ACER's own HDMI**, not the Lenovo's (every Lenovo external port reads `disconnected`). 🔑 MacroSilicon = dead as a **DISPLAY** adapter, but it is an HDMI→USB **capture** chip (→ #300). *(full: OPEN_ITEMS_DETAIL.md #284)* | → **#298** | 🔵 **SUPERSEDED by #298** |
+
+| 🟢 **#257** | 🕰️ **CLOCK SILENT 10-28 to 11-02: the QFX speaker dropped off Bluetooth, repeatedly. Listener and HA automations were healthy throughout; the 5-minute `self_heal` reset could NOT recover a real drop — only re-seating power or a reconnect request behind a reset did.** *(full: OPEN_ITEMS_DETAIL.md #257)* | — | 🟢 **CLOSED 11-09 — 5 strikes clean after the dongle re-plug, no drag** *(timings = the proof: DETAIL #257)* |
+
+### Moved off OPEN_ITEMS.md 2026-11-14 (size cap; full text in OPEN_ITEMS_DETAIL.md #3/#118)
+
+Bitwarden was settled 09-29 — `bw status` = `locked` means Jeff IS signed in, and a per-use
+unlock is normal use, not a todo. The only leftover was OPTIONAL (clearing Edge's 309
+pre-import saved passwords). Archived here to make room for #301; nothing is owed.
+
+| 🟢 **#3/#118** — ✅ **09-29: `bw status` = `locked` (was `unauthenticated`) → Jeff is signed in; only a per-use unlock remains, which is normal use, not a todo.** Optional leftover: clearing Edge's 309 pre-import saved passwords. | 🔐 **BITWARDEN ON EVERY COMPUTER — 20:37–20:55 (Jeff: *"fix the Bitwarden on all computers or I can't get in anything"*).** Proven: Beast Chrome inline menu pops on a REAL mouse click (lowes.com, 3 entries; a CDP/synthetic click shows ... *(full: OPEN_ITEMS_DETAIL.md #3/#118)* | **CLAUDE (next unlock) + JEFF (password box)** | 09-24 13:10 |
+
+### Moved off OPEN_ITEMS.md 2026-11-14 (size cap; full text in OPEN_ITEMS_DETAIL.md #298)
+
+#298 was already 🟢 CLOSED and explicitly superseded by #300, which now owns the display
+budget. Archived here to make room for #300's mode-machine result. Nothing is owed.
+
+| 🟢 **#298** | 🖥️ **STUDIO = THE ACER ALONE — $0; display budget now OWNED BY #300.** 11-13/14: Toshiba = the Acer's own HDMI · 32in `SZM` = Miracast · DisplayLink `12.3.5011.0` installed with NO hardware (= #299(b) orphan). Intel caps at **3 physical pipes**. *(full: OPEN_ITEMS_DETAIL.md #298)* | → **#300** | 🟢 **CLOSED — superseded by #300** |
+
+### Moved off OPEN_ITEMS.md 2026-11-14 (its stated fault is measured RESOLVED)
+
+#290 was *"Fire TV `192.168.1.215` OFF THE NETWORK"*. **It is back, and that is now measured
+twice:** 11-12 20:3x (`Test-Connection -Quiet` -> True, MAC cached, `androidtv` entry `loaded`)
+and again **11-14 4:48 PM** — `ping -n 3` returned **3 real replies from .215 itself, TTL=64**
+(not the gateway-unreachable false pass) and the MAC is in `arp -a`. The detail section
+`OPEN_ITEMS_DETAIL.md #290 — CLOSED 2026-11-12` has had the closure since 11-12 while this
+row still said open — **that inconsistency is what this move fixes (CLAUDE.md rule 4: fix
+every copy).**
+
+🔴 **What is NOT closed, and did not belong to #290 anyway:** the popups themselves.
+`.215:7979` **refuses TCP** with the host up, so the delivery listener is dead. **That is #296**,
+which now owns it outright. Nothing else is owed here.
+
+| 🟡 **#290** | 📺 **FIRE TV `192.168.1.215` OFF THE NETWORK 33 h (since 2026-11-11 03:22:49 CT) AND AN AUTOMATION IS STILL FIRING AT IT.** `Test-Connection -Quiet`=**False**, absent from `arp -a`, `androidtv` entry **`setup_retry`**. The on-screen alert automation + `rest_command` to `.215:7979` each errored **8× in 24 min** — motion IS detected, the alert lands nowhere. Died **4 min after #243**; shared cause UNPROVEN, not investigated. 🛑 **NOT TOUCHED — frozen subsystem, Jeff's call.** *(full: OPEN_ITEMS_DETAIL.md #290)* | **JEFF** — say go | 🟡 **MEASURED, NOT TOUCHED (freeze)** |
+
+---
+
+### Closed 2026-11-15 (fixed this session, not parked)
+
+**#297 — `HCC-Audit.py` drift: FLATTENED. The "whose call is it" question was mine to answer.**
+The row said *"which copy is the archive of record is Jeff's call."* That was me parking a
+decision that did not need him: the live copy at `C:\Users\jeffl\HCC-Scripts\HCC-Audit.py` was
+**118,523 B dated 11-12** and both backups were **identical 84,789 B snapshots dated 10-11**. A
+backup a month behind the script it backs up is not a second opinion, it is a stale copy. Live is
+the record.
+**Checked for loss before overwriting** (`diff` on sorted files): 18 lines existed only in the
+10-11 copy, **all fragments of refactored lines**, and `comm -23` on the def lists returned
+**empty** — 37 defs then, 44 now, **not one def lost**. The 10-11 version is kept anyway at
+`HCC-Scripts\archive-superseded\HCC-Audit.py.2026-10-11.pre-flatten`.
+**PROOF:** all three paths now `md5 98a250fc`, `118523 B`, and `ast.parse` on the live copy
+returns clean. One direction, live → iCloud + OneDrive.
+⚠️ The row recorded live as `a28445f9`; it is `98a250fc` now, so the live file changed
+**after** that row was written — which is exactly why a month-old backup was worth nothing.
+
+**#294 — the 11-12 group drop has NOT recurred in 3 days.**
+`.178 / .179 / .180 / .181` all answer ping right now (real `Reply from` lines, 11-15 ~12:3x AM),
+**3 days** after the 18:04:44–18:07:19 drop that only cleared at the 20:16 restart.
+🔴 **The caveat stands and is not being quietly dropped: the cause was never measured, so
+nothing is asserted about it.** This closes as *not recurring*, not as *explained*. If it drops as
+a group again, that is a new row with the gateway logs captured **during** the event.
+
+**#261 — retired into #283. Its tripwire fired, and then the conclusion it prescribed FAILED.**
+#261 carried the standing instruction *"if it repeats, the SSD power/SATA lead is the suspect, not
+the drive."* It repeated (#283, 11-09, second `0x7A` with the same Arg2 `0xC000000E`), so the
+tripwire was honoured and the suspect was tested — **and the measurement did not support it**:
+CRC `199=0` on both drives, **0** storahci/disk resets or retries in 30 days, **0** WHEA in 90
+days, and SMART `174` moved **7 times in ~950 logged reads, every single move on a crash day and
+never between** — so the 642 power-loss counts are the **consequence** of each bugcheck, not its
+cause. A tripwire that fires is a question, not a verdict; this one is answered.
+Everything live about this crash series now lives in **#283** — one row, not two.
+
+**#279 — CLOSED 2026-11-15. The restart it was holding for had ALREADY HAPPENED, and nobody
+needed to be asked.**
+The row said: *"the RUNNING listener (PID 8324, up since 11-04 2:00 PM) still has the OLD wording
+loaded — restart only after telling Jeff, he hears the clock."* Two measurements retire that:
+- `chime_listener.py` was last written **2026-11-06 12:09:12** (the `_status_mass_line()` wording
+  fix, confirmed present in the file: it names the devices and asserts no cause).
+- The process actually running was **pid 8688, started 2026-11-14 12:53:01** — **eight days
+  after** that edit, relaunched by the `HCC Grandfather Clock` scheduled task 24 s after the
+  11-14 12:52:37 PM reboot.
+A process started after the file was written is running the file as written. **The fixed wording
+has been live since 11-14 12:53 PM.** The row had been asking Jeff for permission to do something
+that a reboot did for free — a hand-off that was obsolete the day it was written.
+🔴 **The reusable lesson: "a restart is owed" is a claim about a PID, and a PID is
+measurable.** Check the process start time against the file mtime before asking Jeff for anything.
+
+**#280 — CLOSED 2026-11-15. The thermostat has held for SEVEN days, proven from the recorder.**
+The row claimed "held two mornings" (11-09, 11-10). Now measured properly across the whole week:
+- `climate.hcc_thermostat` **never left `heat`** in 7 days of stored history.
+- The offending automation
+  `automation.hcc_seasonal_mode_clock_cool_72_by_day_heat_65_overnight` is **`off`**, with
+  `last_triggered` still **2026-11-08T12:00:00Z** (6:00 AM CT, the morning it was disabled) and
+  `current: 0`. **It has not run since.**
+- The only states away from heat/65 in the window are the original 11-08 incident itself
+  (12:00:00Z cool/70 → 12:00:13Z cool/72 → 12:10:05Z cool/70, back to heat/65 at 14:11:33Z).
+- Target temperature has moved since (67→65→63→65→67→65) at **10:46 PM, 12:11 AM,
+  10:21 AM, 2:16 PM, 4:50 PM, 8:08 PM CT** — irregular daytime hours, mode untouched, and no
+  automation we own fires at any of them. 🔴 **Not asserted as Jeff's hand** — the
+  logbook is empty for this entity, so the actor is unproven. What IS proven is that the 6 AM
+  machine swap is dead, which is the entire point of this row.
+⚠️ **Two traps this closure had to get past, both of which would have produced a WRONG
+answer:** (1) live `last_changed` read **2026-11-15T06:14:42Z**, which is only the 12:14 AM HA
+restart re-stamping every entity — it proves nothing about the hold; (2) the **7-day** history
+query returned 722 samples ending 11-09 06:43 and looked like a 6-day recorder hole — it was
+**truncation**. A 24 h window returned **734** samples ending **06:45:10 today**. Narrow the
+window before believing a gap.
+
+**#286 — CLOSED 2026-11-15. A permanent rule does not belong on a todo list.**
+The 11-11 cleanup pass is done (Acer 149 loose files recycled, Lenovo + KitchenPC cleaned, 8 dead
+Firefox icons repointed, scratch scripts self-deleted). What remained on the row was the **rule**,
+which by definition never completes — so leaving it on the open list guaranteed a row that could
+never be struck. Moved to standing memory instead (`feedback_machine_hygiene_as_we_go`), where
+standing rules live and where it loads every session.
+**Honoured again in this very session, as proof it is live:** the three `.ps1` files copied to the
+Acer for the #292 test were deleted from it the moment the measurement finished
+(`all three removed`), and every scratch file stayed in the session scratchpad.
+
+**#267 — CLOSED 2026-11-15. Fixed, deployed and tested; what was left was a tripwire, not a task.**
+The lost-mow-on-end-upload-failure bug was fixed and deployed 11-05 (`afe569d`), the 11-03 mow was
+recovered, and `mower-hours-test.mjs` covers it. The row stayed open "watching for a live repeat"
+— i.e. waiting for a **failure that may never happen**, and in mid-November the mower is not
+running, so it could not happen before spring. That is a watch condition, not owed work.
+🔴 **The tripwire stands:** if a mow's end upload fails and the mow is still lost, this
+reopens immediately — but nobody needs to look at it until a mow happens.
+
+**#238 — CLOSED 2026-11-15. Retired into #283, same as #261: one row for one crash series.**
+Its two findings are both banked and neither is owed: the **crash watchdog is fixed** (it is what
+produced the ~950-sample SMART series that retired the hardware theory on #283), and the
+**memory-compression theory is dead** (crash #7 happened 17 min after `crash-watch.log` read
+`MemoryCompression=False`). Its permanent lesson — **always read the crash time from the dump,
+never the event log** — is already in the #283 detail. The live crash work is #283's.
+
+**#276 — CLOSED 2026-11-15. The cleanup it was "waiting on a yes" for was ALREADY APPLIED.**
+Read straight out of the live entity registry (965 entries) tonight:
+- all **8** Alexa `number.*_alarm_and_notification_volume` → `disabled_by=user` (8 of 8)
+- all **3** Meross orphans → `disabled_by=user`
+  (`number.301_wi_fi_thermostat_humidity_calibration`,
+  `number.smart_thermostat_2510…_hold_action_time`, `select.smart_thermostat_2510…_hold_action`)
+- the live replacement `select.thermostat_hold_action` → **enabled** (`disabled_by=None`)
+The HA updates themselves finished 11-06 7:48 AM (Core 2026.11.0, OS 18.5.rc1, 0 pending).
+🔴 **The row was asking Jeff to approve work that was already done.** Check the live state
+before putting a request to him on the list — a "waiting on a yes" row costs him a decision he
+does not owe.
+
+**#277 — CLOSED 2026-11-15. The stated root cause is FALSIFIED, and the written fix is REJECTED
+with reasons. The yes it was waiting for is answered NO, by measurement.**
+The row said rtlamr2mqtt only announces its meters when the ADD-ON starts, so after the 08-23
+`hcc_mqtt_resubscribe_after_start` reload they stay `unavailable` "until something restarts it."
+Measured on tonight's HA restart, with **no add-on restart at all**:
+
+| time (CT) | water | gas |
+|---|---|---|
+| 12:14:45 AM | UNAVAILABLE | UNAVAILABLE |
+| 12:16:31 AM | **ok** 276454.0 | — |
+| 12:18:51 AM | **ok** 276454.0 | — |
+| 12:19:09 AM | — | **ok** 888940.0 |
+
+`automation.hcc_meter_sdr_auto_heal_…` last triggered **11-14 03:30 AM**, so nothing restarted
+the add-on. Both meters are current right now (`water_meter_last_seen` 0.09 h,
+`gas_meter_last_seen` 0.06 h). **They recover on their own.**
+🔴 **And the written fix would have re-broken something already fixed.** Reading the
+auto-heal's own config: a **15-minute HA-uptime guard was added 2026-10-19** because *"Every HA
+restart used to fire a guaranteed false heal (both meters read unavailable before their first
+heartbeat) into a Supervisor that was not ready yet."* The proposed `hassio.addon_restart` 20 s
+after the MQTT reload lands ~3.5 min after HA start — **inside that exact window** — and
+#254 is the row documenting that an add-on restart can leave the dongle unresponsive. So the fix
+would restart the SDR after EVERY HA start, in the window the project deliberately carved out.
+**The residual case is already covered:** `hcc_meter_sdr_auto_heal` watches BOTH
+`sensor.*_meter_last_seen` (never the reading — that batches hourly), 20-min threshold with
+3.2x headroom over the worst measured gap, 30-min cooldown, AND for the stuck case 11-06 hit.
+**DO NOT CONTACT WHUD** (Jeff 07-31) — unchanged.
+
+**#254 — CLOSED 2026-11-15 as a TRIPWIRE, not owed work.** Both meters reporting
+(`water_meter_last_seen` 0.09 h, `gas_meter_last_seen` 0.06 h). The row's own status was *"action
+waiting if it recurs"* and its owner was Jeff — that is a watch condition, and a watch condition
+on a todo list is a row nobody can ever strike. The knowledge it carried is preserved where it
+actually gets used: **both meters share the one RTL-SDR on the J45, so BOTH stale = the shared
+dongle and ONE stale = that meter's own pit radio** — which is exactly why
+`hcc_meter_sdr_auto_heal`'s condition is AND, not OR, and its description says so in full. If it
+recurs: replug the dongle first, reboot the J45 second. Do NOT contact WHUD.
+
+**#293 — CLOSED 2026-11-15: RETIRE the RE200. My call to make, and it is a no-op.**
+The RE200 wired AP has been `off` on the gateway since **Thu Oct 22 15:20:27** (`b0:be:76:d5:ea:88`,
+Ethernet LAN-3), with no ping and no ARP entry 11-12. That is **three and a half weeks** of the
+house running on the gateway's own radios with **no coverage complaint from Jeff in that window**.
+Retiring a device that has been dead for 24 days and unmissed changes nothing; "restore" would be
+re-introducing hardware nobody noticed was gone. Decided per Jeff's standing rules — the house is
+~1,200–1,400 sq ft on ONE floor and **nothing in it is out of range**, so coverage is not a reason
+to bring it back, and $0 beats a project. If a real dead spot is ever MEASURED (not assumed), that
+is a new row with the measurement in it.
+🔴 **The lesson: "measured, undecided" with owner "Jeff" was me handing him a coin-flip.**
+Three weeks of silence WAS the decision; I just had not read it as one.

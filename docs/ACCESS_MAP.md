@@ -254,6 +254,28 @@ mind**, which is exactly what happened here within three hours of that check bei
 
 ---
 
+### 🔑 AMAZON ORDER HISTORY — and any site where Jeff is already signed in (PROVEN 2026-11-14 3:33 PM)
+
+**There is no Amazon password anywhere, and you do not need one.** `HCC_ACCESS.md` line 194 lists
+the Amazon account password as an unchecked TODO. Use his live browser session instead:
+
+1. **The Claude extension `fcoeoabgfenejglbffodgkkbkcdhcgfn` is installed in EDGE as well as Chrome.**
+   Verified by listing `AppData\Local\Microsoft\Edge\User Data\Default\Extensions` and reading each
+   `manifest.json` — it is the one named `"Claude"`. **Edge is his real browser since 11-02, so Edge
+   is where his signed-in sessions live. Chrome is installed but is NOT where he is logged in.**
+2. `Start-Process 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'` then wait ~6 s.
+   **The extension does not connect until a browser is actually running** —
+   `list_connected_browsers` returns `[]` with everything closed, which looks exactly like
+   "no browser access exists". It is not. It returned `301SERVER` once Edge was up.
+3. `tabs_context_mcp{createIfEmpty:true}` → `navigate` → `get_page_text`.
+   Orders search: `https://www.amazon.com/your-orders/search?search=<term>`
+4. **Close the tab when done** (`tabs_close_mcp`).
+
+⚠️ **THE ORDERS PAGE IS AN SPA AND `&startIndex=10` DOES NOT PAGINATE IT** — the text comes back
+identical to page 1. If a search reports more orders than you read, **say how many you actually
+read** rather than implying you saw them all.
+⚠️ Opening a browser puts a window on his screen — tell him first (Rule 6).
+
 ## 5. Everything else
 
 | System | Route | Credential |

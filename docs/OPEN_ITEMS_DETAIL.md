@@ -2377,6 +2377,186 @@ Consequences:
 
 | 🟡 **#298** | 🖥️ **STUDIO = THE ACER ALONE (Jeff 11-13 10:08: *"why you could not find this $40 solution so I only have to use the Acer"*).** A **DisplayLink** USB 3.0→HDMI adapter (Jeff's pick: Wavlink, DL-3900/DL-5500 family per its listings; Plugable USB3-3900DHE verified $49.95 earlier today) puts the Toshiba on the Acer: 32in on HDMI, Dell on VGA, Acer panel, Toshiba on DisplayLink = 4 screens, one computer, no Deskflow needed. **Measured:** the Acer has `Intel USB 3.0 eXtensible Host Controller` + SuperSpeed hubs. 🔴 **Why it was not proposed:** DisplayLink was in the plan since 11-10 (§10, *"~$20–30"*) but only as a fallback / 6th-screen add-on; the single-computer design was never priced against the two-computer one. ⚠️ The MacroSilicon MS912x dongle (`VID_534D`) still plugged in is NOT DisplayLink: unplug it. Its `Windows Usb Display` autostart was removed 11-13 (reversible, kept as `MS-USB-Display_DISABLED_by_HCC_2026-11-13`). Toshiba (on the Lenovo for now): `Broadcast RGB` Automatic→**Full** (read back from the driver); `~/toshiba-fit.sh 97` ready for overscan, not run. The 32in was NOT touched, per Jeff. **11-13 10:2x adds:** Wavlink WL-UG3501H = DisplayLink, **$39.99** (Newegg Wavlink page; avoid a $75.99 third-party listing), max 2048x1152, plenty for the 1080p Toshiba. Logged in `COST_LEDGER.md` 2026-11-13 at Jeff's instruction. 🟢 **DRIVER INSTALLED ON THE ACER 11-13 10:28:** official Synaptics **DisplayLink 12.3** (package 12.3.5143.0, released 2026-09-04, supports DL-3900). The installer and MSI both carry a **Valid** Authenticode signature from `DISPLAYLINK (UK) LIMITED`. `msiexec /qn` log: `Installation completed successfully`; Windows lists `DisplayLink Graphics 12.3.5011.0`; `pnputil` shows `dlidusb.inf` (Display), `dlusbaudioext.inf` and `dlcdcncm.inf` in the driver store. Installers kept at `Downloads/DisplayLink` (jeffl profile) on the Acer. **NOT feature-tested: there is no adapter yet.** The test is: plug in the Wavlink and the Toshiba appears as a screen. 🔴 **The new 500 GB "WD Elements" on the Acer is the RETIRED Beehive USB disk:** 8 partitions, `hassos-boot` + a 465 GB Linux data partition = a full old HA OS install, so Windows gives it no drive letter. Beehive itself is live on its internal SSD (HTTP 200 11-13). **Not wiped: wiping it is Jeff's call.** The Lenovo has one disk, a CT500MX500 SSD (465.8G, Ubuntu). | **JEFF:** buy the adapter, unplug the dongle. **CLAUDE:** driver + layout the moment it is plugged in | 🟡 Jeff's buy |
 
+## #301
+
+📺 **NBC DISAPPEARED AFTER A COAX SURGE PROTECTOR WENT IN.** Jeff, 2026-11-14 3:26 PM:
+*"Since I installed it I can't get my NBC channel."* The part is a **VCE `SP250-2P`** (CORRECTED 11-14 3:45 PM from the listing's own Mfr Part Number field; earlier sessions wrote `SP-1-75V`, which is NOT a real VCE part), 75 Ω
+inline, marketed 5-2500 MHz, label `Power Pass: DC 30V/1A`.
+
+🔑 **THE SYMPTOM IS THE DIAGNOSIS: ONE channel lost, not all of them.** That single fact kills
+the two theories raised an hour earlier in this same session, and they must not be re-raised:
+a **fired/shorted gas tube** or a **preamp starved of DC** would take all 82 channels, not one.
+Whatever is happening is a MARGIN problem, not a continuity problem.
+
+🔎 **WHY NBC AND NOTHING ELSE — verified 11-14, not reasoned from memory:** Nashville's NBC is
+**WSMV, virtual 4, RF channel 10 = VHF-high (192-198 MHz)** per the FCC public file and the
+station's own listings. Essentially every other Nashville major is UHF. Two consequences:
+  1. Modern "HDTV" antennas are UHF-optimised; VHF-high gets token elements or none at all.
+     If the antenna has no long horizontal rods, RF 10 is being received almost by accident.
+  2. ATSC has no snowy picture - a channel is above the decode threshold or it is GONE.
+     RF 10 was the one sitting closest to that cliff.
+Insertion loss plus two more F-joints removed the margin RF 10 did not have. Every UHF channel
+had margin to spare and shrugged it off.
+
+⚠️ **NO MEASURED VHF FIGURE EXISTS FOR THIS PART.** No VCE datasheet could be found (searched
+11-14). Peer 75 Ω GDT units publish 0.12-0.5 dB (PolyPhaser GT75-FFF, Citel P8AX09). Note the
+product is sold as "TV Antenna **Satellite**" - satellite IF is 950-2150 MHz, which is the band
+these parts are designed around; the 5 MHz bottom end is a spec-sheet claim, and VHF-high is
+exactly where this fault lives. **Do not quote an insertion-loss number for the VCE as if it
+were measured.**
+
+✅ **RULED OUT: a station-side outage.** Searched 11-14 - no WSMV transmitter problem reported
+for November 2026. The only WSMV carriage news in 2026 is the DISH dispute (off 04-14, restored
+05-03), which is satellite, not over-the-air. So the timing is not coincidence.
+
+🔑 **THE $0 TEST, WHICH IS ALSO THE PROOF — not yet run:**
+remove the protector · join the coax with an **F-81 barrel** · **RESCAN** · count channels.
+**Baseline on record: the AirTV Anywhere `192.168.1.184` found 82 channels on 2026-08-27.**
+NBC returns ⇒ proven, done. NBC does not return ⇒ it was never the protector, and the next
+look is the antenna itself and its aim.
+
+🔴 **A RESCAN IS MANDATORY AFTER ANY COAX CHANGE.** The AirTV's channel map is built at scan
+time; pulling the part without rescanning proves nothing either way.
+
+⚠️ **DO NOT PORT-SCAN THE AIRTV TO READ SIGNAL STRENGTH.** That was done on 2026-08-27, left
+stuck `FinWait1` sockets on port **8888** - the control channel the TV needs - and broke his
+viewing. Signal meters are readable by Jeff in the AirTV/Sling app; ask, do not probe.
+
+**Owed by Jeff:** run the pull-barrel-rescan test · say whether the antenna has **VHF elements**
+(long horizontal rods) or is a UHF-only panel/bowtie.
+**Owed by Claude:** compare the post-test channel count against the 82-channel baseline; if NBC
+comes back, decide with Jeff whether protection is re-added elsewhere or the antenna gains VHF
+margin - **$0 first, and price nothing until the test has actually run.**
+
+### 11-14 3:33 PM — WHAT HE ACTUALLY OWNS, read from HIS OWN AMAZON ORDER HISTORY
+
+Jeff: *"Look up the antenna I bought on my Amazon purchase for the details."* Route used: the
+**Claude extension `fcoeoabgfenejglbffodgkkbkcdhcgfn` is installed in EDGE as well as Chrome**,
+and Edge carries his signed-in Amazon session. Launched Edge, `list_connected_browsers` returned
+`301SERVER`, read `amazon.com/your-orders/search?search=antenna`. 🔑 **There is no Amazon route in
+ACCESS_MAP and HCC_ACCESS.md line 194 is still an unchecked TODO — this is the route, write it down.**
+⚠️ 12 orders matched; the page is an SPA and `startIndex` does NOT paginate it, so **10 of 12 were
+read**. The 2 unread are older than 2020-05-07 and cannot be the current install.
+
+| Item | Ordered |
+|---|---|
+| **UltraPro Outdoor HD Digital Long Range TV Antenna, "Supports 4K 1080P HD VHF UHF", J-Mount, model `65000`** | **2024-08-23** |
+| **TV Antenna Amplifier, 25 dB high gain, "Adjustable dB & Timer", USB cable power supply** | **2024-08-23** |
+| **VCE Coaxial Surge Lightning Protector, 75 Ω, 5-2500 MHz, 2-PACK silver** | **2026-07-21** |
+| Areson amplified indoor HDTV antenna (older, may not be in service) | 2020-05-07 |
+
+🔴 **THE FINDING THAT CHANGES THE DIAGNOSIS: THERE IS AN AMPLIFIER IN THE LINE.** Bought the same
+day as the antenna. **Insertion loss placed BEFORE an amplifier costs signal-to-noise one-for-one;
+the same loss placed AFTER it is nearly free.** So the question is no longer "does this part have
+loss" but **WHERE IT SITS RELATIVE TO THE AMP.** A protector inserted between antenna and amp is
+precisely how you lose only your weakest channel and nothing else.
+
+✅ The amp's band is NOT the problem: USB 25 dB boosters of this type publish **VHF 170-230/240 MHz**,
+and RF 10 is 192-198 MHz, so NBC is inside the amp's passband. The amp also has **adjustable gain** —
+note it, do not tunnel on it until the placement question is answered.
+
+⚠️ **TIMELINE CONFLICT — DO NOT PAPER OVER IT.** The protector was ordered **2026-07-21**; the AirTV
+measured **82 channels on 2026-08-27**, five weeks later. Either he installed it after 08-27, or NBC
+was already gone on 08-27 and nobody noticed. **Only Jeff can say. The 82-channel baseline is
+UNUSABLE as a before/after reference until he does.** He also bought a **2-PACK** — ask how many
+went in and where.
+
+⚠️ **NO VERIFIED SPEC SHEET FOR THE `65000` EXISTS IN THIS SESSION.** byjasco.com returned **HTTP 429**
+twice and newegg.com returned **HTTP 403**. Retailer listings claim "VHF UHF" and ~70 miles; one
+listing shows **140 Ω** impedance, which is almost certainly a listing error. **Do not quote a gain
+figure, an element count, or a band edge for this antenna — none was obtained.**
+
+🔑 **THE $0 MEASUREMENT THAT BEATS THE DATASHEET, and Jeff can take it himself in 10 seconds:**
+**RF channel 10 is 192-198 MHz ⇒ a half-wave element is ≈ 30 inches tip to tip.** That is wavelength
+arithmetic, true no matter what any listing claims. **If the longest rod on that antenna is under
+about 2½ feet, it has no resonant VHF-high element** and NBC was always running on whatever the UHF
+elements happened to pick up. That single measurement decides whether this is a protector problem or
+an antenna problem.
+
+**Order of operations — do not buy anything before step 3 is done:**
+1. Tape-measure the longest element on the antenna.
+2. Note where the protector sits **relative to the amplifier**, and how many are installed.
+3. Pull the protector, F-81 barrel, **RESCAN**, count against 82 (once step 2's install date is known).
+
+### 11-14 3:47 PM - CAUSE FOUND. READ FROM THE MANUFACTURERS' OWN PRODUCT PAGES IN CHROME (Jeff: *"Use chrome it's up"* / *"My amp is in there too"*)
+
+🔴 **Jeff CONFIRMED the amplifier is physically in the line.** That was the open half of the
+question; it is now answered and must not be re-asked.
+
+🔑 **THE ANTENNA HAS NO VHF-HIGH ELEMENT. THAT IS THE WHOLE ANSWER, AND IT IS A DIMENSION, NOT A THEORY.**
+
+| Read from | Fact |
+|---|---|
+| amazon.com/dp/B09PQC5RSV, `#productDetails` table | **UltraPro `65000`, Jasco Products, UPC 030878650007. Item Dimensions `2.75" L x 7.9" W x 17" H`.** |
+| derived (300 / 195 MHz / 2) | **WSMV RF 10 half-wave = 30 in tip to tip.** |
+
+**The ENTIRE antenna's longest dimension is 17 in. A 30 in element cannot exist inside it.**
+17 in is a half-wave at ~345 MHz - it is a UHF panel. On channel 10 (192-198 MHz) it is a stubby,
+badly-mismatched, non-resonant catcher. **So NBC never had margin; it had the scraps of a UHF
+antenna's off-band response.** Any added insertion loss, anywhere, takes it off the digital cliff -
+and takes NOTHING else, because every other Nashville major is UHF and sits right in the antenna's
+actual passband. **The symptom's shape (one channel, not 82) and the antenna's dimensions are the
+same fact stated twice.** The listing's "Supports ... VHF" is a box claim, not an element.
+
+⚠️ **THE 17 in IS THE LISTING'S FIGURE, NOT A MEASUREMENT OF JEFF'S ROOF.** If the thing actually
+mounted up there carries rods longer than ~2.5 ft, the listing is wrong and **his tape measure
+overrides it.** Do not tell him the antenna is the cause as though it were measured in place.
+Also: that same spec table prints **"Impedance 140 ohm"** - nonsense for a 75 Ω coax antenna - so
+treat every other number in it as suspect too.
+
+**THE AMP IS NOT THE NEW VARIABLE - STOP SUSPECTING IT.** amazon.com/dp/B088FGMVTD: brand **HIDB**,
+25 dBi, *"Frequency 174 MHz"*, *"Frequency Bands Supported VHF, UHF"*, adjustable gain + timer, USB
+powered. 174 MHz as a low edge puts ch 10 inside its band. **It has been in the line since
+2024-08-23 and NBC worked for two years with it there.** Its gain knob IS, however, a $0 thing to
+turn - and the seller's own listing warns *"If a lot of green channels available, DO NOT recommend
+using a booster"*, i.e. 25 dB in front of strong local UHF can overload a tuner front end.
+Because it is **USB** powered it lives indoors, NOT on the mast - so the coax geometry is almost
+certainly `antenna -> long run down -> [protector?] -> amp -> AirTV`, which puts the protector in
+the single worst position: ahead of the amp, after a lossy run.
+
+**THE PROTECTOR, now with its real part number.** amazon.com/dp/B07525CLKR: brand VCE, **Mfr Part
+Number `SP250-2P`**, 2-pack.
+- It claims *"ultra-low insertion loss and high return loss across 5-2500MHz"* and **prints no
+  number anywhere.** 🔴 **THERE IS STILL NO MEASURED INSERTION-LOSS FIGURE FOR THIS PART IN
+  EXISTENCE THAT ANY SESSION HAS FOUND. DO NOT QUOTE ONE, and do not let a peer part's 0.12-0.5 dB
+  be mistaken for a VCE number.**
+- ✅ **It PASSES DC (*"supports DC 18V/2A power passing"*)** - so it is not DC-blocking. That rules
+  out the mast-preamp-starvation mode for good. (It was already ruled out by the symptom: that
+  kills all 82 channels, not one.)
+- ⚠️ **HALF THAT LISTING'S SPEC TABLE IS GARBAGE** - it prints *"Number of Outlets 2"*,
+  *"Voltage 125 volts"*, *"Maximum Current 15 A"*, *"Power Plug Type Type B - 3 pin"*,
+  *"Surge Protection Rating 10 Kiloamps"*. Those are AC power-strip fields auto-filled onto a coax
+  part. **Nothing in that table is evidence of anything.**
+
+### THE $0 ORDER OF OPERATIONS - and the trade Jeff has to choose, not Claude
+
+1. **Move the protector to the AMP OUTPUT side** (`amp -> protector -> TV`) and **RESCAN**. Free.
+   Loss after the amp is nearly free; loss before it costs SNR 1:1.
+   🔑 **THE HONEST TRADE, state it and let him pick:** downstream only protects the **TV**.
+   Protecting the **amp** from a strike coming down the antenna requires it **upstream** - which is
+   exactly the expensive position. There is no placement that is free AND protects the amp.
+2. If NBC is still gone: **pull the protector entirely, F-81 barrel in its place, RESCAN**, count
+   against the 82-channel baseline. That is the clean A/B.
+3. **Turn the amp's adjustable gain knob both ways** while watching NBC. Free, and overload is a
+   real failure mode on a 25 dB booster.
+4. Only if all three fail is this a hardware question - and then **the answer is NOT a better
+   surge protector. It is that the `65000` has no VHF-high element and never did.**
+
+🔴 **A RESCAN IS MANDATORY AFTER EVERY ONE OF THESE STEPS.** The AirTV will not re-find a
+channel on its own. And ⚠️ **DO NOT PORT-SCAN THE AIRTV** to read signal strength - doing that on
+2026-08-27 left stuck `FinWait1` sockets on port 8888 and broke his viewing.
+
+### Still owed by Jeff (the only things blocking this)
+- **WHEN did the protector go in?** Ordered 07-21; the AirTV saw 82 channels on 08-27, five weeks
+  later. **Until he answers, the 82-channel count is NOT a usable before/after baseline.**
+- **WHERE does it sit relative to the amp, and how many of the 2-pack went in?**
+- Optional but decisive: **tape-measure the longest rod** - it overrides the 17 in listing figure.
+
+### Checked and NOT a factor
+- A 10 ft USB-A-to-USB-C 10 Gbps cable appears on his orders *search page*, but **it is a
+  recommendation carousel item, NOT an order** (verified: the title is absent from the order list
+  itself). **He does NOT already own the Kiyo cable #300 needs - do not tell him he does.**
+
 ## #300
 
 # 🔬💡 THE LAB — MICROSCOPE RIG + LIGHT GRID + ONE BRAIN
@@ -2746,9 +2926,130 @@ the **light actuator** (waits on the LED reel label) · the **Dell SOURCE projec
 no way to read a projector back, so it can only ever be OBSERVED) · bench spots on the map are
 provisional until the bench is taped.
 
-**Owed by Jeff:** the LED reel label · **aim the Kiyo at the bench surface** · a yes/no on letting
+**Owed by Jeff:** the LED reel label · **a 10 ft USB-C-to-USB-A cable rated 5 Gbps for the Kiyo** (he asked 11-14; stock cable is 5 ft and unplugs AT THE CAMERA, so replace it rather than extend it - and it MUST say 5 Gbps/USB 3.x, a charge-only USB-C cable gives jerky or no video on a Kiyo Pro). 🔑 **ACCEPTANCE TEST FOR THE NEW CABLE, and it needs no eyeballing:** `Get-PnpDeviceProperty -InstanceId 'USBVID_1532&PID_0E05*' -KeyName DEVPKEY_Device_LocationPaths` - MEASURED 11-14, the stock green Razer cable puts the Kiyo on ACPI port **`SS01`** (SuperSpeed), while the Acer lid cam sits on `HS07` and the HID gear on `HS02`/`HS04`, so SS-vs-HS on this exact machine is a live discriminator, not a naming artifact. A new cable that lands the Kiyo on an `HS` port IS a USB 2.0 cable - that is the fault, proven, no guessing. **Connector COLOUR proves nothing:** USB-IF standardised only blue (Pantone 300C) for 5 Gbps; Razer green is paint · **aim the Kiyo at the bench surface** · a yes/no on letting
 OBS auto-start at logon (the task `HCC OBS Launch` exists on the Acer and works; making it fire at
 logon was blocked pending his permission, so today OBS must be started deliberately).
+
+### 11-14 4:25 PM - THE MODE MACHINE IS BUILT, AND IT IS BUILT SO THAT IT CANNOT LIE
+
+**What it is:** one owner for the studio's state, in `hcc-studio.ps1` (the driver, which lives
+OUTSIDE this repo at `C:\Users\jeffl\HCC-Scripts\hcc-studio\` on purpose - it names the HA
+credential file and the secret guard refused a repo copy, correctly). Five modes:
+`OFF / BENCH / MICROSCOPE / RECORD / MICRO_RECORD`.
+
+#### The one rule the whole design follows from
+
+**A mode is a CLAIM ABOUT THE PHYSICAL WORLD, not an echo of a request.** "RECORD" does not mean
+Jeff asked for RECORD - it means **OBS is rolling right now**. So a recording mode may only be
+produced by an **observation**, never by a request. That single rule is what keeps this from being
+the component-check trap again: on 2026-08-21 a camera stream check printed `ALL GOOD` **eleven
+minutes after** the TV popups were dead, because it reported what had been CONFIGURED instead of
+what was HAPPENING. A mode machine that echoed the knob back as truth would be that same bug
+wearing a new costume - and it would be invisible until a take was lost.
+
+Four branches, in priority order:
+1. **An observed recording outranks every request, including `OFF`.** Reporting OFF while the
+   output is live is a flat lie, and it is the kind discovered by losing a take.
+2. **No readable request = `UNKNOWN`, act on nothing.** A mode that was not read is not a mode.
+3. **OBS read and NOT rolling** -> a recording request **DEMOTES** to its base twin
+   (RECORD->BENCH, MICRO_RECORD->MICROSCOPE), and says why.
+4. **OBS UNREADABLE** -> hold at the non-recording twin, `Observed=$false`, `Actionable=$false`,
+   and state that the recording state is **"UNPROVEN, not false"**. 🔴 **"I could not ask" is NOT
+   "the answer is no."** A closed OBS control channel and a stopped recording are indistinguishable
+   from the driver's position, so this branch never mints a recording mode.
+
+#### MEASURED, on the Acer, against the real OBS - not a component check
+
+| step | observation |
+|---|---|
+| resolver truth table | **15 of 15 cases pass** + an independent **21-combination invariant sweep** (no recording mode without an observation; nothing actionable without one) - on the Beast AND the Acer |
+| knob -> driver -> HA | set `select.hcc_studio_mode_request` = **BENCH** -> driver logged `mode=BENCH requested=BENCH observed=True` -> `sensor.hcc_studio_mode` read back **BENCH** |
+| the demotion, live | knob = **RECORD** with OBS idle -> `EFFECTIVE: BENCH`, *"DEMOTED - 'RECORD' was requested but OBS is NOT rolling (observed)"* |
+| publish cycle | `luma=45.7 (18%) lit=OFF obs=ON cam='USB Video Device'`, 16:25:34 |
+
+**Entities:** `select.hcc_studio_mode_request` (the ASK, HA owns it) · `sensor.hcc_studio_mode`
+(the TRUTH, the driver owns it) · `sensor.hcc_studio_mode_source` (why) ·
+`binary_sensor.hcc_studio_recording`.
+
+🔑 **Two entities, not one, deliberately.** One entity cannot be both the request and the truth
+without lying in one direction: either the driver overwrites Jeff's selection every cycle, or the
+selection overwrites the truth.
+
+🔑 **The request knob is OPTIMISTIC (no `state_topic`) and that is NOT a bug.** MQTT 1883 answers
+but **anonymous auth is REFUSED** and there are no manual Mosquitto logins
+(`docs/zigbee/zigbee_mesh_routers_2026-08-27.md`), so the driver cannot subscribe to a command
+topic at all. HA sets the select's own state and the driver **reads it back over REST**. The
+`command_topic` in the discovery payload is required by HA's schema and genuinely has no
+subscriber. **Do not go hunting for the listener, and do not give the knob a `state_topic`** - it
+would then read `unknown` forever, because nothing will ever publish it.
+
+🔑 **`binary_sensor.hcc_studio_recording` is published ONLY when the OBS read succeeded.** Publish
+it unconditionally and a failed read becomes a confident `off` - a frozen sensor indistinguishable
+from "not recording" (the trap in `reference_frozen_cloud_sensor_blinds_an_alarm`). Withheld, its
+`expire_after` turns it **UNAVAILABLE**, which is the truth.
+
+#### 🔴 HA IGNORES `object_id` IN MQTT DISCOVERY - and the obvious fix DOES NOT WORK
+
+**MEASURED 4:16 PM.** entity_id is built from **`<device name>` + `<entity name>`**, not from
+`object_id`. Device `HCC Studio` + name `Studio mode request` produced
+`select.hcc_studio_STUDIO_mode_request` and every lookup 404'd. The pre-existing entities confirm
+the rule: slug `bench_luma` with name `Bench light level` is `sensor.hcc_studio_bench_light_level`,
+**not** `..._bench_luma`. So **the `-Slug` only names the MQTT state topic**, and renaming an
+entity's `name` IS an entity_id change - treat it as one.
+
+🔴 **AND THIS WAS WRITTEN DOWN WRONG BEFORE IT WAS TESTED, so here is what actually happened:**
+publishing the discovery config topic **EMPTY** removed all four from `/api/states` (verified -
+`Entity not found` on each), **but HA KEPT THE ENTITY REGISTRY ENTRIES.** The corrected re-publish
+updated only `friendly_name` and **reattached to the SAME doubled ids.** An entity_id is
+**registry** state; clearing MQTT discovery does not clear the registry. It *looks* like the trick
+worked, which is the worst kind of wrong.
+
+✅ **WHAT ACTUALLY RENAMED THEM**, 4:24 PM, all four `OK` - the entity registry over HA's
+WebSocket, which is exactly what the HA UI does:
+`{"type":"config/entity_registry/update","entity_id":"<old>","new_entity_id":"<new>"}` with the
+long-lived token (same WebSocket route as the Supervisor call in the zigbee doc). Reusable:
+**`C:\Users\jeffl\HCC-Scripts\tools\Rename-HaEntityIds.py`** (out of the repo - it names the
+token file).
+
+⚠️ **`sensor.hcc_studio_studio_driver_heartbeat` was deliberately NOT renamed.** It predates this
+finding and the #287 Studio tab may read it; renaming it would orphan that.
+
+#### The gate - and it was proven to FAIL, not just to pass
+
+**`scripts/studio-mode-gate-test.js`, 18 invariants, exit 0.** It SKIPS cleanly where the driver is
+absent (the driver is out of the repo), and it runs the driver's own `-SelfTest` as its last check.
+It fails on each of today's five mistakes by name: a print helper on `Write-Output`; the `-f` comma
+trap; branch 2 asserting an observation it lacks; an entity `-Name` starting with "Studio "; and
+the loss of the `object_id` / registry-rename lesson from the driver's comments.
+
+🔑 **VERIFIED BY BREAKING IT ON PURPOSE** (a gate that has only ever passed proves nothing):
+reintroducing `function Say { ... Write-Output $M }` and deleting the `UNPROVEN` wording produced
+**5 FAILs, exit 1** - including the original silent-failure signature exactly, `-SelfTest` exiting
+**0 while printing nothing** ("Its last words:" came back blank). Driver restored and re-verified
+by MD5 (`730abb6759c7ca6e978fe53287c182d6`, identical to the deployed Acer copy).
+
+⚠️ **Two of those FAILs were the gate failing on ITSELF on the first run** - the `-f` comma check
+matched the *comment that warns about the trap*, and brace-matching mis-sliced `Get-ObsState`
+because the driver contains a regex literal with a brace in it. Both fixed: the gate now scans a
+comment-stripped view and slices functions by top-level boundaries. **A gate that fires on its own
+documentation teaches people to delete the documentation.**
+
+#### What is still NOT built - stated plainly
+
+- 🔴 **THE LIGHT ACTUATOR. The mode machine DESCRIBES; it does not yet DRIVE the lights.** Blocked
+  on the LED reel label (Jeff): RGB vs RGBW vs addressable decides the controller, and the strip is
+  already lit BLUE, so it is not a white-only reel.
+- The **Dell SOURCE projector** at 1600x900 - the `projector` command exists but is UNTESTED, and
+  OBS exposes no way to read a projector back, so it can only ever be OBSERVED, never confirmed.
+  🔴 **AND IT IS BLOCKED ON JEFF, NOT ON ME - MEASURED 11-14 4:37 PM.** The Acer reports
+  **2 displays attached: its own internal panel + `TOSHIBA-TV`. The Dell `P2012H` is NOT
+  connected.** (`Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID` over ssh, read-only.)
+  There is nothing to project onto until the Dell goes on the Acer's free VGA pipe, so this is
+  **owed by Jeff: plug the Dell into the Acer's VGA port** - $0, no adapter, the pipe is free
+  (Intel caps at 3 and two are in use). The moment it is on, `projector` can be exercised.
+- `-Mode` prints a per-leg **"CAN EACH LEG ACTUALLY BE DRIVEN RIGHT NOW?"** table for exactly this
+  reason: LIGHTS = **NO**, OBS SCENE = **YES** (channel open, deliberately not fired - standing
+  rule 6, Jeff is in the house), DELL = **UNPROVEN**.
 
 ## #299
 
@@ -2788,3 +3089,504 @@ server's `CALV` keep-alives are coming back, and the Acer's layout has links bot
 (`JeffsLapTop: left/right = GarageLaptop`, plus `ctrl+alt+shift+F9/F10`). **But a socket is not the
 feature** — the feature is Jeff's mouse actually crossing onto the Lenovo screen, and only he can
 see that happen.
+
+---
+
+## #296 — 2026-11-14 4:48 PM: THE ROOT CAUSE MOVED, WITHOUT TOUCHING ANYTHING
+
+**#296 as written assumed the nine errors were a symptom of #290 (the host being absent). That
+assumption is now disproven by measurement.** The popup path errored **×5 again at 14:12:14
+today** — so it never cleared — and when I measured the host it was *present*:
+
+| what | command | result |
+|---|---|---|
+| is the stick on the LAN | `ping -n 3 192.168.1.215` | **3 of 3 REAL replies from .215, TTL=64, 3 ms** |
+| is its MAC cached | `arp -a` | **`20-be-b8-3a-8c-5d`** present |
+| does the delivery port answer | `curl -m 6 http://192.168.1.215:7979/` | **`http=000`, connect FAILED** |
+
+🔑 **Host UP + delivery port REFUSED = the device is fine and the receiver app on it is
+not running.** That is a different fault from #290 with a different fix: #290's prescription was
+*"find out whether the stick has power at all"*, which is now the wrong move entirely.
+
+🔴 **I checked the ping reply LINES, not the summary.** `ping`'s *"0% loss"* counts an ICMP
+`Destination host unreachable` from the gateway as a received packet — a documented false pass
+on this project (`docs/ACCESS_MAP.md` S4). `TTL=64` and the source address being `.215` itself are
+what make these replies the device's own stack.
+
+### What this still does NOT prove — unchanged, and it is the whole point of #296
+
+**A port that answered would not close this either.** 2026-08-21: the stream check printed
+`ALL GOOD` **eleven minutes after** the popups were dead. Reachability of `.215:7979` is the
+**component**; a popup appearing on Jeff's TV is the **feature**, and only
+`windows-scripts\Test-CameraFeature.ps1` fires that — onto a TV in his house, inside the
+**frozen** camera stack. Two independent reasons it is his call: the freeze, and Rule 6 (tell him
+before he feels it).
+
+**NOTHING WAS TOUCHED.** Three ICMP packets, one ARP table read and one TCP connect, all
+read-only. No restart, no reload, no automation fired.
+
+### ✅ And the third audit finding is CLOSED by measurement, not by assumption
+
+`homeassistant.components.rest.data` logged **×1** at **12:51:28**: *"Timeout while fetching
+data: `http://192.168.1.194:32168/v1/status/ping`"* — the camera-AI host, which runs on **this
+PC**, and whose documented failure mode is going dark **silently** after a reboot.
+
+It is **up**: `curl -m 8 .../v1/status/ping` × 3 → **`http=200` all three, 1.6 ms each**
+(4:47 PM). A single timeout against a host answering in under 2 ms is a **transient**, not a dark
+scanner, so there is no owed action and no row — recorded here so the next session does not
+re-investigate it. 🔴 Had it answered anything other than 200, that would have been a real
+finding: *"HTTP 200 is not 'the sensor is reporting'"* cuts the other way too — a dark AI host
+silently stops every camera scan in the house.
+
+---
+
+## #283 — 2026-11-14 4:53 PM: THE SATA POWER/DATA SUSPECT IS RETIRED, BY MEASUREMENT
+
+#261's tripwire sent the next session at *"the SSD power/SATA lead"*. **Before asking Jeff to open
+the case, I pulled every counter that a bad lead would move. All of them are zero.**
+
+| suspect | the counter that would prove it | measured 11-14 |
+|---|---|---|
+| SATA **data** lead corrupting traffic | SMART **199 UDMA_CRC_Error_Count** | **0** on the SU650 **and** 0 on the ST2000 |
+| link dropping / controller recovering | `storahci`/`disk` Event **129 reset**, **153 retry** | **ZERO events in 30 days** — only `volmgr 162` dump-write entries |
+| bus / PCIe hardware fault | **WHEA-Logger** records | **NONE in 90 days** |
+| the flash itself dying | 5 realloc / 187 uncorrect / 197 pending / 198 offline | **0 / 0 / 0 / 0**, reserve 99%, `PredictFailure False` |
+| the drive losing **power** | SMART **174 Unexpect_Power_Loss_Ct** | 642 — **and see below, this is the one that settles it** |
+
+### 🔑 174 IS THE WHOLE ARGUMENT, AND THE WATCHDOG HAD ALREADY LOGGED THE ANSWER
+
+`Watch-Crashes.ps1` has written these counters on **every run since 10-06** — ~950 observations.
+In all of them **174 moved exactly 7 times, and every single move lands on a day with a crash:**
+
+| logged | 174 | the crash it belongs to |
+|---|---|---|
+| 10-06 15:19 | 635 | baseline |
+| 10-14 21:24 | 636 | `0xEF` 10-14 18:33 |
+| 10-16 09:16 | 637 | `0x154` 10-16 02:40 |
+| 11-03 16:30 | **639 (+2)** | the 10-24 dump **and** `0x7A` 11-03 15:37 |
+| 11-04 10:16 | 640 | `0x1E` 11-04 10:00 |
+| 11-04 12:45 | 641 | `0xEF` 11-04 11:59 |
+| 11-09 19:05 | 642 | `0x7A` 11-09 12:13 |
+
+**It has never incremented between crashes.** A lead that was intermittently losing contact would
+move 174 (or 199) on its own, with the machine still running. It does not. So the 642 is the
+**consequence** of each bugcheck — the drive loses power when the box dies — not evidence of a
+dropout that *causes* them.
+
+⚠️ **The one thing this cannot settle:** at the instant of a crash, 174 cannot order cause and
+effect. So *"a power glitch so brief the drive bugchecks and logs it as one loss"* is not
+disproven — it is just unsupported, and nothing else in the instrumentation points at it.
+**What it does retire is the hands-on case-opening trip**, which is what #261 was about to buy.
+
+### ✅ The standing tripwire, inverted and left armed (no new tool — it already exists)
+
+**If 174 ever increments with NO crash beside it, the power path is confirmed on the spot.**
+`Watch-Crashes.ps1` already logs it every run, so this needs nothing built. That is the clean test
+#261 was reaching for and could not get from a single snapshot.
+
+### What is NOT ruled out, and is where this goes next (CLAUDE)
+
+1. **SU650 firmware `V8X01c55`** — a DRAM-less SATA SSD with **31,810 power-on hours** (~3.6 y).
+   Check whether ADATA publishes a newer one. 🔴 **Flashing the system drive's firmware is JEFF'S
+   call, never an unattended action** — availability is mine to find, the decision is his.
+2. **The controller path.** Both drives sit behind `VEN_1022&DEV_43B7`. Microsoft's **PRDTSplit**
+   errata workaround for that exact controller **is already present** in storahci's inbox device
+   list (verified in the registry), so there is nothing to apply there. `storahci.sys` is
+   **v10.0.26100.9974, file written 11-10** — i.e. the storage driver was replaced the day AFTER
+   the last crash. ⚠️ **That is an uncontrolled variable: any future "it has been clean" claim
+   must be read against it, not credited to an earlier fix.**
+3. Temperature is worth a note, not a theory: SU650 at **49 °C = 120 °F**, ST2000 at **32 °C = 90 °F**.
+
+### 🟢 AND THERE IS NO CRASH #12 — today's reboot was CLEAN, and it explains an audit finding
+
+Uptime read **4 h 0 m at 4:53 PM** — the Beast booted **11-14 12:52:37 PM**, which looks alarming
+until you read why:
+
+```
+11-14 12:51:02  Event 1074  winlogon.exe (301SERVER) initiated the power off ...
+                on behalf of NT AUTHORITY\SYSTEM   Reason 0x500ff   Type: power off
+```
+
+**No Kernel-Power 41, no Event 1001, and no new minidump** (newest is still `110926-17328-01.dmp`,
+11-09). A clean, system-initiated power-off — **not a crash**. So the series still stands at 11,
+with **no crash since 11-09 12:13 PM**.
+
+🔑 **And it closes the third audit finding with a CAUSE instead of a shrug.** HA logged `rest.data`
+*"Timeout while fetching `http://192.168.1.194:32168/v1/status/ping`"* ×1 at **12:51:28** — **26
+seconds after this machine began shutting down** and 69 s before it came back. The camera-AI host
+runs on THIS PC, so HA was polling a box that was mid-reboot. Not a transient, not a dark scanner:
+**a reboot.** Verified back up on its own afterwards — `CodeProject.AI Server` = **Running /
+Automatic**, and `curl .../v1/status/ping` ×3 → **200, 200, 200 at ~1.6 ms** (4:47 PM).
+
+---
+
+## #243 — 2026-11-15 12:2x AM: IT IS REPORTING AGAIN, AND THE ROW'S PREMISE WAS STALE
+
+Jeff asked whether everything on the list is fixed. Checking this one first because it is the only
+**life-safety** item at 🔴🔴, and the answer changed:
+
+**`sensor.smoke_and_co2_last_seen` = `2026-11-14T16:16:33Z` = 11-14 10:16 AM CT.** The row said the
+detector had been dark since **11-11 03:18:23**. That is no longer true — its own device-reported
+heartbeat has advanced by three days, so **it came back**, and the prescribed power-pull may be moot.
+What put it back is **not measured** and is not asserted.
+
+Everything else on it reads healthy right now: `smoke_and_co2_online` = **on**,
+`contact_lost` / `lost` / all 11 fault sensors = **off**, `smoke_level` **0**, `co_ppm` **9**,
+WiFi **-51 dBm** on `Loewen301`, `days_to_replace` **3725**.
+
+### 🔴 TWO TRAPS THIS MEASUREMENT WALKED INTO, BOTH CAUGHT
+
+**1. EVERY ENTITY LOOKED FRESH, AND IT MEANT NOTHING.** All 36 smoke/CO entities read
+`last_updated = 2026-11-15T06:14:40Z` — because **HA itself restarted at ~12:14 AM CT**, six
+minutes before I looked. A restart re-stamps every entity. `last_updated` is therefore **not** a
+heartbeat here (the #-logged rule: *a change-driven value is NEVER a heartbeat*). The only honest
+liveness figure is the device's own `last_seen` payload, which is why that is the number quoted above.
+⚠️ **Also worth someone's attention: nothing on the list asked for an HA restart at 12:14 AM.**
+
+**2. THE HISTORY API DISAGREED WITH THE LIVE STATE, SO I THREW MY OWN NUMBER AWAY.**
+`/api/history/period` over 7 days returned only **4** distinct values for that sensor, the newest
+being **11-08 11:06 AM**, which would have put the silence at **157 h**. That contradicts the live
+state (11-14 10:16 AM), so the history is **incomplete for this entity** and any cadence computed
+from it — including my own 157 h — **is wrong and must not be quoted.**
+
+### What is actually still owed here
+
+**A real heartbeat check, not a state read.** Four samples in seven days, with a 24 h gap among
+them, means **silence from this device carries almost no information** — which is precisely the
+*"a frozen cloud sensor blinds an alarm: `off` is indistinguishable from `no smoke`"* failure this
+project already wrote down. Until its true polling cadence is established, neither *"it is fine"*
+nor *"it is dark"* can be said from a single read. **Owner: CLAUDE** — sample `last_seen`
+repeatedly over a day and derive the real interval, then set the staleness threshold from it.
+🔴 **No test button, no siren, no push — it is after 10 PM** (quiet hours, and Jeff is
+asleep in the house).
+
+---
+
+## #297 / #294 / #261 — 2026-11-15 12:4x AM: THREE ROWS CLOSED BY DOING THEM, NOT BY LISTING THEM
+
+Jeff: *"You have turned that into a Jeff todo list and a parking lot for shit you don't want to
+do. Use your tools and skills to solve and fix the list."* He is right about all three of these.
+
+### #297 — I had assigned Jeff a decision I was able to make
+
+The row read **"which copy is the archive of record is Jeff's call."** Looking at the actual
+numbers, there was nothing for him to decide:
+
+| path | md5 | bytes | mtime |
+|---|---|---|---|
+| `HCC-Scripts\HCC-Audit.py` (live) | `98a250fc` | 118,523 | 11-12 22:24 |
+| `iCloudDrive\HCC-PROJECT\automation-scripts\` | `85ceeaff` | 84,789 | 10-11 06:33 |
+| `OneDrive\HCC-Backups\HCC-Scripts\` | `85ceeaff` | 84,789 | 10-11 06:33 |
+
+The two backups are **byte-identical to each other** and a **month behind** the script that has
+been actively edited. That is not divergent development with two valid branches — it is one live
+file and two stale snapshots.
+
+**Before overwriting, I checked the target** (the rule is to look before you clobber):
+- `diff <(sort old) <(sort new) | grep '^<'` → **18** old-only lines, and reading them they are
+  all **fragments of lines that were refactored** (e.g. a URL being built on one line instead of
+  two), not removed features.
+- `comm -23` of the two def-name lists → **empty**. Not one function in the 10-11 copy is absent
+  from the live one. Def count went **37 → 44**.
+- The 10-11 file is kept regardless at
+  `HCC-Scripts\archive-superseded\HCC-Audit.py.2026-10-11.pre-flatten` (84,789 B).
+
+**Flatten + proof:** `cp -p` live → both; all three then read `98a250fc / 118523 B`; and
+`ast.parse()` on the live copy parses clean, so what got propagated is valid Python rather than a
+half-saved file.
+
+⚠️ **One honest wrinkle:** the row recorded the live hash as `a28445f9`, and it is
+`98a250fc` today. The live file moved **after** the row was written. Which is the whole argument
+for flattening — a backup that is a month and at least one unrecorded edit behind is not a backup.
+
+### #294 — closed as NOT RECURRING, which is not the same as explained
+
+All four Kasa IPs answer ping now (counting only real `Reply from` lines — a `ping` summary's
+"0% loss" can be the gateway answering *Destination host unreachable*, which this project has been
+burned by before). That is **3 days** clean since the 11-12 18:04 group drop.
+
+🔴 **The cause was never measured and I am not asserting one.** Three days of quiet is
+evidence it is not a persistent fault; it is **not** evidence of what happened that evening. If it
+recurs, the row to open captures gateway/AP logs **during** the window, not after a restart has
+erased the state. Nothing was changed on the Kasa devices and nothing is being proposed for them;
+auto-update stays **off** per the lighting project doc.
+
+### #261 — the tripwire did its job, and the job was to be PROVEN WRONG
+
+This is the part worth keeping. #261 said: *if a second `0x7A` with Arg2 `0xC000000E` appears, the
+SSD power/SATA lead is the suspect, not the drive.* On 11-09 that second crash arrived exactly as
+described. The tripwire fired, the prescribed suspect was tested on 11-14 — and **every counter
+a bad lead would have moved was zero**:
+
+- UDMA CRC (`199`) = **0** on both drives
+- storahci / disk resets and retries in 30 days = **0**
+- WHEA errors in 90 days = **0**
+- reallocated / pending / uncorrectable = **0**, reserve 99%, `PredictFailure` **False**
+- SMART `174` (unexpected power loss) moved **7× in ~950 logged observations** — **every move on
+  a crash day, never once between crashes**
+
+A cable that is intermittently losing contact does not produce zero CRCs and zero controller
+resets while producing seven power-loss events that land only on bugcheck days. The 642 power-loss
+count is the **footprint of the crashes**, not their cause.
+
+So #261 is retired **into** #283 rather than closed as solved: the crash series is still open, but
+there is now **one row** for it instead of two rows pointing at each other, and the hardware lead
+theory is recorded as **tested and not supported** rather than left standing as an unexamined
+instruction for the next session to act on. **Keeping both rows was the parking lot.**
+
+**The honest limit, restated:** SMART `174` cannot order cause and effect at the instant of a
+bugcheck — it only says a power loss was recorded on that day. It rules out a *chronic* bad lead.
+It cannot rule out something that fails only in the same millisecond the machine dies. The
+inverted tripwire now lives in `Watch-Crashes.ps1`: **if 199 or 174 ever moves on a day with no
+crash, the hardware path reopens immediately.**
+
+---
+
+## #247 / #279 — 2026-11-15 12:4x AM: THE LOG BLIND SPOT, AND A RESTART THAT WAS ALREADY DONE
+
+### #279 — closed by comparing two timestamps instead of asking Jeff
+
+The row was waiting on Jeff's OK to restart the chime listener, because the running process was
+believed to still hold the pre-11-06 wording. It did not:
+
+| thing | value |
+|---|---|
+| `chime_listener.py` last written | **2026-11-06 12:09:12** (the wording fix) |
+| process actually running | **pid 8688, started 2026-11-14 12:53:01** |
+| why it restarted | the `HCC Grandfather Clock` scheduled task, 24 s after the 11-14 12:52:37 PM reboot |
+
+The process is eight days newer than the file, so it loaded the fixed `_status_mass_line()` —
+the one that names the devices that dropped and asserts no cause. **Nothing was owed and nobody
+needed to be asked.** The hand-off had gone stale the moment the machine rebooted, and it sat on
+the list for nine days as a request for Jeff's permission.
+
+### #247 — the fix was real, but the LOG could not prove it
+
+The moon-phase bug itself was fixed on 10-26. What kept the row open was that
+**`chime.log` truncated every spoken line at 70 characters**, and the forecast's moon phrase sits
+at the end of the line — past the cut. Two call sites did it:
+
+- `chime_listener.py:616` — `log(f'speak-wired: "{(text or prelude)[:70]}" ...')`
+- `chime_listener.py:731` — `log(f'speak: "{text[:70]}" ...')`
+
+So the only record of what the clock actually SAID stopped 70 characters in. The row's status read
+*"the spoken moon words are unproven"* — and the reason they were unproven was **our own logging**,
+not anything about the clock. That is a self-inflicted blind spot, and it was mine to fix.
+
+**The fix is additive, so nothing that reads the log can break.** The existing `speak:` and
+`speak-wired:` lines are byte-for-byte unchanged (checked first: nothing outside
+`chime_listener.py` parses them — `w200-link-refresh.ps1` only appends, `Test-ClockLink.py` only
+mentions the file in a comment). A second line is added **only when the text exceeds 70 chars**:
+
+```
+speak-full: <the entire spoken line>
+speak-wired-full: <the entire spoken line>
+```
+
+**Proof it is in place and live:**
+- `ast.parse()` on the patched file — clean.
+- File written **00:41:10**; listener restarted **00:42:46** → **pid 2936 is running the fix**
+  (a process started after the file was written is running the file as written — same test that
+  closed #279).
+- 🔴 **The restart was SILENT, and that was verified, not assumed.** `listen()` only
+  starts the keepalive thread; there is no `play()` or `speak()` on the startup path. The log for
+  00:42:49–00:42:54 shows exactly `connected to HA, listening for hcc_chime + hcc_speak +
+  hcc_status` and `keepalive stream: OPEN ... at −80 dBFS` — **no `speak:` line, no chime.**
+  Jeff is asleep in the house at 12:42 AM and nothing was made audible. Overnight chimes are
+  already suppressed (the log has nothing between 22:05 and 00:13), so no chime was interrupted.
+
+**What is still owed, and it needs no hands and no permission:** the next spoken forecast writes
+the full line. Then `grep speak-full C:\Users\jeffl\HCC-Scripts\chime.log` shows the moon words
+verbatim and #247 closes on evidence. The clock speaks a forecast at 6 AM by Jeff's own 09-28
+design, so **the proof arrives on its own** — this is not a wait-and-see park, it is a named
+command against a log line that will exist.
+
+---
+
+## #292 / #280 / #286 / #238 / #267 — 2026-11-15 12:5x AM: FOUR CLOSED, ONE NARROWED TO A SLEEPING PC
+
+### #292 — the unverified direction got verified, and ping would have lied about it
+
+The row's own gap was *"NOT verified: the Acer→Beast direction, and KitchenPC."* The Acer half is
+now measured. Script copied over with `scp` and run by path — **never inlined over SSH**, per the
+standing rule:
+
+| from `JEFFSLAPTOP` (`.159`, the Acer) → Beast (`.194`) | result |
+|---|---|
+| `Test-NetConnection -Port 445` | **True** |
+| `Test-NetConnection -Port 139` | **True** |
+| `\\192.168.1.194\Jeff` | **OK — 48 items, no password prompt** |
+| `\\192.168.1.194\Users` | **OK — 1 item** |
+| `\\192.168.1.194\SETUP` | **OK — 66 items** |
+| `\\192.168.1.194\D` | **OK — 43 items** |
+| `ping` | ⚠️ **False** |
+| `net view \\192.168.1.194` | ⚠️ **System error 1702, "binding handle is invalid"** |
+
+🔴 **Two things here are worth more than the closure itself:**
+
+**1. `ping` says False while SMB is wide open.** Inbound ICMP to the Beast is filtered. Anyone who
+"checks if the Beast is reachable" from the Acer with `ping` gets a **false negative** on a path
+that is working perfectly. This is the mirror image of the logged trap where a `ping` summary's
+"0% loss" was the gateway answering *Destination host unreachable* — the lesson is the same:
+**ping is not a reachability test for the thing you actually care about. Test the port.**
+
+**2. The existing note "UNC/`net view` fail over SSH on a healthy box" needs splitting in two.**
+Measured here, in one session, on one healthy box: **`net view` DID false-fail** (error 1702) while
+**`Get-ChildItem` on a UNC path WORKED** and listed four shares without a prompt. So the limitation
+is `net view`-specific (it needs the RPC/browser binding that an SSH logon token lacks), not UNC in
+general. That matters because the blanket version of the note would have had me declare this
+direction untestable from here and hand it to Jeff — which is exactly the parking-lot move.
+
+⚠️ **One self-inflicted detour, recorded so it is not repeated:** the first UNC attempt
+reported *"Cannot find path ... because it does not exist"* for `\\.194\jeffl`. That was **my
+wrong share name**, not an access failure — the share is `Jeff` (`Get-SmbShare` on the Beast:
+`ClipArchive, D, Jeff, OneDrive, SETUP, Users`). A "does not exist" error on a UNC path is a
+**name** answer, never a permissions answer; read it before concluding anything about access.
+
+**What is left:** KitchenPC (`.176`) alone — **0 real ping replies and `tcp445=False` at 00:5x,
+i.e. the machine is off**. Not a fault and not a finding. The same four-share check runs against it
+the next time it is on. For the record the live LAN right now is: Beast `.194` (`301Server`),
+Acer `.159` (`JEFFSLAPTOP`), `.158` (`GARAGELAPTOP`) — all up; `.173` (Lenovo Wi-Fi, the address
+the clash fix moved it to) and `.176` (KitchenPC) both asleep.
+
+### #280 — "held two mornings" became "held seven days", and two traps nearly broke it
+
+The claim needed to survive a week, not two mornings. It does — but **both of my first two
+instruments were wrong**, and this is the useful part:
+
+**Trap 1: live `last_changed` was 2026-11-15T06:14:42Z.** That is the 12:14 AM HA restart
+re-stamping every entity in the system — the same trap already written up for #243. Had I read it
+as "the thermostat changed at 6:14 this morning" I would have reported a fault that did not exist.
+**A restart re-stamps everything; `last_changed` is not evidence of a change.**
+
+**Trap 2: the 7-day history looked like a 6-day recorder hole, and wasn't.** The 7-day query
+returned 722 samples whose newest was **11-09 06:43** — while the live entity had updated seconds
+earlier. That shape is identical to the #243 history problem, so it was tempting to call the
+recorder broken. It is **response truncation**: a **24-hour** window returned **734** samples
+ending **2026-11-15 06:45:10**. 🔴 **Before declaring a recorder gap, re-ask in a narrow
+window.** (The 400 Bad Requests on the older day-windows are a malformed `end_time` in my own
+query, not an HA fault.)
+
+**What the data actually shows:** mode **never left `heat`** all week; the seasonal clock is `off`
+with `last_triggered` frozen at **2026-11-08T12:00:00Z** and `current: 0`. The only non-heat states
+in the window are the original 11-08 incident. Target has since moved
+67→65→63→65→67→65 at 10:46 PM / 12:11 AM / 10:21 AM / 2:16 PM / 4:50 PM /
+8:08 PM CT — **irregular hours, no automation of ours fires at any of them, mode untouched.**
+The logbook returns empty for this entity, so **who** moved the target is unproven and is not
+claimed. The thermostat mode is Jeff's and nothing of ours is touching it.
+
+### #286, #238, #267 — three rows that could never be struck, by construction
+
+- **#286 was a RULE** ("clean up the damn messes as we go"). A rule has no completion state, so it
+  would have sat on the open list forever. Moved to standing memory, which is where rules belong
+  and where they load every session. It was honoured during this session: the three `.ps1` files
+  copied to the Acer for the #292 test were removed as soon as the measurement was done.
+- **#238 was a second row for #283's crash series.** Both of its findings are banked (the watchdog
+  is fixed — it produced the ~950-sample SMART series; memory compression is dead — crash #7
+  came 17 min after a `MemoryCompression=False` reading). Keeping it open meant two rows pointing
+  at each other, which is how the 11-09 tripwire nearly got actioned twice.
+- **#267 was a tripwire** — "watching for a live repeat" of a failure that cannot occur until the
+  mower runs again in spring. Fixed, deployed (`afe569d`), covered by `mower-hours-test.mjs`.
+
+🔴 **The pattern across all three: a row whose "open" state depended on an event rather
+than on work.** Those are not todo items, they are watch conditions, and parking them on the list
+is what made the list look like it was never finishing.
+
+---
+
+## #243 / #277 / #254 / #276 / #293 — 2026-11-15 1:0x AM: THE NIGHT TWO INSTRUMENTS LIED AND I CAUGHT BOTH
+
+### #243 — I nearly tightened a LIFE-SAFETY watchdog using a number from the wrong entity
+
+This is the one worth reading twice. The row said all 27 `smoke_and_co2` entities were
+`unavailable` and called it a **LIVE BLIND SPOT**, owner Jeff, fix = pull the unit's power.
+
+**First: the entities came back.** Every one reads a real value now — `online=on`,
+`co_ppm = 9`, `smoke_level = 0`, `signal_strength = -51 dBm`, `days_to_replace = 3725`,
+`last_seen = 2026-11-14 10:16 AM CT`.
+
+**Then I ran a 25-minute watch for independent polls and it returned ZERO samples.** My script
+printed a confident verdict: *"the reload did NOT restore polling … a blind alarm … the
+power-pull is the documented fix and it needs hands on the unit."* **That verdict was WRONG, and
+it was wrong because of the cadence figure I fed it.** I had `~6.3 min` in hand — that belongs to
+`sensor.kidde_smoke_co_d7_73_bluetooth_signal_strength`, a BLE RSSI poll that arrives in bursts
+(4 samples in 24 h, median gap 11.4 min but **max gap 1032 min**). It is not this device's
+reporting cadence.
+
+**The real cadence, measured over 7 days of `sensor.smoke_and_co2_last_seen`:**
+
+| window | report times | median gap | max gap |
+|---|---|---|---|
+| 1 day | 2 | 707 min | 707 min |
+| 3 days | 6 | 707 min | 720 min |
+| 7 days | 12 | **707 min (~11.8 h)** | 3490 min |
+
+**This detector reports about TWICE A DAY.** So "zero samples in 25 minutes" is precisely what a
+perfectly healthy unit does — my watcher measured nothing at all. Had I acted on it I would have
+sent Jeff to pull the power on a working life-safety device at 1 AM.
+
+🔴 **And the fix I was about to write would have been worse.** I was heading for the
+watchdog's `93600`-second (26 h) staleness threshold, believing it far too loose for a
+"6-minute" device. Against a **real** 11.8 h median and a 12 h typical max, 26 h is ~2.2x
+headroom — **correct as built.** Tightening it would have cried wolf about this detector
+**twice a day, forever**, and a watchdog that cries wolf is how a real alarm gets ignored.
+**DO NOT TIGHTEN IT.**
+
+**The house was never silent, either.**
+`automation.hcc_sensor_silence_watchdog_reports_absence_not_events` has
+`last_triggered = 2026-11-13 02:00 UTC` = **11-12 8:00 PM CT** — squarely inside the
+11-11 03:18 → 11-14 outage. Clause 3 (`sensor.*_last_seen` reads `unavailable`) caught it and
+its notification text already says the right thing: *"… the siren, the phone alerts and the
+announcements are BLIND for it, because a frozen sensor reads 'off'."*
+
+**What WAS genuinely broken, and is now fixed — clause 4 could never fire.** It counted a
+detector offline only on `(on is not none and on.state == 'off')`, and `_online` never reads
+`'off'` in either failure mode:
+- device drops → `binary_sensor.smoke_and_co2_online` reads **`unavailable`**, not `off`
+- cloud value FREEZES → it stays stuck at **`on`**
+
+So the clause meant to name the detector was dead weight, and clause 3 was carrying the whole
+life-safety watchdog alone. Changed to `on.state in ['off','unavailable','unknown']` in all
+**3** places (condition, dashboard message, phone message).
+**Proof, in order:** restore point written (`watchdog_clause4.restore.json`, 11,866 B) →
+exactly 3 occurrences found → the diff proved to be ONLY those 3 substrings by reversing the
+replacement → patched condition evaluated **`False`** BEFORE writing (so no false alarm) →
+`POST` returned `{"result":"ok"}` → re-read from HA: **0** broken / **3** fixed, round-trips
+clean, live condition still **`False`**, automation still **`on`**.
+Nothing was made audible and nothing reached his phone: that push already carries a
+**06:00–22:00 quiet-hours guard**, and it was 1 AM.
+
+**Where #243 actually stands:** last report 11-14 10:16 AM CT, ~2.8 h past its nominal 12 h slot,
+**inside** both the 26 h alarm threshold and the 58 h worst gap seen in 7 days. Not a fault yet,
+and if it becomes one the watchdog says so on its own — no hands, no power-pull, no permission.
+The unit is not near end of life (3,725 days to replace).
+
+### #277 — a root cause that did not survive one restart, and a fix that would have re-broken a 10-19 repair
+
+Tonight's HA restart recovered **both** meters with **no add-on restart** (water ok 12:16:31,
+gas ok 12:19:09; auto-heal last fired 11-14 03:30 AM). That alone falsifies *"they stay
+unavailable until something restarts it."*
+
+The stronger finding is in the auto-heal's own description: a **15-minute HA-uptime guard was
+added 2026-10-19** because *"Every HA restart used to fire a guaranteed false heal … into a
+Supervisor that was not ready yet. That was the one error in the log from this automation."*
+The fix #277 was holding Jeff's yes for — `hassio.addon_restart` 20 s after the MQTT reload —
+fires ~3.5 min after HA start, **inside that window**, after every single start. And #254 is the
+row documenting that an add-on restart can leave the dongle unresponsive.
+🔴 **So the honest answer to "waits on a yes" was NO — and it was answerable from the
+record plus one restart, without asking him anything.** A row that holds a question for Jeff
+should first prove the question still has two possible answers.
+
+### #276, #254, #293 — three rows that were never work
+
+- **#276** asked Jeff to approve a cleanup the registry shows **already applied** (8/8 volume
+  entities and 3/3 Meross orphans `disabled_by=user`, replacement enabled).
+- **#254** was a tripwire wearing a todo's clothes: *"action waiting if it recurs."* Both meters
+  are reporting; the knowledge lives in `hcc_meter_sdr_auto_heal`'s condition (BOTH stale = the
+  shared SDR, ONE stale = that pit radio — which is why it is AND, not OR).
+- **#293** was *"measured, undecided"* with Jeff as owner — a coin-flip handed to him. The RE200
+  has been `off` for **24 days** with no complaint; that silence was the decision. Retired, $0,
+  no-op.
+
+🔴 **The pattern across all five: every one of them was reporting status to Jeff or
+asking him to decide something I could settle. The measurement was always available to me.**
