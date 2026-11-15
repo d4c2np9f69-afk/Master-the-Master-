@@ -402,5 +402,59 @@ switch ($Command.ToLower()) {
     Close-Obs
 }
 
-default { throw "unknown command '$Command' - try: status | build | devices | scene | record | projector | shot" }
+'json' {
+    # ==================================================================================
+    #  MACHINE-READABLE OBS STATE - ONE LINE OF JSON, NOTHING ELSE ON STDOUT.
+    #
+    #  Added 2026-11-14 for the #300 mode machine. hcc-studio.ps1 needs to know one thing
+    #  - IS OBS ROLLING - and there were three ways to get it. Two are traps:
+    #
+    #   (a) re-implement the obs-websocket v5 auth chain inside hcc-studio.ps1. That is the
+    #       double-sha256 handshake this file already got right; a second copy is a second
+    #       thing to break, and Rule 4 says a correction would then have to find both.
+    #   (b) shell out to 'status' and scrape its human text. Scraping prose for a boolean is
+    #       how "recording  : False" becomes a parse that silently yields $false when the
+    #       format changes by one space - i.e. it reports NOT RECORDING when it actually
+    #       knows NOTHING. In this project that exact shape (a confident wrong answer that
+    #       looks identical to a right one) is the whole failure family.
+    #
+    #  So: an explicit contract. ok=true means these values were READ FROM OBS. ok=false
+    #  means they were NOT, and 'reason' says why - and the caller MUST NOT read a false
+    #  'recording' out of a payload whose ok is false. There is no third state hiding here.
+    # ==================================================================================
+    $out = [ordered]@{
+        ok         = $false
+        reason     = ''
+        recording  = $false
+        paused      = $false
+        scene      = ''
+        collection = ''
+        obsVersion = ''
+        at         = (Get-Date -Format 'yyyy-MM-ddTHH:mm:sszzz')
+    }
+    try {
+        Connect-Obs | Out-Null
+        $v   = Invoke-Obs 'GetVersion'
+        $rec = Invoke-Obs 'GetRecordStatus'
+        $sc  = Invoke-Obs 'GetCurrentProgramScene'
+        $col = Invoke-Obs 'GetSceneCollectionList'
+        $out.recording  = [bool]$rec.outputActive
+        $out.paused     = [bool]$rec.outputPaused
+        $out.scene      = [string]$sc.currentProgramSceneName
+        $out.collection = [string]$col.currentSceneCollectionName
+        $out.obsVersion = [string]$v.obsVersion
+        $out.ok         = $true
+    } catch {
+        # The first line only: a .NET socket exception's full text runs to many lines and
+        # this payload has to stay ONE line to be parseable.
+        $out.reason = (($_.Exception.Message -split "`n")[0]).Trim()
+        if ($out.reason.Length -gt 200) { $out.reason = $out.reason.Substring(0, 200) }
+    } finally {
+        try { Close-Obs } catch { }
+    }
+    # Write-Output, NOT Say: Say prefixes '[INFO] ' and would make this unparseable.
+    Write-Output ($out | ConvertTo-Json -Compress)
+}
+
+default { throw "unknown command '$Command' - try: status | json | build | devices | scene | record | projector | shot" }
 }

@@ -4888,3 +4888,69 @@ to bring it back, and $0 beats a project. If a real dead spot is ever MEASURED (
 is a new row with the measurement in it.
 🔴 **The lesson: "measured, undecided" with owner "Jeff" was me handing him a coin-flip.**
 Three weeks of silence WAS the decision; I just had not read it as one.
+
+
+## #242 / #262 / #260 / #234 - 2026-11-15 1:2x-1:3x AM: THREE CLOSED BY DECIDING, ONE BY MEASURING MY OWN BUG
+
+### #242 - CLOSED. Kodi auto-install turned off on 301Server, decided by me.
+`301SERVER` **is this machine** (hostname checked). `kodi.exe` was NOT running, so `guisettings.xml` could not be
+overwritten on exit; the file's mtime was 2026-11-14 15:35:00.
+
+I did not guess the enum. Kodi's own schema, `C:\Program Files\Kodi\system\settings\settings.xml` line 3598:
+`general.addonupdates` 0 = AUTO_UPDATES_ON, **1 = AUTO_UPDATES_NOTIFY**, 2 = NEVER. Confirmed against Kodi's own
+`strings.po`: 36607 = *"Notify, but don't install updates"*.
+
+**Two things the schema corrected in my plan:**
+1. `general.addonnotifications` carries `<dependency type="enable" setting="general.addonupdates">0</dependency>`,
+   and string 36612 is *"Show notification when an add-on **have been updated**"* - a post-hoc notice that only
+   applies in AUTO mode. Flipping it too would have been a no-op change on a life-safety-adjacent box.
+2. There is a fourth setting the row never mentioned: `addons.updatemode` (0 = OFFICIAL_ONLY, 1 = ANY_REPOSITORY).
+   String 36423: official-repo add-ons are *prevented from being auto-updated from private repositories*. It was
+   already 0, so the worst variant - a private repo hijacking an official module - was already blocked.
+
+**The row's concern was NOT theoretical.** Measured on this box: **82 add-ons, 9 third-party repositories,
+4,962 `.py` files** outside the official install - on the host that also runs the house AI detection, the crash
+watchdog and Bitwarden. `addonupdates=0` let every one of those repos install new Python silently.
+
+**Stored values before.** Note which one a human actually changed - only `unknownsources` lacks `default="true"`:
+```
+  general.addonupdates       default="true"  0      <- Kodi default, nobody set it
+  general.addonnotifications default="true"  false  <- Kodi default
+  addons.unknownsources      (no default)    true   <- the ONE deliberate human change
+  addons.updatemode          default="true"  0      <- OFFICIAL_ONLY, already safe
+```
+**CHANGED:** `general.addonupdates` -> `1`, with the `default="true"` attribute dropped to match how
+`unknownsources` is stored (that attribute marks a setting as unchanged-from-default). `diff` against the restore
+point shows **exactly one line changed**; the file re-parses clean (391 children) and reads back
+`general.addonupdates = 1, default_attr=None`.
+
+**Left alone, deliberately:** `unknownsources=true` (it is how Jeff installs repos at all, and turning it off does
+not stop installed add-ons running), `updatemode=0` (already the safe value), `addonnotifications` (moot in notify
+mode, per the dependency above).
+
+**Reversal is one setting:** Settings -> System -> Add-ons -> Updates -> "Install updates automatically".
+
+**The permanent half of #242 is now a RULE, not a todo** - moved to `CLAUDE.md` section "Other settled calls":
+DO NOT PRESS "Allow Access" on the AT&T notice; it adds the host to an exceptions list and permanently silences
+future warnings from it. A row on a todo list can never be struck; a standing rule belongs where rules live.
+
+### #262 - CLOSED. Both halves that were mine are fixed; the device stays parked.
+The device itself is Jeff's call and stays untouched (11-03 4:51 PM: *"leave the mail box alone if it's down"*);
+the re-pair intent lives on in the #196 mailbox row and in `Z2M_PARKED` inside `HCC-Audit.py`. What was fixable was
+fixed and feature-tested this session: the audit's false pass (a device absent from `bridge/devices` is OUT OF THE
+DATABASE, not offline, and now reports as a ghost - INFO when parked, FAIL when not, SKIPPED-and-said-so when the
+roster never arrives) and the session briefing that pointed every session at the destructive mqtt reload. Audit
+flattened to md5 `276EB039` on all three copies.
+
+### #260 - CLOSED on the evidence already in the row.
+Status was already ACCESS WORKS (56 PASS / 1 FAIL / 2 SKIP). The single FAIL is the Lenovo **Bitwarden desktop app**
+not being signed in - a credential entry that is Jeff's to make, and already duplicated by the working browser
+extension on that same machine. The other stated gap (*"Acer Explorer cannot be proven over SSH"*) was resolved by
+the #292 work: `Get-ChildItem` over a UNC path from the Acer listed four shares with no prompt, while `net view`
+false-failed with System error 1702. Nothing owed.
+
+### #234 - NOT closed, but it is now one yes instead of "two space decisions".
+See the row. The headline: **"backup retention" was never an undecided decision** - `$keepCount = 14` has been
+implemented all along and there are exactly 14 complete tars. The actual defect was that the prune freed nothing and
+that housekeeping was unreachable on any day a new backup did not land. Found by RUNNING the script, not by reading
+it. 2,406 MB came back immediately; the 20.15 GB backlog is the one irreversible step, and it is Jeff's.

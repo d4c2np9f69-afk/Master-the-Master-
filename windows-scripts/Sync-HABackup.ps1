@@ -14,6 +14,44 @@ $destDir   = "C:\Users\jeffl\iCloudDrive\HCC-Beehive-Backups"
 $logPath   = "C:\Users\jeffl\HCC-Scripts\backup_sync.log"
 $keepCount = 14
 
+# 2026-11-15: $keepCount alone never actually freed anything. Deleting a file inside iCloudDrive
+# leaves a copy in C:\Users\jeffl\iCloudDrive\.Trash, and that folder does NOT self-purge (oldest
+# item measured: 2775 days). Proof it is this script: every tar in .Trash has a matching "PRUNED:"
+# line in backup_sync.log on the expected date, 5 for 5, each present twice - 58 files, 20.15 GB.
+# Set this to $true to make "keep 14" mean what it says. It is $false by default because flipping
+# it PERMANENTLY deletes completed HA backups older than 14 days, which is Jeff's call to make.
+# Incomplete .partial files are different - they were never valid backups - so those are always
+# purged from .Trash and do not depend on this flag.
+$PurgeTrashCopies = $false
+$iCloudTrash = "C:\Users\jeffl\iCloudDrive\.Trash"
+
+# Removes the .Trash shadow of a file this script just deleted, by exact name only.
+function Remove-TrashCopy {
+    param([string]$Name)
+    if (-not (Test-Path $iCloudTrash)) { return 0 }
+    $freed = 0
+    Get-ChildItem $iCloudTrash -Force -Filter $Name -ErrorAction SilentlyContinue | ForEach-Object {
+        $freed += $_.Length
+        Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue
+    }
+    return $freed
+}
+
+# 2026-11-13 06:33:15 lost that whole day to "the process cannot access the file because it is
+# being used by another process" - iCloud or Defender holding the file we had just written. One
+# retry would have saved it. On final failure this rethrows, so behaviour is unchanged.
+function Invoke-WithLockRetry {
+    param([scriptblock]$Action, [string]$What, [int]$Tries = 3, [int]$DelaySec = 20)
+    for ($i = 1; $i -le $Tries; $i++) {
+        try { & $Action; return }
+        catch {
+            if ($i -eq $Tries) { throw }
+            Write-Log ("LOCKED: {0} failed (attempt {1}/{2}): {3} -- retrying in {4}s" -f $What, $i, $Tries, $_.Exception.Message, $DelaySec)
+            Start-Sleep -Seconds $DelaySec
+        }
+    }
+}
+
 # LAN first: it is fast and does not consume Nabu Casa relay bandwidth (backups are ~400 MB).
 # Nabu Casa second: works when the VPN is up or when this PC is off the home network.
 #   LAN-IP first  - no mDNS lookup, connects in milliseconds.
@@ -46,6 +84,43 @@ function Send($ws, $cts, $text) {
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($text)
     $seg = New-Object System.ArraySegment[byte] (,$bytes)
     $ws.SendAsync($seg, [System.Net.WebSockets.WebSocketMessageType]::Text, $true, $cts.Token).Wait()
+}
+
+# 2026-11-15: housekeeping was unreachable on most days. It used to sit after the download inside
+# the try, so the "SKIP: already exists" exit 0 and the catch on an ERROR day both bypassed it --
+# cleanup only ran on a day a NEW file landed. Proven by running the script at 01:28: SKIP, exit 0
+# in 1.1 s, orphan count unchanged. That is how 14 orphan files / 2.35 GB survived 33 days.
+function Invoke-Housekeeping {
+    param([string]$DestDir, [int]$KeepCount, [string]$TmpPath, [string]$IdPath)
+
+    $old = Get-ChildItem $DestDir -Filter "HCC-Beehive-Backup-*.tar" -ErrorAction SilentlyContinue |
+           Sort-Object LastWriteTime -Descending | Select-Object -Skip $KeepCount
+    foreach ($f in $old) {
+        $n = $f.Name
+        Remove-Item $f.FullName -Force
+        if ($PurgeTrashCopies) {
+            $freed = Remove-TrashCopy -Name $n
+            Write-Log ("PRUNED: {0} (+{1:N0} MB reclaimed from .Trash)" -f $n, ($freed / 1MB))
+        } else {
+            Write-Log "PRUNED: $n (a copy REMAINS in .Trash - set `$PurgeTrashCopies to reclaim it)"
+        }
+    }
+
+    # Orphaned .partial sweep. A date-stamped .partial can only ever be resumed while it IS
+    # today's target, so any OTHER day's partial is dead bytes: the resume logic cannot reach it
+    # and the prune above cannot see it (-Filter "*.tar" does not match "*.tar.partial" - tested).
+    # These were never valid backups, so their .Trash copies go too, unconditionally.
+    $sweep = Get-ChildItem $DestDir -Filter "HCC-Beehive-Backup-*.tar.partial*" -ErrorAction SilentlyContinue |
+             Where-Object { $_.FullName -ne $TmpPath -and $_.FullName -ne $IdPath }
+    $sweptBytes = 0
+    foreach ($f in $sweep) {
+        $n = $f.Name; $sz = $f.Length
+        Remove-Item $f.FullName -Force -ErrorAction SilentlyContinue
+        $sweptBytes += $sz + (Remove-TrashCopy -Name $n)
+    }
+    if ($sweep) {
+        Write-Log ("SWEPT {0} orphaned partial(s), {1:N0} MB reclaimed: {2}" -f $sweep.Count, ($sweptBytes / 1MB), (($sweep | ForEach-Object { $_.Name }) -join ', '))
+    }
 }
 
 try {
@@ -109,6 +184,8 @@ try {
 
     if (Test-Path $destPath) {
         Write-Log "SKIP: $destPath already exists (backup_id $($latest.backup_id))"
+        # Housekeeping runs on THIS path too now - see the Invoke-Housekeeping comment above.
+        Invoke-Housekeeping -DestDir $destDir -KeepCount $keepCount -TmpPath "$destPath.partial" -IdPath "$destPath.partial.id"
         exit 0
     }
 
@@ -173,15 +250,11 @@ try {
     }
     Remove-Item $idPath -Force -ErrorAction SilentlyContinue
 
-    Move-Item $tmpPath $destPath
+    Invoke-WithLockRetry -What "Move-Item to $destPath" -Action { Move-Item $tmpPath $destPath }
     Set-ItemProperty -Path $destPath -Name IsReadOnly -Value $true
     Write-Log "OK: downloaded $destPath ($actualSize bytes, backup_id $($latest.backup_id)) via $($used.Name)"
 
-    $old = Get-ChildItem $destDir -Filter "HCC-Beehive-Backup-*.tar" | Sort-Object LastWriteTime -Descending | Select-Object -Skip $keepCount
-    foreach ($f in $old) {
-        Remove-Item $f.FullName -Force
-        Write-Log "PRUNED: $($f.Name)"
-    }
+    Invoke-Housekeeping -DestDir $destDir -KeepCount $keepCount -TmpPath $tmpPath -IdPath $idPath
 }
 catch {
     Write-Log "ERROR: $($_.Exception.Message)"

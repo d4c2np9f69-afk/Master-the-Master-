@@ -55,13 +55,14 @@ Write-Host "================================================================" -F
 # A name that will not resolve is itself a real finding - do not paper over it with an IP.
 $ACER   = 'jeffl@JEFFSLAPTOP'
 $LENOVO = 'jeffloewen@GARAGELAPTOP'
+$KITCHEN = 'jeffloewen@KITCHENPC'
 
 $machines = @(
     @{ n='301SERVER (the Beast)';      ip='192.168.1.194'; local=$true }
     @{ n='Beehive (Home Assistant)';   ip='192.168.1.66';  port=8123   }
     @{ n='JeffsLapTop (Acer)';         ip='JEFFSLAPTOP';   port=22     }
     @{ n='GarageLaptop (Lenovo)';      ip='GARAGELAPTOP';  port=22     }
-    @{ n='GaragePC (HP TouchSmart)';   ip=$null                        }
+    @{ n='KitchenPC (HP TouchSmart)';  ip='KITCHENPC';     port=22     }
 )
 
 Say "1. IS EACH MACHINE ON THE NETWORK?"
@@ -84,13 +85,12 @@ foreach ($m in $machines) {
 }
 
 Say "2. CAN CLAUDE OPEN A SHELL? (a real login, not a port check)"
-foreach ($t in @(@{n='JeffsLapTop (Acer)';t=$ACER}, @{n='GarageLaptop (Lenovo)';t=$LENOVO})) {
+foreach ($t in @(@{n='JeffsLapTop (Acer)';t=$ACER}, @{n='GarageLaptop (Lenovo)';t=$LENOVO}, @{n='KitchenPC (HP)';t=$KITCHEN})) {
     $out = RemoteRun $t.t 'hostname'
     $ok  = $out.Length -gt 0 -and $out -notmatch 'denied|refused|timed out|No route|closed|Permission'
     Result "$($t.n) - ssh key login" $ok $(if($ok){"shell answered '$out', no password typed"}else{$out})
 }
 Result 'Beehive - ssh login'  'skip' 'no shell by design, HA is a web app'
-Result 'GaragePC - ssh login' 'skip' 'not converted yet'
 
 Say "3. CAN EACH MACHINE READ THE SHARED DRIVE? (the feature, not the port)"
 $ok = Test-Path 'C:\Users\jeffl\OneDrive'
@@ -109,6 +109,18 @@ Result 'GarageLaptop - reads the share' ($out -match '^[1-9]') $(if($out -match 
 # mount point, which is unambiguous.
 $out = RemoteRun $LENOVO 'mount | grep -c "/mnt/beast/OneDrive"'
 Result 'GarageLaptop - share MOUNTED' ($out -match '^[1-9]') $(if($out -match '^[1-9]'){'mounted at /mnt/beast/OneDrive, guest read-only, no password'}else{'not mounted - run lenovo-mount-beast.sh'})
+
+# 2026-11-02: this gate still called the HP "GaragePC, not converted" and never tested it. It reads files, same as the Lenovo.
+$out = RemoteRun $KITCHEN 'ls /mnt/beast/OneDrive 2>/dev/null | wc -l'
+Result 'KitchenPC - reads the share' ($out -match '^[1-9]') $(if($out -match '^[1-9]'){"$out files readable in /mnt/beast/OneDrive"}else{"cannot read it: $out"})
+$out = RemoteRun $LENOVO 'smbclient //192.168.1.192/KitchenPCFiles -U jeffl%wrongpassword -c ls 2>&1 | grep -c blocks.of.size'
+Result 'Lenovo opens KitchenPC, no password' ($out -match '^[1-9]') $(if($out -match '^[1-9]'){'listing returned with a wrong password'}else{"cannot read it: $out"})
+$out = RemoteRun $KITCHEN 'smbclient //192.168.1.158/GarageFiles -U jeffl%wrongpassword -c ls 2>&1 | grep -c blocks.of.size'
+Result 'KitchenPC opens Lenovo, no password' ($out -match '^[1-9]') $(if($out -match '^[1-9]'){'listing returned with a wrong password'}else{"cannot read it: $out"})
+foreach ($t in @(@{n='GarageLaptop';t=$LENOVO}, @{n='KitchenPC';t=$KITCHEN})) {
+    $out = RemoteRun $t.t 'systemctl is-active hcc-mount-heal.timer'
+    Result "$($t.n) - mount self-heal armed" ($out -match '^active') "hcc-mount-heal.timer = $out"
+}
 
 # Checks BOTH routes and passes if EITHER works. Which one is live flipped TWICE
 # in one day (09-19): OneDrive died with 0x8004de80 -> "Okay no OneDrive on acer"
@@ -265,9 +277,10 @@ Result 'Acer may OPEN a guest share' ($flat -eq 'True/False') "InsecureGuest/Req
 # decision as a failure on every run. Newest decision wins; a doc that disagrees with reality makes
 # the next session confidently wrong.
 # STILL FENCED AND STILL CHECKED, because these are keys rather than files, and nothing Jeff said
-# on 09-30 asked for them: .ssh (the private key), .claude, AppData, and iCloudDrive\HCC-secrets.
+# on 09-30 asked for them: .ssh (the private key), .claude, and iCloudDrive\HCC-secrets.
+# 2026-11-02: AppData came off this list. Jeff, asked directly whether it should stay open: "Leave it open".
 # If Jeff ever wants the key ring closed again, put the two names back in this list.
-$credDirs = '.ssh','.claude','AppData','iCloudDrive\HCC-secrets'
+$credDirs = '.ssh','.claude','iCloudDrive\HCC-secrets'
 foreach ($d in $credDirs) {
     $cmd = 'smbclient //192.168.1.194/Jeff -U probe%x -c ' + "'cd $d; ls'" + ' 2>&1 | head -2'
     $out = RemoteRun $LENOVO $cmd

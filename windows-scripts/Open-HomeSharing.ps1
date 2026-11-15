@@ -53,6 +53,8 @@ if ($txt -match 'SeDenyNetworkLogonRight\s*=\s*([^\r\n]*)') {
 # 5. fence off anything that holds credentials BEFORE opening the profile
 $me = [Environment]::GetFolderPath('UserProfile')
 foreach ($sens in 'HCC-secrets', '.ssh', '.claude', 'AppData', 'HCC-Secrets-Vault') {
+  # 2026-11-02: Jeff on the Beast's AppData: "Leave it open". Re-running this must not close it.
+  if ($sens -eq 'AppData' -and $env:COMPUTERNAME -eq '301SERVER') { continue }
   $p = Join-Path $me $sens
   if (Test-Path $p) { icacls $p /inheritance:d /C /Q | Out-Null; icacls $p /remove:g Everyone /remove:g Guest /T /C /Q | Out-Null; Say "kept private: $sens" }
 }

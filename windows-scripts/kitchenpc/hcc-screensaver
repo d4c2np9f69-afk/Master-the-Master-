@@ -29,6 +29,7 @@
 #      wall-mounted panel than on a TV.
 # ============================================================================
 
+# 2026-11-02: Firefox to Edge, since Sling names Chrome or Edge. Jeff: "delete it and put a browser on there that will work". GPU off by /etc/opt/edge/policies/managed.
 export DISPLAY="${DISPLAY:-:0}"
 ROT="${1:-60}"
 URL="https://loewenhome.com/?kiosk=1&rot=${ROT}"
@@ -36,12 +37,23 @@ URL="https://loewenhome.com/?kiosk=1&rot=${ROT}"
 # "optional" and the pattern can never match its own window. That bug shipped once.
 MARK='loewenhome\.com/\?kiosk=1'
 
+# ---------------------------------------------------------------------------
+# 2026-10-24: THIS BOX IS ALSO THE KITCHEN TV (Jeff: "it is going to be basically
+# the kitchen TV as well"). Watching Sling produces NO touch input, so xautolock
+# fires mid-show and the kiosk covers the TV. Idle does not mean unused.
+# A sink in state RUNNING means audio is genuinely flowing - the same instrument
+# that proved Sling playback on 10-24. SUSPENDED/IDLE means nothing is playing.
+# ---------------------------------------------------------------------------
+if pactl list short sinks 2>/dev/null | grep -q 'RUNNING'; then
+  exit 0
+fi
+
 # already up? leave it alone
 if pgrep -f "$MARK" >/dev/null 2>&1; then
   exit 0
 fi
 
-firefox --kiosk "$URL" >/dev/null 2>&1 &
+hcc-browser --start-fullscreen --app="$URL" >/dev/null 2>&1 &
 
 sleep 4
 
@@ -49,11 +61,7 @@ sleep 4
 # original's GetLastInputInfo: exact, and the threshold is ours.
 # The X button can also close it, in which case the loop simply ends.
 while pgrep -f "$MARK" >/dev/null 2>&1; do
-  idle=$(xprintidle 2>/dev/null || echo 999999)
-  if [ "$idle" -lt 3000 ]; then
-    pkill -f "$MARK"
-    break
-  fi
+  # 2026-11-02: no longer closes on input, that made every tap close the app. The app's X closes it.
   sleep 1
 done
 

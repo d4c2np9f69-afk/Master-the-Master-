@@ -167,7 +167,22 @@ try {
     $out += ("  *** {0} CRITICAL SENSOR(S) SILENT - DATA IS BEING LOST RIGHT NOW ***" -f $silent.Count)
     foreach ($x in $silent) { $out += ("      " + $x) }
     $out += "      A quiet house STILL reports. Silence = broken pipeline, not calm."
-    $out += "      Fix that FIRST. Usual cause: reload the mqtt config entry."
+    # ---- CORRECTED 2026-11-15 (#262 + #277). The line here used to read "Usual cause: reload
+    # the mqtt config entry" - the EXACT action the 11-12 note above calls destructive. The
+    # trigger got fixed that day; the ADVICE never did, so the briefing kept naming it.
+    # Two measurements retire it: (1) that reload is ALREADY automatic -
+    # hcc_mqtt_resubscribe_after_start fires 3 min after every HA start; (2) 11-15, both meters
+    # recovered from an HA restart BY THEMSELVES - water ok 12:16:31 AM, gas ok 12:19:09 AM -
+    # with NO add-on restart and the SDR auto-heal last triggered 11-14 03:30 AM.
+    # This block only prints when something is genuinely silent, so being specific costs nothing.
+    $out += "      Fix that FIRST - but DO NOT reflex-reload the mqtt config entry:"
+    $out += "        - it is already automatic 3 min after every HA start; BY HAND it DROPS the meters"
+    $out += "        - Zigbee entity 'unavailable' = Z2M says the DEVICE is gone. MQTT is fine; power/re-pair it."
+    $out += "        - a *_last_seen gone silent = the SHARED RTL-SDR. BOTH meters stale is healed"
+    $out += "          automatically by hcc_meter_sdr_auto_heal; ONE stale is that meter's own pit"
+    $out += "          radio and a restart will not help it. DO NOT CONTACT WHUD."
+    $out += "        - absent from zigbee2mqtt/bridge/devices = OUT OF THE DATABASE, not offline."
+    $out += "          A reload CANNOT recreate it - that needs a RE-PAIR (#262)."
   } else {
     $out += "  door/leak/meter sensors all reporting - OK"
   }

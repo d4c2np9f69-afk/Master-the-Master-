@@ -5,7 +5,7 @@
 # by PXE autoinstall. Rebuilds everything the 09-23/24 sessions set up by hand, in its FINAL
 # state (docs/computers/kitchenpc_change_log_2026-09-23.md sec.4 + OPEN_ITEMS #202-#205):
 #   touchscreen (nwfermi DKMS + daemon + xf86-input-nextwindow), audio + EasyEffects preset,
-#   Bluetooth loudspeaker mode, kiosk + app screensaver, launchers (Firefox - NEVER Chrome, #205).
+#   Bluetooth loudspeaker mode, kiosk + app screensaver, launchers (Edge since 2026-11-02, #259).
 # The house-network half (ssh, samba, mounts, printer, handoff) is garage-hp-setup.sh; the look
 # (panel, theme, no-lock, autologin, Firefox policy) is hcc-desktop-standard.sh.
 #
@@ -15,7 +15,7 @@
 #
 # PACKAGES (installed first, 09-26):
 #   xubuntu-desktop-minimal lightdm xinput onboard blueman pipewire-audio libspa-0.2-bluetooth
-#   pulseaudio-utils pipewire-audio-client-libraries easyeffects calf-plugins lsp-plugins-lv2 firefox
+#   pulseaudio-utils pipewire-audio-client-libraries easyeffects calf-plugins lsp-plugins-lv2
 #   vlc libreoffice-{writer,calc,impress,draw,gtk3} xfce4-{whiskermenu,clipman}-plugin
 #   xfce4-taskmanager mousepad ristretto file-roller gvfs-backends xautolock unclutter
 #   fonts-liberation fonts-liberation2 fonts-crosextra-{carlito,caladea} papirus-icon-theme
@@ -164,8 +164,14 @@ command -v hciconfig >/dev/null || say "WARNING" "hciconfig missing - the loudsp
 printf '[Desktop Entry]\nType=Application\nName=Bluetooth Manager\nExec=blueman-applet\nX-GNOME-Autostart-enabled=true\n' > "$H/.config/autostart/blueman.desktop"
 say "bluetooth loudspeaker mode" "class 0x240414 service + wireplumber roles"
 
-# ---- 4. KIOSK + APP SCREENSAVER (Firefox, #204/#205) ------------------------------------
-sudo install -m755 "$HERE/hcc-kiosk-start" "$HERE/hcc-screensaver" /usr/local/bin/
+# ---- 4. KIOSK + APP SCREENSAVER (Edge since 2026-11-02, #259) ---------------------------
+curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /usr/share/keyrings/microsoft-edge.gpg >/dev/null
+echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-edge.gpg] https://packages.microsoft.com/repos/edge stable main' | sudo tee /etc/apt/sources.list.d/microsoft-edge.list >/dev/null
+sudo apt-get update -qq && sudo apt-get install -y -qq microsoft-edge-stable
+sudo mkdir -p /etc/opt/edge/policies/managed
+echo '{ "HardwareAccelerationModeEnabled": false, "HideFirstRunExperience": true }' | sudo tee /etc/opt/edge/policies/managed/hcc-205-no-gpu.json >/dev/null
+echo '{ "ExtensionInstallForcelist": ["nngceckbapebfimnlniiiahkandclblb;https://clients2.google.com/service/update2/crx"] }' | sudo tee /etc/opt/edge/policies/managed/hcc-bitwarden.json >/dev/null
+sudo install -m755 "$HERE/hcc-browser" "$HERE/hcc-kiosk-start" "$HERE/hcc-screensaver" /usr/local/bin/
 printf '[Desktop Entry]\nType=Application\nName=HCC Wall Panel\nComment=Bring the Home Command Center up on screen at login and keep it there\nExec=/usr/local/bin/hcc-kiosk-start\nX-GNOME-Autostart-enabled=true\n' > "$H/.config/autostart/hcc-kiosk.desktop"
 say "kiosk + screensaver" "/usr/local/bin/hcc-kiosk-start, hcc-screensaver"
 
@@ -173,7 +179,7 @@ say "kiosk + screensaver" "/usr/local/bin/hcc-kiosk-start, hcc-screensaver"
 mkdir -p "$H/Desktop"
 for L in "Sling TV|https://watch.sling.com" "Braves|https://braves.tv"; do
   n=${L%%|*}; url=${L#*|}
-  printf '[Desktop Entry]\nVersion=1.0\nType=Application\nName=%s\nExec=firefox --new-window %s\nIcon=firefox\nTerminal=false\n' "$n" "$url" > "$H/Desktop/$n.desktop"
+  printf '[Desktop Entry]\nVersion=1.0\nType=Application\nName=%s\nExec=/usr/local/bin/hcc-browser --new-window %s\nIcon=microsoft-edge\nTerminal=false\n' "$n" "$url" > "$H/Desktop/$n.desktop"
   chmod +x "$H/Desktop/$n.desktop"
 done
 
@@ -192,7 +198,7 @@ for f in "$H"/Desktop/*.desktop; do
   chmod +x "$f"
   gio set -t string "$f" metadata::xfce-exe-checksum "$(sha256sum "$f" | cut -d' ' -f1)" 2>/dev/null
 done
-say "Sling + Braves launchers (desktop)" "Firefox, $(ls "$H"/Desktop/*.desktop 2>/dev/null | wc -l) trusted"
+say "Sling + Braves launchers (desktop)" "Edge, $(ls "$H"/Desktop/*.desktop 2>/dev/null | wc -l) trusted"
 
 # 2026-10-27: xfdesktop CACHES the trust state in memory, so stamping the launchers above
 # is not enough on its own - without a reload xfdesktop keeps serving the OLD cache and every

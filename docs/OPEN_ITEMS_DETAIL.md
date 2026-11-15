@@ -3590,3 +3590,75 @@ should first prove the question still has two possible answers.
 
 🔴 **The pattern across all five: every one of them was reporting status to Jeff or
 asking him to decide something I could settle. The measurement was always available to me.**
+
+
+## #234 - 2026-11-15: the retention policy that freed nothing for 29 days
+
+**Measured state, 1:2x-1:3x AM:**
+```
+  iCloudDrive total              1768 files   31.59 GB   (row said 14.54 GB)
+  iCloudDrive\.Trash              147 files   20.24 GB   (row said  4.97 GB)
+      of which Beehive tars        58 files   20.15 GB   = 99.6%
+      everything else              86 files    0.09 GB
+      oldest item                           2,775 days   (7.6 years - it does NOT self-purge)
+      already past 30 days        108 files   11.62 GB
+  HCC-Beehive-Backups              30 files   10.90 GB   (row said 9.13 GB in 17)
+      complete .tar                14 files              10-31..11-14, 11-13 MISSING
+      orphan .partial / .id        14 files    2.35 GB   10-12, 10-17, 10-30, 11-13 + 10 stubs
+  C: free                                     51.02 GB
+```
+
+**Four defects in `Sync-HABackup.ps1`, every one mine.**
+
+**(1) Housekeeping was unreachable on most days - the big one, and I only found it by RUNNING the script.**
+The prune + sweep sat after the download *inside* the `try`. The `SKIP: already exists` path does `exit 0` and the
+`catch` exits 1, so both bypassed cleanup completely; it ran only on a day a NEW file landed. The proof was the
+first live run:
+```
+  2026-11-15 01:28:30 SKIP: ...HCC-Beehive-Backup-2026-11-14.tar already exists (backup_id 8b10d8a3)
+  exit code: 0   elapsed: 1.1s      <- and the orphan count did not move
+```
+Reading the file would never have shown that. Hoisted to `Invoke-Housekeeping` and called on the SKIP path too.
+
+**(2) The prune is structurally blind to partials.** Tested rather than reasoned about, because Windows wildcard
+matching has real quirks (`*.doc` matching `.docx`):
+```
+  Get-ChildItem -Filter "HCC-Beehive-Backup-*.tar"  ->  MATCHED only the .tar
+                                                        NOT .tar.partial, NOT .tar.partial.id
+```
+And a `.partial` is reachable by the resume logic only while it IS today's date-stamped target, so once midnight
+passes the bytes are both unresumable and unprunable. 10-12's partial outlived four later prunes.
+
+**(3) A transient file lock loses the whole day, with no retry.**
+`2026-11-13 06:33:15 ERROR: The process cannot access the file because it is being used by another process.`
+That is why 11-13 has no backup. Added `Invoke-WithLockRetry` (3 tries, 20 s) around the lock-prone `Move-Item`; on
+final failure it rethrows, so behaviour on a genuine failure is unchanged.
+
+**(4) The `.Trash` shadow was never reclaimed.** Every tar in `.Trash` has a matching `PRUNED:` line in
+`backup_sync.log` on the expected date - 10-22 -> 11-06, 10-23 -> 11-07, 10-24 -> 11-08, 10-25 -> 11-09,
+10-26 -> 11-10, **5 for 5**, each present twice. So "keep 14" has been growing a shadow copy of itself.
+
+**A correction to my own first theory, kept because it matters.** I assumed `Remove-Item` inside iCloudDrive always
+lands in `.Trash`. A probe file created and deleted within 6 s did NOT appear there - which I refused to bank on,
+since a never-uploaded file has no deletion to stage. The sweep then settled it: removing 13 never-uploaded partials
+left `.Trash` at **exactly 147 files / 20.24 GB** while C: free rose by the full 2.35 GB. So the real rule is
+narrower than either guess: **iCloud stages a `.Trash` copy only for a file it has already uploaded.** Completed
+tars qualify; partials and my probe did not. Both observations fit that; neither one alone did.
+
+**Feature test of the fix - a real run, not a lint:**
+```
+  SWEPT 13 orphaned partial(s), 2,406 MB reclaimed: 10-12.partial, 10-16.id, 10-17.partial,
+    10-18.id, 10-19.id, 10-29.id, 10-30.partial, 11-04.id, 11-07.id, 11-10.id, 11-11.id,
+    11-12.id, 11-13.partial
+  orphan files 14 -> 1   (survivor = HCC-Beehive-Backup-2026-11-14.tar.partial.id, the protected $IdPath)
+  complete tars 14 -> 14 (nothing valid touched)
+  C: free  51.02 GB -> 53.37 GB
+  PARSES CLEAN, 262 lines; all 4 copies md5 8ABE4497
+  scheduled task "HCC Beehive Backup Sync" (next 11/15 6:33 AM) runs the patched HCC-Scripts copy
+```
+
+**The one irreversible step, left for Jeff:** `$PurgeTrashCopies` is line 25 and ships `$false`. Flipping it to
+`$true` makes every future prune reclaim its own `.Trash` copy, and a one-time purge clears the standing
+**20.15 GB / 58 tars**. That permanently deletes completed HA backups older than 14 days - precisely what the
+retention policy always meant, but irreversible, so it is not mine to take. Orphan `.partial` files are treated
+differently on purpose and need no permission: they were never valid backups.

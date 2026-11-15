@@ -37,10 +37,13 @@ const LIMITS = [
   // mower sensor field contract, the LUX API reference and the cost-ledger narrative all
   // moved to docs/CLAUDE_TRIMMED_SECTIONS_2026-10-08.md. ~5,279 tokens saved on EVERY turn.
   // Cap ratcheted down to just above the new size so the gain cannot quietly erode.
-  { p: path.join(REPO, 'CLAUDE.md'),                max: 600,  kb: 52,  when: 'EVERY TURN' },
+  // 2026-11-02: ratcheted again after moving the bulk to PROJECT_REFERENCE_APP.md, GATE_HISTORY.md,
+  // OPEN_ITEMS_DETAIL.md and FINDINGS_AND_STOPS.md. MEMORY.md added: it had no cap and reached 18 KB.
+  { p: path.join(REPO, 'CLAUDE.md'),                max: 400,  kb: 36,  when: 'first repo file + every compaction' },
   { p: path.join(HOME, 'CLAUDE.md'),               max: 80,   kb: 5,   when: 'EVERY TURN' },
-  { p: path.join(REPO, 'docs', 'SESSION_START.md'), max: 260,  kb: 18,  when: 'once per session' },
-  { p: path.join(REPO, 'docs', 'OPEN_ITEMS.md'),    max: 3600, kb: 290, when: 'once per session (read gate)' },
+  { p: path.join(HOME, '.claude', 'projects', 'C--Users-jeffl', 'memory', 'MEMORY.md'), max: 110, kb: 13.5, when: 'EVERY TURN' },
+  { p: path.join(REPO, 'docs', 'SESSION_START.md'), max: 220,  kb: 15,  when: 'once per session' },
+  { p: path.join(REPO, 'docs', 'OPEN_ITEMS.md'),    max: 200,  kb: 45,  when: 'once per session (read gate)' },
 ];
 
 let fails = 0;

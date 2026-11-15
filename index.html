@@ -59,6 +59,7 @@ button{font-family:inherit;cursor:pointer}
   --a-climate:#f97316;
   --a-guardian:#3d7dd8;
   --a-car:#7b8a9e;
+  --a-studio:#a855f7;
   /* ── SEMANTIC STATUS TOKENS — single source of truth for good/caution/bad/info.
      Use these (or statusColor()/.s-* classes) everywhere; never hardcode the hexes. */
   --ok:#22c55e;
@@ -145,6 +146,7 @@ html.light{
   --a-climate:#ea580c;
   --a-guardian:#2563eb;
   --a-car:#5a6577;
+  --a-studio:#7e22ce;
   /* card-category title colors used around the app */
   --c-sensor:#1d4ed8;
   --c-status:#15803d;
@@ -338,6 +340,7 @@ html,body{
 #snav-yard.active   {border-bottom-color:var(--a-yard);background:rgba(192,57,43,.05)}
 #snav-guardian.active{border-bottom-color:var(--a-guardian);background:rgba(61,125,216,.05)}
 #snav-car.active{border-bottom-color:var(--a-car);background:rgba(123,138,158,.06)}
+#snav-studio.active{border-bottom-color:var(--a-studio);background:rgba(168,85,247,.06)}
 
 /* ── SECTIONS ───────────────────────────────────────────────────────────── */
 .hero-slot{display:none}
@@ -2352,6 +2355,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </button>
   <button class="snav-btn" id="snav-car" onclick="hccSection('car',this)">
     <span class="snav-icon">&#128663;</span><span>CAR</span>
+  </button>
+  <button class="snav-btn" id="snav-studio" onclick="hccSection('studio',this)">
+    <span class="snav-icon">&#127909;</span><span>STUDIO</span>
   </button>
 </nav>
 
@@ -4533,6 +4539,113 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </div>
 
 </div><!-- /section-car -->
+
+<!-- ==================================================================
+     SECTION 7: STUDIO  (garage repair bench + Claude workstation)
+     #287. Jeff 11-08: a tab where everything in the studio is in one place.
+     Entity ids here are DISCOVERED from /api/states at runtime, not hardcoded.
+     ================================================================== -->
+<div id="section-studio" class="hcc-section">
+
+  <div class="card">
+    <div class="card-title" style="color:var(--a-studio)">&#127909; Garage Repair Studio <span id="studioConn" class="irr-conn"></span></div>
+    <div id="studioBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5">
+      The repair bench, the Claude workstation and the filming rig. Door control stays on
+      <b>GUARDIAN</b> on purpose &mdash; one motor, one card.
+    </div>
+  </div>
+
+  <!-- ── BENCH POWER: discovered garage/shed switches ──────────────────── -->
+  <div class="card" id="studioPowerCard" style="display:none">
+    <div class="card-title">&#128268; Bench Power &amp; Light</div>
+    <div id="studioPowerList"></div>
+    <div id="studioPowerNote" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
+  </div>
+
+  <!-- ── DOOR + MOTION, READ-ONLY ─────────────────────────────────────── -->
+  <div class="card" id="studioDoorCard" style="display:none">
+    <div class="card-title">&#128682; Garage Door &amp; Motion <span style="font-size:10px;color:var(--muted);font-weight:600">READ-ONLY</span></div>
+    <div id="studioDoorRows"></div>
+    <button class="btn-full btn-gray" style="margin-top:10px" onclick="hccSection('guardian',document.getElementById('snav-guardian'));setTimeout(function(){hccScroll('garageCard')},60)">&#128737;&#65039; OPEN / CLOSE ON GUARDIAN &#8594;</button>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px">
+      Open in the afternoon heat is <b>correct</b> and is never flagged. Still open after
+      <b>10 PM</b> is a real finding &mdash; that push is wanted.
+    </div>
+  </div>
+
+  <!-- ── THE MIC ───────────────────────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">&#127908; The Mic</div>
+    <div class="wx-banner wx-caution" style="font-size:12px">
+      <b>ONE COMMAND AT HOOKUP.</b> On the bench Lenovo, plug the mic into the
+      <b>pink jack</b> and run:
+      <div style="margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:700">hcc-mic-on</div>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">
+      It forces the pink external jack (the internal mic outranks it 8900 vs 8700, so
+      <b>plugging in does not switch the input by itself</b>), unmutes, sets Capture 80% +
+      Mic Boost 2, and loads the <b>HCC-Broadcast</b> chain:
+      <div style="margin-top:6px;color:var(--text);font-weight:700;font-size:11.5px;letter-spacing:.3px">
+        speex &#8594; gate &#8594; equalizer &#8594; compressor &#8594; de-esser &#8594; limiter
+      </div>
+      <div style="margin-top:10px">
+        <b style="color:var(--ok)">FIXED:</b> the mic path had <b>no processing at all</b> &mdash;
+        the preset reported as loaded with an empty chain.<br>
+        <b style="color:var(--warn)">NOT YET PROVEN:</b> the tone. That needs a real capsule
+        plugged in, then a raw-vs-processed measurement. <b>No claim until then.</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── THE SCREENS ───────────────────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">&#128421;&#65039; The Monitor Tree</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.6">
+      <b style="color:var(--text)">Measured caps, not guessed:</b> Acer UHD 620 drives
+      <b>3 displays including its own panel</b>; the Lenovo's Sandy Bridge drives <b>2</b>.
+      <b>3 + 2 = the 5 screens wanted, $0.</b>
+    </div>
+    <div style="margin-top:10px;font-size:12px;line-height:1.7">
+      <div><b style="color:var(--a-studio)">ACER</b> &rarr; its panel + 32&quot; onn Roku TV (HDMI) + old Dell (VGA)</div>
+      <div><b style="color:var(--a-studio)">LENOVO</b> &rarr; its panel + 24&quot; Toshiba (HDMI)</div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">
+      The two HDMI screens sit on <b>different machines</b>, so one HDMI jack each stops
+      mattering. A 6th screen needs a USB DisplayLink adapter, and it
+      <b>must go on the Acer</b> &mdash; the Lenovo has no USB 3 at all (both buses enumerate
+      480M). Keyboard and mouse cross between them with <b>Deskflow</b>, so there is
+      <b>no KVM to buy</b>.
+    </div>
+  </div>
+
+  <!-- ── THE SHEETS ────────────────────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">&#128196; The Printable Sheets</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">
+      Built for the workshop wall. They open from the repo on the beast.
+    </div>
+    <div id="studioSheets" style="font-size:12.5px;line-height:1.9;overflow-wrap:anywhere;word-break:break-word">
+      <div>&#128206; <b>Cables &amp; components</b> &mdash; <code>docs/projects/garage_studio_cables_and_components.html</code></div>
+      <div>&#9745;&#65039; <b>Phase-1 checklist</b> &mdash; <code>docs/projects/garage_studio_phase1_checklist.html</code></div>
+      <div>&#128214; <b>The full plan</b> &mdash; <code>docs/projects/garage_repair_studio_2026-11-08.md</code></div>
+    </div>
+  </div>
+
+  <!-- ── WHAT IS OWED ──────────────────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title" style="color:var(--warn)">&#9888;&#65039; Owed Before This Is Done</div>
+    <div style="font-size:12.5px;line-height:1.8">
+      <div><b>JEFF &mdash; 3 plugs:</b> webcam &rarr; a blue USB 3 port on the Acer, monitor &rarr; Lenovo, bench light.</div>
+      <div><b>JEFF &mdash; 2 clicks:</b> start Deskflow both ends, then push the mouse across the screen edge.</div>
+      <div><b>JEFF &mdash; 1 meter read:</b> DMM the pink jack ring-to-sleeve for DC. <b>~2&ndash;5 V = plug-in power is there.</b></div>
+      <div><b>JEFF &mdash; 2 looks:</b> is there a blue 15-pin VGA socket on the Acer? Is there HDMI on the 24&quot; Toshiba?</div>
+      <div style="margin-top:6px"><b style="color:var(--a-studio)">CLAUDE:</b> the raw-vs-processed mic measurement, the moment a capsule is plugged in.</div>
+    </div>
+  </div>
+
+</div><!-- /section-studio -->
+
 
 <!-- CART FAB -->
 <button class="cart-fab" id="cartFab" onclick="showModal('cart')">&#128722;<span id="cartCount">0</span></button>
@@ -9922,6 +10035,7 @@ function hccSection(id, btn) {
   if (id === 'guardian') { loadGuardian(); loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock(); }
   if (id === 'car') { carSwitchVehicle(_activeVehicle); }
   if (id === 'yard') { mowerSync(false); }
+  if (id === 'studio') { loadStudio(); }
   if (id === 'weather') {
     loadWeather();
     // 2026-09-16: the station card (dew point, rain week/month, last rain, gust,
@@ -13126,6 +13240,110 @@ function garageSensorIsOpen(sensor){
   return inverted ? !isOn : isOn;
 }
 // Controls the garage entity/entities. Card auto-shows when any of the three exist.
+// ── #287 STUDIO ────────────────────────────────────────────────────────────────
+// Discovers its entities from /api/states by name (the loadLights pattern) instead of
+// hardcoding ids. Written 2026-11-11 while HA could not be queried from this session —
+// so NOTHING here asserts an entity name that was not seen in the live payload.
+function studioIsBench(s){
+  var id = (s.entity_id || '').toLowerCase();
+  var fn = ((s.attributes && s.attributes.friendly_name) || '').toLowerCase();
+  return /garage|shed|bench|workshop|studio/.test(id) || /garage|shed|bench|workshop|studio/.test(fn);
+}
+function loadStudio(){
+  var banner = document.getElementById('studioBanner');
+  var conn   = document.getElementById('studioConn');
+  var pCard  = document.getElementById('studioPowerCard');
+  var dCard  = document.getElementById('studioDoorCard');
+  function set(cls, html){ if (banner){ banner.className = 'wx-banner ' + cls; banner.innerHTML = html; } }
+  if (!getHaToken()){
+    set('wx-load', '&#128161; Connect Beehive on HOME to control the bench lights and plugs');
+    if (pCard) pCard.style.display = 'none';
+    if (dCard) dCard.style.display = 'none';
+    if (conn) conn.textContent = '';
+    return;
+  }
+  if (conn){ conn.textContent = '\u25cf'; conn.style.color = 'var(--warn)'; }
+  haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
+  .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(function(states){
+    if (!Array.isArray(states)) throw new Error('bad payload');
+    if (conn){ conn.textContent = '\u25cf'; conn.style.color = 'var(--ok)'; }
+
+    // ---- bench power: switches/lights in the garage, minus the things that are NOT lamps.
+    // The door relay would be PULSED by a toggle (it moves the door) and the motion-detection
+    // switch belongs to the camera stack, which is frozen. Neither is bench power.
+    var pow = states.filter(function(s){
+      var id = s.entity_id;
+      if (id.indexOf('switch.') !== 0 && id.indexOf('light.') !== 0) return false;
+      if (!studioIsBench(s)) return false;
+      if (/door_opener|_opener$|motion_detection|_repeater$/.test(id)) return false;
+      return true;
+    });
+    var pl = document.getElementById('studioPowerList');
+    var pn = document.getElementById('studioPowerNote');
+    if (pow.length && pl){
+      pl.innerHTML = pow.map(function(s){
+        var on = s.state === 'on';
+        var nm = (s.attributes && s.attributes.friendly_name) || s.entity_id;
+        return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">'
+          + '<span style="font-size:18px">' + (on ? '\uD83D\uDFE1' : '\u26AA') + '</span>'
+          + '<span style="flex:1;font-size:13px;font-weight:700;color:var(--text)">' + escHtml(nm) + '</span>'
+          + '<button class="btn-full ' + (on ? 'btn-gray' : 'btn-green') + '" style="width:auto;padding:8px 12px;font-size:11px" onclick="studioToggle(\'' + s.entity_id + '\',this)">'
+          + (on ? 'TURN OFF' : 'TURN ON') + '</button></div>';
+      }).join('');
+      if (pn) pn.innerHTML = 'Found by name match in the live payload \u2014 ' + pow.length
+        + ' device(s). The door relay and the camera switch are deliberately excluded.';
+      if (pCard) pCard.style.display = '';
+    } else {
+      if (pCard) pCard.style.display = 'none';
+    }
+
+    // ---- door + motion, read-only
+    var door = states.filter(function(s){
+      return /^(cover|binary_sensor)\./.test(s.entity_id) && studioIsBench(s);
+    });
+    var dr = document.getElementById('studioDoorRows');
+    if (door.length && dr){
+      dr.innerHTML = door.map(function(s){
+        var nm = (s.attributes && s.attributes.friendly_name) || s.entity_id;
+        var st = s.state;
+        var good = /^(closed|off)$/.test(st);
+        var col = st === 'unavailable' || st === 'unknown' ? 'var(--muted)' : (good ? 'var(--ok)' : 'var(--warn)');
+        return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">'
+          + '<span style="flex:1;font-size:12.5px;color:var(--text)">' + escHtml(nm) + '</span>'
+          + '<b style="font-size:12px;color:' + col + ';letter-spacing:.5px">' + escHtml(String(st).toUpperCase()) + '</b></div>';
+      }).join('');
+      if (dCard) dCard.style.display = '';
+    } else {
+      if (dCard) dCard.style.display = 'none';
+    }
+
+    var n = pow.length + door.length;
+    if (n) set('wx-go', '\u2705 Bench online \u2014 <b>' + n + '</b> studio device(s) reporting');
+    else   set('wx-caution', '\u26a0\ufe0f Beehive answered, but nothing in the garage is reporting yet');
+  })
+  .catch(function(e){
+    if (conn){ conn.textContent = '\u25cf'; conn.style.color = 'var(--bad)'; }
+    set('wx-no', '\u26a0\ufe0f Could not read Beehive: ' + escHtml(e && e.message ? e.message : 'error'));
+    if (pCard) pCard.style.display = 'none';
+    if (dCard) dCard.style.display = 'none';
+  });
+}
+function studioToggle(entity, btn){
+  if (!entity) return;
+  var dom = entity.split('.')[0];
+  if (btn){ btn.disabled = true; btn.textContent = '\u2026'; }
+  haFetch('/api/services/' + dom + '/toggle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ entity_id: entity }),
+    signal: AbortSignal.timeout(20000)
+  })
+  .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); })
+  .catch(function(){ /* the refresh below shows the real state either way */ })
+  .then(function(){ setTimeout(loadStudio, 1200); });
+}
+
 function loadGarage(preFetchedStates){
   var card = document.getElementById('garageCard');
   var banner = document.getElementById('garageBanner');

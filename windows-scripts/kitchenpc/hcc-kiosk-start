@@ -6,7 +6,8 @@
 #   --kiosk + policy dom.allow_scripts_to_close_windows=true  -> the app's own X closes it
 #   the NORMAL Firefox profile (no --profile)                  -> the HA login is remembered
 #   ?kiosk=1&rot=60                                            -> the app rotates, no burn-in
+# 2026-11-02: Firefox to Edge, since Sling names Chrome or Edge. Jeff: "delete it and put a browser on there that will work". GPU off by /etc/opt/edge/policies/managed.
 export DISPLAY="${DISPLAY:-:0}"
 sleep 20                                   # let the desktop and network settle first
 pgrep -f 'loewenhome\.com/\?kiosk=1' >/dev/null 2>&1 && exit 0
-exec firefox --kiosk 'https://loewenhome.com/?kiosk=1&rot=60'
+exec hcc-browser --start-fullscreen --app='https://loewenhome.com/?kiosk=1&rot=60'
