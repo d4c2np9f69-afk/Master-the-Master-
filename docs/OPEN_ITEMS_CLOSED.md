@@ -5112,3 +5112,82 @@ reported. Two rules follow:
 
 **No fix shipped and none needed. Do NOT edit the clock's night forecast** - the entries age out of
 `system_log` on their own.
+
+
+## 2026-11-15 #248 CLOSED - the 9 ppm was a PINNED DEVICE READOUT, and Jeff's reset proved it
+
+**The row's one real question was: is the 0 -> 9 ppm step on 10-24, two days after the Tempstar
+gas pack went in, a real combustion signal?** It is not. Jeff reset the Kidde at about 5:23 PM CT
+on 11-15 and the readout fell to 0 and stayed there.
+
+Straight from `/api/history/period` on `sensor.smoke_and_co2_co_ppm`:
+
+    9             2026-11-15T00:46:06Z
+    unavailable   2026-11-15T23:23:34Z     <- Jeff's reset, 5:23 PM CT
+    9             (the value it had held on 8 of 8 samples for 22 days)
+    0             2026-11-15T23:38:04Z     <- 5:38 PM CT, after the reset
+
+**Why that settles it: a real 9 ppm ambient source does not disappear because you power-cycle the
+detector.** The characterisation on the row was already pointing here - the figure read *exactly*
+`9` on 8 of 8 samples, never 8, never 10, while `signal_strength` drifted normally in the same
+window. That is the signature of a value pinned in the device, and a reset is exactly what clears
+one. Same class as the frozen-cloud-sensor case already on the record.
+
+**Confirmed live afterwards, through the app's own Guardian card (feature test, not a component
+check) at 5:4x PM CT:** CO LEVEL `0 ppm`, SMOKE LEVEL `0`, BATTERY OK, CONNECTION Online,
+WI-FI `-47 dB / Loewen301`, all three alarms **Clear**, all 8 self-checks OK, replace-by Jan 2037.
+And read directly from HA at the same time: `co_ppm 0`, `smoke_level 0`,
+`binary_sensor.smoke_and_co2_co_alarm off`, `_online on`, `reset_flag off`, `signal_strength -48`.
+
+### The ONE thing worth watching, stated so it is not mistaken for a loose end
+
+A Kidde CO sensor does report real ppm, so the alternative hypothesis deserves a named test
+rather than a dismissal: **if a genuine low-level source existed, the reading would CLIMB BACK
+gradually.** So the discriminator is the SHAPE of any return, not the fact of one:
+
+* back to **exactly `9` and pinned again** => the device, not the house. Replace or RMA it.
+* a **gradual climb** (1, 2, 3 ...) => a real source, and the combustion/flue check goes back on.
+
+**The alarm path never depended on this number** and still does not: the siren fires on
+`binary_sensor.smoke_and_co2_co_alarm`, which is the device's OWN decision, with the BLE channel
+(`sensor.kidde_smoke_co_d7_73_status_payload`, `fingerprint_verified: true`) as an independent
+second opinion.
+
+**Also corrected while closing this:** the 9 ppm yardstick was wrong in the original finding - 9 ppm
+is the EPA **OUTDOOR** 8-hour NAAQS, not an indoor limit. That correction stands regardless.
+
+## 2026-11-15 - THE GUARDIAN SAFETY SECTION IS BUILT AND LIVE-PROVEN, not pending
+
+Jeff, 11-15: *"We do have a kiddie smoke and co2 detector already installed ... It's in the app
+under the guardian section ... It just hasn't been tied together and built yet but the components
+are installed."*
+
+**The components are installed AND they are tied together - that half is done, and this is the
+proof rather than a code read.** The deployed app at `loewenhome.com` was driven with a real
+browser and its Guardian tab opened; what rendered:
+
+    grd-smoke chip      "Clear"  (class hs-ok)
+    smokeCard           shown
+    smoke list, 3 rows  CARBON MONOXIDE Clear 7m / HARDWIRED NETWORK - EVERY ALARM ON
+                        THE CHAIN Clear 7m / SMOKE Clear 7m
+    smoke detail, 11 rows   CO 0 ppm · smoke 0 · battery OK · online · -47 dB Loewen301 ·
+                        last seen 2m · replace Jan 2037 (10.2 yr) · excess-smoke diagnostic
+                        none · alarm sounder Active · HOUSE SIREN Ready, silent ·
+                        self-test 26d ago
+    faults line         "All 8 self-checks OK - sensors, battery, end-of-life"
+    guardian banner     "PROTECTED"   · water NORMAL · doors SECURE · people 2 HOME · gas NORMAL
+    page errors         none
+
+So the integration, the 28-entity readout Jeff asked for on 10-19, the chip, the card and the
+siren arming all work end to end. **Nothing about the Kidde is owed on the build side.**
+
+**What is genuinely NOT finished is ONE thing, and it is on the list as #252: the siren has only
+ever been proven AVAILABLE, never AUDIBLE.** The chain is built and the fire path is verified
+un-capped, but no one has heard it fire. That is the real remaining gap in the safety subsystem,
+it is mine, and it needs saying out loud before it happens because it is 120 dB and Jeff is in
+the house.
+
+**One instrument note for the next session, so this is not re-litigated:** when feature-testing
+this card, do **not** read `#smokeBanner`'s text without checking its `display`. On the healthy
+path that banner is `display:none` and still contains its original "Loading..." markup, which
+reads like a stuck card and is not one. Check `faultsShown`/`display`, as the fault line does.
