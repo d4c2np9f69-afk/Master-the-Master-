@@ -5071,3 +5071,44 @@ the share contents move. The assertion this row makes is *lists without a passwo
 | “~~#206~~ **STRUCK** 2026-11-11” on Jeff’s table | 🔴 Contradicted the live #206 row. **Unstruck** — striking it was the wrong call; it had no owner at all, which is the #265 defect. |
 
 🔴 **The lesson, and it is the file’s own rule turned on itself:** *“strike an item in the same commit that finishes it… a list that disagrees with reality makes the next session confidently wrong.”* These blocks were **finished work left phrased as open work**, in the one file every session is told to trust. They cost nothing to leave — until the next session believed the house had no smoke detection. Replaced with corrected stop signs, and **4 KB of dead narrative became ~2.9 KB of true text.** 🟢 **One genuinely new item fell out of it: #302**, the panic webhook exposure — world-reachable, GET-fireable, id published in the public repo — which had lived only inside the automation’s own `description` since 10-13.
+
+
+## 2026-11-15 - THE AUDIT'S TEMPLATE ERROR WAS MY OWN PROBE, NOT HIS CLOCK
+
+The session-start audit held this as an open finding:
+
+    [log] homeassistant.helpers.template (x5): Template variable error: 'words' is undefined
+
+**The grandfather clock's night forecast is INNOCENT, and it is proven, not assumed.** Read live
+from `/api/config/automation/config/hcc_grandfather_clock_night_forecast`:
+
+    defines `words`          : True      (the {% set words = {...} %} map is present)
+    uses a namespace         : True
+    occurrences of 86400     : 1         <-- ONE, and it is the moon epoch divisor
+    an N*86400 day offset    : False     <-- the live template has NO day offset at all
+    state                    : on
+    last_triggered           : 2026-11-15T04:00:00Z = 10:00 PM CT on 11-14 - it RAN last night
+
+Every one of the five errored strings begins at `{% set syn = 29.530588853 %}` and carries
+`+ 1*86400`, `+ 2*86400`, `+ 3*86400`, `+ 4*86400`. The live automation sets `words`, `low` and
+`wet` in the lines BEFORE that point, and has no offsets. So what was rendered was a **truncated
+copy of the message with day offsets bolted on** - a four-night preview pushed through
+`/api/template` by an outside caller, which drops the `set` lines and therefore cannot help but
+report `words` as undefined. First 10:55:18 AM, last 11:21:18 AM CT; the add-on, the automation
+and the 10 PM chime were never involved.
+
+### The transferable lesson - this is the reusable part
+
+**Rendering a FRAGMENT of an automation's template through `/api/template` writes real ERROR rows
+into Jeff's system log, and those rows then surface in his audit as findings.** It is the same
+shape as every case in this project where our own diagnostic manufactured the symptom it then
+reported. Two rules follow:
+
+1. **Before treating a template error as a fault, diff the errored string against the LIVE
+   template.** A `set` line missing from the error but present in the automation means the caller
+   truncated it, not that the automation is broken.
+2. **Preview a template by rendering the WHOLE thing**, offsets included, or accept that the error
+   log is being polluted for the next session to trip over.
+
+**No fix shipped and none needed. Do NOT edit the clock's night forecast** - the entries age out of
+`system_log` on their own.

@@ -4872,3 +4872,95 @@ deliberate POST with the known id still fires 120 dB and both phones. The Cloudf
 is the one that actually closes this.
 
 ⚠️ **Both files sit OUTSIDE the repo deliberately.** The backup holds the webhook id in plaintext and this repo is PUBLIC, so they live in `C:\Users\jeffl\HCC-Scripts\tools\` alongside `Rename-HaEntityIds.py`. They were moved off the scratchpad because a reboot clears it and row #302 points at them.
+
+
+### 2026-11-15 #268 - the opener is dead again, and this time HA is EXONERATED by measurement
+
+**When it actually dropped: 6:32 AM CT, not the 09:05 restart.** `/api/history/period` on
+`switch.garage_garage_door_opener` puts the `off` -> `unavailable` transition at
+`2026-11-15T12:32:16.781920+00:00`. The `last_changed` on the state object pointed at 09:05 and
+**that was a lie of the kind this project has already paid for: an HA restart RE-STAMPS
+`last_changed`.** The logbook shows nothing else moving at 12:32:16Z, and the
+`HCC - INTEGRATION AUTO-HEAL` automation was checked BEFORE being blamed - it reloads only
+`['tplink','androidtv']`, never matter. So no automation of ours did this.
+
+**Why it is the device and not HA - each line is a separate test:**
+
+    Matter Server add-on                state = started, version 9.3.0
+    config entry                        state = loaded
+    homeassistant.reload_config_entry   accepted; nothing changed through t+70 s
+    matter/node_diagnostics             node 1, transport wifi, SSID Loewen301,
+                                        MAC 28:05:a5:9e:88:f0, available: FALSE
+    matter/ping_node                    {"fe80::2a05:a5ff:fe9e:88f0%enp1s0": FALSE}
+
+`ping_node` is the one that settles it: that is **HA own commissioner** trying to reach the device
+over the link, not an inference drawn from a missing entity. It cannot reach it.
+
+**Two things I could NOT establish, stated so no later session reads more into this than is there:**
+
+1. **The add-on was never actually restarted.** The WS route returned `{'code': 'unknown_error'}`
+   and the Supervisor proxy `POST /api/hassio/addons/core_matter_server/restart` returns **401 to a
+   long-lived access token** (so does `/info`). A restart therefore remains UNTRIED, and the
+   sentence "still dead after a restart" is NOT claimed. **A future session that wants that test
+   needs the Supervisor token or the add-on own UI, not the user token.**
+2. **ARP proves nothing here.** MAC `28:05:a5:9e:88:f0` is absent from this PC ARP table, and so is
+   the A/C relay - but **these Matter nodes are IPv6 link-local only** (`fe80::`), and IPv6 is not
+   even enabled on this PC NIC. Absence from an IPv4 ARP table is not absence from the network.
+   Do not cite it as evidence.
+
+**What is still WORKING, which bounds the whole problem - this is the useful half:**
+
+    cover.garage_door                        closed
+    binary_sensor.garage_door_down_contact   off     (battery 100, 3000 mV)
+    binary_sensor.garage_man_door_contact    off     (battery 100, 3000 mV)
+    binary_sensor.garage_secure              on
+    sensor.0xa4c138efcd1e7c3d_linkquality    61      (Garage Door Down)
+
+The Zigbee contact sensors and the 10 PM secure automation are untouched. **Jeff can still SEE the
+door state; what he has lost is the ability to DRIVE the door from HA.** The `garage relay
+AUTO-RELEASE` and `STUCK watchdog` automations are both still `on` and simply have nothing to act
+on - they are not a second fault.
+
+**Next step is hands in the garage, in this order: power at the MINI-D, then its Wi-Fi.** Not
+another HA-side attempt - three were made and the commissioner ping already answered the question.
+
+## #303
+
+### 2026-11-15 - Floating Repeater is off the mesh: ONE router, not the mesh
+
+Z2M reports `{"state":"offline"}` for `0xa4c138140f3ce43d` (Floating Repeater), while the other two
+mains routers answer `{"state":"online"}`: **Garage Repeater** and **301 Alarm**. That split is the
+whole diagnosis - a sick coordinator or a sick Z2M would take all three down, so this is **one
+mains-powered USB router that lost power.**
+
+**Availability is the signal that was used, deliberately.** `last_updated` / `last_reported` are
+change-driven and have produced four false alarms on this project already; a mains ROUTER is judged
+by Z2M own ACTIVE ping, which is what `state` reflects.
+
+**The consequence was measured rather than assumed, and it is benign so far:** Guest Bath Leak
+routed through this repeater at LQI 127 when the mesh was mapped on 08-27, and it is **still
+reporting** (`off`, battery 50). The leak sensors are NOT blinded. `light.garage_repeater` is `on`
+with linkquality 29, so the garage leg of the mesh is intact.
+
+**It is named "Floating" because Jeff MOVES it on purpose** - so "where is it plugged in" is his
+answer, not a finding, and this is a $0 fix: plug it back in, or find the outlet that died.
+**Do not re-pair it, and do not blame distance** - the house is one floor and nothing in it is out
+of range (four logged cases where distance was blamed and was not the cause).
+
+### 2026-11-15 #233 CORRECTION - `switch.ac_relay` DOES exist; the earlier row was WRONG
+
+An earlier version of the #233 row said, measured against 674 live entities, that
+**"`switch.ac_relay` does not exist."** That was **WRONG**, and it is corrected here because it is
+exactly the kind of claim the next session would have believed without re-checking.
+
+`switch.ac_relay` **is** in the entity registry, with **`disabled_by: user`**. Jeff disabled it
+deliberately. Per this project own rule, **an entity in a non-default state is EVIDENCE, not a
+fault.** Its hardware is commissioned as **Matter node 2, MAC `a4:f0:0f:f3:46:18`**, and that node
+reads `available: false` with `matter/ping_node` false - entirely consistent with the relay having
+come out during the **10-21/22 A/C replacement**.
+
+None of this is a live risk: both automations built for it are `off` and inert, and the thermostat
+drives the unit directly. **THERMOSTAT MODE IS JEFF'S** and no automation may change it, so an A/C
+relay was always a convenience and never a control path. The four cycle/runtime sensors reading
+`0 / 0.0` are the CORRECT answer for November whether the entity is alive or dead, so they must not
+be cited as evidence in either direction.
