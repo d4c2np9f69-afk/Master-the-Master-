@@ -142,6 +142,45 @@ function check(name, cond, detail) {
   v = await shown();
   check('  a typed mow today adds one: 7', v.mows === '7', `shows ${v.mows}`);
 
+  // ---- THE CASE #269 NAMED AND NOBODY TESTED ---------------------------------------------
+  // #269, verbatim: "hoursBaseline is per-device localStorage, so two devices disagree and a
+  // CLEARED BROWSER SILENTLY REVERTS TO THE 5.9 FACTORY DEFAULT". The drifted-device check above
+  // starts from a seeded 16.4, so it could never catch that - a wiped browser has no
+  // toro21200_core at all and inits hoursBaseline to 5.9, which with the box's 7.7583 would
+  // render 13.7. The server's meter_hours has to win on the first sync instead.
+  // This is the test that fails if anyone ever makes the local baseline authoritative again.
+  console.log('\n-- a browser with NOTHING in localStorage still shows the meter --');
+  const fresh = await browser.newContext({ serviceWorkers: 'block' });
+  const fp = await fresh.newPage();
+  const ferrs = [];
+  fp.on('pageerror', (e) => ferrs.push(e.message));
+  fp.on('dialog', (d) => d.accept());
+  await fp.goto(base);
+  await fp.waitForTimeout(800);
+  await fp.evaluate(() => { const s = document.getElementById('splashScreen'); if (s) s.style.display = 'none'; });
+  const seeded = await fp.evaluate(() => ({
+    core: localStorage.getItem('toro21200_core'), main: localStorage.getItem('toro21200'),
+  }));
+  // The page writes its own core mirror ON LOAD (index.html ~4866) before this can read it, so
+  // a fresh device legitimately already holds the 5.9 factory default here. That IS the
+  // precondition: this device has no real reading of its own, only the default #269 feared.
+  check('  the device has no reading of its own - just the 5.9 factory default',
+    !!seeded.core && JSON.parse(seeded.core).hours <= 5.9, JSON.stringify(seeded.core));
+  await fp.evaluate(() => window.mowerSync(true));
+  await fp.waitForTimeout(600);
+  const fv = await fp.evaluate(() => ({
+    main: document.getElementById('mainHours').textContent,
+    hdr: document.getElementById('hdrHours').textContent, S: S.hours, base: S.hoursBaseline,
+  }));
+  check('  it shows the server meter, NOT 5.9 + box = 13.7', fv.main === '16.6' || fv.main === '15.5',
+    JSON.stringify(fv));
+  check('  and the header agrees with the main number', fv.main === fv.hdr, JSON.stringify(fv));
+  check('  the stale 5.9 factory default is nowhere on screen',
+    fv.main !== '5.9' && fv.main !== '13.7' && fv.main !== '13.66', JSON.stringify(fv));
+  const fours = ferrs.filter((m) => /mowerSync|pushMeterReading|totalMowCount|meter/i.test(m));
+  check('  no page errors on a fresh device', fours.length === 0, fours.join(' | '));
+  await fresh.close();
+
   const ours = errs.filter((m) => /mowerSync|pushMeterReading|totalMowCount|meter/i.test(m));
   check('no page errors from this code', ours.length === 0, ours.join(' | '));
 

@@ -126,6 +126,129 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
   await phone.screenshot({ path: path.join(SHOT, 'studio-390.png'), fullPage: true });
   await phone.close();
 
+  // ---- #287'S UNPROVEN HALF: THE LIVE HA CARDS ------------------------------------------
+  // #287 shipped as "live HA cards unproven until a token exists". The token DOES exist and it
+  // authenticates: GET http://192.168.1.66:8123/api/ -> 200 {"message":"API running."}. The real
+  // reason the cards were never proven is structural, not missing credentials: everything above
+  // loads index.html over file://, and the app's same-origin fetch('/api/ha?path=/api/states')
+  // CANNOT run on a file: origin at all. So the HA half of this tab had no way to execute here,
+  // and "unproven" quietly meant "untestable by this gate".
+  //
+  // So: serve the app over HTTP (which is what production does) and answer /api/ha from the REAL
+  // house payload, fetched by node. Jeff's token never enters a browser - the page's ha_token is
+  // a dummy string whose only job is to make getHaToken() truthy, and the relay holds the real
+  // credential, exactly the division /api/ha exists for.
+  //
+  // SELF-SKIPS when Beehive is unreachable or there is no token file on this machine, like the
+  // other live gates - a gate that fails because the house is asleep teaches nobody anything.
+  const http = require('http');
+  const fs = require('fs');
+  const ROOT = path.join(__dirname, '..');
+  let live = null;
+  try {
+    const tok = fs.readFileSync('C:/Users/jeffl/HCC-secrets/ha_backup_token.txt', 'utf8').trim();
+    const r = await fetch('http://192.168.1.66:8123/api/states', {
+      headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(15000),
+    });
+    if (r.ok) { const j = await r.json(); if (Array.isArray(j) && j.length) live = j; }
+  } catch (_) { live = null; }
+
+  if (!live) {
+    console.log('\n-- live HA cards: SKIPPED (Beehive unreachable, or no token on this machine) --');
+  } else {
+    console.log('\n-- the live HA cards, against ' + live.length + ' REAL house entities --');
+    const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+      '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+      '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon',
+      '.webmanifest': 'application/manifest+json' };
+    const srv = http.createServer((req, res) => {
+      // NB: this file's own `const URL = 'file://' + ...` shadows the global URL constructor,
+      // so parse the path by hand rather than reaching for new URL().
+      const u = { pathname: req.url.split('?')[0] };
+      if (u.pathname === '/api/ha') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify(live));
+      }
+      if (u.pathname.startsWith('/api/')) {
+        res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{}');
+      }
+      const f = path.join(ROOT, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname));
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) {
+        res.writeHead(404); return res.end();
+      }
+      res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+      fs.createReadStream(f).pipe(res);
+    });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+
+    const hctx = await browser.newContext({
+      viewport: { width: 1536, height: 864 }, serviceWorkers: 'block',
+    });
+    await hctx.addInitScript(() => {
+      try { localStorage.setItem('ha_token', 'GATE-FIXTURE-NOT-A-REAL-TOKEN'); } catch (e) {}
+    });
+    const hp = await hctx.newPage();
+    const herrs = [];
+    hp.on('pageerror', (e) => herrs.push(e.message));
+    hp.on('dialog', (d) => d.accept());
+    await hp.goto('http://127.0.0.1:' + srv.address().port + '/');
+    await hp.waitForTimeout(1500);
+    await hp.evaluate(() => { const s = document.getElementById('splashScreen'); if (s) s.style.display = 'none'; });
+    await hp.locator('#snav-studio').click();
+    await hp.waitForTimeout(3000);
+
+    const shown = await hp.evaluate(() => {
+      const g = (id) => document.getElementById(id);
+      const vis = (el) => !!el && el.offsetParent !== null;
+      return {
+        powerVisible: vis(g('studioPowerCard')),
+        doorVisible: vis(g('studioDoorCard')),
+        powerText: (g('studioPowerList') || {}).textContent || '',
+        doorText: (g('studioDoorRows') || {}).textContent || '',
+        banner: (g('studioBanner') || {}).textContent || '',
+        bannerClass: (g('studioBanner') || {}).className || '',
+        connColor: g('studioConn') ? getComputedStyle(g('studioConn')).color : '',
+        buttons: Array.from(document.querySelectorAll('#studioPowerList button')).map((b) => b.textContent.trim()),
+      };
+    });
+
+    // Ground truth taken from the live payload itself, not from the app's own opinion.
+    const fname = (o) => ((o.attributes || {}).friendly_name || o.entity_id);
+    const benchish = (o) => {
+      const id = o.entity_id, fn = String((o.attributes || {}).friendly_name || '').toLowerCase();
+      return /garage|shed|bench|workshop|studio/.test(id) || /garage|shed|bench|workshop|studio/.test(fn);
+    };
+    const expectPower = live.filter((o) => /^(switch|light)\./.test(o.entity_id) && benchish(o)
+      && !/door_opener|_opener$|motion_detection|_repeater$/.test(o.entity_id));
+    const mustNotShow = live.filter((o) => /^(switch|light)\./.test(o.entity_id) && benchish(o)
+      && /door_opener|_opener$|motion_detection|_repeater$/.test(o.entity_id));
+
+    ok(shown.powerVisible, 'BENCH POWER card renders from the live payload (it was hidden with no token)');
+    ok(expectPower.length > 0 && expectPower.every((o) => shown.powerText.indexOf(fname(o)) !== -1),
+       'every live bench device is on screen by its real name — ' +
+       expectPower.map(fname).join(', '));
+    ok(shown.buttons.length === expectPower.length &&
+       shown.buttons.every((t) => t === 'TURN ON' || t === 'TURN OFF'),
+       'each one has exactly one ON/OFF control (' + shown.buttons.join('|') + ')');
+    // THE ONE-MOTOR RULE, now checked against the real house instead of a fixture: the door
+    // relay, the camera's motion switch and the mesh repeater must never appear as bench power.
+    // A toggle next to the door opener would MOVE JEFF'S GARAGE DOOR from the studio tab.
+    ok(mustNotShow.length > 0 && mustNotShow.every((o) => shown.powerText.indexOf(fname(o)) === -1),
+       'the door opener, camera-motion switch and repeater are NOT listed as bench power — ' +
+       mustNotShow.map((o) => o.entity_id).join(', '));
+    ok(/\d/.test(shown.banner) && !/Loading/.test(shown.banner),
+       'the banner reports a real device count, not a stuck spinner — "' + shown.banner.trim() + '"');
+    ok(!/wx-load/.test(shown.bannerClass), 'the banner left the loading state (class ' + shown.bannerClass + ')');
+    ok(shown.doorVisible && /closed|open|Closed|Open|on|off/.test(shown.doorText),
+       'the read-only door/motion card renders live state');
+    ok(herrs.length === 0, 'zero page errors while the live cards rendered' +
+       (herrs.length ? ' — ' + JSON.stringify(herrs.slice(0, 2)) : ''));
+
+    await hp.screenshot({ path: path.join(SHOT, 'studio-live-cards.png'), fullPage: true });
+    await hctx.close();
+    await new Promise((r) => srv.close(r));
+  }
+
   ok(errs.length === 0, 'ZERO uncaught page errors across every tab' +
      (errs.length ? ' — ' + JSON.stringify(errs.slice(0, 3)) : ''));
 

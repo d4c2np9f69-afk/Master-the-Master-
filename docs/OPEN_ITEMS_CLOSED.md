@@ -4954,3 +4954,120 @@ See the row. The headline: **"backup retention" was never an undecided decision*
 implemented all along and there are exactly 14 complete tars. The actual defect was that the prune freed nothing and
 that housekeeping was unreachable on any day a new backup did not land. Found by RUNNING the script, not by reading
 it. 2,406 MB came back immediately; the 20.15 GB backlog is the one irreversible step, and it is Jeff's.
+
+
+## #292 - 2026-11-15 02:0x: CLOSED. The last leg was pointed at an address that machine does not have.
+
+The row's final ask was *"run the same 4-share check when `.176` is up"*, and the 11-15 00:5x reading had
+recorded KitchenPC as **powered off** (`0 real replies, tcp445=False`). Both were wrong, and in the same way:
+**KitchenPC is not `.176`.** Asked the machine itself:
+
+```
+hostname          KitchenPC
+ip -4 -o addr     lo -> 127.0.0.1/8      enp7s0 -> 192.168.1.192/24
+```
+
+One interface, `192.168.1.192`, exactly as `ACCESS_MAP.md` line 185 has said all along. `.176` is the Acer's
+Wi-Fi side (#299). So the machine was never asleep - it was answering on an address nobody was knocking on,
+and this row could have been closed days ago. **A host that does not answer is not the same as a host that is
+off; check what address it actually holds before concluding it is down.**
+
+**The four-share check, KitchenPC(`.192`) -> Beast(`.194`), `smbclient -N` (no credentials offered):**
+
+```
+Jeff   OK    71 items, NO password prompt
+Users  OK     5 items, NO password prompt
+SETUP  OK    68 items, NO password prompt
+D      OK    48 items, NO password prompt
+tcp445=True   tcp139=True
+```
+
+**And the reverse leg, measured from the Beast's own console session** (not over SSH - SSH cannot prove what
+Jeff's desktop reaches): `\\192.168.1.192\KitchenPCFiles` lists **24 items, no password prompt**, tcp445 True.
+KitchenPC runs Samba and offers `KitchenPCFiles` + `print$`.
+
+The item counts deliberately do NOT match the Acer's 48/1/66/43 from 11-15, and that is not a discrepancy to
+chase: `smbclient ls` and PowerShell's `Get-ChildItem` count different things (dot entries, hidden files), and
+the share contents move. The assertion this row makes is *lists without a password*, and all five do.
+
+**All three PCs now proven both ways with no password, which is what #292 existed to establish.**
+
+**The row as it stood when struck:**
+
+| 🟡 **#292** | 🌐 **`.159` CLASH FIXED 11-13 — AND THE ACER→BEAST DIRECTION IS NOW PROVEN TOO (11-15).** Root cause was never the BGW320: the Lenovo’s Wi-Fi held a hand-typed static `.159`, the address reserved for the Acer’s wired MAC. 🔑 **11-15 proof, Acer(`JEFFSLAPTOP`,`.159`)→Beast(`.194`): `tcp445=True`, `tcp139=True`, and `\\192.168.1.194\Jeff|Users|SETUP|D` all list — 48/1/66/43 items, NO password prompt.** ⚠️ **`ping` to the Beast returns False while SMB works** (inbound ICMP is filtered) — do not use ping to judge this path. ⚠️ **Never use `Set-Content` on `hosts`** — it truncated the file to 0 B under a Defender lock. **STILL UNMEASURED: KitchenPC (`.176`) only** — it is powered off (0 real replies, `tcp445=False`) at 00:5x. *(full: OPEN_ITEMS_DETAIL.md #292)* | **CLAUDE** — run the same 4-share check when `.176` is up | 🟡 **ACER↔BEAST PROVEN BOTH WAYS — 1 machine left, and it is asleep** |
+
+
+## 🆕 2026-11-15 — KITCHEN SLING AUDIO + THE CLOCK’S MOON, both closed the same session
+
+| row | what it was | how it was proved |
+|---|---|---|
+| **#281** | Sling’s player mounts at **`volume: 0`**, and a silent `<video>` produces **no PulseAudio sink-input at all** — so `playing()`, which asked *pactl*, was structurally blind to a stream that was playing perfectly. All **170** `no sound → reloading the channel` lines were TRUE and aimed at the wrong layer; a reload cannot move a volume slider. A 2nd defect fell out: `goto()` typed the url with `xdotool` and finished on `/dashboard/home`. | `volume=0 paused=false readyState=4`, `currentTime 1794760490.13→1794760493.12`. New `hcc-cdp-video` asks the video element itself; `goto()` now uses CDP `Page.navigate` (asked for `…/watch`, **landed on `…/watch`**) and logs where it lands. Live 10:4x: `volume 0->1`, `audible=True advanced=True(+2.03s)`, a sink-input appeared after 43 h of none, `is fox: yes`. **12 FAIL → ALL PASS** (`hcc-fox-news-test.sh` §F); md5 `10ab4f1c`. |
+| **#247** | The 22:00 clock read `sensor.moon_phase`, which HA rewrites **once a day at midnight** — so on the Hunter’s Moon it said “a waxing gibbous” 72 minutes before full. `chime.log` also cut every spoken line at **70 chars, exactly where the moon phrase sits**. | Phase computed **at speak time** (epoch `947182440`, synodic 29.530588853 d). The **stored** template rendered live → “The moon is a waxing crescent. Good night.”; theskylive gives 11-15 as **waxing crescent, 5.59 d, 31.4% lit** (first quarter 11-17 11:47 GMT, ~1.3 d away, outside the ±0.5 d window). `speak-full:` logging proven by the 08:03:28 line. ⚠️ The **morning** forecast has no moon phrase and never did — the clause is 22:00-only. |
+
+🔴 **The lesson both share: ask the thing itself.** pactl answers “is audio reaching the sound server”, not “is the player playing audibly”; `sensor.moon_phase` answers “what was the phase at midnight”, not “what is it now”. In both cases the instrument was green-or-stale while the feature was wrong. Full write-ups: `OPEN_ITEMS_DETAIL.md` #281 and #247.
+
+
+## 🆕 2026-11-15 — #269 ENGINE HOUR METER: closed, and the row itself was the stale thing
+
+| row | what it was | how it was proved |
+|---|---|---|
+| **#269** | Three things in one row. The **loss figure** was overstated ~7× and was corrected to **~1.1 h** (the 7.74 ignored `hoursBaseline`). The **“structural weak link”** — *“storing it in KV is the durable fix, JEFF’S CALL, not started”* — was **already built and deployed**; the line was stale and the call was never Jeff’s. And the case the row named, *“a cleared browser silently reverts to the 5.9 factory default”*, had **no test at all**. | `https://toro1-5rz.pages.dev/api/hours` serves `meter_hours: 15.5` from `meter_cal` held **server-side in Cloudflare KV** (`{meter:15.5, box:7.7583, at:2026-11-05T20:49:22Z}`); `index.html:8792` prefers it, with the per-device baseline as fallback only. `mower-meter-app-test.js` gained a wiped-browser block → **17 passed, 0 failed**, and it was proven able to fail on exactly the row’s mistake: forcing the local baseline authoritative gave **FAIL → 13.7** on two checks, reverting gave **ok → 16.6**. |
+
+🔴 **Still open, by design: the under-count itself is firmware — #273** (1.5.0 written, 676 logic checks, not yet flashed). #269 held nothing else.
+
+🔴 **The lesson: a row can be the stale thing.** This one asked Jeff for a decision on work that was already deployed, and it named a failure mode nobody had ever written a test for. Before working a row, measure the thing it describes. Full write-up: `OPEN_ITEMS_DETAIL.md` #269.
+
+
+## 🆕 2026-11-15 — #287 STUDIO TAB: the live HA cards, proven against the real house
+
+| row | what it was | how it was proved |
+|---|---|---|
+| **#287** | The tab was built and feature-tested on 11-11, but shipped with *“live HA cards unproven until a token exists”*. 🔑 **The credential was never the blocker.** A token exists and authenticates (`GET /api/` → 200 `{"message":"API running."}`). The actual blocker was structural: the gate loads `index.html` over **file://**, where the app’s same-origin `fetch(‘/api/ha?path=/api/states’)` **cannot run at all** — so “unproven” meant “**untestable by the test we had**”, the same shape as the 08-21 camera lesson. | The gate now serves the app over HTTP on `127.0.0.1` and answers `/api/ha` from the **real** `/api/states`, fetched by node — **Jeff’s token never enters a browser** (the page holds the literal string `GATE-FIXTURE-NOT-A-REAL-TOKEN`; the relay holds the credential, which is what `/api/ha` is for). Against **674 live entities**: bench card renders, the real device name `Garage fan  Socket` on screen, one ON/OFF control, banner “Bench online — 13 studio device(s)”, door card live (`cover.garage_door = closed`), zero page errors. **Red/green on the one-motor rule** — deleting the exclusion put `switch.garage_garage_door_opener` on screen as a bench toggle and turned 2 checks red; `grep -c "INJECTED FAULT"` → 0 after. Self-skips when Beehive is asleep. |
+
+🔴 **The lesson: “unproven” deserves a reason.** This row blamed a missing token for eleven days. The token was sitting in `HCC_ACCESS.md` the whole time, and the thing actually stopping the proof was the test harness’s own URL scheme. **When something is marked unproven, measure WHY before accepting the stated reason.** Full write-up: `OPEN_ITEMS_DETAIL.md` #287.
+
+
+## 🆕 2026-11-15 — #243 SMOKE/CO: closed on a live measurement, not on an argument
+
+| row | what it was | how it was proved |
+|---|---|---|
+| **#243** | A life-safety row carrying a “known drop mode”. The earlier *“live blind spot right now”* claim was already retracted as WRONG; what was left was whether anything is still owed. Nothing is. | Measured 11-15 11:1x from live `/api/states`: `sensor.smoke_and_co2_last_seen = 2026-11-15T16:18:33Z` — **10:18 AM CT, 57 min before the check** — with `online=on`, `co_ppm 9`, `smoke_level 0`, `-50 dBm`, `days_to_replace 3724`. That field is a **device-side heartbeat**, not a change-driven proxy, which is why it counts. All 28 entities hold real values; newest update 0.97 h old → **25.03 h of margin** on the 26 h threshold. Chain all `on`: silence watchdog, smoke→siren→phones→Echoes, house siren, runaway force-off, deadman; `siren.301_alarm` idle. |
+
+🔴 **What must NOT be changed:** the device reports **~twice a day** (7 days measured: 12 reports, median gap 707 min, typical max 720). **The 26 h threshold is CORRECT — do not tighten it**; “silent for 25 min” or even 6 h proves nothing. The vendor-cloud drop mode will recur, and that is exactly what the watchdog is for — it **fired inside** the 11-11→11-14 outage (11-12 8:00 PM CT). The 11-15 clause-4 fix (`in [‘off’,‘unavailable’,‘unknown’]`) means two nets now, not one. Reopen only if the watchdog goes `off` or the siren chain loses a link — both visible in one `/api/states` read. Full: `OPEN_ITEMS_DETAIL.md` #243.
+
+
+## 🆕 2026-11-15 — THREE ROWS THAT WERE NOT WORK: #253 duplicate, #265 measured false, #240 folded
+
+| row | what it was | why it is off the list |
+|---|---|---|
+| **#253** | “SUPERSEDED BY #268” in its own text — the same SONOFF MINI-D, offline since 10-24. | A **duplicate**. Its one live detail is folded into #268: the prescribed physical power-cycle may be **moot**, because the device reported again at Jeff’s 11-12 20:16 HA restart — so try a reload before touching hardware. |
+| **#265** | “Lightning detector is down, NOT OURS TO FIX, no action possible” — owner **none**. A row that could never close. | **Measured, and it is false.** `blitzortung.ha.sed.pl` → `35.158.104.63`, **TCP 1883 OPEN** from the house. HA says the integration is **loaded**, not `setup_retry`: `integration_entities(‘blitzortung’) = 3`, counter `0` with `unavailable = False`, live `config_entry_id`, **zero** blitzortung lines in the error log, no pending version. ⚠️ **Honest limit: a counter of 0 with no strikes is indistinguishable from a dead subscription** — there is no lightning in middle TN today, so live reception is unproven and not claimed. Both strike automations are armed. |
+| **#240** | The Kidde cloud freeze, reopened 10-20 with *“I CLOSED THIS TOO EARLY AND IT WAS WRONG”*. | **One subject with #243**, which closed the same session on a report **57 min old** from a device-side heartbeat, the measured ~2/day cadence, the whole siren chain `on`, and a watchdog that **fired inside** the 11-11→11-14 outage. The 10-19 close failed for lack of an instrument; there is one now, and two nets since the 11-15 clause-4 fix. Owner cell already read “both done”. |
+
+🔴 **The lesson: “no action possible” is a claim, and claims get measured.** #265 sat with no owner and an unfalsifiable status for 12 days; one DNS lookup and one TCP connect showed the upstream server was answering, and one template call showed the integration had come back on its own. Full write-ups: `OPEN_ITEMS_DETAIL.md` #265 and #240.
+
+
+## 🆕 2026-11-15 — #201 SSD-DAY CHECKLIST: a plan for a visit Jeff already made, differently
+
+| row | what it was | why it is off the list |
+|---|---|---|
+| **#201** | A 09-24 shopping-and-sequence plan for the day the KitchenPC HP would be opened: (1) clean the vents/fan, (2) SSD **+ 2.5→3.5 bracket** then migrate root with LVM `pvmove` while running, (3) fit the 180 W brick. Owner read “CLAUDE (measure + price), JEFF (BIOS keystrokes)”. | **All three items are accounted for in writing, none of them by this row.** (1) **Jeff did it 09-26** — dust **mat** across the fan side of the fins, fan caked, cleaned and re-pasted with **Halnziye HY610**. (2) **Superseded:** he put the **Patriot P210 256 GB SSD in the MAIN bay by itself** and the machine was **reinstalled by PXE** — one drive, so there was never a second PV to `pvmove` onto and the bracket was never needed; the slim DVD “ODD SATA” port the plan eyed ends in a **13-pin SLIMLINE** plug a 2.5" SSD cannot reach. (3) **#205 closed 09-29**, and for a different cause than this item assumed — the resets were the **Chrome GPU policy** (0/4 → 3/3 cold boots), not power. `grep ‘#205’ OPEN_ITEMS.md` → **0** open hits. |
+
+🔴 **Carry forward:** the **old HDD is in a drawer and is NOT wiped** — it holds the 09-23/24 setup. #208 already states that, and #208 is the row that still has a live question (Jeff’s touch/sound check), so nothing is lost here.
+
+🔴 **The lesson (same shape as #265): a row that is a PLAN goes stale the instant the work is done another way, and then looks like unfinished work forever.** A plan row should be struck by whoever records the real outcome — here #208 on 09-26 — not left for a later session to re-derive. It sat 50 days. Full: `OPEN_ITEMS_DETAIL.md` #201.
+
+
+## 🆕 2026-11-15 — TWO BLOCKS IN `OPEN_ITEMS.md` THAT HAD BEEN FALSE FOR A MONTH
+
+`CLAUDE.md` points every session at `OPEN_ITEMS.md` as **THE list**. Below its action table sat ~4 KB of narrative that nobody had revisited after the work got done, stating as **current fact**:
+
+| the claim, verbatim | measured 2026-11-15 |
+|---|---|
+| “**THERE IS NO SMOKE OR CO SENSOR IN HOME ASSISTANT**” · “the largest real safety hole in the house” · buy a **Kidde SM120X** relay, ~$12.50–15 | 🔴 **FALSE since 10-19.** 674 live entities hold **20+ Kidde entities**; `binary_sensor.smoke_and_co2_online` = `on`; `sensor.smoke_and_co2_last_seen` = **16:18:33Z**. A session following this block would have **re-bought a relay for a finished job.** |
+| “**Fire detection — not built at all**… the biggest real hole in the house” | 🔴 **FALSE.** Proven by a REAL chain fire 10-20 07:41 — siren + both phones + every Echo, from the automation’s own trace. Jeff: *“It works awesome”*. |
+| “**Sirens — not built**” | 🔴 **FALSE.** `automation.hcc_house_alarm_siren` = `on`, `last_triggered` **2026-10-20T12:41:49Z**. Two independent paths, three layers of off. Jeff 10-13: *“It’s loud !!”* |
+| “Panic button — v2 built and **disabled**; the OLD one that reaches nobody is **still armed**” | 🔴 **EXACTLY BACKWARDS.** `hcc_panic_button` = **`off`**, `hcc_panic_button_v2_actually_reaches_people` = **`on`**. A session “fixing” this would have **re-armed the automation that reaches nobody.** |
+| “~~#206~~ **STRUCK** 2026-11-11” on Jeff’s table | 🔴 Contradicted the live #206 row. **Unstruck** — striking it was the wrong call; it had no owner at all, which is the #265 defect. |
+
+🔴 **The lesson, and it is the file’s own rule turned on itself:** *“strike an item in the same commit that finishes it… a list that disagrees with reality makes the next session confidently wrong.”* These blocks were **finished work left phrased as open work**, in the one file every session is told to trust. They cost nothing to leave — until the next session believed the house had no smoke detection. Replaced with corrected stop signs, and **4 KB of dead narrative became ~2.9 KB of true text.** 🟢 **One genuinely new item fell out of it: #302**, the panic webhook exposure — world-reachable, GET-fireable, id published in the public repo — which had lived only inside the automation’s own `description` since 10-13.

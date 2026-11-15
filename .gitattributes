@@ -1,2 +1,16 @@
 *.sh text eol=lf
 
+
+# 2026-11-15: the seven EXTENSIONLESS Linux scripts deployed to the KitchenPC are not matched by
+# `*.sh`, and this repo is cloned on Windows with core.autocrlf=true. The committed blobs are all
+# LF (verified by CR-byte count, not by grep - `grep -c $'\r'` in Git-Bash flags every line and
+# lies), but without a rule here a CHECKOUT writes CRLF into the working tree, and these are
+# deployed by scp FROM that tree. `#!/bin/bash\r` is not a shebang.
+windows-scripts/kitchenpc/hcc-app text eol=lf
+windows-scripts/kitchenpc/hcc-browser text eol=lf
+windows-scripts/kitchenpc/hcc-cdp-click text eol=lf
+windows-scripts/kitchenpc/hcc-cdp-video text eol=lf
+windows-scripts/kitchenpc/hcc-fox-news text eol=lf
+windows-scripts/kitchenpc/hcc-kiosk-start text eol=lf
+windows-scripts/kitchenpc/hcc-screensaver text eol=lf
+windows-scripts/kitchenpc/hcc-sling-click text eol=lf

@@ -10208,10 +10208,19 @@ function hccSection(id, btn) {
     document.body.style.left = '';
     document.body.style.top = '';
     window.close();
-    // Chrome only lets a script close a window it owns. The launcher opens this with
-    // --app=, which DOES qualify (verified on this PC 2026-08-20) — but if the page was
-    // opened as an ordinary tab instead, close() is a no-op and Jeff must not be left
-    // staring at a dead button.
+    // RE-PROVEN ON EDGE 2026-11-15 (Edg/156.0.4314.58) on the KitchenPC, off-screen on Xvfb
+    // :77 so the wall panel was never touched. The old note here said --app= is what makes
+    // close() legal; that was WRONG. The actual Chromium rule is HISTORY DEPTH:
+    //   history.length == 1  -> close() works. Measured BOTH an --app= window and a plain
+    //                           --new-window tab: the X closed each, Edge process exited.
+    //   history.length == 2  -> close() is a NO-OP (navigated in from about:blank), and the
+    //                           kioskHint below went display:none -> visible, i.e. Jeff gets
+    //                           "Press Alt + F4" instead of a dead button. That is the red
+    //                           proof that this fallback is real and not decoration.
+    // Why the live panel is safe: this app calls pushState/replaceState ZERO times, so
+    // switching tabs inside it never deepens history. The live kiosk window measured
+    // history.length == 1 after 3783 min (63 h) of real use, with the button present.
+    // If the browser or the launcher ever changes again, re-measure history.length first.
     setTimeout(function(){
       var h = document.getElementById('kioskHint');
       if(h){ h.style.display = 'block'; }

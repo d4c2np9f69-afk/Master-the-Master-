@@ -29,7 +29,7 @@ $KNOWN = @{
     '192.168.1.254' = 'BGW320 gateway'
     '192.168.1.164' = "Angela's work computer"
     '192.168.1.159' = 'JeffsLapTop (Acer - USB gigabit Ethernet, the LIVE address)'
-    '192.168.1.176' = 'JeffsLapTop Wi-Fi (same Acer, assigned but NOT answering 2026-11-13)'
+    '192.168.1.176' = 'STALE - was the Acer Wi-Fi; as of 2026-11-15 that interface holds only a 169.254 link-local, so .176 is assigned to NOTHING'
     # Added from the 2026-09-16 02:04 baseline sweep, so the garage PC stands out when it lands:
     '192.168.1.186' = 'unidentified, reverse-DNS "none.local", no Windows services'
     '192.168.1.241' = 'Roku TV ("32onnRokuTV")'

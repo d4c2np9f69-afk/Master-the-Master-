@@ -180,7 +180,7 @@ which needs **both** Secure Boot (PCR7) **and** clean DMA — see OPEN_ITEMS #4.
 | Machine | Address | How Claude gets in | Proof it worked |
 |---|---|---|---|
 | **Beast** (this PC) | `192.168.1.194` | local | — |
-| **Acer** laptop (`JeffsLapTop`) | 🔴 **`192.168.1.159`** — MEASURED 2026-11-13. **DUAL-HOMED: `.159` = USB gigabit Ethernet (ASIX `VID_0B95 PID_1790`) and ANSWERS; `.176` = its Wi-Fi, still assigned but returns `Destination host unreachable`.** The name resolves (hosts entry, corrected to `.159` on the Beast AND the Lenovo) · user `jeffl` · Windows 11 Home, 1366x768 | **`ssh jeffl@JEFFSLAPTOP`** — key installed | 2026-10-08: `ssh … "powershell … -File C:\HCC-SETUP\x.ps1"` returned output |
+| **Acer** laptop (`JeffsLapTop`) | 🔴 **`192.168.1.159`** — MEASURED 2026-11-13. **DUAL-HOMED: `.159` = USB gigabit Ethernet (ASIX `VID_0B95 PID_1790`) and ANSWERS; `.176` = its Wi-Fi, which as of 2026-11-15 is **NO LONGER ASSIGNED AT ALL** — that interface holds only `169.254.106.69`, a link-local, so pinging `.176` tests nothing.** The name resolves (hosts entry, corrected to `.159` on the Beast AND the Lenovo) · user `jeffl` · Windows 11 Home, 1366x768 | **`ssh jeffl@JEFFSLAPTOP`** — key installed | 2026-10-08: `ssh … "powershell … -File C:\HCC-SETUP\x.ps1"` returned output |
 | **Lenovo** (garage, Linux) | `192.168.1.158` · name resolves · user **`jeffloewen`** · Ubuntu | **`ssh jeffloewen@GARAGELAPTOP`** — key installed | 2026-10-08: returned `GarageLaptop` + `/usr/bin/vlc` |
 | **KitchenPC** (the HP — **now on the network**) | `192.168.1.192` · name resolves · user **`jeffloewen`** · **Ubuntu 26.04.1 LTS** | **`ssh jeffloewen@KITCHENPC`** — key installed | 2026-10-08: returned `KitchenPC` + `Ubuntu 26.04.1 LTS` |
 

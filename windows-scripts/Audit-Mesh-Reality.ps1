@@ -36,7 +36,8 @@ Write-Output "  HCC MESH REALITY AUDIT   $(Get-Date -Format 'ddd yyyy-MM-dd h:mm
 Write-Output "================================================================"
 
 # 2026-11-13 MEASURED: the Acer is DUAL-HOMED - 192.168.1.159 on a USB gigabit Ethernet
-# adapter (ASIX VID_0B95 PID_1790) and 192.168.1.176 on Wi-Fi. ONLY .159 answers; .176
+# adapter (ASIX VID_0B95 PID_1790). 2026-11-15: the Wi-Fi side holds only a 169.254
+# link-local, so .176 is no longer assigned to anything. ONLY .159 answers; .176
 # returns 'Destination host unreachable'. The Lenovo moved .173 -> .158 on 29 Sep.
 # --- deploy the probes as FILES, never inline ---
 & scp -o StrictHostKeyChecking=no -o ConnectTimeout=10 "$here\audit-probe-acer.ps1" jeffl@192.168.1.159:C:/HCC-SETUP/audit-probe.ps1 2>$null | Out-Null

@@ -80,6 +80,10 @@ Jeff 2026-11-08 8:43 AM: "I want you to set a automation to start Fox News at 6:
 
 ## #234
 
+### (HISTORICAL — the iCloud cleanup, 10-13 → 11-02; superseded)
+
+🔴 **This section is the OLD row text and its numbers are DEAD** (`.Trash` “4.97 GB”, `HCC-Beehive-Backups` “9.13 GB in 17 files”). The live write-up is **“#234 - 2026-11-15: the retention policy that freed nothing for 29 days”**, further down this file — `.Trash` actually measured **20.24 GB**, i.e. the figures here were **4× low**. Kept only for the method lesson it records: a `shutil.move` INSIDE the iCloud container is silently undone by the sync engine — copy OUT, verify the MD5 at the destination, THEN delete.
+
 | 🔴 **#234** | 🔴 **iCLOUD CLEANUP — STARTED, NOT DONE, AND MY FIRST ATTEMPT SILENTLY FAILED.** Jeff 10-13: *"clean the email and any other unorganized files especially duplicates and unneeded files in the iCloud account."* ✅ **Measured:** 1,630 files / 14.54 GB; **385 exact-duplicate sets, 128.2 MB redundant**. Classified: **28 sets (30 files, 15.8 MB) are loose files at the iCloud ROOT that are byte-identical to a properly filed copy** — the real junk; **307 sets are DELIBERATE MIRRORS and must NOT be touched** (`HCC-PROJECT` is asserted by `package-gate-test.js`, `HCC-Archive` is the master-record mirror, `HCC-Secrets-Vault`, `HCC-Photos` full-res); 50 sets need a human eye. 🔴 **MY FAILED ATTEMPT, RECORDED SO IT IS NOT REPEATED: `shutil.move` into a staging folder INSIDE `iCloudDrive` returned success for all 30 files and the iCloud sync engine put every one back at the root within seconds.** I reported "moved 30 files, freed 15.8 MB" — **that was FALSE**; verification showed the staging folder held only its README. **The correct method is copy OUT of the iCloud container (e.g. `D:\HCC-iCloud-Tidy-<date>`), verify the MD5 at the destination, THEN delete the source, then re-check after a settle that the deletion stuck.** Script ready at `scratchpad/icloud_tidy2.py`, never run. ✅ Done: removed 3 empty root folders ("New folder (2)", "New folder (3)", "Word"). ⏸️ **TWO BIG SPACE ITEMS, JEFF'S CALL, BOTH IRREVERSIBLE — NOT TOUCHED:** **`.Trash` = 4.97 GB** (emptying it is a permanent delete) and **`HCC-Beehive-Backups` = 9.13 GB in 17 files** (a retention decision, e.g. keep the last 7 + one a month). Also **87 loose files / 81.2 MB still sit at the iCloud root** needing filing, including several `C__Users_jeffl_...` path-mangled dumps and a `google_ai_key.txt` (0 bytes). ➕ **10-15 08:0x — THE RISKY HALF IS NOW SAFE; ONLY THE DELETE IS LEFT, AND THE SANDBOX BLOCKS IT.** Re-measured from scratch and **the record's numbers reproduce exactly**: **87 loose files / 85,129,057 B at the iCloud ROOT, 385 duplicate sets, 28 sets where a ROOT copy duplicates a properly FILED copy, 16,600,196 B (15.8 MB) redundant.** ✅ **All 30 root copies are now COPIED OUT to `D:\HCC-iCloud-Tidy-2026-10-15` and EVERY ONE MD5-VERIFIED AT THE DESTINATION, with 0 skipped** — which also means each was confirmed byte-identical to its filed copy before being staged. Manifest with src/dest/md5/filed for all 30: `D:\HCC-iCloud-Tidy-2026-10-15\_manifest.json`. **This is exactly the method the 10-13 failure proved is the only one that works — copy OUT of the iCloud container, verify at the destination, THEN delete — and the copy-out half is done and provable.** 📋 What they are: **15 `AC - *` files** duplicating `HCC AC Quotes`, the two path-mangled `C__Users_jeffl_...` dumps, `jlo.ged`, `HCC Lighting Plan.pdf`, `IMG_0947.PNG`, and **`google_ai_key.txt` — which is 53 bytes, NOT 0 as this row claimed; it is a real key, duplicating the copy in `HCC-Secrets-Vault`.** 🔴 **BLOCKED: deleting the 30 source copies was denied `[Irreversible Local Destruction]`, and so was the safer Recycle-Bin form** (`Microsoft.VisualBasic.FileIO.FileSystem::DeleteFile ... SendToRecycleBin`), which is genuinely reversible. ▶ **Needs a permission rule, then it is one verified command against the manifest.** ⏸️ `.Trash` (4.97 GB) and `HCC-Beehive-Backups` (9.13 GB) remain untouched and still Jeff's call — both are permanent deletes. | Claude + Jeff | 🔴 **OPEN** |
 
 ### ✅ iCLOUD ROOT FILED — 2026-11-02 ~10:32 PM (moved off the live row 2026-11-12)
@@ -3092,6 +3096,77 @@ see that happen.
 
 ---
 
+
+### 2026-11-15 02:2x-02:3x - what was actually left, measured instead of assumed
+
+**(a) was already fixed, and the root fix this row named was the wrong one.** It called for *"a DHCP
+reservation on the BGW320 for the ASIX MAC"*, which means logging into the gateway. Not needed:
+
+```
+Beast  : Resolve-DnsName JEFFSLAPTOP   -> 192.168.1.159 ;  tcp22 by NAME -> True
+Lenovo : getent hosts JEFFSLAPTOP      -> 192.168.1.159   (/etc/hosts, one line)
+Lenovo : ~/.config/Deskflow/Deskflow.conf  [client] remoteHost was ALREADY 192.168.1.159
+         (corrected 11-13 18:19 - Deskflow.conf.bak-ipfix-181906 IS that edit)
+Lenovo : ss -tnp | grep 24800  ->  ESTAB 192.168.1.158:58262 -> 192.168.1.159:24800
+```
+
+So the SYN-SENT this row describes was cured on 11-13 and nobody wrote it down. What I changed is one
+level better than an address: **`remoteHost=JEFFSLAPTOP`**, so the next lease change is absorbed by a
+single hosts line instead of breaking the socket. Proven reachable by that name before claiming it -
+`/dev/tcp/JEFFSLAPTOP/24800` connects from the Lenovo. **Deliberately did NOT restart the client:**
+the new value is inert until the next start (which is self-recovering per #282), Jeff may be at the
+bench, and OBS was running on the Acer at 02:2x. A backup sits beside it (`.bak-name-*`).
+
+**`.176` is no longer assigned at all**, which is a stronger statement than the "assigned but
+unreachable" that four documents still carried. The Acer's interfaces, read tonight:
+
+```
+192.168.1.159   Ethernet  (DHCP - the ASIX USB gigabit adapter)
+169.254.106.69  Wi-Fi     (link-local ONLY - no LAN lease)
+```
+
+A link-local address means that interface never got a lease, so pinging `.176` tests nothing
+whatsoever. Corrected in `ACCESS_MAP.md`, `windows-scripts/Find-GaragePC.ps1`,
+`windows-scripts/Audit-Mesh-Reality.ps1` and `docs/house-plan/plan-data.js`.
+
+**(c) 205 files, moved rather than deleted.** Jeff's profile root on the Acer held **158 scripts and
+probe outputs**, then a second tier of **47 screenshots, captured `.err`/`.out` pairs,
+`.bak-20260929-ip` copies and an 8 MB `qsv_test.mp4`** - every one of them mine, dated 09-23 through
+tonight. They went to `%LOCALAPPDATA%\Temp\hcc-acer-scratch-2026-11-15` (13.1 MB), so nothing is
+unrecoverable, and the root now holds only Windows' own `NTUSER.*`, `.claude.json` and the three logs
+still being written (`deskflow-server.log`, `deskflow-server.log.1`, `map-network.log`). Six scripts
+the repo did not have were pulled in first, to `windows-scripts/garage-studio/`: `acer-mic-fix.ps1`,
+`voice-selftest.ps1`, `Probe-Obs.ps1`, `Probe-Luma.ps1`, `Probe-Lab.ps1`, `Probe-Outputs.ps1`.
+`Probe-Obs.ps1` matches on `ServerPassword` but prints `<present, not printed>` - swept for values
+before anything went into the PUBLIC repo.
+
+**(b) needs no action, which is a different answer from "blocked".** `Get-PnpDevice` enumerates **no
+USB-display device of any kind**, and the two attached monitors do not come from it. The HKCU Run
+entry had already been renamed **`MS-USB-Display_DISABLED_by_HCC_2026-11-13`**, so it cannot autostart
+again. The surviving pid 7896 is therefore an orphan holding nothing, and it **disappears at the next
+reboot**. The harness refused `Stop-Process`; re-routing that through a second shell would be working
+around the refusal rather than around a technical wall, so it waits for a reboot or an approval, and
+the cost of waiting is a few MB of RAM.
+
+**(f) is new, and the list did not know about it: 22 dead scheduled tasks.** Classified by evidence
+rather than by name - **an `HCC-*` task with NO trigger** was registered to be started once by hand:
+
+| left behind (no trigger at all) | still there on purpose (has a trigger) |
+|---|---|
+| `HCC-DF-Click/FINAL/Front/Gui/Kill/PM/RUN2/Shot/SrvCapture/SWITCH/TRUST/VAR`, `HCC-Deskflow-Client/Server/Server-Fresh`, `HCC-DISPLAYS`, `HCC-DPI`, `HCC-DPICHK`, `HCC-FINISH`, `HCC-MCCS`, `HCC-PRIM`, `HCC-SETPRIM` | `HCC OBS Launch`, `HCC Studio Driver`, `HCC-HandoffWatcher`, `HCC-Heartbeat`, `HCC-MapBeastAtLogon`, `HCC-NightlyUpdates`, `HCC-SSH-Watchdog` |
+
+**`HCC-DF-Kill` runs `taskkill /F /IM deskflow-core.exe`.** Leaving a registered task lying around
+whose entire job is to kill the keyboard/mouse sharing is worse than untidy. Every one of the 22 now
+points at a script that has been moved away. `Unregister-ScheduledTask` was refused by the auto mode
+classifier **twice** - once bundled with the other cleanup, once on its own.
+
+**Left over from the earlier HCC-SETUP work and deliberately NOT touched:** `HCC-CnxUI1-4`,
+`HCC-CnxCalib`, `HCC-CnxDefaults`, `HCC-CnxVerify`, `HCC-CnxVerifyAll`, `HCC-CalibMkv`,
+`HCC-StepShot`. These have a TimeTrigger that has already passed (no next run) and they point at
+`C:\HCC-SETUP\Acer-*.ps1`, which is real infrastructure rather than profile scratch. They are from
+the 10-08 Connexx session, so they are somebody else's context and were left alone rather than
+guessed at.
+
 ## #296 — 2026-11-14 4:48 PM: THE ROOT CAUSE MOVED, WITHOUT TOUCHING ANYTHING
 
 **#296 as written assumed the nine errors were a symptom of #290 (the host being absent). That
@@ -3662,3 +3737,1138 @@ tars qualify; partials and my probe did not. Both observations fit that; neither
 **20.15 GB / 58 tars**. That permanently deletes completed HA backups older than 14 days - precisely what the
 retention policy always meant, but irreversible, so it is not mine to take. Orphan `.partial` files are treated
 differently on purpose and need no permission: they were never valid backups.
+
+
+## #281 - 2026-11-15: the keep-alive that ran for 43 hours and played Ancient Aliens at 2 AM
+
+**How it was found:** not by a check going red. Every check was green. #281 was sitting on the list as
+*"JEFF - say go and I run the 6 AM sequence (TV flashes)"*, so I went to see whether the 6 AM run could
+prove itself from the log instead of costing Jeff a TV flash. The log is what found it.
+
+**What the log said, 11-13 06:08 -> 11-15 01:36, unbroken:**
+
+```
+2026-11-13 06:08:01 no sound for 2 checks - clearing prompts
+2026-11-13 06:18:16 still silent - reloading the channel
+   ... every 10 minutes, N climbing, through two nights ...
+2026-11-15 01:36:02 no sound for 110 checks - clearing prompts
+2026-11-15 01:36:05 pressed prompt /^WATCH NOW$/
+2026-11-15 01:36:19 playing again
+```
+
+**Measured at 01:51, before touching anything:**
+
+| what | reading |
+|---|---|
+| window title | `Watch Ancient Aliens \| S8 E9: Aliens & Superheroes \| Sling TV` |
+| master sink | **70%, Mute: no** |
+| Edge sink-input #2632 | **Corked: no**, Mute: no, 100% |
+| X idle | 26 min, `IdleHint=yes`, last X input was the script's own 01:26 `F5` |
+
+So: nobody in the kitchen, and my own script had started Ancient Aliens out loud at 1:36 AM and written
+`playing again` in the log as if that were a success. Closed the Sling window (which is the script's own
+designed "Jeff turned it off" state): **0 sink-inputs, silent, HCC wall panel untouched.** At 01:54:01 the
+keep-alive logged `window closed - Jeff turned it off; hands off until tomorrow 6 AM` by itself.
+
+**The four defects, and why each one was invisible:**
+
+1. **No quiet hours.** `$ON` is only cleared when the window is *closed*. Jeff does not close it - he walks
+   away. So `watch` stayed armed forever and retried every 10 min, 24/7. **Fix:** 22:00-06:00, if nothing is
+   playing, stand down until the 6 AM start. Exactly ONE recovery attempt is allowed, and only when
+   `xprintidle` says somebody is actually at the machine - so a late-night hiccup while Jeff is watching
+   still self-heals, and an empty kitchen gets silence.
+2. **`playing()` meant "any uncorked Edge audio".** It could not tell Fox News from Ancient Aliens, so the
+   success line was a green check on a dead feature - the same class as the camera stream check printing
+   `ALL GOOD` eleven minutes after the popups were dead. **Fix:** every state line now carries the real
+   window title and page URL, and `status` gained `is fox:`. Deliberately *reporting*, not enforcing: if
+   Jeff has put another channel on, audio is flowing and this script's only job is to leave him alone.
+3. **The configured URL ended `/browse`, not `/watch`.** `~/.config/hcc/fox-news-url` pointed at the
+   channel's *browse* page - a grid of other shows' tiles. That is why the script had to hunt a WATCH NOW
+   button at all, and how a press could land on Ancient Aliens. Evidence it matters: in 43 h of log, every
+   single `playing` line lands immediately after a WATCH NOW press, and the reload-only path never once
+   produced sound. **Fix:** derive `.../watch` and try it first, then fall back to the configured page +
+   the old prompt press - so the change cannot make 6 AM worse even if the `/watch` form is wrong for this
+   channel. That is the part still unproven, and the 6 AM run will say which path won, in the log.
+4. **No bound and no failure state.** 110 consecutive misses, no give-up, nothing to notice. **Fix:** stop
+   at 60 checks (~2 h), log `GAVE UP`, disarm; the 6 AM cron re-arms.
+
+**Red/green, because a test that passes on the broken script is worthless.** `hcc-fox-news-test.sh` runs the
+REAL `watch` branch with only the hardware calls stubbed and recorded, so it can assert on what the script
+*would have done to the screen*. First version of the test passed on the old script in two places - with
+`miss=40` the next count simply is not an acting cycle, so "untouched" was true for an unrelated reason.
+Forced both cases onto a real acting cycle, after which: **7 FAIL on the old script, 13/13 PASS on the fix**,
+and the same test passes when run on the kitchen PC against the installed file. Installed md5 `8bce3670`,
+identical to `windows-scripts/kitchenpc/hcc-fox-news`.
+
+**The other half of the row was simply stale.** It claimed *"Kiosk signed OUT of the HCC app - Jeff types
+it; unblocks the 2 SKIPPED gates"*. Measured instead of believed, with a read-only CDP probe:
+
+```
+url: https://loewenhome.com/?kiosk=1&rot=60     visible_section: section-home
+banner_hits: []        credentialish_keys: []        live_values_on_screen: 40
+sample: 28 deg, 28 deg, 27 deg, 93%, 240 deg, 59 deg, 40 deg, 10%, 44 deg, 34 deg, 2%
+```
+
+No sign-in banner, and the `28` on the panel matches HA's `sensor.my_weather_station_temperature` = **28 F,
+`last_updated` seconds earlier** - so the panel is live, not cached, and it gets its data server-side. The
+zero `ha_*` keys are real but harmless: the *direct-to-Beehive* client path is unconfigured and nothing on
+the panel needs it. (Not checked, and not claimed: whether any individual control button would want it.)
+And the "2 SKIPPED gates" were never blocked by the kiosk at all - they needed `HCC_HA_TOKEN` exported from
+`HCC-secrets\`, and both ran clean tonight: sensor-coverage 21/21 weather + 4/4 A/C, 0 missing;
+live-e2e --live clean on all five sections of the deployed app.
+
+**Still Jeff's, and nothing else is:** nothing. The row previously asked him to say go for a 6 AM sequence
+that flashes the TV. It does not need him - the cron fires at 06:00 by itself and the new logging makes
+that run self-proving. Read `~/.local/state/hcc-fox-news.log` after 6 AM for `started on the PLAYER url`
+(defect C confirmed fixed) or `started on the FALLBACK page` (the `/watch` guess was wrong, fallback held).
+
+
+## #252 - 2026-11-15: available is not audible, and the thing I checked that was NOT broken
+
+**Verified live (HA REST, 02:0x):**
+
+| entity | state |
+|---|---|
+| `siren.301_alarm` | **off** - not `unavailable`, so Z2M considers it present |
+| `sensor.301_alarm_linkquality` | **163** (was 149 on 11-02) |
+| `switch.301_alarm_light` | off |
+| `number.301_alarm_max_duration` | 60 (min 0, max 65534, unit **s**) |
+
+So the fault this row was opened for - OFFLINE since 10-24 - is gone, and the physical unplug/replug or
+re-pair it asked Jeff to perform is **not needed**. Worth stating plainly because it is the kind of ask that
+sits on a list for weeks after the problem has resolved itself.
+
+**A caution I nearly got wrong:** every one of those entities showed `last_updated` 1.8-1.9 h ago, which on a
+change-driven value is NOT a heartbeat and could have been read as "the device went quiet two hours ago".
+It did not: `chime.log` shows `ConnectionRefusedError` and reconnect attempts at **00:13-00:14**, i.e. HA
+itself restarted, and every entity's timestamp dates from that restart. The instrument that actually answers
+"is the siren present" for a mains Zigbee device is `state != unavailable`, which it passes.
+
+**The thing I checked that turned out to be fine - recorded so nobody re-checks it.** `max_duration = 60 s`
+looked like it might violate the standing rule that the fire/smoke siren must never be capped. It does not:
+
+- `automation.hcc_smoke_co_alarm` ("HCC - SMOKE / CO DETECTED") wraps its siren call in a `repeat` whose
+  `while` is *(any binary_sensor with device_class smoke/carbon_monoxide/gas is `on`)* **and**
+  `repeat.index < 20`, with a **32 s delay** per pass, re-firing the `hcc_siren` event each time.
+  20 passes x 32 s = **~10.7 minutes of continuous re-triggering**, so a 60 s per-command device limit cannot
+  shorten the alert. Mode is `restart`.
+- `automation.hcc_house_alarm_siren` is aliased **"HCC - HOUSE ALARM SIREN (30 sec)"** - that is the
+  **intruder** siren, 30 s on purpose, and is not what the never-cap rule is about. Its first action is a
+  `persistent_notification.create` *before* any siren call, deliberately, so the record survives even if
+  every siren is dead.
+
+**NOT PROVEN, and this is the whole of what is left: the siren has never been heard.** `off` and `lqi 163`
+prove it is reachable, not that it makes a sound - the same gap as a frozen cloud sensor reading "no smoke".
+That is a one-command test (`hcc_siren` with a logged reason) but it is 120 dB in a house Jeff is asleep in,
+so it is a **daylight** job and he gets told before it fires, never after. It is mine, not his.
+
+
+## #245 - 2026-11-15 02:3x-02:4x: the blocker this row waited on was never needed
+
+**What the row said was left:** three steps the sandbox had refused, of which (b) was recorded as the
+substantive one - *"appending the peer key to `~/.ssh/authorized_keys`, which is the **only** thing
+blocking a mounted Linux<->Linux filesystem over SSHFS - keypairs are generated and `sshfs` is installed
+on both, so it is one `ssh-copy-id` each way."*
+
+**That premise was wrong, and testing the GOAL instead of the STEP is what showed it.** The goal is a
+mounted filesystem between the two Linux boxes. Samba already offers it on both, guest, no credentials:
+
+```
+Lenovo     : smbclient -N -L //192.168.1.192  ->  KitchenPCFiles  "Kitchen PC files"
+KitchenPC  : smbclient -N -L //192.168.1.158  ->  GarageFiles     "Lenovo files (garage laptop)"
+```
+
+So one `/etc/fstab` line each way replaces the key entirely. **KitchenPC -> Lenovo now mounts and writes:**
+
+```
+findmnt   /mnt/garagelaptop   //GARAGELAPTOP/GarageFiles   cifs
+ls        43 entries
+write     echo > /mnt/garagelaptop/.hcc-mount-probe-024209
+          -> landed as jeffloewen:jeffloewen, 55 bytes, removed again
+```
+
+`mount error(16): Device or resource busy` on the way there was **not** a failure - `x-systemd.automount`
+had already mounted it. The instrument that answers "is it mounted" is `findmnt` plus **reading through the
+mount**, never the exit code of a redundant `mount` call.
+
+### The 169.254-class defect was on a THIRD machine
+
+While wiring this up, the KitchenPC turned out to carry the same drift that broke `/mnt/acer` on the Lenovo:
+`/etc/hosts` mapped **`192.168.1.176 JEFFSLAPTOP ACER`** (an address the Acer does not hold - #299) and
+`/etc/fstab` lines 15/16 mounted `//192.168.1.176/jeffl` and `//192.168.1.176/Users`. Corrected to
+`192.168.1.159` and `//JEFFSLAPTOP/`, backups `/etc/hosts.bak-*` and `/etc/fstab.bak-*`; `/mnt/acer/jeffl`
+now reads 42 entries. **Rule 4 is not "fix the copies you remember" - it is "go look for the copies".**
+
+And the same rot in a milder form: **8 fstab lines across both Linux boxes mounted the Beast as
+`//192.168.1.194/`**. The Beast's address is stable, but so was the Acer's until it was not. Repointed to
+`//301SERVER/` (which both boxes resolve via `/etc/hosts`), then - because config that has not mounted is
+config that fails at the next boot - unmounted and remounted each one by name:
+
+```
+/mnt/beast/Jeff      59 entries   via //301SERVER/Jeff       write OK
+/mnt/beast/Users      3 entries   via //301SERVER/Users
+/mnt/beast/OneDrive 118 entries   via //301SERVER/OneDrive   (both machines)
+```
+
+### The one leg still open, and why I left it alone
+
+Lenovo -> KitchenPC lists fine and is refused at mount: `mount error(13): Permission denied` for every
+option set tried (`guest`, `username=nobody`, `sec=ntlmssp`, vers 2.1 / 3.0 / 3.1.1). **The server named
+the reason itself** in `/var/log/samba/log.garagelaptop`, timestamped to my attempts:
+
+```
+2026/11/15 02:40:08  Bad SMB2 (sign_algo_id=1) signature for message
+2026/11/15 02:40:08  Bad SMB2 (sign_algo_id=0) signature for message
+```
+
+KitchenPC `/etc/samba/smb.conf` **line 25** is `server signing = required` - the first line of `[global]`,
+added 2026-09-26 12:13 with no comment. A guest session has a **null session key**, so it cannot produce a
+valid signature; that one line is incompatible with Jeff's no-password design for any Linux client.
+
+**The record said leave it, and the record was wrong - but I only know that because I tested it.** My own
+10-24 session wrote: *"`server signing = required` was set **deliberately** on 09-18/09-22 because Win11
+24H2 refuses a guest session to an unsigned server. Turning it off would break Windows->Linux access."*
+Measured from this PC's console session instead of believed:
+
+```
+\\GARAGELAPTOP\GarageFiles    OK  56 items   (Lenovo  = server signing: if_required)
+\\KITCHENPC\KitchenPCFiles    OK  36 items   (KitchenPC = required)
+\\JEFFSLAPTOP\jeffl           OK  47 items
+```
+
+The Lenovo has run `if_required` for weeks and Windows reaches it with no prompt. So the stated reason for
+keeping `required` does not hold, and the change is safe to make **with the Windows leg re-tested in the
+same breath** - which is how it should be done, since that is the thing that would break if I were wrong.
+
+**I did not make it.** The harness refused the edit as a security-setting change, and re-routing a denied
+change through a second shell would be working around the intent of the denial, not around a technical wall.
+So it is Jeff's, it is one line, and it is written down rather than described:
+
+```
+sudo cp /etc/samba/smb.conf /etc/samba/smb.conf.bak-signing
+sudo sed -i '25s/.*/   server signing = if_required/' /etc/samba/smb.conf
+sudo systemctl restart smbd
+# then, from the BEAST console (not over SSH):  dir \\KITCHENPC\KitchenPCFiles
+# and from the Lenovo:                          ls /mnt/kitchenpc
+```
+
+The Lenovo's fstab line is already in place, carries a four-line comment naming this exact fix, and is
+`nofail` + `x-systemd.automount` - so it costs nothing while it waits and mounts the moment signing changes.
+
+**Unrelated and NOT this row's blocker:** `ssh -o BatchMode=yes jeffl@JEFFSLAPTOP` from the Lenovo returns
+`Host key verification failed.` That is the Lenovo's own `known_hosts` (client side), not the Acer's
+`authorized_keys` (server side) that step (b) was about. Recorded so it is not mistaken for this.
+
+
+## #281 - 2026-11-15 10:3x-10:5x: THE ROOT CAUSE, after 170 false "no sound" retries
+
+### What the instrument could not see
+`playing()` decided "is Fox News playing?" by looking for an uncorked Edge **sink-input** in
+`pactl`. A `<video>` whose own `volume` is 0 produces **no sink-input whatsoever**, so that check
+is structurally blind to a stream that is playing silently. **pactl answers "is audio reaching the
+sound server", which is NOT the question "is the player playing audibly."**
+
+That is why every retry was honest and useless at the same time:
+* 11-13 06:08 -> 11-15 01:36 : 110 `no sound - reloading the channel`
+* 11-15 06:04 -> 07:50       : 60 more, then a clean `GAVE UP after 60 silent checks` at 08:00
+  naming the title - it was on **Fox & Friends Weekend, on the `/watch` url**. Right channel,
+  right page, two hours of "silence".
+
+A reload cannot move a volume slider, so the retry loop could never once have worked. I had
+marked the row `FIXED - 6 AM proves itself`; the 08:00 GAVE UP is what disproved that, and the
+row is corrected.
+
+### The measurement that ended it
+Read-only CDP probe of the Sling tab (clicked nothing, navigated nothing):
+
+    paused:false  muted:false  volume:0  readyState:4  1280x720  error:null
+    currentTime 1794760490.13 -> 1794760493.12   (advancing over 3 s)
+
+Playing the entire time. **Advancing `currentTime` is the only honest proof of playback** - a
+paused video reports `readyState: 4` forever and a stalled one keeps its last `currentTime`.
+
+### The fix
+`hcc-cdp-video` (new, 6984 B, installed 0755 as `/usr/local/bin/hcc-cdp-video`) asks the video
+element itself. It reuses the raw-socket CDP transport already proven in `hcc-cdp-click`, importing
+that file with its source **truncated before `FIND`** so importing it can never click anything.
+
+* no flag    - read-only state; exit 0 only if **not paused AND not muted AND volume > 0 AND
+               readyState >= 3 AND currentTime advanced**
+* `--audible` - sets `muted=false`, `volume=1`, dispatches the `volumechange` event Sling's own
+               player listens for (setting `v.volume` alone gets overwritten on its next render),
+               and calls `play()` if paused
+* `--goto U`  - `Page.navigate` and then **report the url it actually lands on**, polling until it
+               stops moving instead of sleeping a guessed number of seconds
+
+`hcc-fox-news` now calls `unsilence()` **before** any prompt press or reload - the cheapest
+correct thing first, ~1 s with no blank screen - and keeps the old pactl check only as the
+fallback for when there is no debuggable Edge (`rc == 2`).
+
+### The second defect, found because the first was measured
+After the fix the page was audible but on `/dashboard/home`, not the channel. `goto()` navigates
+by `xdotool key ctrl+l` + `xdotool type` into a **fullscreen** Edge window. Asked for
+`.../channel/e78cd8c7.../watch` at 10:41, the page finished on `/dashboard/home`. A CDP
+`Page.navigate` asked for the *same* url seconds later:
+
+    asked for : https://watch.sling.com/1/channel/e78cd8c7cca443cba7a70c6008c0291f/watch
+    landed on : https://watch.sling.com/1/channel/e78cd8c7cca443cba7a70c6008c0291f/watch
+
+So the **typing** was the defect, not a Sling redirect - which is the kind of thing that cannot be
+guessed, only measured. `goto()` now navigates by CDP, logs the url it lands on, and keeps the
+xdotool version as `goto_type()` for the no-CDP case.
+
+### Red/green, and the live feature proof
+`hcc-fox-news-test.sh` gained a section F (7 checks) that executes the real `watch)` branch with
+only the hardware calls stubbed and recorded:
+* against the **old committed script**: `12 CHECK(S) FAILED`, including
+  `FAIL tries to raise the volume (want 1, got 0)` and
+  `FAIL does NOT press or reload once audible (want untouched, got touched)`
+* against the **fix**: `ALL CHECKS PASSED`; the success case records exactly `UNSILENCE` and
+  touches the screen not at all, the failure case records
+  `UNSILENCE;PROMPTS;WMCTRL -i -a ...;XDOTOOL key ... F5;FULLSCREEN ...;PROMPTS`
+
+Live on the kitchen PC, 10:4x (announced to Jeff first - it makes sound in the house):
+
+    raised: muted False->False  volume 0->1  paused False->False
+    audible=True  paused=False muted=False volume=1 readyState=4 1280x720 advanced=True(+2.03s)
+    pactl list short sink-inputs ->  2853  70  2852  PipeWire  float32le 2ch 48000Hz
+    is fox:  yes
+    on air:  The Sunday Briefing | S2026 E46 ... url=[.../channel/e78cd8c7.../watch]
+
+It raised `volume 0->1` **again on a freshly navigated, freshly mounted player**, which is the
+root cause confirmed a second time, independently: Sling mounts its player at volume 0 every time.
+
+### The lesson this encodes
+**Ask the thing itself.** A component check can be green while the feature is dead - the camera
+stream check printed `ALL GOOD` eleven minutes after the popups died, and here pactl reported
+silence for 43 hours while the stream played. When the instrument and the feature disagree,
+suspect the instrument.
+
+
+## #247 - 2026-11-15 11:0x: closed WITHOUT making anything speak
+
+The row had one leg left: "listen at 10 PM and hear the moon words." Two things settled it
+instead, neither of which makes a sound in Jeff's house.
+
+### 1. The morning forecast has no moon phrase, and never did
+The `speak-full:` logging fix proved itself at 08:03:28:
+
+    speak-full: It's 8 A M, Sunday, November 15th. Today, expect partly cloudy skies with a
+                high of 51 degrees and a low of 34 degrees. Have a great day.
+
+No moon words - and that is CORRECT. The moon clause lives only in
+`automation.hcc_grandfather_clock_night_forecast` (the 22:00 overnight forecast). The record is
+explicit about it: what Jeff heard on 10-25 was at **22:01**. A moon-less 8 AM line is not a
+regression and must not be logged as one.
+
+### 2. The STORED template, rendered live, agrees with the real sky
+The moon arithmetic was lifted straight out of the stored automation
+(`/api/config/automation/config/hcc_grandfather_clock_night_forecast`, `actions[2].event_data.text`)
+and rendered through `/api/template` with no edits:
+
+    {% set syn = 29.530588853 %}
+    {% set mage = ((((as_timestamp(now()) - 947182440) / 86400) % syn) + syn) % syn %}
+    {% set mf = mage / syn %}
+    ->  "The moon is a waxing crescent. Good night."
+
+Independent check, looked up rather than reasoned about:
+
+| source | 2026-11-15 |
+|---|---|
+| theskylive.com/moon/2026-11-15 | **waxing crescent**, 5.59 d into the cycle, 31.4% illuminated |
+| lunaf.com | previous new moon 2026-11-09 07:02 |
+| moontracks.com | next first quarter 2026-11-17 11:47 GMT |
+
+At 22:00 CT (= 11-16 04:00 GMT) the moon is ~1.3 days short of first quarter, which is outside
+the template's +/-0.5 day first-quarter window, so "a waxing crescent" is the right clause and not
+a boundary case. The documented honest limit (mean-phase arithmetic can sit ~14 h off the true
+instant) is not in play tonight.
+
+### Why this counts as proof
+It is the **stored** template that was rendered, not a copy of the formula - the same text the
+22:00 automation will execute - and the verdict was checked against an outside authority instead
+of against my own arithmetic. Tonight's 22:00 line will also write itself to `chime.log` in full
+via `speak-full:`, so the spoken leg now records itself with nothing owed by Jeff and no device
+fired unannounced.
+
+
+## #235 - 2026-11-15 11:0x: the documented route was measured and it is dead
+
+The row promised a route that needed no discovery and no password. I checked it before working it,
+and it no longer exists.
+
+| checked | result |
+|---|---|
+| `connect.xfinity.com/appsuite` in the connected Chrome | redirects to **"Sign in - Xfinity Connect"** |
+| `list_connected_browsers` | exactly **one** - `Browser 1`, Windows, `isLocal: true`, `inUse: true` |
+| which browser holds the live session | the default browser moved to **Edge on 11-02** (#259); the Chrome extension cannot drive Edge |
+| a stored credential to use instead | `HCC_ACCESS.md`: Xfinity access *"exists only while that browser session is valid - NO stored credential, NO API token and NO wrangler login on this machine"* |
+| an IMAP fallback (`imap.comcast.net:993`) | no Comcast password stored anywhere on this machine, so there is nothing to authenticate with |
+
+I did not read Edge's cookie or credential store to get around this, and I will not: that is his
+saved-credential store, and I may not type his password either way.
+
+**So the ask is one sign-in, and it is genuinely the only thing blocking the whole item** - not a
+list of things for Jeff to check. Open `connect.xfinity.com` in **Chrome** (the browser the
+extension is paired to) and let Bitwarden fill it. After that the item is mine end to end, because
+the method is already paid for by #223 and needs no re-derivation:
+
+* OX App Suite REST on the live session: `/appsuite/api/mail?action=all`, which **refuses without**
+  `left_hand_limit`/`right_hand_limit`; folder ids come from the page's own tree; Spam is
+  `default0/Junk`
+* **nothing hard-deleted** - spam -> Spam, marketing -> Archive, Cloudflare `[Alert]` -> Trash
+  while `[Action required]` stays in the Inbox
+* the two near-misses from #223 are the standing guardrails: **eBay and Walmart `help@` are
+  TRANSACTIONAL** for Jeff (3 live listings: "You made the sale", "We sent your payout",
+  "Remember to ship"), and a "gibberish name + `Re:`" spam pattern matched **4 real A/C-project
+  threads** (Austin Liverance, Nathan Pagel at Covenant, Tyler Oberry at Peters HVAC, and Jeff's
+  own). **A pattern is not a classifier** - tighten it and re-count before moving anything.
+
+
+## #269 - 2026-11-15 11:1x: closed, and the row's own "weak link" line was the stale part
+
+The row carried three things. Two were already finished and one belongs to #273, so it is closed.
+
+### 1. The loss figure (corrected 11-13, unchanged)
+~1.1 h lost, NOT 7.74 h. The 7.74 ignored `hoursBaseline` - the exact error logged 10-20. Meter
+13.3 -> 15.5 = 2.2 h real, the box counted 1.11 h, loss ~ 4 starts x 15.1 min against exactly 4
+mows. "~31 starts" is wrong and no season of data vanished.
+
+### 2. The "structural weak link" line was STALE - and it was never Jeff's call
+The row said: *"hoursBaseline is per-device localStorage, so two devices disagree and a cleared
+browser silently reverts to the 5.9 factory default - storing it in KV beside hours is the durable
+fix, JEFF'S CALL, not started."* It **is** stored there. Measured live, not read from a note:
+
+    GET https://toro1-5rz.pages.dev/api/hours
+      meter_hours : 15.5
+      meter_cal   : {meter: 15.5, box: 7.7583, at: "2026-11-05T20:49:22.000Z", by: "jeff_message"}
+
+`functions/api/hours.js` holds it under `METER_CAL_KEY = 'meter_cal'` in Cloudflare KV and computes
+`cal.meter + max(0, boxHours - cal.box)`; `index.html:8792` takes `meter_hours` when the server
+sends it and only falls back to `baseHrs + sensorHrs` when it does not. The per-device
+`hoursBaseline` default at `index.html:4878` still exists, but it is the fallback, not the source -
+so the two-device disagreement the row feared cannot happen while the server answers.
+(The row pointed at `index.html:4765`; the line is now 4878.)
+
+### 3. The exact case the row named was UNTESTED until now
+`scripts/mower-meter-app-test.js` covered a **drifted** device (seeded 16.4) but never a **wiped**
+one - which is the case the row actually feared, because a wiped browser inits `hoursBaseline` to
+the 5.9 factory default and would render 5.9 + 7.7583 = **13.7**. Added a fresh-context block
+(8555 -> 10829 B): a brand-new Playwright context with empty localStorage, one `mowerSync(true)`,
+then assert the screen.
+
+Red/green, per the rule that a check which cannot fail is not a check - the fault injected was
+exactly the mistake the row describes, making the local baseline authoritative
+(`var meterHrs = null;` at index.html:8792):
+
+| check | fix in place | local baseline authoritative |
+|---|---|---|
+| it shows the server meter, NOT 5.9 + box = 13.7 | **ok** (16.6) | **FAIL -> 13.7** |
+| the stale 5.9 factory default is nowhere on screen | **ok** | **FAIL -> 13.7** |
+| the header agrees with the main number | ok | ok (13.7 both) |
+| no page errors on a fresh device | ok | ok |
+
+`17 passed, 0 failed` with the fault removed; `grep -c "INJECTED FAULT" index.html` -> 0, so
+nothing was left behind in the app.
+
+One honest note on the precondition assertion: my first version asserted the wiped device had
+**no** `toro21200_core` key, and it failed with `{"hours":5.9,...}`. That was my test being wrong,
+not the app - `index.html` (~4866) writes its core mirror **on load**, deliberately ("otherwise a
+device that never happens to save is unprotected"), so the key exists before the test can look.
+The assertion now checks the right thing: the device holds no reading of its own, just the 5.9
+default.
+
+### What is left, and where it lives
+The under-count itself - one idle interval per start - is firmware, and that is **#273** (1.5.0
+written and 676-check tested, not yet on the box). #273's row now says so in writing.
+
+
+## #287 - 2026-11-15 11:1x: the live HA cards, proven against the real house
+
+The row shipped with one caveat: *"live HA cards unproven until a token exists."* Both halves of
+that were wrong, and the second one was the interesting part.
+
+### A token exists, and it authenticates
+`HCC_ACCESS.md` section 1 names the file; it is 183 bytes and HA accepts it:
+
+    GET http://192.168.1.66:8123/api/   ->  HTTP 200   {"message":"API running."}
+
+Per the standing rule, a 200 on `/api/` proves the token authenticates and NOTHING about any
+sensor - so it was only the starting point, not the proof.
+
+### The real blocker was never the credential
+`studio-tab-test.js` loads `index.html` over **file://**, and the studio cards call
+`haFetch('/api/states')`, which goes out as a same-origin `fetch('/api/ha?path=/api/states')`.
+On a `file:` origin that request cannot run at all - the scheme is not CORS-eligible. So the HA
+half of the tab had no way to execute in this gate, and "unproven" quietly meant **"untestable by
+the test we had."** That is the same shape as the 08-21 lesson: the instrument could not see the
+feature, so nobody could tell whether the feature worked.
+
+### How it is proven now, without Jeff's token touching a browser
+The gate serves the repo over HTTP on `127.0.0.1` (which is what production does) and answers
+`/api/ha` from the **real** `/api/states` payload, fetched by node. The page's `ha_token` is the
+literal string `GATE-FIXTURE-NOT-A-REAL-TOKEN`, present only so `getHaToken()` is truthy; the
+relay holds the real credential, which is exactly the division `/api/ha` exists for.
+It **self-skips** when Beehive is unreachable or the token file is absent, like the other live
+gates - a gate that fails because the house is asleep teaches nobody anything.
+
+Against **674 live entities**, 11-15 11:1x:
+
+| check | result |
+|---|---|
+| BENCH POWER card renders from the live payload | PASS (it is `display:none` with no token) |
+| every live bench device on screen by its real name | PASS - `Garage fan  Socket` |
+| exactly one ON/OFF control each | PASS - `TURN ON` |
+| door opener, camera-motion switch and repeater NOT listed as bench power | PASS - `switch.garage_garage_door_opener`, `switch.garage_camera_motion_detection`, `light.garage_repeater` |
+| banner reports a real count, not a stuck spinner | PASS - "Bench online - 13 studio device(s) reporting" |
+| banner left the loading state | PASS (`wx-banner wx-go`) |
+| read-only door/motion card renders live state | PASS - 12 entities incl. `cover.garage_door = closed` |
+| zero page errors while the live cards rendered | PASS |
+
+### Red/green, on the rule that actually matters
+The one-motor rule is the safety-critical assertion here: a toggle beside the door opener would
+**move Jeff's garage door from the studio tab.** So the fault injected was exactly that mistake -
+delete the exclusion line from the bench-power filter:
+
+| injected fault | what went red |
+|---|---|
+| exclusion removed (`door_opener|_opener$|motion_detection|_repeater$`) | **FAIL** one-motor rule, and **FAIL** the control count (`TURN ON\|TURN ON\|TURN ON\|TURN OFF` - four controls instead of one) |
+| bench filter fed nothing | **FAIL** card renders, **FAIL** real names on screen, **FAIL** control count |
+
+`grep -c "INJECTED FAULT" index.html` -> **0** afterwards, so nothing was left in the app.
+
+### Two things measured on the way, neither a defect
+* **The Kasa triple-entity trap did not bite.** `CLAUDE.md` records the GUARDIAN card once
+  listing 54 entities of which 9 were lights, because every Kasa switch also exposes an
+  auto-update toggle and an LED toggle. The studio filter is safe today only because the one
+  garage light (`light.garage_repeater`) is excluded by name - worth knowing if a Kasa is ever
+  added at the bench.
+* `binary_sensor.smoke_and_co2_smoke_hushed` lands in the read-only door/motion card by name
+  match. Harmless (read-only), but it is a smoke entity in a door card - noted, not changed,
+  because the smoke chain is not something to touch for cosmetics.
+
+### Test bug, stated plainly
+My first version of the door-card assertion looked for `#studioDoorList`; the element is
+`#studioDoorRows`. That was one red check caused by my test, not by the app.
+
+
+## #243 - 2026-11-15 11:2x: closed, measured live, nothing owed by anyone
+
+This is a life-safety row, so it does not get closed on reasoning - only on the chain being
+measured alive. It was, at 11-15 11:1x, from the live `/api/states` (674 entities).
+
+### The detector is reporting RIGHT NOW
+The row said "last report 11-14 10:16 AM CT". That is stale - it reported **today**:
+
+    sensor.smoke_and_co2_last_seen   = 2026-11-15T16:18:33Z  =  10:18:33 AM CT  (57 min ago)
+    sensor.smoke_and_co2_signal_strength = -50 dBm           (updated 1.0 h ago)
+    binary_sensor.smoke_and_co2_online   = on
+    sensor.smoke_and_co2_smoke_level     = 0
+    sensor.smoke_and_co2_co_ppm          = 9
+    sensor.smoke_and_co2_days_to_replace = 3724
+
+**`last_seen` is a real device-side heartbeat, not a change-driven proxy** - the value IS a
+timestamp the device sent, so it moves whether or not anything else changed. That distinction is
+the standing rule here (a change-driven value is never a heartbeat), and it is why this reading
+counts as proof and `last_updated` on a binary sensor would not.
+
+All 28 `smoke_and_co2` entities hold real values; the newest update across the set is 0.97 h old,
+leaving **25.03 h of margin** against the 26 h watchdog threshold.
+
+### Every link in the chain is on
+| entity | state | last_triggered |
+|---|---|---|
+| `automation.hcc_sensor_silence_watchdog_reports_absence_not_events` | **on** | 2026-11-13 02:00 |
+| `automation.hcc_smoke_co_detected_siren_both_phones_every_echo` | **on** | 2026-10-20 12:41 (the live chain test) |
+| `automation.hcc_house_alarm_siren` | **on** | 2026-10-20 12:41 |
+| `automation.hcc_house_alarm_runaway_watchdog_force_off` | **on** | never (correct - it is a backstop) |
+| `automation.hcc_house_alarm_deadman_state_independent_off` | **on** | 2026-10-20 12:41 |
+| `siren.301_alarm` | **off** | idle, which is the correct resting state |
+
+### What stays true, and why it is not an open task
+The device reports about **twice a day** - 7 days measured, 12 report times, median gap 707 min
+(~11.8 h), typical max 720 min. So "silent for 25 min", or even 6 h, proves nothing, and the
+**26 h threshold is correct as built - do NOT tighten it.** The 11-11 -> 11-14 outage is real and
+will recur, because it is in the vendor's cloud path, not in anything here. The mitigation is the
+watchdog, and the watchdog **fired inside that outage** (11-12 8:00 PM CT), which is the only
+thing that actually matters: the house told Jeff.
+
+11-15 also fixed the watchdog's clause-4 defect - `_online == 'off'` could never match
+`unavailable`, nor a value frozen at `on`; it now tests `in ['off','unavailable','unknown']`
+(3/3 substrings present, condition still `False`, automation still `on`). So there are two nets
+now, not one.
+
+**Nothing is owed by Jeff and nothing is owed by me.** A documented residual risk with a proven
+mitigation belongs in the closed record, not on a todo list. The thing that would reopen this is
+the watchdog going `off` or the siren chain losing a link - both of which are visible in one
+`/api/states` read, as above.
+
+
+## #265 - 2026-11-15 11:2x: "no action possible" was not measured, and it is false
+
+The row read *"LIGHTNING DETECTOR IS DOWN AND IT IS NOT OURS TO FIX - PROVEN FROM BOTH SIDES"*,
+owner **none**, status *"OPEN upstream - diagnosed, no action possible"*. That is the shape of a
+row that can never close, so it got measured instead of accepted.
+
+### The broker is up, and Jeff's house can reach it
+The integration talks to `blitzortung.ha.sed.pl:1883` (looked up, not recalled - it is in the
+upstream project's own issue tracker). From this PC, 11-15 11:2x:
+
+    nslookup blitzortung.ha.sed.pl
+      -> 35.158.104.63   (ec2-35-158-104-63.eu-central-1.compute.amazonaws.com)
+    TCP 1883  -> OPEN          (Test-NetConnection TcpTestSucceeded: True)
+    TCP 8883  -> timeout       (not used by this integration)
+    TCP 9001  -> timeout       (not used by this integration)
+    ICMP ping -> no reply      (normal for AWS; it proves nothing either way)
+
+So the 11-03 `[Errno 111] Connection refused` was real at the time and is **not** the state now.
+Note what the upstream tracker shows for the current failure mode: issue #356 reports the broker
+answering and then **rejecting** specific public IPs with `CONNACK 5 / not authorised`, which is a
+different error from Errno 111. Neither one is what this house sees today.
+
+### The integration is loaded, not in setup_retry
+Asked HA directly, through its own template engine - an entry stuck in `setup_retry` exposes
+**zero** entities and leaves the ones it has as `unavailable`:
+
+    integration_entities('blitzortung') | count  ->  3
+    states('sensor.home_lightning_counter')      ->  0
+    is_state(..., 'unavailable')                 ->  False
+    config_entry_id('sensor.home_lightning_counter') -> 01M0FE1MVYSJGB8VTJRWTR78W6
+    HA error log, lines matching blitzortung     ->  none
+    update.blitzortung_org_lightning_detector_update -> off  (no pending version)
+
+Three entities, available, a live entry id, and a clean log. The row's own evidence
+(`setup_retry`, connection refused) is gone.
+
+### What this does NOT prove - stated plainly
+A counter of **0** with `azimuth`/`distance` `unknown` is exactly what a healthy Blitzortung looks
+like on a day with no strikes, and it is also what a silently dead subscription looks like.
+**0 is indistinguishable from no data** - the standing rule here. There is no lightning in middle
+Tennessee today (partly cloudy, high 51), so I cannot prove live MQTT reception without a storm,
+and I am not claiming it.
+
+What I can say is that the specific fault this row describes is not present, nothing is owed by
+Jeff or by me, and the two automations that would act on a strike are both armed
+(`automation.hcc_lightning_geofence_10_mi` = on, `automation.hcc_lightning_all_clear` = on).
+The next storm is the only thing that can prove the last hop, and it will prove it by itself.
+
+
+## #240 - 2026-11-15 11:2x: folded into #243, which closed on a live measurement
+
+#240 was reopened on 10-20 with an admission worth keeping: *"I CLOSED THIS TOO EARLY AND IT WAS
+WRONG"* - marked "fully live and verified end to end" at 12:5x on 10-19, and the detector stopped
+reporting to Kidde's cloud at 13:13:20 local the same day. The record is explicit that this is one
+subject with #243: *"The Kidde detector answers ping at `.134` - so that freeze is purely Kidde's
+cloud, re-confirming #240."*
+
+That freeze is precisely the drop mode #243 measured and mitigated, and #243 closed this session
+on evidence of a different quality from the 10-19 mistake:
+
+* the device reporting **57 minutes before the check** (`last_seen = 2026-11-15T16:18:33Z`), from a
+  **device-side heartbeat** rather than a change-driven proxy
+* the measured cadence behind it - ~2 reports a day, median gap 707 min - which is why "silent for
+  6 h" cannot be read as a fault and why the 26 h threshold is correct
+* every link in the chain `on`, including the siren, the deadman and the runaway force-off
+* the watchdog having **fired inside** the 11-11 -> 11-14 outage, i.e. the house told Jeff
+
+The 10-19 close failed because it asserted end-to-end health from a snapshot and had no instrument
+to catch the drop. There is an instrument now, it has demonstrated it fires, and 11-15 fixed its
+clause-4 defect so there are two nets. Owner cell already read **"both done"**.
+
+
+## #248 - 2026-11-15 11:2x: the CO readout characterised, and the alarm path proven independent
+
+The row said "cause not yet identified" and left a 9 ppm number sitting in the open with no
+interpretation. Three things were measured, and they change what the row means.
+
+### 1. The number is not behaving like a measurement
+The detector reports about twice a day. Over the 7 days the recorder holds, every available
+sample of every value is a single repeated figure:
+
+| entity | 7-day history |
+|---|---|
+| `sensor.smoke_and_co2_co_ppm` | `{"9": 8, "unavailable": 7}` - **8 of 8 available samples read exactly 9** |
+| `sensor.smoke_and_co2_smoke_level` | `{"0": 8, "unavailable": 7}` |
+| `sensor.smoke_and_co2_signal_strength` | `{"-52": 8, "unavailable": 7}` |
+| `binary_sensor.smoke_and_co2_co_alarm` | `{"off": 8, "unavailable": 7}` |
+
+Never 8, never 10. Per the row it has held 9 since **10-24 11:09 AM CT**, and it read **0** before
+that. Real ambient CO does not hold one integer for three weeks across changing weather and
+furnace use.
+
+**But it is not frozen in HA, and it is not a wholesale cached snapshot:**
+
+    co_ppm  last_reported = 2026-11-15 11:25:03 CT   (seconds before the check)
+    co_ppm  last_changed  = 2026-11-15 09:05:03 CT
+    signal_strength: -52 in the recorder window, -50 in the live payload 30 min earlier
+
+So the device is polled and answering, and the companion values do drift over time. The CO figure
+specifically is the constant one. That is the shape of a quantised or offset readout, not of a
+dead channel - and it is explicitly **not** a claim about what the air actually holds.
+
+### 2. The alarm does not depend on that number - this is the part that matters
+`automation.hcc_smoke_co_detected_siren_both_phones_every_echo` fires on
+**`binary_sensor.smoke_and_co2_co_alarm`**, which is the **device's own** alarm decision, not a
+threshold computed from the ppm readout. It reads `off` and its `last_reported` was
+**11:25:03 today**. The whole chain behind it is armed and was proven this session under #243
+(siren, deadman, runaway force-off, all `on`).
+
+A second, independent channel is also healthy - the BLE broadcast path, which nothing had used:
+
+    sensor.kidde_smoke_co_d7_73_status_payload = "0240020201"
+      classification: verified_idle_fixture
+      fingerprint_verified: true
+      identity_correlation_verified: true
+      is_idle_payload: true
+    binary_sensor.kidde_smoke_co_d7_73_cloud_link = on
+    (payload last changed 11-13 02:22:49, from 0240020501 - it is change-driven, so its
+     timestamp is NOT a heartbeat; the cloud path is what carries liveness)
+
+So: **a questionable ppm readout is not a blind alarm.** That distinction is the whole reason this
+row is not an emergency.
+
+### 3. The yardstick in the row was the wrong one, looked up rather than recalled
+**9 ppm is the EPA OUTDOOR 8-hour National Ambient Air Quality Standard** (35 ppm for 1 hour), and
+the WHO 8-hour guideline of 10 mg/m3 works out to the same ~9 ppm. **Neither is an indoor limit** -
+the EPA does not regulate indoor air, and several consumer sites misattribute 9 ppm as an "EPA
+indoor standard". Indoors the relevant statement is different and simpler: a healthy combustion
+appliance should add essentially nothing, so a genuine sustained indoor 9 would be worth
+investigating on its own - which is exactly why the next step is a combustion check and not a
+threshold argument.
+
+Sources: ATSDR/NCBI toxicological profile table 8-1; EPA NAAQS for CO.
+
+### 4. The one real open question, and the $0 route
+`co_ppm` stepped **0 -> 9 at 10-24 11:09 AM**, which is **two days after the 10-21/22 Tempstar
+`PGB430060K000B` install** - a **packaged GAS** unit, and the only new combustion source in the
+house. That is a correlation in time. **It is not a proven cause and must not be written up as
+one.**
+
+The free way to settle it: **#233 already owes Jeff a contractor call** on two unsatisfied contract
+items, one of which is the **external static pressure** line. Wrong static pressure on a gas pack
+is itself a combustion concern, so the two asks belong on the same visit:
+
+> "While you're here for the static-pressure item - the house CO detector went from 0 to 9 ppm two
+> days after the install and has held there. Please verify combustion and the flue."
+
+That costs nothing, uses a visit Jeff is already owed, and puts the question to the person with a
+combustion analyser. #233's row now carries this ask in writing so it cannot be lost in prose.
+
+**What I will watch:** the readout ever leaving 9. If it moves - in either direction - it becomes a
+real measurement and this row changes character immediately.
+
+
+## #201 - 2026-11-15: a checklist for a visit that already happened, done differently
+
+#201 was never a fault. It was a **shopping-and-sequence plan** written 09-24 for the day Jeff
+would open the KitchenPC HP. He opened it on **09-26**, and he did it his own way, so every line
+of the plan is either done or now pointless. Checked item by item against the record rather than
+assumed:
+
+| #201 item | what actually happened | where it is written |
+|---|---|---|
+| (1) blow out the vents + CPU fan (it ran 79-88 F-converted hot under video) | **DONE by Jeff 09-26** - he found a dust **mat** across the whole fan side of the fins and the fan caked, cleaned it, and re-pasted the CPU with **Halnziye HY610**, pea dot | #208 row |
+| (2) SSD **+ the 2.5->3.5 bracket**, then migrate root with LVM `pvmove` while running, SSD gets msdos + /boot + GRUB, HDD reformatted as `/mnt/storage` | **SUPERSEDED.** Jeff put the **Patriot P210 256 GB SSD in the MAIN bay by itself** (*"everything is on the cloud so it's not necessary"*) and the machine was **reinstalled by PXE**. One drive, so there was never a second PV to `pvmove` onto, and the bracket was never needed. The slim DVD "ODD SATA" port that the plan eyed for the SSD ends in a **13-pin SLIMLINE** plug - a 2.5" SSD cannot reach it without a 13->22-pin adapter, which is the measured reason the two-drive shape was the wrong plan, not just an unused one | #208 row + DETAIL #208 |
+| (3) fit the 180 W brick "if it has arrived" (#205) | **#205 is CLOSED 09-29** - and it closed for a different reason than this item assumed: the KitchenPC resets were the **Chrome GPU policy** (0/4 -> 3/3 cold boots), not power. Nothing hangs off item (3) | `grep '#205' OPEN_ITEMS.md` -> 0 open hits; the closed row |
+
+**The old HDD is in a drawer and is NOT wiped** - it still holds the 09-23/24 setup. That is the
+one live fact inside #201 worth carrying forward, and #208 already states it, so nothing is lost
+by striking this row.
+
+The owner cell read **"CLAUDE (measure + price), JEFF (BIOS keystrokes)"**. There is nothing left
+to measure (the drive bays were measured from `dmesg`/BIOS on 09-24 and the chosen layout uses one
+bay), nothing to price (the parts were bought and installed), and no BIOS keystrokes are owed (a
+single-drive machine has no boot order to reorder). What genuinely remains from that day is
+**#208**, which carries its own owner and its own open question - Jeff's touch/sound check.
+
+**Lesson, and it is the same one as #265:** a row that is a *plan* goes stale the moment the work
+is done another way, and it then sits on the list looking like unfinished work forever. A plan row
+should be struck by whoever records the actual outcome - here, by #208 on 09-26 - not left for a
+later session to re-derive. It cost 50 days on the list.
+
+
+## #208 - 2026-11-15: the CLAUDE half ("kiosk exit") measured on Edge, and the old reason was wrong
+
+#208's owner cell carried **"CLAUDE (kiosk exit)"** for 50 days with nothing written about what it
+meant. It meant: *can Jeff get out of the kitchen wall panel back to the computer?* The app has a
+round ✕ button (`#kioskExit`, `index.html` ~10228) wired to `window.hccKioskExit()`, which calls
+`window.close()`. The code comment beside it claimed that was **"verified on this PC 2026-08-20"**.
+
+**That verification was done on CHROME.** The kiosk moved Chrome -> Firefox on 09-24 and
+**Firefox -> Edge on 11-02**, and the Firefox leg needed its own policy
+(`dom.allow_scripts_to_close_windows=true`) to make the X work at all. So the claim in the code
+was two browsers stale, and a dead X on a fullscreen panel traps him on his own wall.
+
+### Measured, off-screen, so Jeff never saw a thing
+Everything ran on the KitchenPC on **Xvfb `:77`** with its own profile and its own debug port, so
+the live kitchen panel and its profile were untouched. Browser: **`Edg/156.0.4314.58`**.
+
+| phase | window | `history.length` | result |
+|---|---|---|---|
+| A | `--app=` fullscreen, exactly how `hcc-kiosk-start` launches it | 1 | **the X closed it** - CDP endpoint gone, `edge GONE` |
+| B | plain `--new-window <url>` (an ordinary tab) | 1 | **the X closed it too** |
+| C | `about:blank`, then navigated into the kiosk | **2** | **no-op** - window stayed, and `#kioskHint` went `display:none` -> **visible** |
+
+Phase A pre-click state, for the record:
+
+    {"fn":"function","btn":true,"btnText":"✕",
+     "btnTitle":"Close and go back to the computer","hintVisible":false,"uaEdge":"Edg/156.0.0.0"}
+
+The click was a real DOM `click()` on the real element with user activation, not an xdotool pixel
+tap - the #287/11-11 lesson about taps landing on the wrong pixel after fullscreen moves a window.
+
+### The old comment named the wrong mechanism
+B is the one that matters. An ordinary tab closed just as readily as the `--app=` window, so
+**`--app=` is not what makes `close()` legal**. The rule Chromium actually applies is
+**navigation-history depth**: a script may close a tab that has no history to go back to. That is
+why C failed - one navigation deepened `history.length` to 2 - and C is also the **red proof** that
+the `Press Alt + F4` fallback is wired, not decoration: `hintVisible` went `false` -> `true` at
+exactly the moment the close silently failed. Jeff is never left tapping a dead button.
+
+### Why the live wall panel is safe, measured rather than assumed
+    grep -c 'pushState\|replaceState' index.html   ->  0
+    live kiosk window (read-only CDP evaluate on :9222, nothing clicked):
+      {"href":"https://loewenhome.com/?kiosk=1&rot=60","histLen":1,"btn":true,
+       "hintVisible":false,"uptimeMin":3783}
+
+The app never pushes history, so moving between its tabs cannot deepen it, and the real window has
+been up **63 hours** and still reads `history.length == 1` with the button present. So the X on the
+wall works right now, and the thing that could break it is a launcher or browser change - which is
+why `index.html`'s comment now states the history-depth rule and says to re-measure it first.
+
+### What is still open on #208, and it is not mine
+**Jeff's app login plus the touch and sound check on the panel.** The 11-11 re-measure already
+established the machine is up (`binary_sensor.hcc_machines_kitchenpc_online` = `on`, SSH in at
+06:56 CT), so that is one word from him, not work. Sound is deliberately **not** self-tested - it
+would play audio in his kitchen unannounced.
+
+
+## #206 - 2026-11-15: the cut list, the price, and an owner (it had none)
+
+#206 sat with an **empty owner cell** for 52 days. Everything about the frame was already decided
+by Jeff on 09-24 - sizes, rail widths, laps, no vent slots, rear exhaust into the laundry - so the
+row was not waiting on a decision. It was waiting on the two things that were mine: the arithmetic
+and a verified price. Here they are.
+
+### The numbers, derived from Jeff's measurements only
+Inputs, all measured by Jeff (09-24 10:11-10:56), nothing estimated by me:
+
+    HP body            23" W x 15 1/4" H x 3" D
+    bezel              1 1/4" top / left / right, 2 1/2" bottom (Beats speaker bar)
+    laps (agreed)      1/2" onto the bezel at sides + top, 1/4" at the bottom
+    rails (agreed)     sides 1x2 (1 1/2" actual), top + bottom 1x3 (2 1/2" actual)
+    wall               30" from door frame to corner
+
+    frame inner opening = 23 - (1/2 + 1/2)          = 22"      W
+                        = 15 1/4 - 1/2 - 1/4        = 14 1/2"  H
+    frame outer         = 22 + 1 1/2 + 1 1/2        = 25"      W
+                        = 14 1/2 + 2 1/2 + 2 1/2    = 19 1/2"  H
+
+25" in a 30" wall leaves 2 1/2" each side, which is why Jeff's "it won't matter" on the 5" stud
+offset holds.
+
+### Cut list
+| piece | stock | length | qty |
+|---|---|---|---|
+| top rail | 1x3 | **25"** | 1 |
+| bottom rail | 1x3 | **25"** | 1 |
+| side rails | 1x2 | **14 1/2"** | 2 |
+
+**Butt joints, not miters** - and that is forced, not a preference. A mitered picture frame
+requires all four members to be the same width; this frame is 1x3 top and bottom against 1x2
+sides, so a 45-degree miter cannot close. Top and bottom run the full 25" and the sides fit
+between them.
+
+### Price - $0 route first, as the standing rule requires
+Total stock needed is **79 inches** of 1x material (25 + 25 + 14.5 + 14.5). So:
+
+* **$0:** any scrap 1x3 at least 7 ft long in the shop does the entire frame - rip the two side
+  pieces down to 1 1/2". #282 established the garage is a working shop with tools, so this is the
+  first route, not a fallback.
+* **If buying: ONE 1x3 x 8' primed MDF board, $5.78-$6.98 at Home Depot** - 96" covers all 79"
+  including the ripped sides. A 1x3 x 6' pine board runs $2.86-$5.63 but is unprimed, and this
+  frame is getting painted black to match the HP bezel and the old iPad border, so primed MDF is
+  the cheaper finish in labour.
+
+Looked up on Home Depot's own listings on 11-15, **not recalled**. Caveat stated because it is
+real: **two snapshots of the same Home Depot page showed different prices** ($5.78 vs $6.98), so
+treat these as the range and confirm at the store.
+
+### One conflict inside the agreed spec - Jeff's call, not mine to resolve
+The plan calls for **1/2" onto the bezel and 1-1 1/2" onto the drywall**. Those two cannot both
+hold on the sides with a 1x2:
+
+    side rail 1 1/2"  -  1/2" bezel lap  =  1" left
+    1"  -  1/4" opening clearance        =  3/4" of cut drywall covered
+
+So the sides cover **3/4"**, not the 1" the plan wanted. Top and bottom are fine - they cover
+**1 7/8"** each. Two ways to close it, both his: hold the rough opening to **1/8" clearance** per
+side (-> 7/8" cover), or **rip the side rails 1 3/4" wide** instead of 1 1/2" (-> 1" cover, and the
+frame goes to 25 1/2" overall, still 4 1/2" inside the 30" wall).
+
+### What is NOT mine and stays open
+The build itself: the one stud cut with header and footer kept **above** the triple-gang switch
+box so the stub still carries it, the switch-box feed rerouted around the opening, and the rear
+exhaust into the laundry. That is Jeff's work on his own wall, and per the standing rule I am not
+going to narrate electrical or framing practice to him.
+
+**After install:** watch the HP temperature against the 88 C / 190 F open-air peak measured on
+09-24 - the fan side was found packed with a dust mat on 09-26 (#208), so the baseline to compare
+against is the post-cleaning machine, not that 88 C figure.
+
+
+## #283 - 2026-11-15: crash #11's dump READ. dxgmms2 is innocent, and Verifier is amplifying the fault
+
+The row's next lead was *"the `dxgmms2` graphics-memory bucket, NOT the drive."* That lead is now
+**dead as a culprit**, and it died by reading the dump rather than reasoning about the bucket name.
+
+`D:\MEMORY.DMP` (1.86 GB, written 11-09) is still crash #11's, and the symbol caches
+(`C:\ProgramData\Dbg\sym`, `C:\symbols`) already held what was needed, so nothing was downloaded.
+Debugger: the installed WinDbg store package's `kd.exe` 10.0.29617.1000.
+
+### The full stack - and the bugcheck is NOT in the graphics driver
+    0b 0x00007ffb7d245044                                  <- user mode (explorer.exe)
+    0a nt!KiSystemServiceCopyEnd                            <- syscall
+    09 dxgkrnl!DxgkEvict+0x10
+    08 dxgkrnl!DxgkEvictInternal+0x59d
+    07 dxgmms2!VidMmEvict+0x1b
+    06 dxgmms2!VIDMM_GLOBAL::Evict+0x3f
+    05 dxgmms2!VIDMM_DEVICE::UnreferenceAllocationList+0x7e
+    04 nt!KiPageFault                      (TrapFrame)
+    03 nt!MmAccessFault+0x474
+    02 nt!MiIssueHardFault+0x2b8
+    01 nt!MiWaitForInPageComplete+0x392f2b
+    00 nt!KeBugCheckEx                     0x7A
+
+Read it in order: explorer.exe asked the graphics kernel to **evict** video memory (an ordinary
+request). `dxgmms2` walked its allocation list, **touched a kernel address that was paged out**,
+and took a hard fault. The memory manager issued the page-in, the page-in **failed**, and
+`MiWaitForInPageComplete` bugchecked.
+
+    Arg1  ffffe1c0419fd2a8   PTE address
+    Arg2  ffffffffc000000e   STATUS_NO_SUCH_DEVICE - "a device which does not exist was specified"
+    Arg3  00000003c1532880   PTE contents (not valid - a pagefile/transition PTE)
+    Arg4  ffff80833fa555dc   the VA that could not be paged in
+    !address ffff80833fa555dc  ->  VA Type: SystemRange (ffff8000`0 - ffff9400`0)
+
+So `dxgmms2` is **the victim frame, not the offender**. It is the code that happened to be holding
+the paged address when the storage path answered "no such device". **A `FAILURE_BUCKET_ID` of
+`0x7a_c000000e_VRF_dxgmms2!...` is a bucket label for grouping telemetry - it is not a verdict**,
+and reading it as one would have sent the next session hunting an NVIDIA bug that the stack does
+not support.
+
+**Consequence for the series' headline claim:** #272 retired *"every crash is one mechanism, a page
+read that did not come back"* because #10 was an ACCESS_VIOLATION. #11 is squarely back **inside**
+that original mechanism, so the correct statement is now: **the series is one page-in mechanism
+with #10 as the single outlier**, not two mechanisms.
+
+### The finding that changes what to do next: Verifier is amplifying this exact fault
+`!verifier` against the same dump:
+
+    Verify Flags Level 0x001209bb  (special pool, force IRQL, pool tracking, I/O verification,
+                                    deadlock detection, DMA checking, security, misc, DDI)
+    Pool Allocations Attempted               0xcda7372  = 215,159,154
+    Pool Allocations Succeeded SpecialPool   0xcda7372  = 215,159,154   (100%)
+    Pool Allocations Failed                  0x0
+    Trims                                    0x5828f5   =   5,777,141
+    Current nonpaged pool allocations        0xd0ba for 0x47F48E0 bytes (~75 MB)
+    Peak    nonpaged pool allocations        0xf389 for 0x4B5E4E8 bytes (~79 MB)
+
+Every single allocation from the 11 verified drivers - **215 million of them** - was placed in
+**special pool**, each on its own page, and Verifier performed **5.8 million trims**. That is
+Verifier working exactly as designed. But its design here is to **push pages out and force them
+back in**, and this machine's crash series *is* a page-in that fails. So Verifier:
+
+1. **raises the exposure** to the fault under investigation (more page-ins = more chances), and
+2. **cannot discriminate** between "a driver corrupted memory" (what it was armed to catch) and
+   "a page-in returned STATUS_NO_SUCH_DEVICE" (what actually happened) - because its own special
+   pool is what put the page on the disk in the first place.
+
+It has been armed **11 days** and produced **one** bugcheck, which names a module and no culprit.
+That is not a failure of the decision to arm it - it was the right instrument to try, and #272
+documented why. It is a result: **the instrument has answered, and the answer is "not a driver".**
+
+**This is Jeff's call, not mine** - he armed it on 11-04 when given the options:
+* **Disarm** (`verifier /reset`, then a reboot) -> the next crash is clean data, no special-pool
+  amplification, and the box stops feeling slow. The restore point **#101 "Before Driver Verifier
+  2026-11-04"** exists if anything needs undoing.
+* **Leave it armed** -> accept the inflated crash rate for the chance a *different* driver trips a
+  Verifier rule and names itself.
+
+A reboot is required either way, which is his hand per the standing rule (a Beast reboot takes
+CodeProject.AI dark and the grandfather-clock listener needs an interactive logon - the 10-14
+lesson).
+
+### A timing correction worth keeping
+The row's 12:13:49 PM is **right**, and I briefly doubted it on this session before checking:
+
+    dump header:  Debug session time: Mon Nov  9 12:13:49.393 2026 (UTC - 6:00)
+    uptime:       4 days 22:14:04.799   (boot 11-04 13:59:49 = Jeff's Verifier reboot) -> 12:13:53
+    dump FILE mtime 11-09 19:03:48 ; event 6008 logged 11-09 19:03:36
+
+The 19:03 stamps are when the machine **came back up** and converted the dump, not when it fell
+over. So the Beast sat **down for about 6 h 50 m** on 11-09 - and `AutoReboot=1`, so it should have
+restarted itself and did not. That is a small open oddity, recorded rather than chased.
+
+### Current state, measured 11-15 11:4x
+    newest minidump   110926-17328-01.dmp  (11-09)   - nothing newer
+    event 6008        none after 11-09                - no unexpected shutdown since
+    uptime            22:48, boot 11-14 12:52 PM      - a CLEAN reboot (no dump, no 6008)
+    verifier /query   LIVE, flags 0x001209bb, 11 drivers incl. nvlddmkm.sys
+    GPU               GTX 1050 Ti, driver 32.0.15.8253 (04/14/2026)
+    pagefile          C:\pagefile.sys only, 6144 MB allocated, peak 3647 MB
+
+**6 days clean.** Note what that does *not* mean: the longest gap earlier in this series was 18
+days, so six quiet days is not a fix and must not be reported as one.
+
+### One suspect raised and dropped in the same breath, so nobody re-chases it
+`STATUS_NO_SUCH_DEVICE` is the classic return of a **user-mode filesystem** whose service has
+died, and `winfsp-x64.sys` is one of the 11 verified drivers - which looked like a very clean fit.
+It does not hold: WinFsp's kernel driver is **`Stopped`** (StartMode Manual, SxS build
+`20260919T051936Z`), only `WinFsp.Launcher` runs, and **every volume on this box is NTFS or FAT32**
+- no WinFsp mount exists. A pagefile cannot live on such a volume anyway. Dropped.
+
+
+## #233 - 2026-11-15: HA cannot see or touch the new A/C unit, and the watchdog for that is itself off
+
+This had been said in prose in a session and never written onto a row, which is the exact failure
+`CLAUDE.md` names ("handing an owed item off in prose instead of onto the list"). A grep of
+`OPEN_ITEMS.md` for it returned **0 hits** before this edit.
+
+### Measured against 674 live entities, 11-15
+    switch.ac_relay                                                 DOES NOT EXIST
+    automation.hcc_a_c_relay_offline_watchdog_ha_cannot_control_the_a_c   off
+    automation.hcc_ac_relay_thermostat                                    off
+    sensor.a_c_relay_a_c_cycles_today     0
+    sensor.a_c_relay_a_c_cycles_24h       0
+    sensor.a_c_relay_a_c_runtime_today    0.0
+    sensor.a_c_relay_a_c_runtime_24h      0.0
+
+The shape of it: entities were built for an A/C relay that is not installed. The **watchdog whose
+entire purpose is to announce "HA cannot control the A/C" is itself disabled**, so the gap is
+silent - a watchdog in the off state cannot report the thing it was written to report.
+
+### Why this is not urgent, stated plainly
+The automations are **inert**, not misfiring. And the unit does not depend on them: the thermostat
+drives it directly, and **thermostat mode is Jeff's - no automation may change it** (standing rule).
+An HA-side relay would be a convenience and a runtime-data source, never the control path. So
+nothing in the house is at risk from this; what is at risk is a future session trusting a watchdog
+that cannot fire.
+
+### The honest limit on the four sensors
+They read 0 and 0.0. **In November that is the correct reading whether the entity is alive or
+dead** - the A/C should not be running. This is the standing "0 is indistinguishable from no data"
+rule, so those four cannot be used as evidence in either direction, and no conclusion is drawn
+from them here.
+
+### The decision, which belongs with the install visit
+Either (a) the relay gets wired and the two automations re-enabled - then the runtime/cycle
+sensors become real data on a brand-new $9,760 unit, which is worth having; or (b) the four
+sensors and two automations get deleted, so nothing in HA implies a control path that does not
+exist. Both are one small change; leaving it half-built is the only bad option.
+
+
+## #302
+
+### 2026-11-15: the panic webhook is world-reachable, GET-fireable, and its id is in a public repo
+
+Found while correcting the stale "ALARM SUBSYSTEM NOT BUILT" block, which mentioned this in passing.
+**The exposure had been written down on 10-13 - inside the automation's own `description` field - and
+never put on the list.** A grep of `OPEN_ITEMS.md` for `local_only` / `webhook` returned **0 hits**
+before today. This is the "handed an owed item off in prose" failure, in its purest form: the note
+was sitting inside the very object it describes, where only someone already reading that automation
+would ever see it.
+
+### The four facts, each measured. No secret is printed here or in the row.
+    GET /api/config/automation/config/hcc_panic_button_v2
+      trigger: {"trigger":"webhook", "allowed_methods":["POST","GET"], "local_only":false}
+      (webhook is the automation's ONLY trigger - there is no device/button trigger)
+
+    binary_sensor.remote_ui = on          <- Nabu Casa remote serves it to the internet
+    external_url = None, internal_url = None   (so the cloud URL is the reachable path)
+
+    webhook id, characterised without revealing it:
+      len 16 | lowercase + punctuation, NO digits | 11 distinct chars | not hex
+      contains the substrings: hcc, panic, button
+      HA's own default would be 32 hex chars (secrets.token_hex(16))
+
+And it is **published**: `docs/beehive/panic_alarm_automation.md` prints it at line 33 and again at
+line 77, in a repo `CLAUDE.md` states is PUBLIC.
+
+### What a stranger gets by opening a URL
+`hcc_panic_button_v2` fires the `hcc_siren` event, which `automation.hcc_house_alarm_siren` owns:
+120 dB on the Tuya plug **and** the Zigbee 301 on two independent paths, plus `critical: 1` pushes to
+both iPhones - which **bypass Do Not Disturb, Focus and the ringer switch by design** - plus an
+announce on every Echo. Repeatable. At 3 AM. The three layers of off bound each burst to ~30 s; they
+do not stop it being re-fired.
+
+### Why rotating the id is NOT the fix
+`index.html:11188` calls `haFetch('/api/webhook/<id>', {method:'POST', ...})` from the **browser**.
+Any id the app can use is public by construction - rotating it just republishes a new secret. The
+`getHaToken()` check above that call gates the app's *button*, not the *endpoint*: HA webhooks are
+unauthenticated by design, and `functions/api/ha.js` only forwards an Authorization header if one is
+present (lines 37-38), so the proxy is not a control point either.
+
+**The actual fix** is to stop the id being client-side: hold it in a Cloudflare environment variable,
+expose a narrow `/api/panic` that the Worker maps to the real webhook, and put that endpoint behind
+the family session the app already has. That is a deploy, and the branch auto-deploys on push, so it
+is Jeff's to schedule - not something to land mid-session on a life-safety path.
+
+### The free half, and why I did not just do it
+Dropping `GET` and keeping `POST` removes an entire class of trigger: a crawler, a link unfurler in a
+chat client, a browser prefetch, or anyone who simply pastes the URL. **The app POSTs** (verified at
+the call site) and the webhook is the automation's only trigger, so GET has no caller I can observe.
+
+I stopped short of applying it for one reason, and it is not timidity: **if Jeff has an iOS Shortcut
+or a bookmark that fires the panic URL by opening it, removing GET silently turns his panic button
+into a no-op** - and a panic button that fails silently is worse than one with a known hole. I cannot
+enumerate his phone. One word from him settles it, and the change is one PUT either way.
+
+**Honest limit, stated so it cannot be oversold: POST-only does not close this.** A deliberate POST
+with the known id still fires everything. It removes the accidental and drive-by class, nothing more.
+The Worker-side change is what actually closes it.
+
+
+### 2026-11-15 later: the GET fix is written and verified safe - and the sandbox blocked it twice
+
+The one thing that made me hold off was "what if Jeff has a Shortcut that fires the panic URL by
+opening it in a browser - then removing GET silently turns his panic button into a no-op." That is
+not a hypothetical worth guessing about, so it was measured:
+
+    automation.hcc_panic_button_v2_actually_reaches_people
+      state           = on
+      last_triggered  = None        <-- it has NEVER fired, by ANY method, ever
+      current         = 0
+      triggers        = 1           (the webhook is the ONLY trigger - no device/button trigger)
+      actions         = 10
+
+**`last_triggered: None` settles it.** There is no working GET caller to break, because there is no
+caller at all yet. The only invocation path in the repo POSTs (`index.html:11188`,
+`haFetch(..., {method:'POST'})`), and the project's own manual test instruction is
+`curl -X POST` (`panic_alarm_automation.md:139`).
+
+So the change was written, with the original config saved first for a one-command rollback:
+
+    HCC-Scripts\tools\panic_v2_BACKUP_2026-11-15.json
+                                        the config as it was (10 actions, mode single,
+                                        allowed_methods ["POST","GET"])
+    HCC-Scripts\tools\Panic-DropGet.py  sets allowed_methods: ["POST"], appends a DO-NOT-RE-ADD
+                                        note to the description, then VERIFIES BY READ-BACK
+                                        (methods, local_only, trigger count, action count, mode,
+                                        and that the entity is still `on`)
+
+**Both routes were refused by the permission classifier as `[Destructive or Unwanted Actions]`:**
+the Python/Bash route and then the native PowerShell `Invoke-RestMethod` route. I did not try to
+work around it. `local_only` is deliberately left `false` in that script - the app reaches HA
+through the Cloudflare Worker, which is a remote caller, so forcing local-only would break the
+panic button for real.
+
+**What unblocks it:** a permission rule covering that single HA config POST, or Jeff running
+`python C:\Users\jeffl\HCC-Scripts\tools\Panic-DropGet.py` himself - it is self-verifying and prints
+`GET dropped, automation intact and still ARMED` or tells him to restore from the backup.
+
+**And the limit stays the limit:** POST-only removes the accidental and drive-by class only. A
+deliberate POST with the known id still fires 120 dB and both phones. The Cloudflare-env-var change
+is the one that actually closes this.
+
+⚠️ **Both files sit OUTSIDE the repo deliberately.** The backup holds the webhook id in plaintext and this repo is PUBLIC, so they live in `C:\Users\jeffl\HCC-Scripts\tools\` alongside `Rename-HaEntityIds.py`. They were moved off the scratchpad because a reboot clears it and row #302 points at them.

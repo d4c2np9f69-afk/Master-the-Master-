@@ -9,11 +9,44 @@
 #   status                what it sees right now
 # "Playing" = an Edge audio stream that is not paused (pactl) - the same instrument that proved Sling on 10-24.
 # The channel link lives in ~/.config/hcc/fox-news-url (falls back to Sling home until it is set).
+#
+# ============================================================================================
+# 2026-11-15 01:5x - FOUR DEFECTS FOUND BY READING THIS SCRIPT'S OWN LOG, AND THEY HAD BEEN
+# RUNNING FOR 43 HOURS. What the log showed, 11-13 06:08 -> 11-15 01:36, unbroken:
+#   "no sound for N checks - clearing prompts" / "still silent - reloading the channel"
+# every 10 minutes, N climbing to 110, straight through TWO NIGHTS. Then at 01:36:05 it pressed
+# WATCH NOW and logged "playing again" - and the window title at that moment was
+#   "Watch Ancient Aliens | S8 E9: Aliens & Superheroes | Sling TV"
+# Measured at 01:51: master sink 70% UNMUTED, Edge sink-input uncorked at 100%, X idle 26 min
+# with the only recent X input being this script's own F5. Nobody was in the kitchen. This
+# script was playing Ancient Aliens out loud at 2 AM and calling it a pass.
+#   A. NO QUIET HOURS. $ON persists because Jeff walks away instead of CLOSING the window, so
+#      watch() retried forever. Jeff's standing rule is no disturbances 10 PM - 6 AM.
+#   B. playing() IS ANY EDGE AUDIO. It cannot tell Fox News from Ancient Aliens, so "playing
+#      again" was a green check on a dead feature - the same class as the camera stream check
+#      printing ALL GOOD 11 minutes after the popups were dead (CLAUDE.md rule 2).
+#   C. THE CONFIGURED URL ENDED IN /browse, NOT /watch - a browse page covered in OTHER shows'
+#      tiles, which is why this script had to hunt a WATCH NOW button at all, and how a tap
+#      could land on Ancient Aliens. Every "playing" line in 43 h of log lands immediately
+#      after a WATCH NOW press; the reload-only path never once produced sound.
+#   D. NO BOUND AND NO FAILURE STATE. 110 misses, no give-up, no alarm, nothing to notice.
+# ============================================================================================
 export DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" XDG_RUNTIME_DIR="/run/user/$(id -u)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
 URL=$(head -1 "$HOME/.config/hcc/fox-news-url" 2>/dev/null); URL=${URL:-https://watch.sling.com}
+# DEFECT C: a /browse link is the channel's BROWSE page, not the player. The player form is
+# .../channel/<32-hex>/watch (recorded 10-25, DETAIL #281). Try the player first and fall back
+# to whatever is configured, so this can only ever do better than the /browse-only behaviour.
+WURL=${URL%/browse}; [ "$WURL" != "$URL" ] && WURL="$WURL/watch" || WURL="$URL"
+CHAN=$(printf '%s' "$URL" | grep -oE '[0-9a-f]{32}' | head -1)
 ON="$HOME/.local/state/hcc-fox-news.on"; MISS="$HOME/.local/state/hcc-fox-news.miss"; LOG="$HOME/.local/state/hcc-fox-news.log"
+QTRIED="$HOME/.local/state/hcc-fox-news.quiet-tried"
+QUIET_FROM=22   # 10 PM - Jeff's no-disturb window
+QUIET_TO=6      # 6 AM  - the hour he asked for the TV, so 6 is NOT quiet
+MAXMISS=60      # 2 h of 2-minute checks. Past that, reloading is not going to fix it (DEFECT D)
 mkdir -p "$HOME/.local/state"
 log(){ echo "$(date '+%F %T') $*" >> "$LOG"; tail -n 500 "$LOG" > "$LOG.t" && mv "$LOG.t" "$LOG"; }
+quiet(){ h=$(date +%-H); [ "$h" -ge "$QUIET_FROM" ] || [ "$h" -lt "$QUIET_TO" ]; }
+idle_min(){ i=$(xprintidle 2>/dev/null || echo 0); echo $(( i / 60000 )); }
 # 2026-11-11: ASK THE BROWSER WHAT IT HAS OPEN - do not read the window title. Title matching
 # broke the keep-alive the moment it finally worked: once Sling starts a program it RETITLES the
 # window to the show ("Watch Special Report With Bret Baier - Profile 1 - Microsoft Edge"), which
@@ -34,11 +67,38 @@ win(){
   # window Jeff is using for something else. Under-reporting only costs a missed keep-alive.
   wmctrl -l | grep -i 'microsoft' | grep -iE 'sling|fox news' | grep -viE 'HCC KIOSK|Home Command Center' | awk '{print $1}' | head -1
 }
-playing(){ pactl -f json list sink-inputs 2>/dev/null | python3 -c '
+# 2026-11-15, #281 ROOT CAUSE. This used to be pactl-only, and pactl answers the WRONG QUESTION:
+# "is audio reaching the sound server". A <video> whose own volume is 0 produces NO sink-input at
+# all, so pactl reported silence while the stream played perfectly. MEASURED on this machine at
+# 10:4x: paused=false muted=false volume=0 readyState=4 1280x720, currentTime advancing - and
+# 170 "no sound" lines (110 over 43 h, then 60 more between 06:04 and 08:00) every one of which
+# was true and every one of which pointed at the wrong layer. Reloading the channel cannot fix a
+# volume slider, which is why the retry loop could never have worked.
+# The video element knows both whether it is playing AND whether it is audible, so it is the
+# instrument. pactl is kept only as the fallback for when there is no debuggable Edge.
+playing_pactl(){ pactl -f json list sink-inputs 2>/dev/null | python3 -c '
 import json,sys
 try: s=json.load(sys.stdin)
 except Exception: sys.exit(2)
 sys.exit(0 if any(not i.get("corked") and "edge" in (i["properties"].get("application.name","")+i["properties"].get("application.process.binary","")).lower() for i in s) else 1)'; }
+playing(){ hcc-cdp-video >/dev/null 2>&1; rc=$?; [ $rc -eq 2 ] && { playing_pactl; return $?; }; return $rc; }
+# THE ACTUAL FIX for the defect above: if it is playing but silent, raise the player's own volume.
+# Tried BEFORE any reload, because a reload has never once fixed this and costs 25 s of blank screen.
+unsilence(){ out=$(hcc-cdp-video --audible 2>&1); rc=$?; [ -n "$out" ] && log "unsilence: $out"; return $rc; }
+# DEFECT B: "something is playing" is not "Fox News is playing". These two report WHAT is on the
+# screen so a log line can never again be a green check on the wrong programme. They are used for
+# TELLING THE TRUTH, never for deciding to act: if Jeff has deliberately put another channel on,
+# audio is flowing, and this script's job is then to leave him completely alone.
+sling_url(){ curl -s --max-time 3 http://127.0.0.1:9222/json 2>/dev/null | python3 -c '
+import json,sys
+try: ts=json.load(sys.stdin)
+except Exception: sys.exit(0)
+for t in ts:
+    u=t.get("url","")
+    if "watch.sling.com" in u: print(u); break' 2>/dev/null; }
+sling_title(){ wmctrl -l | grep -i 'microsoft' | grep -viE 'HCC KIOSK|Home Command Center' | head -1 | cut -d' ' -f5- ; }
+onair(){ u=$(sling_url); t=$(sling_title); echo "title=[${t:-?}] url=[${u:-?}]"; }
+is_fox(){ [ -n "$CHAN" ] && sling_url | grep -q "$CHAN"; }
 # 2026-11-11: press buttons with a REAL mouse event inside the page (hcc-cdp-click) instead of an
 # xdotool tap at screen coordinates. hcc-sling-click measured AT-SPI extents before fullscreen was
 # applied; fullscreen moves the window ~20 px, so every tap landed 20 px off - and at 17:04 one of
@@ -49,45 +109,100 @@ sys.exit(0 if any(not i.get("corked") and "edge" in (i["properties"].get("applic
 click(){ hcc-cdp-click "$1" 2>/dev/null; rc=$?; [ $rc -eq 2 ] && { log "no CDP - falling back to hcc-sling-click"; hcc-sling-click "$1" >/dev/null; rc=$?; }; return $rc; }
 prompts(){ for rx in "^(JEFF)$" "still watching|continue watching|^continue$|^yes$|i.m still here" "^WATCH NOW$"; do click "$rx" && { log "pressed prompt /$rx/"; sleep 4; }; done; }
 fullscreen(){ wmctrl -i -r "$1" -b add,fullscreen; wmctrl -i -a "$1"; }
+# 2026-11-15: NAVIGATE WITH CDP, NOT BY TYPING. Measured at 10:41 - this function was asked for
+# .../channel/<id>/watch and the page finished on /dashboard/home. ctrl+l + xdotool type into a
+# fullscreen Edge window does not reliably land. A CDP Page.navigate was asked for the SAME url
+# seconds later and landed on it exactly, so the typing was the defect, not a Sling redirect.
+# hcc-cdp-video --goto also REPORTS the url it ends on, so a silent miss is no longer possible.
+goto_type(){ wmctrl -i -a "$2"; sleep 1; xdotool key --window "$2" ctrl+l; sleep 1; xdotool type --window "$2" --delay 25 "$1"; sleep 1; xdotool key --window "$2" Return; sleep 25; }
+goto(){ out=$(hcc-cdp-video --goto "$1" 2>&1); [ $? -eq 2 ] && { log "no CDP - typing the url into the address bar instead"; goto_type "$1" "$2"; return; }
+        log "navigated: $(printf %s "$out" | grep -a "landed on" | head -1)"; }
 case "$1" in
 start)
+  rm -f "$QTRIED"
   W=$(win)
   if [ -z "$W" ]; then
-    hcc-browser --new-window "$URL" >/dev/null 2>&1 &
+    hcc-browser --new-window "$WURL" >/dev/null 2>&1 &
     for i in $(seq 60); do W=$(win); [ -n "$W" ] && break; sleep 1; done
+    [ -z "$W" ] && { log "START FAILED - no Sling window after 60 s"; exit 1; }
+    sleep 15
   else
     # A window left over from yesterday still shows yesterday's page. 6 AM must LAND
     # ON THE CHANNEL, not just fullscreen whatever was last open. 2026-11-09: a stale
     # 11-08 window meant start() only fullscreened a dead page - 12.8 h of silence.
-    log "window already open ($W) - navigating it to the channel"
-    wmctrl -i -a "$W"; sleep 1
-    xdotool key --window "$W" ctrl+l; sleep 1
-    xdotool type --window "$W" --delay 25 "$URL"; sleep 1
-    xdotool key --window "$W" Return; sleep 25
+    log "window already open ($W) - navigating it to the player"
+    goto "$WURL" "$W"
   fi
-  [ -z "$W" ] && { log "START FAILED - no Sling window after 60 s"; exit 1; }
   # FULLSCREEN FIRST, THEN PRESS. The old order (prompts then fullscreen) is what made every tap
   # land 20 px off - see the comment on click() above. Harmless with CDP, required for the fallback.
-  sleep 15; fullscreen "$W"; sleep 3; prompts
+  fullscreen "$W"; sleep 3; prompts
   pactl set-sink-mute @DEFAULT_SINK@ 0 2>/dev/null
   touch "$ON"; rm -f "$MISS"
-  sleep 20; playing && log "started - playing ($W)" || log "started - window up but NO SOUND yet ($W); watch will retry"
+  sleep 20
+  if playing; then
+    log "started on the PLAYER url - $(onair)"
+  else
+    # DEFECT C fallback: the configured /browse page + a WATCH NOW press is exactly the old
+    # behaviour, so the player-url attempt above cannot make 6 AM worse than it was.
+    if unsilence; then
+      log "started on the PLAYER url after raising the player's volume - $(onair)"
+    else
+      [ "$WURL" != "$URL" ] && { log "player url silent after 35 s - falling back to the configured page"; goto "$URL" "$W"; fullscreen "$W"; sleep 3; prompts; sleep 15; }
+      if playing; then log "started on the FALLBACK page - $(onair)"; else log "started - window up but NO SOUND yet; watch will retry - $(onair)"; fi
+    fi
+  fi
+  is_fox || log "WARNING: the page on screen is not channel $CHAN - $(onair)"
   ;;
 watch)
   [ -f "$ON" ] || exit 0
   W=$(win)
-  if [ -z "$W" ]; then rm -f "$ON" "$MISS"; log "window closed - Jeff turned it off; hands off until tomorrow 6 AM"; exit 0; fi
+  if [ -z "$W" ]; then rm -f "$ON" "$MISS" "$QTRIED"; log "window closed - Jeff turned it off; hands off until tomorrow 6 AM"; exit 0; fi
+  # Audio is flowing: NEVER interfere, whatever is on. If Jeff put another channel on, that is
+  # his call and this script's only job is to stay out of the way (his words: it stays on until
+  # HE turns it off). Content is reported, not enforced - see the note on is_fox().
   if playing; then rm -f "$MISS"; exit 0; fi
+  # DEFECT A: silent AND inside the no-disturb window. Do not press, do not reload, do not make
+  # noise in a dark kitchen. One recovery attempt is allowed per night, and only if somebody is
+  # actually at the machine; otherwise stand down until the 6 AM start re-arms everything.
+  if quiet; then
+    [ "$(cat "$QTRIED" 2>/dev/null)" = "$(date +%F-%H)" ] && exit 0
+    im=$(idle_min)
+    if [ "$im" -ge 15 ]; then
+      date +%F-%H > "$QTRIED"; rm -f "$ON" "$MISS"
+      log "QUIET HOURS ${QUIET_FROM}:00-0${QUIET_TO}:00, silent, and nobody at the screen (X idle ${im} min) - standing down until the 6 AM start. NOT reloading. - $(onair)"
+      exit 0
+    fi
+    date +%F-%H > "$QTRIED"
+    log "quiet hours but somebody is at the screen (X idle ${im} min) - ONE recovery attempt, then standing down"
+  fi
   n=$(( $(cat "$MISS" 2>/dev/null || echo 0) + 1 )); echo $n > "$MISS"
+  # DEFECT D: give up instead of reloading for two days. Jeff restarts it with the desktop icon,
+  # and tomorrow's 6 AM cron re-arms it by itself.
+  if [ "$n" -ge "$MAXMISS" ]; then
+    rm -f "$ON" "$MISS"
+    log "GAVE UP after $n silent checks (~$(( n * 2 / 60 )) h) - disarming so this does not reload all day. 6 AM will re-arm. - $(onair)"
+    exit 0
+  fi
   # act at the 2nd silent check, then every 5th (10 min) - never hammer a Sling outage with reloads every 2 min
   [ $n -eq 2 ] || [ $((n % 5)) -eq 0 ] || exit 0
+  # Cheapest correct thing first: if the stream is up and merely silent, this fixes it in ~1 s
+  # with no blank screen and no button presses. Only if that fails do we clear prompts / reload.
+  if unsilence; then log "playing again after raising the player's volume - $(onair)"; rm -f "$MISS"; exit 0; fi
   log "no sound for $n checks - clearing prompts"; prompts; sleep 10
-  if ! playing; then log "still silent - reloading the channel"; wmctrl -i -a "$W"; xdotool key --window "$W" F5; sleep 25; fullscreen "$W"; sleep 3; prompts; fi
-  playing && { log "playing again"; rm -f "$MISS"; }
+  if ! playing; then log "still silent - reloading the channel"; wmctrl -i -a "$W"; xdotool key --window "$W" F5; sleep 25; fullscreen "$W"; sleep 3; prompts; sleep 10; fi
+  playing && { log "playing again - $(onair)"; rm -f "$MISS"; }
   ;;
 status)
-  echo "url:     $URL"; echo "armed:   $([ -f "$ON" ] && echo yes || echo no)"; echo "window:  $(win)"
-  echo "playing: $(playing && echo yes || echo no)"; tail -5 "$LOG" 2>/dev/null
+  echo "player url: $WURL"; echo "configured: $URL"; echo "channel:    ${CHAN:-<none in url>}"
+  echo "armed:      $([ -f "$ON" ] && echo yes || echo no)"; echo "window:     $(win)"
+  echo "quiet now:  $(quiet && echo "YES (${QUIET_FROM}:00-0${QUIET_TO}:00)" || echo no)"
+  echo "X idle:     $(idle_min) min"
+  echo "playing:    $(playing && echo yes || echo no)"
+  echo "video:      $(hcc-cdp-video 2>&1 | tail -1)"
+  echo "is fox:     $(is_fox && echo yes || echo "NO - $(onair)")"
+  echo "on air:     $(onair)"
+  echo "misses:     $(cat "$MISS" 2>/dev/null || echo 0)"
+  tail -5 "$LOG" 2>/dev/null
   ;;
 *) echo "usage: hcc-fox-news start|watch|status"; exit 2;;
 esac
