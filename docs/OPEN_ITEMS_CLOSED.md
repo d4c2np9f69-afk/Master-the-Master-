@@ -5293,3 +5293,35 @@ and the 12xA vs 10A+2B strip-version trap. Those apply to the next part bought f
 *"MAIN BOARD IN TRANSIT - one listen when it lands decides the next $101"*, which is an active
 invitation for the next session to restart a diagnosis Jeff closed 13 days ago. A stale row that
 reads as live is worse than no row.
+
+
+---
+
+## #217 — PHONES: CLOSED 2026-11-15 7:57 PM CST, on the observation the row was waiting for
+
+**What the row still owed:** *“observe one wake actually RECOVER a phone.”* Everything else
+was already proven — the cause (nothing in the house ever ASKED the phones to report; iOS
+suspends the companion app and it volunteers nothing), the unattended firing (HA trace: both
+branches decided correctly in one run), and a real bug in my own guard (`last_updated` only moves
+when the VALUE changes; it reads `last_reported` now).
+
+**The closing measurement, both phones, same service, minutes apart:**
+
+| phone | staleness before | after one silent `request_location_update` |
+|---|---|---|
+| **Jeff’s** | **26.0 min** (past the 25-min threshold the automation fires on) | **answered in under 20 s** — staleness 0.32 min |
+| Angela’s | 75.0 min | **nothing in 2.5 min**; 78.2 min and climbing |
+
+**So the fix is feature-proven, not component-proven:** a phone that was genuinely over the
+threshold was woken and came back inside 20 seconds. That is the recovery this row wanted.
+
+**And the pair is what makes it conclusive.** The same call, the same minute, answered by one phone
+and ignored by the other, isolates the remaining failure to **Angela’s phone**, not to the
+automation — a terminated iOS app cannot answer a silent push at all. That half moved to the live
+list as **#305** with the three settings to change on her phone; it is not a code item.
+
+⚠️ **Trap worth keeping:** her battery sensor changed value only **twice in 14 hours**
+(17:52, 00:03), so the recorder cannot show report times at all — only changes. I could NOT prove
+from history that an earlier 00:36 report was caused by the 00:30 wake, and did not claim it. The
+live before/after measurement above is the only thing that proves anything here. A change-driven
+value is never a heartbeat.
