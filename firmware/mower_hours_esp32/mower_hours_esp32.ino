@@ -712,12 +712,26 @@ bool jsonStr(const String &s, const char* key, String &out){
 // A firmware .bin holds the WiFi password in plaintext, so it is only ever served on the LAN.
 //
 // 🔴 As far as the record shows this path has never been run on real hardware.
+// 2026-11-15: still true, but one defect that would have guaranteed it failed is fixed
+// below (secure-only transport vs a LAN http image). Compiles clean; NOT yet exercised.
 bool doOta(const String &url){
   Serial.printf("OTA: fetching %s\n", url.c_str());
   // A firmware download legitimately runs longer than the watchdog window, so
   // step out from under it here and re-arm if the update fails and we carry on.
   esp_task_wdt_delete(NULL);
-  WiFiClientSecure client; client.setInsecure();
+  // The transport has to match the URL's scheme, and that is not automatic.
+  // HTTPClient::begin(NetworkClient&, url) uses whatever client it is handed and reads the
+  // scheme only to pick the default port (verified in core 3.3.11 HTTPClient.cpp:114-147),
+  // so a TLS client pointed at http:// fails inside the handshake. Since the comment above
+  // is binding -- a .bin carries the WiFi password in plaintext, so it is served on the LAN,
+  // and a LAN server is plain http -- the secure-only client could never have worked here.
+  // Found and fixed 2026-11-15 before the first flash, because a broken OTA path would mean
+  // every future update costs another trip to pull the box off the mower. Both schemes work.
+  WiFiClient plain;
+  WiFiClientSecure tls; tls.setInsecure();
+  const bool useTls = url.startsWith("https://");
+  NetworkClient &client = useTls ? (NetworkClient &)tls : (NetworkClient &)plain;
+  Serial.printf("OTA: %s transport\n", useTls ? "TLS" : "plain http (LAN)");
   httpUpdate.rebootOnUpdate(true);
   t_httpUpdate_return r = httpUpdate.update(client, url);
   if(r == HTTP_UPDATE_FAILED){

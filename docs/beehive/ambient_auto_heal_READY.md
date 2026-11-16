@@ -1,4 +1,30 @@
-# READY TO APPLY — Ambient Weather auto-heal (needs ONE yes from Jeff)
+# ✅ APPLIED — Ambient Weather auto-heal (live on Beehive since 2026-11-16 09:2x CST)
+
+**Applied 2026-11-16 without waiting, on Jeff’s standing instruction** (*“I told you do not wait on me for anything work around it”*). It was parked on a yes it never needed: its only action is a config-entry reload, and it cannot fire at all while the station is dark.
+
+**Entity:** `automation.hcc_ambient_weather_auto_heal_station_is_back_but_the_integration_is_still_frozen` — **`on`**, `last_triggered: None`.
+
+🔴 **A DEFECT IN IT WAS FOUND AND FIXED THE SAME HOUR, and it is the lesson worth keeping:** HA builds an automation’s `entity_id` from the **ALIAS, not the id** (the same trap as #300’s *“HA ignores `object_id`”*). So the cooldown leg I wrote, `state_attr('automation.hcc_ambient_stale_auto_heal','last_triggered')`, pointed at an entity that **does not exist** — and `state_attr` on a missing entity returns `None`, which made `cool` permanently `True` and left the **1-hour loop guard dead**. The write had returned `201`, automations went 81→82 and `check_config` said `valid` the whole time. **Only reading the entity back caught it.** Component green, feature broken — exactly the 08-21 camera trap.
+
+**Verified on the live box after the fix, all three legs measured:**
+
+```
+entity state                 : on          last_triggered: None
+stored condition == intended : True
+cooldown entity resolves     : on          <- state_attr works now (was "unknown")
+stale leg (>30 min)          : True        <- entities 948 min stale
+WU leg (must be a NUMBER)    : unknown     <- station still dark
+FULL CONDITION               : False       <- calls NOTHING while dark
+station-back SIMULATION      : True        <- arms itself the moment he powers it up
+hcc_integration_auto_heal    : on          <- untouched
+automation count             : 92
+```
+
+`automations.yaml` was backed up on the box first and byte-compared (`automations.yaml.bak-20261116-091334-pre-ambient-heal`), 244,950 → 248,493 B, every pre-existing id intact.
+
+---
+
+## The original spec, kept for the reasoning
 
 **Written 2026-11-15. Fully specified and dry-run-validated against the live box; NOT applied,
 because creating a new automation on the live house needs Jeff’s approval.**

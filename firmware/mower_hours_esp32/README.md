@@ -120,3 +120,56 @@ lets it move forward), and send `zero_tilt`.
 `node scripts/mower-hours-test.mjs` covers the server half. The invariants that
 must not regress are listed in `docs/mower/`. This subsystem is the local
 coworker session's, end to end — see `CLAUDE.md` Rule 13.
+
+---
+
+## How to actually COMPILE this on Jeff's PC (2026-11-15, learned the hard way)
+
+Two traps, both of which cost time before they were understood. Neither is the firmware's fault.
+
+**1. `arduino-cli` cannot follow the Arduino15 junction.** `%LOCALAPPDATA%\Arduino15` is a
+junction to **`D:\AppData\Arduino15`** (moved to D:, presumably for space). arduino-cli's Go
+symlink resolver fails on it with `Error loading hardware platform: following symlink ...
+The system cannot find the path specified.` — that is upstream **arduino-ide issue #2658**, which
+fires when the packages folder *or any parent* is a junction. `dir /s /al` finds nothing, and
+PowerShell's `Get-Item ... .Target` prints the target **without the drive letter**
+(`C:\AppData\...`), which is actively misleading. `fsutil reparsepoint query` on the parent is
+what tells the truth.
+
+Work around it with a config file of your own — **do not edit `~/.arduinoIDE/arduino-cli.yaml`,
+that is Jeff's IDE config and it is his call:**
+
+```yaml
+# <scratch>/arduino-cli.yaml
+directories:
+  data: D:\AppData\Arduino15
+  downloads: D:\AppData\Arduino15\staging
+  user: C:\Users\jeffl\Documents\Arduino
+```
+
+```sh
+CLI="/c/Program Files/Arduino IDE/resources/app/lib/backend/resources/arduino-cli.exe"
+"$CLI" --config-file <scratch>/arduino-cli.yaml compile --fqbn esp32:esp32:esp32 \
+       --build-path <scratch>/build --output-dir <scratch>/out firmware/mower_hours_esp32
+```
+
+**2. It writes binaries INTO this repo anyway, and this repo is PUBLIC.** Even with
+`--build-path` *and* `--output-dir` pointed outside, the compile still creates
+`firmware/mower_hours_esp32/build/esp32.esp32.esp32/` containing the `.bin`, `.elf` and `.map`.
+Those carry the **WiFi SSID, the WiFi password and the device secret in plaintext**, because the
+real `secrets.h` (untracked — only `secrets.example.h` is in git) is compiled into them.
+`scripts/firmware-binary-gate-test.js` keeps them git-ignored, but **move the folder out after
+every compile anyway**:
+
+```sh
+mv firmware/mower_hours_esp32/build "C:/Users/jeffl/HCC-secrets/mower-fw-<ver>-<date>/"
+```
+
+Validate what you built (esptool ships with the core):
+
+```sh
+"/d/AppData/Arduino15/packages/esp32/tools/esptool_py/5.3.1/esptool.exe" image-info <out>/mower_hours_esp32.ino.bin
+```
+
+Expect `Checksum: ... (valid)`, `Validation hash: ... (valid)`, `Chip ID: 0 (ESP32)`.
+1.5.0 builds to **1,158,252 bytes = 88 %** of the 1.25 MB app slot under core **3.3.11**.

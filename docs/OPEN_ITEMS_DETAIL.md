@@ -5451,3 +5451,125 @@ so and I will reload the entry** (`POST /api/config/config_entries/entry/<id>/re
 
 
 **#217 CLOSED 2026-11-15 7:57 PM** on the measurement it was waiting for: Jeff’s phone, 26.0 min stale, answered a single silent `request_location_update` in **under 20 s** (0.32 min), while Angela’s, 75.0 min stale, answered nothing in 2.5 min. Full entry and the recorder trap now live in `OPEN_ITEMS_CLOSED.md`; the phone-side half is **#305**.
+
+
+---
+
+## #273 — MOWER FIRMWARE 1.5.0: COMPILED, VALIDATED, AND ONE DEFECT POORER (2026-11-15 evening)
+
+**Where this row actually stood:** the 1.5.0 source has been committed since `afe569d` and had
+**never once been compiled.** The only `merged.bin` on this machine was dated **2026-08-11** —
+the 1.4.x that is already on the mower. So “code done, flash not started” was generous: there
+was no artifact to flash.
+
+### Why no session could build it — and it was never the firmware
+
+`arduino-cli` (the one bundled in Arduino IDE 2.x,
+`resources/app/lib/backend/resources/arduino-cli.exe`) refused every compile with:
+
+> `Error loading hardware platform: following symlink
+> C:\Users\jeffl\AppData\Local\Arduino15\packages: The system cannot find the path specified.`
+
+Three things made this slow, and all three are worth remembering:
+
+1. The toolchain is **completely intact** — `platform.txt`, esptool 5.3.1 and
+   `xtensa-esp32-elf-g++.exe` all resolve, and `dir /s /al` found **no** reparse point inside the
+   tree. Everything pointed at the firmware being fine, which it was.
+2. **PowerShell actively misled me.** `Get-Item` reported the target as
+   `C:\AppData\Arduino15\packages` — **dropping the drive letter.** I nearly chased a
+   nonexistent `C:\AppData`.
+3. `fsutil reparsepoint query` on the **parent** gave the truth:
+   **`AppData\Local\Arduino15` is a junction to `D:\AppData\Arduino15`** (moved to D:, almost
+   certainly for space). The upstream bug is **arduino-ide issue #2658**: the CLI fails when the
+   packages folder *or any parent* is a junction.
+
+**Fix used:** a config file of my own in the scratchpad pointing `directories.data` at
+`D:\AppData\Arduino15`. **His `~/.arduinoIDE/arduino-cli.yaml` was deliberately NOT edited** —
+that is his IDE's config and changing it is his call, not a side effect of my compile.
+
+⚠️ **Consequence for the USB fallback, and it is an inference, not an observation:** the
+Arduino IDE drives this same bundled CLI, so an ESP32 build from the IDE GUI should fail the same
+way. I did not drive the GUI, so I am not claiming it as measured. If Jeff wants the IDE itself
+fixed, that is a one-line `directories.data` entry in that file and it needs his yes.
+
+### The build, with numbers
+
+| | |
+|---|---|
+| app image | **1,158,252 bytes = 88 %** of the 1,310,720 B app slot |
+| RAM | 57,568 B globals (17 %), 270,112 B left |
+| `merged.bin` | 4,194,304 B (full 4 MB flash layout) |
+| esptool `image-info` | checksum **0xad valid** · SHA256 **valid** · Chip ID 0 (ESP32) · 4 MB · DIO · 80 m · 6 segments |
+| core | **3.3.11** — note the 08-11 flash used 3.3.10 |
+
+88 % is tight but it fits, and OTA writes to the **other** slot of the same size, so it fits there
+too.
+
+### 🔴 The defect this found — and why finding it tonight is the whole point
+
+`doOta()` did this:
+
+```cpp
+WiFiClientSecure client; client.setInsecure();
+t_httpUpdate_return r = httpUpdate.update(client, url);
+```
+
+Two lines above it, the firmware's own comment says:
+
+> *“A firmware .bin holds the WiFi password in plaintext, so it is only ever served on the LAN.”*
+
+A LAN file server is **plain http**. I read the core on disk rather than trusting memory:
+`HTTPClient::begin(NetworkClient&, url)` (3.3.11, `HTTPClient.cpp:114-147`) uses **whatever client
+it is handed** and reads the scheme only to pick the default port and set `_secure`. So a TLS
+client aimed at `http://` fails **inside the handshake**. The firmware's own note says this path
+*“has never been run on real hardware”*, so nothing would have caught it.
+
+**Why this mattered more than it looks:** the expensive part of #273 is Jeff pulling the box off
+the mower. Flash 1.5.0 with a dead OTA path and **every future update costs another trip.** Fixed
+before the trip, the trip is the last one. Transport is now chosen by the URL's scheme, both
+schemes work, and the reason is written in the firmware beside the code. Recompiled clean
+(+192 bytes).
+
+### What protects the flash — read out of the firmware, not assumed
+
+`fwTrialAtBoot()` / `fwTrialFail()` / `fwConfirm()` implement an **application-level** trial:
+
+- success is **“a POST got through”**, not merely “it booted” — which is the right bar, since a
+  box that boots but cannot upload is useless;
+- `fwTrialFail()` is called **on every failed upload** (`.ino:1362`), not only on cold boots, and
+  at `FW_TRIAL_MAX = 10` it calls `esp_ota_set_boot_partition()` on the other slot and restarts;
+- at 5-minute parked uploads that is **~1 hour to an unattended revert** to the known-good 1.4.x.
+
+That property is a better safety argument than the QEMU boot proof this row asks for, because it
+covers the failure QEMU cannot: an image that boots fine and still cannot talk to the server.
+⚠️ One caveat, stated rather than buried: a long mow out of WiFi range can also rack up
+failed uploads, so a **good** 1.5.0 could roll itself back. It reverts to a working image and then
+confirms, so it is a nuisance, never a brick.
+
+### 🚫 The repo-poisoning behaviour from 11-05 reproduced exactly
+
+Even with `--build-path` **and** `--output-dir` pointed into the scratchpad, arduino-cli still
+wrote `firmware/mower_hours_esp32/build/esp32.esp32.esp32/` **inside the repo**, holding the
+`.bin`, `.elf` and `.map` — and `secrets.h` carries **live** values (it is correctly untracked;
+only `secrets.example.h` is in git). **This repo is public.** `firmware-binary-gate-test.js` held
+(they are git-ignored, nothing committed), and both build folders were **moved** out to
+`C:\Users\jeffl\HCC-secrets\mower-fw-1.5.0-2026-11-15\` — moved, not deleted. The flags do
+**not** prevent this; the move is mandatory after every compile. That recipe is now in
+`firmware/mower_hours_esp32/README.md` so the next session does not rediscover it.
+
+### What is left, and whose it is
+
+- **MINE — the real blocker, and it is not the flash:** the server has **no OTA downlink at all.**
+  The firmware parses `{"cmd":"ota","url":"…"}` from an upload's own response (`.ino:772`), but
+  `functions/api/hours.js` contains **zero** `ota` command support (grep: only `ota_fails`,
+  `dist_total_m` and friends). Until that exists, OTA cannot be commanded even with a good image.
+- **MINE — the QEMU boot proof** this row asks for: QEMU is not installed and Espressif's build is
+  a **~50 MB download**, which needs one yes. Given the trial/rollback above, it is now a
+  nice-to-have rather than the gate it was written as.
+- **JEFF — the USB flash, whenever he wants it.** `COM3`, CP210x, `esp32:esp32:esp32`, exactly as
+  08-11. Artifacts are at `HCC-secrets\mower-fw-1.5.0-2026-11-15\out2\`, outside the public repo
+  because they carry the WiFi password and the device secret. **His engine hours are safe:** they
+  live in NVS and `life=19890s` survived the 08-11 reflash with no erase-all.
+
+
+**#303 — AMBIENT AUTO-HEAL APPLIED 2026-11-16, and it was never Jeff’s to approve.** It was parked on a yes for a config-entry reload that cannot even fire while the station is dark; Jeff’s standing instruction is *“do not wait on me for anything work around it.”* Live entity: `automation.hcc_ambient_weather_auto_heal_station_is_back_but_the_integration_is_still_frozen` = `on`. 🔴 **The defect found the same hour, which is the reusable part:** HA builds an automation’s `entity_id` from the **ALIAS, not the id**, so my cooldown’s `state_attr('automation.hcc_ambient_stale_auto_heal','last_triggered')` referenced a nonexistent entity, returned `None`, and left the 1-hour loop guard permanently open — while the write said `201`, the count went 81→82 and `check_config` said `valid`. Reading the entity back is what caught it. Full proof and the three measured legs: `docs/beehive/ambient_auto_heal_READY.md`.
