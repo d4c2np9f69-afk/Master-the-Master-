@@ -5049,3 +5049,163 @@ stale phone, because both phones are currently fresh. That needs the first :00/:
 **Cost: $0. No phone settings, no hands, nothing owed by Jeff.** The row previously asked him for
 a screenshot of Angela's phone; that ask is retired - her phone is healthy and was never the
 problem.
+
+
+### 2026-11-15 #299(f) - 22 dead scheduled tasks gone from the Acer, and the null trap that nearly hid them
+
+The 11-13 studio session left 22 `HCC-*` scheduled tasks on the Acer with **no trigger at all**,
+pointed at `acer_*.ps1` helpers whose targets moved away. A task with no trigger can only ever be
+started by hand, so they were debris - except one was **`HCC-DF-Kill` =
+`taskkill /F /IM deskflow-core.exe`**, which would have taken the studio KVM down if anything
+ever ran it.
+
+    HCC-* total=37  no-trigger=22  triggered(keep)=15
+      REMOVED  ...22 lines...
+    === VERIFY BY RE-READING, not by assuming the removals worked ===
+    HCC-* now=15  still no-trigger=0
+    removed=22  failed=0
+    HCC-DF-Kill still present: False
+
+**Reversible by construction:** each definition was `Export-ScheduledTask`-ed BEFORE it was
+unregistered, so any one comes back with
+`Register-ScheduledTask -Xml (Get-Content <file> -Raw) -TaskName <name>`. The 22 XMLs live at
+`C:\HCC-SETUP\task-backup-2026-11-15` - moved off the profile root into the machine's existing `C:\HCC-SETUP` tree,
+because a rollback artifact is worth keeping but the profile root is not where it belongs. The 15
+survivors are all time- or logon-triggered and all still present: HandoffWatcher, Heartbeat,
+MapBeastAtLogon, NightlyUpdates, SSH-Watchdog, StepShot and the nine Cnx*/Calib* ones.
+
+**THE TRAP - and my first selection test fell straight into it.** It reported `no-trigger=0` out
+of 37 tasks, i.e. *nothing to clean*, which would have closed this row as a false negative:
+
+    @($t.Triggers).Count -eq 0                                   # WRONG - says 0 dead out of 22
+    @($t.Triggers | Where-Object { $null -ne $_ }).Count -eq 0    # correct
+
+`Get-ScheduledTask` returns **`$null`**, not an empty array, for `.Triggers` when a task has none
+- and **`@($null).Count` is `1`, not `0`**. So the array-wrap yields a one-element array holding a
+null, every trigger-less task is classified as triggered, and the whole pile of debris reads as
+healthy. The corrected filter reproduced the row's figure of 22 exactly, which is why it is
+trusted. **This is a general PowerShell hazard, not a scheduled-task one:** any
+`@($x).Count -eq 0` emptiness test against a cmdlet property that can be `$null` is broken the
+same way.
+
+Cleaned up after myself per the 11-11 hygiene rule: both of my scripts removed from the profile
+root and the helper deleted out of Temp (`Test-Path` -> `False`). Profile root is back to
+`NTUSER.*`, `.claude.json` and three live logs.
+
+
+## #304
+
+### 2026-11-15 #304 - both parts named off his own order history, and the row's own part number was wrong
+
+The row asked Jeff two questions. Both are answered without him, from his Amazon order history.
+
+**1. The audio cable, identified exactly:** `Nanxudyj AUX Cord 6ft, 3.5mm Stereo Audio Cable 90
+Degree Right Angle Nylon Braided Male to Male`, **$5.48**, order `113-5541248-7084262`, ordered
+Nov 12, **delivered Nov 15** ("left near the front door or porch"), returnable through Jan 31
+2027. So: a plain 6 ft TRS patch cable with a right-angle end, not an adapter and not a breakout.
+
+**2. The Wavlink - and this row had the wrong part.** It said *Wavlink `WL-UG3501H` (DisplayLink
+USB 3.0, $39.99)*. What actually landed is **"WAVLINK HDMI Splitter Extended Display for Dual
+Monitor, USB A or USB-C to Dual HDMI Adapter, Multi-Monitor Display 3 Separate Screens for
+Windows and macOS, 4K30Hz, 1080p@60Hz", $20.10**, order `113-6828053-0613864`, **delivered
+Nov 15**. The $39.99 figure almost certainly came from the **Wavlink 12-in-1 docking station**
+(`113-1673198-4330669`) - which was **CANCELLED**, so it is not coming. Two other cancellations
+sit next to it (`113-0918569-1629004` EKYLIN VGA cable, `113-1509061-3837828` duplicate USB
+microscope), and the replacements are in transit: **VGA male-male 5 ft $0.87 arriving Nov 23**,
+**grounding plug adapter $3.84 arriving Nov 16**, **Jiusion 40-1000x USB microscope $19.79
+arriving Nov 22-25**. Also worth carrying into #298: the **Suptek dual-monitor stand $23.67 is
+REFUNDED** - "your return is in transit, your refund has been issued."
+
+**Why the correction matters rather than being a nitpick:** the plan on this row was "DisplayLink
+12.3 is already installed, so this should be plug-and-play." That reasoning was attached to a
+part he does not have. A USB-to-dual-HDMI adapter of this class is usually DisplayLink-based too,
+so the conclusion may survive - but it is now a **hypothesis to be read off the Acer, not a
+premise.** The test is unchanged and still costs nothing: plug it in, then over SSH to `.159`
+confirm a USB-display device enumerates and the Toshiba appears as a 4th display with a named
+resolution. **#299(b) already measured the before-picture: no USB-display device enumerated at
+all on 11-13.**
+
+**3. The WD200 - six independent lookups, every one negative.** `Search-HCC.ps1` (decisions,
+conversation, project history), the repo, the iCloud MASTER-RECORD, **his Amazon order history**
+(3 fuzzy hits: a Patriot SSD, a WORKSHOP vac hose, WD-40 Dry Lube - no WD200), **this PC's PnP
+device list and the `HKLM\SYSTEM\CurrentControlSet\Enum\USB` enumeration history**, and three
+web searches including an extended one. Nothing named WD200 exists in any record I can reach, and
+the web has no such model in the audio space at all.
+
+**So it is not identified - and I am deliberately not guessing one.** This row exists because the
+garage-door part got guessed three times. What I can do instead is make the answer non-blocking:
+a 6 ft 3.5 mm TRS male-male cable has exactly **one** live home in this project, **#288's pink
+jack** (that row's only remaining ask is *"plug a mic into the pink jack, then run `hcc-mic-on`"*),
+so that is the default destination unless Jeff says otherwise. One word from him closes it, but
+nothing waits on that word.
+
+
+### 2026-11-16 #217 - the wake branch fired on its own, and the trace caught a bug in my own guard
+
+Two things happened in one unattended run at **00:30:00 UTC (6:30 PM CT)**, and the second one
+matters more than the first.
+
+**1. THE PROOF THAT WAS OWED.** The row said: *"ONE PROOF STILL OWED: the WAKE branch firing on
+its own."* `last_triggered` alone cannot show that - it proves the automation ran, not which
+branch it took. Automation traces are **WebSocket-only** (`trace/list` then `trace/get`, domain
+`automation`, `item_id` = the numeric id); there is no REST endpoint for them. The trace:
+
+    trigger/0                       time_pattern  2026-11-15T18:30:00.161106-06:00
+    condition/0                     {"result": true}      <- the 06:00-22:00 gate
+    action/0                         (Jeff's branch)
+    action/0/choose/0               {"result": false}     <- phone 20.6 min stale -> SKIPPED
+    action/0/choose/0/conditions/0  {"result": false}
+    action/1                        {"choice": 0}         (Angela's branch)
+    action/1/choose/0               {"result": true}
+    action/1/choose/0/conditions/0  {"result": true}
+    action/1/choose/0/sequence/0    {"params": {"domain": "notify",
+                                     "service": "mobile_app_angelas_iphone",
+                                     "service_data": {"message": "request_location_update"}}}
+
+So in a single run with nobody watching: one phone correctly skipped, one phone correctly woken,
+with exactly the intended silent payload. `script_execution: finished`, `error: None`.
+
+**2. AND THE SAME TRACE PROVED MY GUARD WAS MEASURING THE WRONG THING.** The fired branch should
+not have fired. Checking Angela's sensor afterwards:
+
+    sensor.angelas_iphone_battery_level   state 55
+      last_reported  2026-11-16T00:09:22.821241+00:00
+      last_updated   2026-11-16T00:03:38.774328+00:00
+
+**Five minutes and 44 seconds apart, on an unchanged value of 55.** Her phone DID write that
+sensor at 00:09:22; it just wrote the same number, so `last_updated` never moved. At the 00:30 run
+her true silence was ~1238 s - **under** the 1500 s threshold - so the automation woke a phone
+that was alive. A false positive, caused entirely by reading the wrong field.
+
+This is the trap already written down as *"a change-driven value is NEVER a heartbeat"*, and I
+built the fix on top of it anyway. **`last_updated` answers "when did this value last CHANGE".
+`last_reported` answers "when did this entity last get WRITTEN".** For liveness you always want
+the second one.
+
+**FIXED (v2), and verified three ways rather than assumed:**
+
+    {% set s = states.<entity> %}
+    {% set t = s.last_reported if s is not none and s.last_reported is not none
+               else (s.last_updated if s is not none else none) %}
+    {{ t is not none and (as_timestamp(now()) - as_timestamp(t)) > 1500 }}
+
+  * **stored** - read back from `/api/config/automation/config/1763251000217`, both guards contain
+    `last_reported` (the POST returning `{"result":"ok"}` is not evidence an edit persisted);
+  * **renders** - pushed through `/api/template` for both phones and for a deliberately
+    nonexistent entity, which returns `False` (fail-safe: a missing sensor never triggers a wake);
+  * **written into the automation's own description** in HA, so the next session reading it there
+    sees why it must not go back to `last_updated`.
+
+**A TRAP INSIDE THE TRAP, worth more than the fix:** `GET /api/states/sensor.angelas_iphone_
+battery_level` returned **`last_reported` EQUAL to `last_updated`** (both 00:03:38) at 00:34,
+while the template engine reported `last_reported` = 00:09:22 for the same entity seconds later.
+**The REST serializer's `last_reported` is not trustworthy here; the template value is.** Anything
+that judges liveness must render a template or read the WebSocket, not scrape `/api/states`. That
+one is going to bite again if it is not written down.
+
+**STILL NOT CLAIMED, DELIBERATELY:** that a woken phone always *answers*. Angela's phone (away,
+`not_home`) had not replied five minutes after the wake was sent. Jeff's phone answered a manual
+wake in under 10 s on 11-15, so the mechanism works; a push to a phone that is off, out of signal
+or force-quit cannot be answered, and that is not a fault in the automation. The honest state is:
+**sending is proven, recovery is proven once by hand, recovery-after-an-automatic-wake is not yet
+observed.**

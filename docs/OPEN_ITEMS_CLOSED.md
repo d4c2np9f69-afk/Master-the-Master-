@@ -5259,3 +5259,37 @@ single row. The file contained (a) the proof that the test was unnecessary, (b) 
 instruction not to run it, and (c) the fact that the "short test" I had designed cannot exist on
 this hardware. **Three errors prevented by one read, including one that would have gone off
 audibly in Jeff's living room.** 90% vs 0% is not a slogan.
+
+
+## #226 CLOSED 2026-11-15 - superseded: the panel is dead, the boards went back, the money moved to #255
+
+**Closed because the thing it was waiting for cannot happen.** This row's remaining work was one
+observation - power the 75" onn with the new main board, LEDs and T-con unplugged, and LISTEN for
+the several-times-a-second retry static - and that observation was to decide whether to spend
+another $101.05 on power board `514C7001M27`.
+
+**It is moot on two independent grounds, both already in the record:**
+
+1. **The panel is blown and the repair is a dead end.** Jeff's TV repair tech, 2026-11-02:
+   no-repair. Jeff's standing instruction from that day is **do not reopen the diagnosis and do
+   not suggest parts.** A "listen test" IS reopening the diagnosis.
+2. **The boards are not here to test.** All returns **SHIPPED - Jeff 11-08 9:19 AM**
+   (*"All the stuff has been returned"*): the 3 eBay returns, the ShopJimmy power board
+   (code `HRD74AXL`) and the strips. There is no main board on the bench and no power board to
+   decide about.
+
+**Nothing is lost by closing it.** The only live thread the row still touched is money, and that
+is **#255** (refunds + the Thanksgiving-week replacement price check, $600 ceiling), which owns it
+already. The sheet is `docs/tv/RETURNS_2026-11-02.md`.
+
+**What is deliberately kept, because it outlived the TV:** everything in `#226`'s DETAIL section
+stays where it is - it holds the eBay-sourcing rules that were paid for the hard way (**the title
+is keyword soup; only the seller's DESCRIPTION and the MPN field are evidence**; **stock is the
+`ld+json` `availability` field, never a word found somewhere on the page nor the presence of an
+enabled Add-to-Cart button**), the TD2B procedure (**hold every reading until it stops moving**),
+and the 12xA vs 10A+2B strip-version trap. Those apply to the next part bought for anything.
+
+**Why this row was worth killing rather than leaving parked:** its status column still read
+*"MAIN BOARD IN TRANSIT - one listen when it lands decides the next $101"*, which is an active
+invitation for the next session to restart a diagnosis Jeff closed 13 days ago. A stale row that
+reads as live is worse than no row.
