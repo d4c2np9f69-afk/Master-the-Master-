@@ -4964,3 +4964,88 @@ drives the unit directly. **THERMOSTAT MODE IS JEFF'S** and no automation may ch
 relay was always a convenience and never a control path. The four cycle/runtime sensors reading
 `0 / 0.0` are the CORRECT answer for November whether the entity is alive or dead, so they must not
 be cited as evidence in either direction.
+
+
+### 2026-11-15 #217 - root cause found, and it was an ABSENCE, not a fault
+
+For 21 days this row said "reports stop for 1-2 days at a time; why is still unknown." The why
+is now measured, and it is simpler than every theory on the row: **no part of this system has
+ever asked the phones to report.** iOS suspends the companion app. A suspended app answers when
+asked and volunteers nothing. Nothing was asking.
+
+**The measurement that split it, 2026-11-15 18:05 CT:**
+
+    sensor.angelas_iphone_battery_level   55   last_updated 2026-11-16T00:03:38Z   (2 min ago)
+    sensor.angelas_iphone_steps           57   fresh - distance, pressure, activity all fresh
+    person.angela_loewen             not_home  fresh
+
+    EVERY sensor.jeffs_iphone_* entity    last_updated 2026-11-15T15:05:01Z   (9.1 h)
+    device_tracker.jeffs_iphone          home   same frozen stamp
+    person.jeff_loewen                   home   last_changed 15:04:47Z
+
+15:05:01Z is the 09:05 AM CT HA restart. So HA created those states at the restart and Jeff's
+phone sent **nothing at all** for the next nine hours, while Angela's phone pushed normally
+throughout. **One phone healthy, one silent, same server, same network, same integration** -
+that eliminates the server, the network and the mobile_app integration in a single read.
+
+**Then the wake test - and it exposed something worse than silence:**
+
+    BEFORE   sensor.jeffs_iphone_battery_level   50   "Not Charging"   (9.1 h stale)
+    POST /api/services/notify/mobile_app_jeffs_iphone  {"message":"request_location_update"}
+    t+10s    sensor.jeffs_iphone_battery_level   25   "Charging"       00:09:26Z
+
+**HA was not reporting "unknown". It was confidently serving a number that was wrong by 25
+percentage points, and a charging state that was backwards.** That is the #240 frozen-sensor
+class landing on presence: `person.jeff_loewen` read `home` off a nine-hour-old sample. It
+happened to be correct - he is home - but it was luck, not measurement. Had he left at 10 AM the
+house would still have believed he was home all day.
+
+**Why the watchdog that exists for exactly this never helped.** `hcc_watchdog_phone_stopped_
+reporting` is armed `on`, triggers hourly, and its description is a careful write-up of this very
+trap (it is the automation that proved, on 09-09, that request_location_update recovers a phone
+in under 10 s). But read its actions:
+
+    actions:
+      - action: logbook.log
+        data: {name: PHONE STOPPED REPORTING, message: "... Check iOS Settings > ..."}
+
+**That is its only action.** It is a detector that writes a line in the logbook and tells a
+future reader to go change a phone setting. It never asks the phone for anything. And its
+condition is `> 43200` seconds, so it does not even detect until **12 h** - at 9.1 h it was
+correctly silent. Two reasons it could not have caught this, both structural.
+
+**THE FIX - `automation.hcc_phones_silent_keep_alive_request_location_update`**, created and
+verified present by read-back (the {"result":"ok"} from the POST is not proof an entity exists -
+see the YAML-include trap in the reference notes):
+
+    triggers:    time_pattern, minutes "/30"
+    conditions:  time after 06:00:00 before 22:00:00
+    actions:     choose - if sensor.jeffs_iphone_battery_level   stale > 1500 s -> wake it
+                 choose - if sensor.angelas_iphone_battery_level stale > 1500 s -> wake it
+    mode:        single
+
+Four deliberate choices:
+  * **Silent.** `request_location_update` is the companion app's wake channel - no banner, no
+    sound, no badge. Jeff's rule recorded in the watchdog's own description is *"NO PHONE PUSH ...
+    I do not want any more alerts of the failures of this project. I get 25 a day already."*
+    That rule is about ALERTS. This sends none. The distinction is the whole reason this fix is
+    allowed to exist, so it is stated here rather than left to be rediscovered.
+  * **06:00-22:00 only**, belt-and-braces against the 10 PM - 6 AM rule even though it is silent,
+    because a future edit to the payload could make it audible and the gate would still hold.
+  * **It only wakes a phone that is ALREADY stale >25 min.** A healthy phone is never touched, so
+    there is no battery cost for Angela's, which reports on its own.
+  * **mode: single**, so a slow run cannot stack.
+
+**Feature-tested, not component-tested.** Triggered live with both phones fresh: HA's own
+renderer evaluated the Jeff branch to `False`, the automation ran (`last_triggered`
+2026-11-16T00:12:20Z) and sent nothing. The guard works.
+
+**What is NOT yet proven, and will not be claimed:** the WAKE branch firing by itself on the
+schedule. The send mechanism is proven (the manual push above recovered the phone in <10 s) and
+the guard is proven, but the two have not yet been observed working together on a naturally
+stale phone, because both phones are currently fresh. That needs the first :00/:30 that follows
+25 minutes of real silence. **Until it is seen, this row stays open.**
+
+**Cost: $0. No phone settings, no hands, nothing owed by Jeff.** The row previously asked him for
+a screenshot of Angela's phone; that ask is retired - her phone is healthy and was never the
+problem.

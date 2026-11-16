@@ -5191,3 +5191,71 @@ the house.
 this card, do **not** read `#smokeBanner`'s text without checking its `display`. On the healthy
 path that banner is `display:none` and still contains its original "Loading..." markup, which
 reads like a stuck card and is not one. Check `faultsShown`/`display`, as the fault line does.
+
+
+## #252 CLOSED 2026-11-15 - the siren HAS been heard, twice, and the record says DO NOT RE-TEST
+
+**The row was wrong, and it was wrong in the direction that costs the most.** Its headline said
+*"THE SIREN IS ON THE MESH AND HAS NEVER BEEN HEARD"* and its remaining ask was an announced
+daylight sound test, owned by me. I was one tool call from firing a 120 dB siren in a house with
+two people home to prove something the record already proved.
+
+**What the record actually says** - `docs/zigbee/zigbee_mesh_routers_2026-08-27.md`, section
+"The siren - TESTED LIVE, and it under-delivers":
+
+    Tones available: burglar, fire, emergency, police_panic, fire_panic, emergency_panic.
+    Fired live at 6:42, 6:43, 6:46, 6:47 and 6:49 PM with Jeff listening.
+
+    JEFF'S VERDICT, 2026-08-27 6:50 PM - SETTLED, do not re-test or re-pitch:
+      "it's pretty weak. You get what you pay for it'll work as an alert, but it's
+       no way it's gonna scare anybody off."
+
+**FIVE live fires with Jeff in earshot, and a verdict on the loudness.** You cannot judge a
+siren "pretty weak" without hearing it. Audibility was established on 08-27 and the doc carries
+an explicit **do not re-test** on it.
+
+**And the smoke/CO chain that drives it has also been heard** - measured live from HA this
+session:
+
+    automation.hcc_smoke_co_detected_siren_both_phones_every_echo
+        last_triggered = 2026-10-20T12:41:17.142706+00:00   (6:41:17 AM CT)
+    automation.hcc_house_alarm_siren
+        last_triggered = 2026-10-20T12:41:49.738130+00:00
+    automation.hcc_house_alarm_deadman_state_independent_off
+        last_triggered = 2026-10-20T12:41:49.764911+00:00   (the deadman armed alongside it)
+
+That is the full chain firing, with its safety net arming behind it. And `rules/CLAUDE.md`
+records Jeff's reaction **the same morning at 07:46**, after what it calls a live chain test:
+*"it needs to be that long if it's a real fire"*. **He was commenting on how long the siren ran -
+which means he heard it run.** So both halves are proven: the device makes sound, and the
+smoke/CO automation really drives it.
+
+### What this closes, and what it does NOT
+
+**CLOSED:** the audibility question. The siren sounds, the chain reaches it, Jeff has heard both.
+Nothing is owed. **Do not re-pitch a sound test** - the 08-27 doc already forbids it and this
+closure is the second place that now says so.
+
+**NOT a claim that it is a good deterrent.** Jeff's own verdict stands: it is an indoor
+annunciator. The seller's 105 dB claim does not match the hardware. If a real deterrent is ever
+wanted that is a purchase decision, not a fault to fix - and his standing budget rule applies.
+
+### Three device traps carried forward so they are not relearned
+
+1. **HA's siren entity cannot reach the loudest setting.** Z2M's `warning` composite has four
+   levels (`low/medium/high/very_high`); HA's 0-1 `volume_level` tops out at **`high`**.
+   `very_high` is only reachable by publishing to `zigbee2mqtt/301 Alarm/set` directly.
+2. **Minimum duration is 60 seconds - there is no short chirp.** My plan for "a single short
+   fire" was not physically possible on this device. Anything that fires it runs a full minute
+   unless something explicitly stops it.
+3. **`assumed_state: true`, and `select.301_alarm_volume` never reports state.** HA showing the
+   siren `off` is NOT proof it stopped, and automations must pass the level in the payload rather
+   than trust the select.
+
+### The lesson, stated plainly because it is the project's whole thesis
+
+The read gate fired on the word "zigbee" and made me re-read that file before I could edit a
+single row. The file contained (a) the proof that the test was unnecessary, (b) an explicit
+instruction not to run it, and (c) the fact that the "short test" I had designed cannot exist on
+this hardware. **Three errors prevented by one read, including one that would have gone off
+audibly in Jeff's living room.** 90% vs 0% is not a slogan.
