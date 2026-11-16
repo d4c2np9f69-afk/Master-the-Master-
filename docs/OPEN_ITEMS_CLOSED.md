@@ -5325,3 +5325,78 @@ list as **#305** with the three settings to change on her phone; it is not a cod
 from history that an earlier 00:36 report was caused by the 00:30 wake, and did not claim it. The
 live before/after measurement above is the only thing that proves anything here. A change-driven
 value is never a heartbeat.
+
+
+---
+
+## 2026-11-16 — THE TRIAGE. Jeff: *"get rid of the garbage on it (the old shit and stuff that doesn't apply anymore)"*
+
+**The list went from 28 numbered rows + 6 legacy sections to TEN SLOTS (8 used) plus
+`docs/JEFF_HANDS.md`. Nothing was silently dropped. Every row below says WHY it is not a todo any
+more, so no future session re-raises it as new.**
+
+### Retired as no longer applicable
+
+- **#189 — "Daniels still owes the flex diameters IN WRITING."** 🔴 **MOOT.** Logged 09-10 as
+  *"THE ONLY THING STILL OWED BEFORE SIGNING"* — but the A/C was **bought and installed 10-21/22**
+  (Tempstar PGB430060K000B, Goodlettsville #1820, $9,760) and **Daniels was not the contractor.**
+  Its own row already said *"It blocks nothing"* and that Daniels had been silent since 09-11 under
+  Jeff's *"no further contact until they reach out"* rule. A row that cannot be acted on and gates
+  nothing is not a todo. Live HVAC asks are **#233** (the static-pressure contract line) on
+  `JEFF_HANDS.md`.
+- **#194 — "Angela's presence, one setting."** 🔄 **SUPERSEDED BY #305, which measures it.** Both
+  rows ask for the same three iPhone settings; #305 has the instrument (her phone 75 min stale and
+  silent for 2.5 min to a push that Jeff's phone answered in under 20 s). Two rows for one ask is
+  how both get ignored. **#194's HA half was already BUILT and armed** —
+  `automation.hcc_angela_15_minutes_out` (fires off her phone **or** the Mercedes, so it is live
+  today), the rewritten stale-tracker watchdog, the repaired `#39` door automation. Write-up stays
+  in `docs/FINDINGS_AND_STOPS.md` (the retraction of the 09-20 ghost-reading call, the silent-push
+  test, the restart-floor defect class, the sweep of all 66 automations). **Live row: #305 on
+  `JEFF_HANDS.md`.**
+- **#196 — mailbox.** ⏸️ **PARKED BY JEFF and it waits on hardware that has not arrived**
+  (*"when I get the mesh extender we can redo the mailbox"*). `binary_sensor.mailbox_contact` does
+  not exist in HA at all. Kept as a **stop sign** on the todo list (the orphan signature is worth
+  keeping) and **not** as an action row. 🔴 **Do not raise the mailbox in conversation.**
+- **#191 — Blink PIN storm, occurrence three.** ⏸️ **DEFERRED BY JEFF, verbatim 09-18 5:10 PM:**
+  *"You got to much other stuff to finish leave it for now."* It is also inside the **camera freeze**,
+  so it cannot be worked without his word. Moved to the todo list's **stop signs as a tripwire** —
+  which is the part that matters: another Blink text means this is why. Not an action row until he
+  lifts the freeze.
+- **155 / 156 / 157 — Ancestry (279 duplicate people, the DNA veto, the 58 % sweep).**
+  ⛔ **GENEALOGY IS A FROZEN SUBSYSTEM** (*"Genealogy is not the main priority here, the project
+  is!"*) and it has its own file: `docs/genealogy/OPEN_GENEALOGY.md`. Real work, wrong list.
+- **The "WHAT IS ACTUALLY STILL OPEN" block** (#3/#118 · #4 · #10 · #84/#85 · #106 · #112 ·
+  #113 · #121/#122 · #131 · #189 · #194 · #196). 🗑️ **RETIRED as a block** — it was a
+  **2026-09-20** measurement paragraph being carried as if it were current, and it had already been
+  overtaken row by row: **#106 and #131** were struck 11-11 for failing the instrument rule three
+  times; **#4** (Secure Boot) is on explicit HOLD — `BIOS OUT OF SCOPE` while the crashes are being
+  bisected, and the 09-20 measurement already proved the TPM was never the blocker
+  (**Secure Boot `False`, TPM present AND ready, BitLocker `Off`**); **#10** is Jeff's hard stop
+  (*"leave the panic button alone till the alarms are built"*) and **must not be worked**;
+  **#84/#85/#127** wait on the repeater; **#3/#118** is `bw status` = **`unauthenticated`** — a
+  zero-knowledge vault, and nothing substitutes for his master password; **#121/#122** are promoted
+  onto `JEFF_HANDS.md` as a real seasonal row (the cracked zone-4 bonnet, before the first freeze);
+  **#189/#194/#196** are retired above. **The alarm subsystem and fire detection are listed there as
+  "open" and that is also stale** — fire/smoke detection measured **present and armed** today
+  (`binary_sensor.smoke_and_co2_online` = `on`, 11-16T14:27:08Z), and the alarm is **Jeff's goal, not
+  a chore he owes** (09-28: *"I didn't tell you to build the alarm yet"*).
+- **The "OPEN AFTER THE 2026-10-20 EVENING SWEEP — two, both physical" table.** 🗑️ **It was
+  EMPTY** — a heading, a header row, and no rows at all, promising two items that were not there.
+- **"ACER HARD FREEZE — still open" (carried in the 11-02 reference move, never re-measured).**
+  📏 **MEASURED 2026-11-16: the Acer's uptime read 64.7 h with no sleep/resume event** during
+  the studio work — so it has not frozen in 2.7 days and there is nothing to reproduce. Retired to
+  `docs/FINDINGS_AND_STOPS.md`; **it comes straight back as a row the first time it actually
+  freezes**, with the uptime that proved it.
+
+### Not retired — MOVED, and where to
+
+- **Jeff's hands or his word:** #268, #303 (2 of 4 — see below), #300 (Dell VGA, LED label, Kiyo),
+  #304, #288, #282, #295, #296, #301, #285, #208, #207, #206, #235, #239, #255 (PayPal), #233,
+  #234, #275, #283, #305, #121/#122, #289 (print) → **`docs/JEFF_HANDS.md`**, each with the command
+  that measured it on 2026-11-16.
+- **Mine, on the ten-slot list:** #306 (new), #245, #289 (the iCloud-only gap), #259, #299(e), #302,
+  #273, #283 (observing).
+- 🟢 **#303 shrank while being triaged, which is the point of measuring instead of carrying:**
+  the `.170` garage-fan socket and the `.187` B-Hyve timer **both answer ping again** (measured
+  2026-11-16 10:2x), so two of its four power-cycles are **done by themselves** and left his lane.
+  Still dark and still his: **`.195` weather console** and the **Floating Repeater**.

@@ -153,6 +153,60 @@ The controller is picked entirely by this and nothing downstream can be finalise
 
 **A photo of the reel or its label settles it in one shot.**
 
+> 🟢 **ANSWERED 2026-11-16 — from Jeff's Amazon order history, no photo needed.** Every LED order was
+> read (searches "led strip", "led", "rgb", "strip lights"). **The only colour strip ever bought is the
+> HRDJ 65.6 ft SMD 5050 RGB kit, ordered 2023-02-25** — and the strip already glows BLUE, so it is that one.
+> Buyer reviews of that listing (the listing itself has since been reused for another product) describe
+> **4 separate reels on 4-pin RGB connectors, one control box with 4 outputs** — i.e. **12 V-class analog
+> RGB, NOT addressable.** The other candidate, the **UltraPro 25 ft rope (2024-06-03), is 120 V warm-white
+> 3000 K** and cannot glow blue.
+> → Row of the table above that applies: **"12 V / 24 V RGB — an RGB controller per zone."**
+> → **Not WLED segments.** One ESP32-C3 controller drives ONE analog RGB bus.
+> → **Verified 11-16 on athom.tech:** *Athom WLED RGBCCT Analog/Digital controller*, ESP32-C3, DC 5–24 V,
+> 5 analog channels (R/G/B/CW/WW), WLED pre-flashed, **US$14.88 sale / US$31 regular** (shipping not checked).
+> **1 unit = all ~25 ft as one dimmable, HA-controlled zone (~$15). 4 units = the four zones (~$60).**
+> → 🔴 **The strip cannot be the BENCH TASK light.** RGB-mixed white carries no CRI rating, and the plan
+> asks for CRI 90+ at 4000–5000 K to read resistor bands. Key/fill/rim can be this strip; task light needs a
+> white source.
+> → ⚠️ **Power is UNMEASURED.** The 12 V 2 A (24 W) adapters on the order history may be too small for
+> 25 ft. Read the kit's own adapter label, or measure the draw, before a supply is chosen.
+
+### 3e. 🎯 WHERE THE 25 FT GOES, AND WHY — THE ACTIVE PLAN (2026-11-16, replaces the 3b table)
+
+Jeff, 11-16: *"we know we have them we know what they do so just add them to the plan and figure out
+where they will work best and why... Big picture !!!"*
+
+**The one fact that decides placement:** the strip makes COLOUR, not colour-true white. So it does
+the jobs where colour is an advantage, and the poster's **4 ft 5000 K CRI 90+ task light** does the
+job where colour must be true (seeing solder and resistor bands). The 3b split assumed a white reel
+for key/fill/task and is superseded.
+
+| Piece | Length | Where | Why there |
+|---|---|---|---|
+| **BENCH WASH** | **10 ft** | front edge of the overhead boom, the full length of the 10 ft counter, in channel, aimed down and back | Evens out the **overhead Kiyo shot** (19 % today, needs ~40 %+). **This is the zone the luma loop dims up and down**, and MICROSCOPE mode drops it to kill glare off a glossy board. |
+| **RIM** | **4 ft** | rear boom, behind and above Jeff's shoulders | **Separation** is the biggest professional upgrade, and a coloured rim is the standard studio look. It doubles as the **ON-AIR tally**: it turns red when OBS is rolling, so Jeff sees it and so does the camera. |
+| **BACKGROUND** | **8 ft** | top of the wall behind Jeff in the talking-head frame, grazing down | Depth. A dark garage wall becomes a lit, coloured backdrop, which is exactly where RGB beats white. |
+| **SCOPE BIAS** | **3 ft** | behind the Dell microscope monitor | A dim glow behind a screen cuts eye strain on long scope sessions, and shows at a glance that scope mode is on. |
+
+**25 ft, nothing left over. Diffuse the bench wash (it is on camera); the other three are indirect
+light, so bare strip is fine.**
+
+**Two controllers, not four.** Only two groups need to act differently:
+- **Bus A = bench wash (10 ft).** Dimmed by the luma loop.
+- **Bus B = rim + background + bias (15 ft).** Changes colour by mode, and all three move together.
+
+At the verified Athom price (US$14.88, 3c) that is **about $30**. The kit's own 4-output box splits
+each bus across its runs.
+
+**What each mode does with them (the driver's job, §5):**
+
+| Mode | Bus A (bench wash) | Bus B (rim/background/bias) |
+|---|---|---|
+| **door opens → BENCH** | on, white, 100 % | dim blue: "lab is on" |
+| **MICROSCOPE** | down to ~30 % (glare) | amber, so the bias glows behind the Dell |
+| **RECORD** (OBS rolling) | whatever the luma loop needs | **red = ON AIR** |
+| **door closes / no motion → OFF** | off | off |
+
 ### 3d. The controller: WLED on an ESP32
 
 Not a product recommendation — **WLED is free software and you already flash ESP32s** (the mower
@@ -435,7 +489,7 @@ produced **5 FAILs, exit 1** — including the original silent-failure signature
 
 🔴 **It DESCRIBES. It does not yet DRIVE the lights.** `-Mode` prints a per-leg *"can each leg
 actually be driven right now?"* table for exactly that reason: **LIGHTS = NO** (actuator not built,
-reel unidentified, and the strip is already lit BLUE so it is not a white-only reel), **OBS SCENE =
+reel IDENTIFIED 11-16 as the HRDJ 5050 analog RGB kit, see §3c — no controller bought yet), **OBS SCENE =
 YES** (channel open, deliberately not fired — Jeff is in the house), **DELL = UNPROVEN** (OBS
 exposes no way to read a projector back).
 

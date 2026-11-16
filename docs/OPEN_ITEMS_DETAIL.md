@@ -2613,6 +2613,8 @@ diagonal brace turns a cantilever into a truss.
 
 ## Lighting zones — 24 of the 25 ft
 
+> 🟢 **SUPERSEDED 2026-11-16:** the reel is analog RGB (HRDJ kit). The active placement is **bench wash 10 / rim 4 / background 8 / scope bias 3**, on two controllers, in `docs/projects/lab_studio_build_2026-11-14.md` §3e. The white task light is the poster’s 4 ft 5000 K CRI 90+ unit. Kept below as history.
+
 key ~8 ft (camera-left, ~45 deg down, diffused) · fill ~6 ft (camera-right, bounced, ~30 % of key) ·
 rim ~4 ft (rear boom, behind/above — the cheapest "professional" win) · bench task ~6 ft (straight
 down over the work). **Diffuse everything** — bare strip reads cheap on video; channel + frosted
@@ -5455,7 +5457,9 @@ so and I will reload the entry** (`POST /api/config/config_entries/entry/<id>/re
 
 ---
 
-## #273 — MOWER FIRMWARE 1.5.0: COMPILED, VALIDATED, AND ONE DEFECT POORER (2026-11-15 evening)
+## #273
+
+**MOWER FIRMWARE 1.5.0: COMPILED, VALIDATED, AND ONE DEFECT POORER (2026-11-15 evening)**
 
 **Where this row actually stood:** the 1.5.0 source has been committed since `afe569d` and had
 **never once been compiled.** The only `merged.bin` on this machine was dated **2026-08-11** —
