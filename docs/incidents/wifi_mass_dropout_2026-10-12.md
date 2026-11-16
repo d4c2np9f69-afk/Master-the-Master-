@@ -183,3 +183,57 @@ HA is **2026.10.0**.
   **locally-administered/randomized MAC** — still NOT proven to be a real AP.
 - No smart outlet feeds either AP, so **neither can be power-cycled remotely.** Enumerated all 39
   `switch.*`/`light.*` entities to confirm.
+
+
+---
+
+## 2026-11-15 — THE WATCHDOG THIS INCIDENT CREATED DID NOT FIRE FOR THE NEXT ONE. FIXED.
+
+Tonight three devices left the 2.4 GHz network inside **53 seconds** — `.170` (garage-fan Tuya
+socket) and `.187` (B-Hyve timer) at **17:21:44**, `.195` (the Ambient weather console) at
+**17:22:37**, all read from the gateway’s own device list, with the gateway itself healthy
+(1 ms, 33 devices `on`, Kasa last seen 19:07:36). **`automation.hcc_mass_dropout_watchdog` was
+`on` the whole time and never fired.** Its `last_triggered` was 11-13 and still is.
+
+**Two of its seven legs could never fire. Both were measured before anything was changed:**
+
+1. **`switch.ac_relay` does not exist** — not `unavailable`, *absent*. `states()` returns the
+   string `'unknown'` for a missing entity, and the trigger tested `select('eq','unavailable')`,
+   so that leg was dead weight. (The A/C relay automations that still name it are themselves
+   `off`, last run 10-16, i.e. before the Tempstar went in on 10-21/22 — dead code, correctly
+   disabled.)
+2. **The weather leg tested for `unavailable`, but the Ambient integration FREEZES instead.** At
+   19:11, with the console off the LAN for 109 minutes, `sensor.my_weather_station_inside_temperature`
+   still read a plausible **64.6**, `last_reported` **111.9 min** old; all 21 Ambient entities were
+   equally stale. **A frozen sensor is indistinguishable from a healthy one by value alone**, so
+   an `== 'unavailable'` test on it is blind by construction.
+
+So a seven-device basket with a threshold of **3** really had **five** working legs — which is
+why three simultaneous dropouts could not reach the threshold.
+
+**THE FIX (via the config API, after backing up all 242,654 bytes of `automations.yaml` on the box
+and byte-comparing the backup):**
+
+* `switch.ac_relay` → **`switch.bed_lamp_socket_1`**, a Tuya/ESP mains socket *proven* to go
+  `unavailable` when it leaves the network, because it did exactly that at 23:24 tonight.
+* The weather leg is now a **staleness** test: `last_reported` older than **30 min** counts as
+  dead (the station normally reports about once a minute; the audit’s own limit is 45 min).
+* **The design intent at the top of this file is preserved:** still 7 legs, still threshold 3,
+  still deliberately mixed-vendor — Kasa 4 / SONOFF 1 / Tuya 1 / Ambient 1 — so no single
+  vendor cloud outage can reach 3. The simultaneity is still the signal.
+* The **garage-fan socket was deliberately NOT added**: it is a seasonal fan that gets unplugged,
+  which would be a false positive, and alert fatigue is the documented failure mode here.
+
+**VERIFICATION, named:** trigger and both message templates stored byte-identical to what was
+sent; title now round-trips as a real emoji (it had mojibake from an earlier write); quiet-hours
+condition still `06:00:00 -> 22:00:00`; dwell still `00:05:00`; **81 automations before and after
+with an identical id set**; file 242,654 → 244,950 bytes; `check_config` →
+`{"result":"valid","errors":null}`; automation still `on`, `last_triggered` unchanged. **The new
+trigger evaluates `False` right now** (2 of 7 dead), which is why **no push reached Jeff’s
+phone** when it was written — nothing was test-fired.
+
+**THE LESSON, stated for the next session:** a watchdog’s legs are entities, and entities get
+renamed, deleted and replaced by unrelated work. The A/C changeout silently cut this one from 7
+legs to 6; the Ambient integration’s freezing behaviour cut it to 5. **A watchdog that is `on`
+is not a watchdog that works — audit its legs against live entities, not against the YAML.**
+Full narrative: `OPEN_ITEMS_DETAIL.md` #303.

@@ -29,7 +29,7 @@ plus project knowledge. **(?) = needs Jeff to confirm.**
 | .166 | dp-730602E4 | 🔴 **NOT the AirTV — disproven 2026-08-27 by MAC.** `.166` is `00-fc-8b-23-64-87`; the AirTV's label reads `88:B6:EE:C7:06:E5`. Different OUI entirely. **`.166` is still UNIDENTIFIED — do not re-guess it as the AirTV.** |
 | .164 / — | WS-SD00PJBA / WS-Uejlwa4yAnSI | (?) unknown "WS-" pair — LUX thermostat? |
 | — | esp32-21206C, esp32-6BFCA4 | one is the **mower box** (mostly "off" = sleeping, correct); what's the other? (?) |
-| .170/.224/.195/.210 | ESP_DFC785, ESP_DFE142, ESP_0BDE3B, espressif | **four more ESP8266/ESP32s, online** — Jeff's other builds? (?) |
+| .170/.224/.195/.210 | ESP_DFC785, ESP_DFE142, ESP_0BDE3B, espressif | **four more ESP8266/ESP32s, online** — Jeff's other builds? (?) ✅ **RESOLVED 2026-11-15: `.170` = Garage-fan socket, `.224` = Jeff’s Bed-lamp socket, `.195` = the AMBIENT WEATHER CONSOLE (HA device-registry MAC match `a0:20:a6:0b:de:3b`). `.210` still unidentified.** |
 | .171 | "Nest Protect" | ❌ NOT a smoke alarm — see clean census: Angela's bed-lamp Tuya socket with a fake hostname |
 | .222 | NETGEAR NTV300 | old NeoTV streamer — still online; still used? (?) |
 | .197 | MyQ-E31 | ⚠️ **MyQ hub still online — being sold on eBay. Unplug + factory-reset before listing** |
@@ -92,7 +92,7 @@ cams) will re-register as they wake — that's correct behavior.
 | .231 | Linux | ✅ **SHARKY** (robot vacuum) — proven 08-13 15:03: died the moment Jeff switched it off. Linux-based, hostname says only "Linux" |
 | .214 | Blink-Device | one of the 6 Blink cameras |
 | .199/.200/.202/.205 | wlan0 / (new) | ✅ **The 4 Sylvania SMART+ WiFi lamp plugs, living room** — Tuya port 6668 confirmed on all four 08-13 evening. NOT Echo Dots, NOT Bluetooth: earlier "pull test showed nothing" was a monitor watching the wrong IPs. CAN join HA via Smart Life re-pair if ever wanted |
-| .170 / .224 | ESP_DFC785 / ESP_DFE142 | ✅ **Garage-fan socket / Jeff's bed-lamp socket** — Tuya IDs embed their MACs; the "mystery ESP8266s" were store-bought Tuya sockets all along. .195 ESP_0BDE3B = the remaining Tuya socket (mini smart socket / smart socket 2), sleepy |
+| .170 / .224 | ESP_DFC785 / ESP_DFE142 | ✅ **Garage-fan socket / Jeff's bed-lamp socket** — Tuya IDs embed their MACs; the "mystery ESP8266s" were store-bought Tuya sockets all along. 🔴 **`.195` ESP_0BDE3B IS THE AMBIENT WEATHER CONSOLE, NOT A TUYA SOCKET — corrected 2026-11-15 from HA’s own device registry:** the device “My weather station” (Ambient Weather) is keyed `[["ambient_station","a0:20:a6:0b:de:3b"]]` with a matching `mac` connection, which is `.195` exactly. The mechanism agrees: it left the LAN at 17:22:37 on 11-15 and WU then answered the REST sensors **HTTP 204, empty** → `sensor.backyard_*` all `unknown`. **Which socket is the “remaining” Tuya one is UNRESOLVED** — only the two `00200661…` ids embed MACs, so do not re-guess it |
 | .82 | none-6 | (?) unknown |
 | .161 | none-5 | (?) unknown |
 | .172 | (UUID name) | Angela's iPhone (private-address mode) |
@@ -116,7 +116,7 @@ cams) will re-register as they wake — that's correct behavior.
 - **.171 = Angela's bed-lamp socket** (unplug test, 14:50; replugged, back online)
 - **.231 = Sharky** (off-switch test, 15:03 — the "Linux" unknown all along)
 - **.209 = hot-water pump socket** (last Tuya standing; off-but-plugged-in)
-- **.195 = remaining Tuya socket**, sleepy
+- 🔴 **.195 = THE AMBIENT WEATHER CONSOLE — corrected 2026-11-15** (was recorded here as “remaining Tuya socket, sleepy”). HA keys the device “My weather station” (Ambient Weather) on `a0:20:a6:0b:de:3b` = `.195`; it left the LAN 11-15 17:22:37 and WU then answered the REST sensors HTTP 204 empty. **Which socket is the “remaining” one is UNRESOLVED — do not re-guess `.195`.**
 - .224 = Jeff's bed lamp, .170 = garage fan (MAC-embedded IDs)
 - **.199/.200/.202/.205 = the 4 Sylvania WiFi lamp plugs** (Tuya port-scan, post-reset)
 Every fake-hostname mystery on the network is now identified.

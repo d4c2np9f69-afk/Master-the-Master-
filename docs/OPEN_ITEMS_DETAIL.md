@@ -5209,3 +5209,240 @@ wake in under 10 s on 11-15, so the mechanism works; a push to a phone that is o
 or force-quit cannot be answered, and that is not a fault in the automation. The honest state is:
 **sending is proven, recovery is proven once by hand, recovery-after-an-automatic-wake is not yet
 observed.**
+
+
+### 2026-11-15 #302 - the GET I reported was in dead code, and the read turned up a worse one
+
+**I had this wrong, and the way I got it wrong is the exact failure this project keeps paying for:
+I read a file, found `allowed_methods: [POST, GET]`, and reported it as the state of the live
+endpoint without asking HA what it had actually registered.**
+
+The `[POST, GET]` block is in `packages/hcc.yaml`, and it belongs to **v1 `hcc_panic_button`** -
+the automation that was deliberately turned **off** when v2 replaced it. Home Assistant does not
+register a disabled automation's webhook at all, so that trigger is not reachable by any method.
+
+**What HA actually has registered** (WS `webhook/list`, read-only, nothing fired):
+
+    mobile_app   Mobile App: Jeff's iPhone      ['POST','PUT']   local_only False
+    mobile_app   Mobile App: Angela's iPhone    ['POST','PUT']   local_only False
+    automation   HCC - Mower Sensor Sync        ['POST']         local_only False
+    automation   HCC - PANIC BUTTON (v2)        ['POST']         local_only False
+
+**Four registrations, and the only panic one is POST-only.** The drive-by class - a crawler, a
+chat link-preview, a browser prefetch - never existed on the live endpoint. `docs/beehive/
+panic_alarm_automation.md:78` has said `allowed_methods: [POST]` the whole time; I trusted my own
+grep of the record over the box.
+
+**THE LANDMINE THE READ DID FIND, which is worth more than the finding it retired: v1 and v2 carry
+the SAME `webhook_id`.** Compared programmatically, never printed. So anyone who "restores" the old
+panic button creates a **duplicate webhook registration**, and the one that loses the race stops
+receiving - which can be **v2**. Re-enabling v1 is therefore not a harmless rollback; it can
+**silently disarm the panic button that works.** That is now written in the YAML beside the trigger,
+where the next person to consider it will be standing.
+
+**WHAT I CHANGED (one line, zero live behaviour change):** v1's dead block is now
+`allowed_methods: [POST]` with the duplicate-id warning as comments. It is a closed door, not a
+fix - v1 is off, so nothing was reachable before or after. It exists so the door cannot reopen by
+accident, and so the next session measuring this file does not re-raise the same false finding.
+
+Route: the **File editor add-on** (`core_configurator`) through HA ingress, per `ACCESS_MAP.md` -
+the config API returns **404** for anything in `packages/`, which is what stopped the earlier
+attempts. Order of operations, all verified rather than assumed:
+
+  * `packages/hcc.yaml.bak-20261115-<time>-pre302` written first and **read back byte-compared**
+    against the original - if that compare had failed, nothing else would have run;
+  * the new file read back and **byte-compared** with what was sent;
+  * `POST /api/config/core/check_config` -> `{"result":"valid"}`, `errors: None`;
+  * v2 re-read afterwards: `on`, `['POST']`, `local_only False`, `last_triggered` **still `None`**.
+    **Nothing was fired. Jeff is in the house and the siren never moved.**
+
+**WHAT IS STILL OPEN, AND IT IS A REAL RISK, JUST A DIFFERENT ONE:** v2 is `local_only: false` and
+`binary_sensor.remote_ui` is `on`, so a **deliberate POST from anywhere on the internet** sets off
+120 dB plus `critical:1` pushes that bypass Do Not Disturb on both phones plus every Echo,
+repeatable, at 3 AM. The id is embedded in **`index.html`**, which is a public static page - so it
+is public **by construction**, and rotating it just publishes a new one on the next deploy. The
+only real fix is to stop the browser from knowing it: id in a Cloudflare env var, a Worker injects
+it server-side, endpoint behind the family session. **That is a deploy, and the branch auto-deploys
+on push, so it stays Jeff's to schedule.**
+
+Also note for anyone tempted by the obvious shortcut: setting `local_only: true` would close it
+completely, and would also stop the panic button working when he is away from home Wi-Fi - which is
+when he is most likely to need it. That is a tradeoff, not a fix, so it is not mine to make.
+
+
+### 2026-11-15 #301 - the station did not change, and there is a UHF road to the same NBC
+
+Two questions were worth money here before anybody touches a cable: **did WSMV change**, and **is
+NBC reachable on a band his antenna actually covers.** Both are answerable from public record for
+$0, and the row had been about to send him re-cabling instead.
+
+**1. THE STATION DID NOT CHANGE.** Searched for a 2025 or 2026 WSMV RF-channel change, STA, power
+reduction, new transmitter, antenna work, outage, or a move to ATSC 3.0 that would strand an
+ATSC 1.0 tuner. **None of it exists.** WSMV is still RF 10 / virtual 4, licensed and on the air;
+the last transmitter swap was **December 2020** (station email, relayed on nashvilledtvnews.info:
+off air "for roughly an hour starting at 12:41am", "We're installing a new transmitter"), and the
+blogger's 2020 note plus a 2021 reader comment both say ATSC 3.0 was not planned or imminent.
+RabbitEars still lists WSMV as on the air, RF 10, 42.4 kW, 1260 ft AGL.
+**So the 11-14 cause stands unchanged: the antenna has no VHF-high element.**
+
+**2. THE FINDING THAT CAN MAKE THE WHOLE HARDWARE PROBLEM IRRELEVANT.** WSMV's NBC HD is also
+carried in ATSC 1.0 **on UHF**, as subchannel **`4.10`**, by **WTNX-LD** - licensed RF 15, virtual
+29, owned by Gray Media, the same owner as WSMV, main channel Telemundo. The reason is stated on
+the page itself: the translator was converted in **Dec 2021** and "As WSMV-TV is broadcast on the
+VHF band, the additional UHF facility improves reception with smaller indoor antennas." The
+4.10 entry is labeled "WSMV-HD", "NBC (WSMV-TV)", 1080i, footnoted as a simulcast of another
+station's subchannel. Gray also lists UHF translators W14EE-D (RF 14, Algood-Cookeville) and
+W29FR-D (Lebanon-Nashville).
+
+**His antenna's defect is specifically VHF-high. UHF is the half of the band it DOES cover, and the
+inline amp is 174 MHz-and-up.** If `4.10` lands at his address, NBC comes back with **no cable
+moved, no ladder, no part** - and it is the same network feed, 1080i.
+
+**WHAT I COULD NOT CONFIRM, STATED PLAINLY RATHER THAN ROUNDED UP:** RabbitEars' WSMV station
+listing shows NBC only as `04-1` and does not list a `4.10` at all. That is not a contradiction on
+its face - 4.10 is in **WTNX-LD's** PSIP, not WSMV's - but I could not read WTNX-LD's own RabbitEars
+entry to confirm it is currently transmitting that stream: the `callsign=` parameter does not filter
+that page, the market page is ~505 KB and the three callsigns were not in the ranges that came back,
+and its banner says **"FCC updates currently paused"** (dated 11-11), so even a hit there could lag
+the FCC record. **I am not going to spend more on predicting what one 30-second rescan measures
+directly at his address.**
+
+**TEST ORDER, DELIBERATELY RE-ORDERED SO HE IS NOT WAITING ON ME AND I AM NOT WAITING ON HIM:**
+
+  1. **Rescan the AirTV.** Look for an NBC entry (`4.10`, or NBC appearing under a 29.x / UHF
+     station) and note whether the count is still 82. Zero hardware touched. If NBC appears, the
+     cable work below never happens.
+  2. If it does not: move the `SP250-2P` to the **amp OUTPUT** side and rescan. The station's own
+     reception page says amplifiers often make WSMV worse and to bypass the amp - that is WSMV's
+     advice, not my theory.
+  3. Then pull the protector entirely, F-81 barrel in its place, rescan against 82.
+  4. Then the amp's gain knob.
+
+The row previously ended on a question to Jeff - *when did you install it and where is it relative
+to the amp.* **That question is now moot:** step 1 doesn't care, and steps 2-4 answer it by
+measurement instead of by memory.
+
+
+### 2026-11-15 #303 - three devices left the Wi-Fi inside 53 seconds, and the alarm built for
+### exactly that could not see it
+
+**WHAT THE AUDIT SAID, AND WHY IT UNDERSTATED THE PROBLEM.** The 9 held findings read like four
+separate faults: *Garage fan 1 entity unavailable 46 min*, *Jeff's Bed lamp 1 entity unavailable
+46 min*, *weather station has sent NOTHING for 47 min*, *Garage Door Opener 2 entities unavailable
+11.6 h*. They are not four faults. Three of them are ONE radio event, and the fourth is #268.
+
+**THE PRIMARY SOURCE IS THE GATEWAY, NOT HOME ASSISTANT.** `192.168.1.254/cgi-bin/devices.ha`
+(86 device blocks, the same route that cracked #225 in 33 seconds) shows three devices that the
+gateway last heard from inside a 53-second window and has not heard from since:
+
+| last activity | addr | what it is |
+|---|---|---|
+| **17:21:44** | `.170` | garage-fan Tuya socket (`5c:cf:7f:df:c7:85`) |
+| **17:21:44** | `.187` | **B-Hyve irrigation timer** (OUI `44:67:55` = Orbit, per NETWORK_MAP.md:28) |
+| **17:22:37** | `.195` | **the Ambient weather console** |
+
+Everything else is healthy: the gateway answers in **1 ms**, **33 devices are `on`**, and the Kasa
+switches were last seen at **19:07:36**. So this is three devices that failed to re-associate, not
+a dead radio and not the gateway. `.183` (SONOFF garage relay) went dark separately at **06:30:11**
+- that one is #268. The RE200 that used to serve that side of the house has been **off since 10-22
+15:20** and is Jeff's call already (#225 / the 10-12 incident doc).
+
+**THE TIMESTAMP THAT LOOKED LIKE AN ALIBI AND WASN'T.** HA says `sensor.backyard_temperature` held
+**44 F** until `00:06:13Z` and went `unknown` at `00:24:44Z` (**6:24 PM**) - an hour AFTER the
+console died. I wrote that off as a separate event and was wrong. Weather Underground keeps serving
+a station's **last** observation for roughly an hour, so HA saw a plausible 44 F long after the
+console was off the air, then the obs aged out and WU answered **HTTP 204 with a zero-byte body**
+(verified by calling the resource exactly as HA does; the URL and key are never printed). 204 is
+WU's "this station has no data" - an openHAB binding marks the station offline on it, and a Node-RED
+user recorded the same empty 204. **The key is NOT the problem**: the same URL and key returned
+44 F at 6:06 PM. *A cloud API's answer lags the device by an hour - the gateway's last-activity
+time is the real event time.*
+
+**`.195` IS THE WEATHER CONSOLE, AND `NETWORK_MAP.md:95` SAID IT WAS A TUYA SOCKET.** Two records
+disagreed, so I settled it from HA's own device registry rather than picking one: the device
+**"My weather station" (Ambient Weather)** is keyed `[["ambient_station","a0:20:a6:0b:de:3b"]]`
+with a matching `[["mac","a0:20:a6:0b:de:3b"]]` connection - which is `.195` exactly. The map's
+line 95 is now corrected in both places it appears. The same lookup CONFIRMED the other half of
+that line: Tuya ids embed MACs, so `002006615ccf7fdfc785` = `.170` = **Garage fan** and
+`002006615ccf7fdfe142` = `.224` = **Jeff's Bed lamp**. `.224` is NOT in the gateway's dropped list,
+which independently confirms the bed lamp came back on its own - **I did not fix it and claim no
+credit for it.** The garage fan is the one that stayed dead, and it is now dead at BOTH layers
+(Tuya cloud and the gateway), which rules HA out completely.
+
+## THE REAL FINDING: THE ALARM BUILT FOR THIS EXACT EVENT COULD NOT SEE IT
+
+`automation.hcc_mass_dropout_watchdog...` exists *because* of 2026-10-12, when ten 2.4 GHz devices
+died inside five seconds and nothing alerted for 3h45m. Tonight three devices died inside 53
+seconds and it never fired (`last_triggered` was **11-13**, and still is). It was `on` the whole
+time. **Two of its seven legs could never fire, and I measured both before changing anything:**
+
+1. **`switch.ac_relay` DOES NOT EXIST.** Not unavailable - absent. `states()` returns the string
+   `'unknown'` for a missing entity, and the trigger tests `select('eq','unavailable')`, so that
+   leg was dead weight. (The A/C relay automations themselves are fine: `hcc_ac_relay_thermostat`
+   and `hcc_a_c_relay_offline_watchdog` are both `off`, last run **10-16**, i.e. before the
+   Tempstar went in on 10-21/22. Dead code, correctly disabled - evidence, not a fault.)
+2. **The weather leg tested for `unavailable`, but this integration FREEZES.** At 19:11, with the
+   console off the LAN for 109 minutes, `sensor.my_weather_station_inside_temperature` still read a
+   perfectly plausible **64.6**, with `last_reported` **111.9 min** old. All 21 Ambient entities
+   were equally stale. A frozen sensor is indistinguishable from a healthy one by value alone -
+   so the leg was blind by construction.
+
+**So a 7-device basket with a threshold of 3 really had 5 working legs.** Fixed, via the config API
+(which rewrites `automations.yaml` and reloads it atomically) after backing the whole 242,654-byte
+file up ON THE BOX and byte-comparing the backup:
+
+* `switch.ac_relay` -> **`switch.bed_lamp_socket_1`** - a Tuya/ESP 2.4 GHz mains socket that is
+  *proven* to go `unavailable` when it leaves the network, because it did exactly that at 23:24
+  tonight. Basket is still 7 legs, threshold still 3, and still mixed-vendor (Kasa 4 / SONOFF 1 /
+  Tuya 1 / Ambient 1) so no single vendor cloud outage can reach 3 - that was the original
+  designer's rule and it is preserved.
+* The weather leg is now a **staleness** test: `last_reported` older than **30 min** counts as
+  dead (Ambient reports about once a minute, and the audit's own limit is 45 min).
+* The **garage-fan socket was deliberately NOT added**: it is a seasonal fan that gets unplugged,
+  which would be a false positive, and alert fatigue is the documented failure mode here.
+* The phone title had mojibake from an earlier write — the red-circle emoji’s UTF-8 bytes
+  re-read as CP1252, which is the `Get-Content`/`Set-Content` trap the encoding gate exists to catch
+  (the specimen is deliberately NOT reproduced here: it would fail that gate). It now
+  round-trips as a real emoji.
+
+**VERIFICATION, named:** trigger / both message templates / title stored byte-identical to what was
+sent; quiet-hours condition still `06:00:00 -> 22:00:00`; dwell still `00:05:00`; **81 automations
+before and after with an identical id set**; file 242,654 -> 244,950 bytes; `check_config` ->
+`{"result":"valid","errors":null}`; the automation is still `on` with `last_triggered` unchanged.
+**The new trigger evaluates `False` right now** (2 of 7 dead - garage opener + the frozen station),
+which is exactly why **no push went to Jeff's phone** when I wrote it. Nothing was actuated and
+nothing was test-fired.
+
+**THEN I SWEPT FOR THE SAME CLASS, because one dead entity reference is never the only one.** All
+81 automations, every `domain.object_id` they mention, against the 675 live entities. 32 came back
+"missing" and **most are false positives of my own regex** - service names (`switch.turn_on`,
+`siren.turn_on`, `weather.get_forecasts`), attribute reads (`climate.current_temperature`) and
+template concatenations (`'input_datetime.hcc_ai_mute_' ~ cam`). Of the rest:
+
+* **`weather.home`** in `hcc_severe_weather_alert_v2` - **not a defect.** It appears only in the
+  description, which is itself the record of this bug being fixed: v2 triggers on the real
+  `weather.forecast_home` (line 25). Reading it first is the only reason I did not "fix" a working
+  severe-weather alert.
+* **`automation.hcc_house_alarm_runaway_watchdog`** in the house-alarm deadman - **not a defect**,
+  same reason: prose, not an action. And the watchdog genuinely exists, as
+  `automation.hcc_house_alarm_runaway_watchdog_force_off` (`on`). All three siren bounds are
+  present and enabled. I checked before raising it, because "a missing life-safety automation"
+  is exactly the kind of false alarm that costs trust.
+* The **mailbox** pair is the known-dead mailbox and is deliberately left alone.
+
+**AND THE TWO CONSUMERS THAT COULD HAVE BEEN POISONED ALREADY GUARD THEMSELVES.** Both
+`hcc_thermostat_track_living_room` and `hcc_dehumidify_by_cooling` read the station, and both carry
+*"SKIPS IF THE STATION IS STALE > 30 MIN (#240 Kidde lesson - a frozen sensor is indistinguishable
+from a live one by value alone)"*, implemented as `age < 30` on `last_updated`. `last_updated` is
+the conservative field for this job: it fails CLOSED (a value that genuinely has not moved reads as
+stale and the write is skipped), where `last_reported` could read fresh on a rewritten stale value.
+So the dark station is **not** dragging the thermostat calibration around. The watchdog was the one
+place that lesson had not been applied; it has been now.
+
+**WHAT IS STILL JEFF'S (physical, ~2 minutes):** power-cycle the three dark devices - the weather
+console `.195`, the garage-fan socket `.170`, the B-Hyve timer `.187` - plus the Floating Repeater.
+The weather console is the one worth doing tonight: it is what makes the app and HA weather-blind,
+and #225 showed the Ambient integration does NOT self-heal even after the station returns - it sat
+frozen until a config-entry reload. **If it is still stale ~10 minutes after he powers it up, say
+so and I will reload the entry** (`POST /api/config/config_entries/entry/<id>/reload`, proven on
+10-10). Irrigation being down matters little in November, but the B-Hyve is on the same list.

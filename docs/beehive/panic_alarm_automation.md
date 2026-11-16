@@ -29,6 +29,25 @@
 > and aborts if not.** A bad instrument produces confident wrong findings.
 
 
+> 🔴 **2026-11-15, MEASURED OFF THE LIVE BOX (OPEN_ITEMS #302) — TWO THINGS THE
+> NEXT PERSON HERE NEEDS:**
+>
+> **1. DO NOT RE-ENABLE `hcc_panic_button` (v1, in `packages/hcc.yaml`). IT CARRIES THE SAME
+> `webhook_id` AS `hcc_panic_button_v2`.** Turning it on creates a duplicate webhook
+> registration, and the trigger that loses the race stops receiving — which can be **v2**.
+> So "restoring the old panic button" is not a harmless rollback: it can **silently disarm the
+> one that works.** v1 `off` / v2 `on` is the correct state. v1's dead block was set to
+> `allowed_methods: [POST]` on 11-15 so the GET door cannot reopen if anyone ignores this.
+>
+> **2. The `allowed_methods: [POST]` below is correct and is what HA has registered** —
+> verified read-only with WS `webhook/list`: four registrations total, the only panic one is v2
+> at `['POST']`. An earlier session reported this endpoint as GET-able; that reading came from
+> v1's dead block in `packages/hcc.yaml` and was **wrong**. What IS still open: `local_only:
+> false` + remote UI `on` means a **deliberate POST from the internet** fires it, and the id
+> is embedded in the public `index.html`, so it is public by construction. The fix is to keep
+> it out of the browser (Cloudflare env var + Worker injection, endpoint behind the family
+> session), which is a deploy.
+
 **What the app does:** tapping the red EMERGENCY bar (after a confirm) POSTs to the
 Beehive webhook `hcc-panic-button` with:
 ```json
