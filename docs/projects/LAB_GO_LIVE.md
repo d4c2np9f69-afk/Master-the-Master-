@@ -9,8 +9,8 @@ every layer, its MEASURED state, and who moves it.** Update a row in the same co
 ## THE OUTCOME — what "live" means
 
 1. **Jeff walks in → the lab is ready.** Nothing to press. Screens, cameras, OBS and bench light come up.
-2. **Scope goes on the bench → the scope is on the Dell.** Bench light drops so the board doesn't glare.
-3. **He hits record → the lab goes ON AIR.** The rim and background go red, and the camera keeps the bench lit to target.
+2. **Scope goes on the bench → the scope is on the Dell.**
+3. **He hits record → the lab is ON AIR.** OBS records; the light meter confirms the bench is lit for camera.
 4. **He leaves → everything goes off.** Nothing is left burning, and nothing is left holding a camera.
 5. **The bench electronics he builds** (ESP32 projects) are flashed and monitored from the Acer, and they **join HA by
    themselves**.
@@ -26,7 +26,7 @@ every layer, its MEASURED state, and who moves it.** Update a row in the same co
 | 3 | **HA + MQTT** | 🟢 | 14 `hcc_studio_*` entities live; `sensor.hcc_studio_studio_driver_heartbeat` 3 min old (board row 3). ⚠️ HA names these MQTT entities from the display **name**, not `object_id` — use the IDs written here | — |
 | 4 | **OBS** | 🟢 | 33.0.1, websocket `:4455` listening, 5 scenes, both cams bound by PnP path (`Studio-Obs.ps1 status`) | — |
 | 5 | **OBS starts by itself after a reboot** | 🟢 **FIXED 11-16** | `HCC OBS Launch` now has an **AtLogOn** trigger (+45 s); `Launch-Obs.cmd` exits if `obs64` is already running (proved: one PID, rc 0). 🟡 a real reboot not yet observed — announce it to Jeff first | — |
-| 6 | **Overhead cam (Kiyo) = light meter** | 🟡 | on SuperSpeed port `ACPI(SS01)` (board row 6); luma 48 = 19 %, aimed too high | **JEFF** tilt it |
+| 6 | **Overhead cam (Kiyo) = light meter** | 🟡 | on SuperSpeed port `ACPI(SS01)` (board row 6); luma 48 = 19 %, aimed too high and the task lights are not up yet | **JEFF** tilt it + the 2 × 200 lm task lights |
 | 7 | **Face cam (lid)** | 🟢 | bound in `30 TALKING HEAD` | — |
 | 8 | **Microscope** | ⏳ | lands this week; auto-bind by exclusion is in `Studio-Obs.ps1 build`, `Test-Microscope.ps1` waiting | **CLAUDE** proves it on arrival |
 | 9 | **Toshiba (HDMI)** | 🟢 | `WmiMonitorID` TOSHIBA-TV active | — |
@@ -35,7 +35,7 @@ every layer, its MEASURED state, and who moves it.** Update a row in the same co
 | 12 | **The brain reacts in seconds** | 🟢 **FIXED 11-16** | the driver now **ACTUATES** (edge-triggered: OBS scene per mode, never touches a live take) and task `HCC Studio Watcher` runs `hcc-studio.ps1 -Watch` (3 s poll, resurrected every 5 min). Measured: request 11:13:20 → applied 11:13:24; 11:13:29 → 11:13:31 | — |
 | 13 | **Triggers** | 🟢 **FIXED 11-16, $0** | `automation.hcc_studio_walk_in_bench`: man door on / garage door opening → if OFF, request BENCH. **Feature-proven:** triggered 17:14:47Z → Acer `APPLY OFF -> BENCH` 11:14:51 → `sensor.hcc_studio_mode` changed 17:14:51Z; a second trigger while BENCH changed nothing | — |
 | 14 | **"He left" (presence)** | 🟢 **BUILT 11-16** | `sensor.hcc_studio_bench_idle` (Acer keyboard/mouse idle, min) live — 2978 at 11:18. `automation.hcc_studio_nobody_at_the_bench_off`: idle > 90 AND mode unchanged 90 min AND not recording → OFF. 🔴 the first version pointed at a non-existent `..._idle_minutes` and could never fire — caught by the board, fixed 11:17. 🟡 first real OFF not yet observed | — |
-| 15 | **Lights** | 🔴 | strip placed (plan §3e). **No controller = nothing can drive it** | **JEFF** yes on 2 × Athom (~$30) |
+| 15 | **Lights** | ⚪ **NOT AUTOMATED, BY DESIGN** | Jeff 11-16: the RGB strip is **decor** on its own WENICE 5 V IR-remote controller; task light = **2 × 200 lm over the bench at 5 ft + the boom lights**. Nothing to buy, nothing to drive. Plan §3e | **JEFF** installs the task lights |
 | 16 | **Bench electronics toolchain** | 🟢 **FIXED 11-16** | Acer had **no** esptool / ESPHome / PlatformIO / arduino-cli / editor. Installed + put on PATH (proof: board row 16 resolves all 8 from a fresh PATH) | — |
 | 17 | **USB-serial drivers (CH340 / CP210x)** | ⏳ | only Bluetooth COM ports today; Windows pulls the driver when a board is plugged in. Proven the first time one is | **CLAUDE** |
 | 18 | **House map + alerting** | 🟡 | lab devices D87–D92 are on the map; their live state and a "lab is down" alert are not wired | **CLAUDE** |
@@ -48,6 +48,5 @@ every layer, its MEASURED state, and who moves it.** Update a row in the same co
 3. **#5 OBS at logon**: a reboot must not silently kill the lab.
 4. **#19 the go-live board**: then every row above is proven by one command.
 5. **#18 map + alerting**: then he never finds a failure himself.
-6. **#15 lights**: the moment the controllers land, the actuator plugs into the driver's existing mode table.
 
-**Jeff's whole list for go-live: one VGA cable, tilt the Kiyo, and yes/no on ~$30 of controllers.**
+**Jeff's whole list for go-live: one VGA cable, the 2 × 200 lm task lights, tilt the Kiyo. Nothing to buy from me.**

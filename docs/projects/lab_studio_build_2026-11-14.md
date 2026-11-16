@@ -171,43 +171,21 @@ The controller is picked entirely by this and nothing downstream can be finalise
 > → ⚠️ **Power is UNMEASURED.** The 12 V 2 A (24 W) adapters on the order history may be too small for
 > 25 ft. Read the kit's own adapter label, or measure the draw, before a supply is chosen.
 
-### 3e. 🎯 WHERE THE 25 FT GOES, AND WHY — THE ACTIVE PLAN (2026-11-16, replaces the 3b table)
+### 3e. 🎯 THE LEDs ARE DECOR. TASK LIGHT IS 2 × 200 lm OVER THE BENCH (Jeff 2026-11-16 11:20, SETTLED)
 
-Jeff, 11-16: *"we know we have them we know what they do so just add them to the plan and figure out
-where they will work best and why... Big picture !!!"*
+Jeff: *"they are ment to decorate the lad and make it look professional and bad ass they are not for
+task lighting. Task lighting will come form 2- 200 LM LED lights affixed directly over the bench at
+5 ft away as well as all the boom lighting"*
 
-**The one fact that decides placement:** the strip makes COLOUR, not colour-true white. So it does
-the jobs where colour is an advantage, and the poster's **4 ft 5000 K CRI 90+ task light** does the
-job where colour must be true (seeing solder and resistor bands). The 3b split assumed a white reel
-for key/fill/task and is superseded.
+- **The 25 ft RGB strip = decoration.** Its controller, from Jeff's photo: **WENICE "LED CONTROLLER
+  With 24Key Remote Control", 5 V**, 4-pin `+ G R B` out. It stays on its IR remote. **No WLED, no
+  Athom, nothing to buy, nothing to automate.** Where it goes is Jeff's call.
+- **Task light = 2 × 200 lm LED lights fixed over the bench at 5 ft, plus the boom lights.** These are
+  what the Kiyo light meter (`binary_sensor.hcc_studio_bench_lit_for_camera`) is measuring.
+- ❌ **Superseded:** the bench-wash / rim / ON-AIR-tally / bus A-B plan and the ~$30 Athom ask
+  (3c, 3d and the old 3e). Kept below 3d as history only. Never re-pitch it.
 
-| Piece | Length | Where | Why there |
-|---|---|---|---|
-| **BENCH WASH** | **10 ft** | front edge of the overhead boom, the full length of the 10 ft counter, in channel, aimed down and back | Evens out the **overhead Kiyo shot** (19 % today, needs ~40 %+). **This is the zone the luma loop dims up and down**, and MICROSCOPE mode drops it to kill glare off a glossy board. |
-| **RIM** | **4 ft** | rear boom, behind and above Jeff's shoulders | **Separation** is the biggest professional upgrade, and a coloured rim is the standard studio look. It doubles as the **ON-AIR tally**: it turns red when OBS is rolling, so Jeff sees it and so does the camera. |
-| **BACKGROUND** | **8 ft** | top of the wall behind Jeff in the talking-head frame, grazing down | Depth. A dark garage wall becomes a lit, coloured backdrop, which is exactly where RGB beats white. |
-| **SCOPE BIAS** | **3 ft** | behind the Dell microscope monitor | A dim glow behind a screen cuts eye strain on long scope sessions, and shows at a glance that scope mode is on. |
-
-**25 ft, nothing left over. Diffuse the bench wash (it is on camera); the other three are indirect
-light, so bare strip is fine.**
-
-**Two controllers, not four.** Only two groups need to act differently:
-- **Bus A = bench wash (10 ft).** Dimmed by the luma loop.
-- **Bus B = rim + background + bias (15 ft).** Changes colour by mode, and all three move together.
-
-At the verified Athom price (US$14.88, 3c) that is **about $30**. The kit's own 4-output box splits
-each bus across its runs.
-
-**What each mode does with them (the driver's job, §5):**
-
-| Mode | Bus A (bench wash) | Bus B (rim/background/bias) |
-|---|---|---|
-| **door opens → BENCH** | on, white, 100 % | dim blue: "lab is on" |
-| **MICROSCOPE** | down to ~30 % (glare) | amber, so the bias glows behind the Dell |
-| **RECORD** (OBS rolling) | whatever the luma loop needs | **red = ON AIR** |
-| **door closes / no motion → OFF** | off | off |
-
-### 3d. The controller: WLED on an ESP32
+### 3d. The controller: WLED on an ESP32 — ❌ SUPERSEDED 11-16 (3e: the strip is decor on its IR remote)
 
 Not a product recommendation — **WLED is free software and you already flash ESP32s** (the mower
 hours box is yours). It is the right answer here specifically because:
