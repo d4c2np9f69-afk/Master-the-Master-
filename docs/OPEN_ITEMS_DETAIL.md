@@ -5573,3 +5573,56 @@ only `secrets.example.h` is in git). **This repo is public.** `firmware-binary-g
 
 
 **#303 — AMBIENT AUTO-HEAL APPLIED 2026-11-16, and it was never Jeff’s to approve.** It was parked on a yes for a config-entry reload that cannot even fire while the station is dark; Jeff’s standing instruction is *“do not wait on me for anything work around it.”* Live entity: `automation.hcc_ambient_weather_auto_heal_station_is_back_but_the_integration_is_still_frozen` = `on`. 🔴 **The defect found the same hour, which is the reusable part:** HA builds an automation’s `entity_id` from the **ALIAS, not the id**, so my cooldown’s `state_attr('automation.hcc_ambient_stale_auto_heal','last_triggered')` referenced a nonexistent entity, returned `None`, and left the 1-hour loop guard permanently open — while the write said `201`, the count went 81→82 and `check_config` said `valid`. Reading the entity back is what caught it. Full proof and the three measured legs: `docs/beehive/ambient_auto_heal_READY.md`.
+
+
+**#300 — THE STUDIO LIGHT METER DIED FOR 7 HOURS ON 2026-11-16, AND IT WAS MY OWN PROCESS. FIXED AND TESTED THE SAME HOUR.**
+
+The audit held it as *“HCC Studio — 3 entities unavailable for 6.5 h”* (`binary_sensor.hcc_studio_bench_lit_for_camera`, `sensor.hcc_studio_bench_light_level`, `sensor.hcc_studio_bench_luma_yavg`). The driver was publishing its own diagnosis to HA:
+*“no reading — OBS is running and likely holds the camera.”* **That was a guess, it was wrong, and it pointed the next seven hours of looking in the wrong direction.**
+
+🔑 **What it actually was:** the 02:30 scheduled run HUNG. `Invoke-Ffmpeg` had no time bound, and a dshow capture that never delivers a frame never exits — so its `ffmpeg` (PID 8528) kept the DirectShow device OPEN. Every 5-minute run after that failed with *“device already in use by other application”* — **in use by this driver itself.**
+
+**The measurements that killed the OBS theory, in order:**
+
+```
+last good reading  02:25:06  luma 45.6  logged obs=ON   <- OBS up WHILE the meter worked
+OBS program scene  00 IDLE, CAM Bench (Kiyo) deactivate_when_not_showing=True
+OBS SaveSourceScreenshot -> code 702 "Failed to render screenshot"
+BOTH cameras fail (Kiyo AND the lid cam) -> not a Kiyo problem
+Acer uptime 64.7 h, no sleep/resume; webcam consent HKCU+HKLM = Allow
+Get-PnpDevice: Razer Kiyo Pro OK, HD WebCam OK  -> enumerated fine
+Get-Process started >01:30: powershell 10416 @02:30:01, ffmpeg 8528 @02:30:04  <- STILL ALIVE
+sweep after the fix: "pid 8528 stranded 439 min - killed, device released"
+next cycle: published luma=48.3 (19%)   HA: 48.3 / 19 / off, meter_status = ok
+```
+
+🔴 **The landmine worth keeping: Task Scheduler could NOT have saved this.** The task’s `ExecutionTimeLimit` is `PT10M`, but its action is `wscript.exe Run-Hidden.vbs … powershell …`, and Run-Hidden.vbs **detaches** the PowerShell. The scheduler kills the wscript it owns, sees the task finish, and the real work keeps running forever, orphaned. **Any HCC task launched through Run-Hidden.vbs is unkillable by its own time limit — the bound has to be inside the script.**
+
+**The fix, in three parts, all deployed to the Acer and byte-compared:**
+1. `Invoke-Ffmpeg` is **wall-clock bounded** (`$FFMPEG_TIMEOUT_SEC = 45`): `Start-Process -PassThru` + `WaitForExit(ms)` + `Kill()` on overrun. It kills **its own child by handle**, never a PID chosen by guesswork.
+2. `Clear-StaleFfmpeg` **sweeps before every capture** — any `ffmpeg.exe` whose command line holds a dshow `video=` input and that is older than 2× the timeout is a strand from an earlier run, and it is cleared so the device is free. OBS never spawns `ffmpeg.exe`, so nothing of Jeff’s is in scope.
+3. `meter_status` **reports what was measured**: a cleared strand (naming the pid and its age), a timeout, or ffmpeg’s own words. **OBS is named only when OBS is actually RECORDING**, the one case where it genuinely takes the Kiyo exclusively.
+
+🟢 **Two bugs in my own fix, both caught by RUNNING it, which is the real lesson:**
+• `Start-Process -ArgumentList <array>` joins with spaces and **quotes nothing**, so `video=USB Video Device` reached ffmpeg as three tokens — the tell was an **EMPTY** `ffmpeg's last words:`. PS 5.1 has no `ProcessStartInfo.ArgumentList`, so the line is now quoted by hand.
+• `Get-CimInstance` returns `Win32_Process.CreationDate` as a real **`[datetime]`** (only the old `Get-WmiObject` gives a DMTF string), so `ManagementDateTimeConverter::ToDateTime` threw *“Parameter name: dmtfDate”*, my `catch` swallowed it, and **the sweep silently swept nothing while looking like it ran.** The swallow is gone: an unreadable start time or a failed kill is now REPORTED in `meter_status`.
+
+**The test, because every mistake here earns one: `hcc-studio.ps1 -SelfTest` now runs a second suite, `Invoke-HangGuardSelfTest`, which EXECUTES the paths — no HA, no OBS, no camera needed (lavfi generates the frames):**
+
+```
+hcc-studio mode resolver self-test   : 15 of 15 cases pass, invariant holds
+hcc-studio hang guard self-test
+  1 BOUNDED   : returned in 4.1s, marker True, ffmpeg left behind 0
+  2 QUOTED    : ffmpeg echoed the full spaced device name: True
+  3 SWEEPABLE : stranded pid 5684 killed True, reported True
+  3 of 3 PASSED
+```
+
+Backup before the edit: `C:\Users\jeffl\HCC-secrets\hcc-studio.ps1.bak-20261116-pre-hangfix` (outside the repo). Driver 55,836 → 66,040 B, PARSE CLEAN, and the Beast and Acer copies are MD5-identical. My probe script and its temp PNGs were removed from the Acer afterwards.
+
+
+**#233 — THE `switch.ac_relay` FORENSICS, moved off the row 2026-11-16 to keep OPEN_ITEMS.md under its 46,080-byte cap. Verbatim, nothing dropped:**
+
+🔑 **CORRECTED 11-15 — AN EARLIER VERSION OF THIS ROW WAS WRONG: `switch.ac_relay` DOES exist**, in the entity registry with **`disabled_by: user`** — Jeff retired it deliberately, which is EVIDENCE, not a fault. Its hardware is **Matter node 2, MAC `a4:f0:0f:f3:46:18`, `available: false`, `ping_node` false** — consistent with the relay coming out at the 10-21/22 swap. Both its automations are `off` and **inert**; the thermostat runs the unit directly and **THERMOSTAT MODE IS JEFF’S**, so an A/C relay is a convenience, never a control path. ⚠️ Its four cycle/runtime sensors read 0 / 0.0, which in NOVEMBER is correct whether the entity is alive or dead — **they prove nothing either way.**
+
+**Why it is kept:** an earlier version of the row claimed the entity did not exist. A session that re-derives that will call a deliberately retired relay a fault and try to "fix" it. The live asks stay on the row: the static-pressure contract line, and deciding the relay at the install.
