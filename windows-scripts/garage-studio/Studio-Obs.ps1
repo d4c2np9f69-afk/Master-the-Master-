@@ -491,7 +491,7 @@ switch ($Command.ToLower()) {
             Say ("fitted {0} / {1}{2}" -f $sc, $it.sourceName, $(if ($pip) { '  (inset)' } else { '' }))
         }
     }
-    # Kiyo: OBS's default (uncompressed YUY2) fails with DShow 0x800705AA "Insufficient system resources" (USB bandwidth, seen 11-18 23:37).
+    # Kiyo: OBS's default (uncompressed YUY2) fails with DShow 0x800705AA "Insufficient system resources" (USB bandwidth, unproven; the real cause was old Kiyo firmware, fixed by the 1.5.0.1 update 11-19).
     # Pin it to compressed MJPEG 1080p30 (video_format 400 = MJPEG); the lid webcam only does 1280x720 MJPEG, so pin that too.
     Invoke-Obs 'SetInputSettings' @{ inputName = 'CAM Bench (Kiyo)'; overlay = $true; inputSettings = @{ res_type = 1; resolution = '1920x1080'; frame_interval = 333333; video_format = 400 } } | Out-Null
     Invoke-Obs 'SetInputSettings' @{ inputName = 'CAM Face (lid)';   overlay = $true; inputSettings = @{ res_type = 1; resolution = '1280x720';  frame_interval = 333333; video_format = 400 } } | Out-Null
