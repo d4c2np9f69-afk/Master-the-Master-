@@ -456,6 +456,51 @@ switch ($Command.ToLower()) {
     Write-Output ($out | ConvertTo-Json -Compress)
 }
 
+'setinput' {
+    # merge settings into an input:  Studio-Obs.ps1 setinput "CAM Bench (Kiyo)" '{"res_type":0}'
+    Connect-Obs | Out-Null
+    $h = @{}; (ConvertFrom-Json $Arg2).PSObject.Properties | ForEach-Object { $h[$_.Name] = $_.Value }
+    Invoke-Obs 'SetInputSettings' @{ inputName = $Arg1; overlay = $true; inputSettings = $h } | Out-Null
+    Say (('{0} -> {1}') -f $Arg1, ((Invoke-Obs 'GetInputSettings' @{ inputName = $Arg1 }).inputSettings | ConvertTo-Json -Compress))
+    Close-Obs
+}
+'mute' {
+    # mute|unmute an OBS input:  Studio-Obs.ps1 mute "DESKTOP AUDIO" on|off
+    Connect-Obs | Out-Null
+    Invoke-Obs 'SetInputMute' @{ inputName = $Arg1; inputMuted = ($Arg2 -eq 'on') } | Out-Null
+    Say (('{0} muted={1}') -f $Arg1, (Invoke-Obs 'GetInputMute' @{ inputName = $Arg1 }).inputMuted)
+    Close-Obs
+}
+'video' {
+    # YouTube-grade video: 1920x1080 @30, QuickSync H.264 at 10 Mbps, every camera fitted to the canvas.
+    # WHY (measured 2026-11-18): OBS was recording 1092x612 at 6 Mbps x264 on a 2-core i3 - below 720p.
+    # Layout: one full-frame item per scene; in "40 MICRO + FACE" the face cam is a 480x270 corner inset.
+    Connect-Obs | Out-Null
+    if ((Invoke-Obs 'GetRecordStatus').outputActive) { throw 'OBS is recording - stop it first' }
+    Invoke-Obs 'SetVideoSettings' @{ baseWidth = 1920; baseHeight = 1080; outputWidth = 1920; outputHeight = 1080; fpsNumerator = 30; fpsDenominator = 1 } | Out-Null
+    foreach ($kv in @(@('StreamEncoder', 'qsv'), @('VBitrate', '10000'), @('ABitrate', '192'), @('RecQuality', 'Stream'))) {
+        Invoke-Obs 'SetProfileParameter' @{ parameterCategory = 'SimpleOutput'; parameterName = $kv[0]; parameterValue = $kv[1] } | Out-Null
+    }
+    foreach ($sc in @((Invoke-Obs 'GetSceneList').scenes | ForEach-Object { $_.sceneName })) {
+        foreach ($it in @((Invoke-Obs 'GetSceneItemList' @{ sceneName = $sc }).sceneItems)) {
+            if ("$($it.inputKind)" -match '^wasapi') { continue }
+            $pip = ($sc -eq '40 MICRO + FACE' -and $it.sourceName -eq '30 TALKING HEAD')
+            $t = if ($pip) { @{ positionX = 1410.0; positionY = 780.0; boundsType = 'OBS_BOUNDS_SCALE_INNER'; boundsWidth = 480.0; boundsHeight = 270.0; boundsAlignment = 0; alignment = 5 } }
+                 else      { @{ positionX = 0.0;    positionY = 0.0;   boundsType = 'OBS_BOUNDS_SCALE_INNER'; boundsWidth = 1920.0; boundsHeight = 1080.0; boundsAlignment = 0; alignment = 5 } }
+            Invoke-Obs 'SetSceneItemTransform' @{ sceneName = $sc; sceneItemId = $it.sceneItemId; sceneItemTransform = $t } | Out-Null
+            Say ("fitted {0} / {1}{2}" -f $sc, $it.sourceName, $(if ($pip) { '  (inset)' } else { '' }))
+        }
+    }
+    # Kiyo: OBS's default (uncompressed YUY2) fails with DShow 0x800705AA "Insufficient system resources" (USB bandwidth, seen 11-18 23:37).
+    # Pin it to compressed MJPEG 1080p30 (video_format 400 = MJPEG); the lid webcam only does 1280x720 MJPEG, so pin that too.
+    Invoke-Obs 'SetInputSettings' @{ inputName = 'CAM Bench (Kiyo)'; overlay = $true; inputSettings = @{ res_type = 1; resolution = '1920x1080'; frame_interval = 333333; video_format = 400 } } | Out-Null
+    Invoke-Obs 'SetInputSettings' @{ inputName = 'CAM Face (lid)';   overlay = $true; inputSettings = @{ res_type = 1; resolution = '1280x720';  frame_interval = 333333; video_format = 400 } } | Out-Null
+    Say 'Kiyo pinned MJPEG 1920x1080@30; lid cam pinned MJPEG 1280x720@30' 'PASS'
+    $v = Invoke-Obs 'GetVideoSettings'
+    Say ("canvas {0}x{1}  output {2}x{3}  {4}/{5} fps" -f $v.baseWidth, $v.baseHeight, $v.outputWidth, $v.outputHeight, $v.fpsNumerator, $v.fpsDenominator) 'PASS'
+    foreach ($n in 'StreamEncoder', 'VBitrate', 'ABitrate') { Say ("SimpleOutput.{0} = {1}" -f $n, (Invoke-Obs 'GetProfileParameter' @{ parameterCategory = 'SimpleOutput'; parameterName = $n }).parameterValue) }
+    Close-Obs
+}
 'audio' {
     # Studio audio chain, built through the websocket and IDEMPOTENT (safe to rerun; filters are rebuilt).
     #   MIC Boom (LCS)  = the Delam BM-800 on its kit USB card, ~14 dB under the headset mic (measured 2026-11-18)
@@ -511,5 +556,5 @@ switch ($Command.ToLower()) {
     }
     Close-Obs
 }
-default { throw "unknown command '$Command' - try: status | json | build | audio | devices | scene | record | projector | shot" }
+default { throw "unknown command '$Command' - try: status | json | build | audio | video | mute | setinput | devices | scene | record | projector | shot" }
 }
