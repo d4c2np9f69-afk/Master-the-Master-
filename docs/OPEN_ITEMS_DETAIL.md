@@ -5651,3 +5651,5 @@ Jeff power-cycled the MINI-D (unplugged + re-plugged). Still dead. Proof: `ping 
 **#300 11-19 01:00 — Kiyo fixed by firmware 1.5.0.1 (Jeff flashed it by hand).** OBS opens it with no 0x800705AA; 8 s test 1920x1080@30, luma 70. Studio Driver re-enabled. Still owed: pending reboot, real-voice mic calibration at 4-8 in, Quick Access/Synapse updates.
 
 **#300 11-19 01:15 — studio proven end to end without Jeff:** TTS -> boom mic -> OBS -> whisper word-perfect -> Polish -14.1 LUFS. Reboot done. Owed: Jeff's real voice take (mic pulled to 4-8 in), Quick Access 3030, Acer `claude` login.
+
+**#300 11-19 01:25 — Acer Quick Access updated 3018 -> 3030** (Setup.exe /s). Nothing outdated left on the Acer except Synapse 3 (left on purpose).
