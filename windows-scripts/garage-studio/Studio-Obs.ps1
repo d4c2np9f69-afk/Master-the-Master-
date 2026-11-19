@@ -456,5 +456,60 @@ switch ($Command.ToLower()) {
     Write-Output ($out | ConvertTo-Json -Compress)
 }
 
-default { throw "unknown command '$Command' - try: status | json | build | devices | scene | record | projector | shot" }
+'audio' {
+    # Studio audio chain, built through the websocket and IDEMPOTENT (safe to rerun; filters are rebuilt).
+    #   MIC Boom (LCS)  = the Delam BM-800 on its kit USB card, ~14 dB under the headset mic (measured 2026-11-18)
+    #   chain: RNNoise -> gain -> noise gate -> compressor -> limiter   (levels: see $G below)
+    #   DESKTOP AUDIO   = whatever Windows plays (default output = the W200 on the Acer headphone jack), -6 dB
+    #   MIC Kiyo (backup) = the Razer Kiyo Pro mic, MUTED, one click if the boom dies
+    # Gain is a STARTING point set without a voice on the mic: run `audio-check` (or record) while talking and trim $G.gain.
+    $G = @{ gain = 12.0; gateOpen = -50.0; gateClose = -56.0; compThresh = -20.0; compRatio = 3.0; compOut = 3.0; limit = -3.0 }
+    Connect-Obs | Out-Null
+    $scenes = @((Invoke-Obs 'GetSceneList').scenes | ForEach-Object { $_.sceneName })
+    $have   = @((Invoke-Obs 'GetInputList').inputs | ForEach-Object { $_.inputName })
+    function Ensure-Audio([string] $name, [string] $kind, [string] $match) {
+        if ($have -notcontains $name) {
+            Invoke-Obs 'CreateInput' @{ sceneName = $scenes[0]; inputName = $name; inputKind = $kind; inputSettings = @{ device_id = 'default' }; sceneItemEnabled = $true } | Out-Null
+            Say "created input '$name'" 'PASS'
+        }
+        if ($match) {
+            $items = (Invoke-Obs 'GetInputPropertiesListPropertyItems' @{ inputName = $name; propertyName = 'device_id' }).propertyItems
+            $hit = @($items | Where-Object { $_.itemName -match $match }) | Select-Object -First 1
+            if (-not $hit) { throw ("no audio device matching '{0}' for {1}; OBS sees: {2}" -f $match, $name, (($items | ForEach-Object { $_.itemName }) -join ' | ')) }
+            Invoke-Obs 'SetInputSettings' @{ inputName = $name; inputSettings = @{ device_id = $hit.itemValue }; overlay = $true } | Out-Null
+            Say ("'{0}' -> {1}" -f $name, $hit.itemName)
+        }
+        foreach ($sc in $scenes) {
+            $in = @((Invoke-Obs 'GetSceneItemList' @{ sceneName = $sc }).sceneItems | Where-Object { $_.sourceName -eq $name })
+            if ($in.Count -eq 0) { Invoke-Obs 'CreateSceneItem' @{ sceneName = $sc; sourceName = $name; sceneItemEnabled = $true } | Out-Null }
+        }
+        Invoke-Obs 'SetInputAudioMonitorType' @{ inputName = $name; monitorType = 'OBS_MONITORING_TYPE_NONE' } | Out-Null
+    }
+    function Reset-Filters([string] $name, $chain) {
+        foreach ($f in @((Invoke-Obs 'GetSourceFilterList' @{ sourceName = $name }).filters)) { Invoke-Obs 'RemoveSourceFilter' @{ sourceName = $name; filterName = $f.filterName } | Out-Null }
+        foreach ($f in $chain) { Invoke-Obs 'CreateSourceFilter' @{ sourceName = $name; filterName = $f[0]; filterKind = $f[1]; filterSettings = $f[2] } | Out-Null }
+        Say ("'{0}' filters: {1}" -f $name, (($chain | ForEach-Object { $_[0] }) -join ' > ')) 'PASS'
+    }
+    Ensure-Audio 'MIC Boom (LCS)'      'wasapi_input_capture'  'LCS USB Audio'
+    Ensure-Audio 'DESKTOP AUDIO'       'wasapi_output_capture' ''
+    Ensure-Audio 'MIC Kiyo (backup)'   'wasapi_input_capture'  'Kiyo'
+    Reset-Filters 'MIC Boom (LCS)' @(
+        ,@('Noise Suppression', 'noise_suppress_filter_v2', @{ method = 'rnnoise' })
+        ,@('Gain',              'gain_filter',              @{ db = $G.gain })
+        ,@('Noise Gate',        'noise_gate_filter',        @{ open_threshold = $G.gateOpen; close_threshold = $G.gateClose; attack_time = 25; hold_time = 200; release_time = 150 })
+        ,@('Compressor',        'compressor_filter',        @{ ratio = $G.compRatio; threshold = $G.compThresh; attack_time = 6; release_time = 60; output_gain = $G.compOut })
+        ,@('Limiter',           'limiter_filter',           @{ threshold = $G.limit; release_time = 60 }) )
+    Reset-Filters 'DESKTOP AUDIO' @( ,@('Limiter', 'limiter_filter', @{ threshold = -3.0; release_time = 60 }) )
+    Invoke-Obs 'SetInputVolume' @{ inputName = 'MIC Boom (LCS)'; inputVolumeDb = 0.0 } | Out-Null
+    Invoke-Obs 'SetInputVolume' @{ inputName = 'DESKTOP AUDIO'; inputVolumeDb = -6.0 } | Out-Null
+    Invoke-Obs 'SetInputMute'   @{ inputName = 'MIC Boom (LCS)'; inputMuted = $false } | Out-Null
+    Invoke-Obs 'SetInputMute'   @{ inputName = 'DESKTOP AUDIO'; inputMuted = $false } | Out-Null
+    Invoke-Obs 'SetInputMute'   @{ inputName = 'MIC Kiyo (backup)'; inputMuted = $true } | Out-Null
+    foreach ($n in 'MIC Boom (LCS)', 'DESKTOP AUDIO', 'MIC Kiyo (backup)') {
+        $m = Invoke-Obs 'GetInputMute' @{ inputName = $n }; $v = Invoke-Obs 'GetInputVolume' @{ inputName = $n }
+        Say ("{0,-20} muted={1}  vol={2} dB" -f $n, $m.inputMuted, $v.inputVolumeDb)
+    }
+    Close-Obs
+}
+default { throw "unknown command '$Command' - try: status | json | build | audio | devices | scene | record | projector | shot" }
 }
