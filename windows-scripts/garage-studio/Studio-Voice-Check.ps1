@@ -56,7 +56,10 @@ public class SVol {
 '@
 $lvl = $null
 try { Add-Type -TypeDefinition $cs -Language CSharp -ErrorAction Stop; $lvl = [math]::Round([SVol]::Get() * 100, 0) } catch {}
-Chk "capture level sane" ($null -ne $lvl -and $lvl -ge 35 -and $lvl -le 70) ("level = " + $lvl + " %  (85%+ CLIPS, measured 11-12)")
+# The BOOM mic (Delam BM-800 kit, "Microphone (LCS USB Audio)") is ~14 dB LESS sensitive than the headset mic the 35-70 rule was measured on
+# (2026-11-18 loopback): 99% is the CORRECT setting for it and it cannot clip. Only the louder mics need the cap.
+$boom = [bool](Get-PnpDevice -Class AudioEndpoint -Status OK -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match "LCS USB Audio" })
+Chk "capture level sane" ($null -ne $lvl -and $lvl -ge 35 -and ($lvl -le 70 -or $boom)) ("level = " + $lvl + " %  " + $(if ($boom) { "(boom mic: low sensitivity, 99% is right)" } else { "(85%+ CLIPS, measured 11-12)" }))
 
 # 6. the network path transcription needs
 foreach ($h in 'api.anthropic.com', 'claude.ai') {
@@ -72,7 +75,7 @@ if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Chk "your voice a
 else {
   $dl  = & ffmpeg -hide_banner -list_devices true -f dshow -i dummy 2>&1 | Out-String
   $mic = ([regex]::Matches($dl, '"([^"]+)"\s+\(audio\)') | ForEach-Object { $_.Groups[1].Value } |
-          Where-Object { $_ -notmatch '(?i)hands-free' } | Select-Object -First 1)
+          Where-Object { $_ -notmatch '(?i)hands-free' } | Sort-Object { if ($_ -match 'LCS USB Audio') { 0 } else { 1 } } | Select-Object -First 1)
   $wav = Join-Path $env:TEMP 'studio-voice.wav'
   & ffmpeg -hide_banner -loglevel error -f dshow -i ("audio=" + $mic) -ar 16000 -ac 1 -t 6 -y $wav 2>&1 | Out-Null
   if (-not (Test-Path $wav)) { Chk "your voice at 16 kHz" $false ("no file from '" + $mic + "'") }
