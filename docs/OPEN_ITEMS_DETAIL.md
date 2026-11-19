@@ -5649,3 +5649,5 @@ Jeff power-cycled the MINI-D (unplugged + re-plugged). Still dead. Proof: `ping 
 **#293 19:5x search:** no IPv6 link-local neighbor with `B0-BE-76` from the Acer (ff02::1 ping; the Beast has no IPv6 on Ethernet); the gateway holds only the one stale RE200 entry; 2 entries on LAN-3. Its management address is not on 192.168.1.x. Next step needs (a) a temporary 192.168.0.x alias on a PC NIC (a Windows network-setting change, Jeff's to run) to try TP-Link's default 192.168.0.254 (unverified guess), and (b) Jeff typing the RE200 admin password (HCC-secrets) to put it back on DHCP. Coverage unaffected.
 
 **#300 11-19 01:00 — Kiyo fixed by firmware 1.5.0.1 (Jeff flashed it by hand).** OBS opens it with no 0x800705AA; 8 s test 1920x1080@30, luma 70. Studio Driver re-enabled. Still owed: pending reboot, real-voice mic calibration at 4-8 in, Quick Access/Synapse updates.
+
+**#300 11-19 01:15 — studio proven end to end without Jeff:** TTS -> boom mic -> OBS -> whisper word-perfect -> Polish -14.1 LUFS. Reboot done. Owed: Jeff's real voice take (mic pulled to 4-8 in), Quick Access 3030, Acer `claude` login.
