@@ -7197,6 +7197,9 @@ var AC_TPL = "{%- set i = states.sensor.my_weather_station_inside_temperature -%
   + " 'ts_mode': states('climate.hcc_thermostat'),"
   + " 'ts_fan': state_attr('climate.hcc_thermostat','fan_mode'),"
   + " 'ts_act': state_attr('climate.hcc_thermostat','hvac_action'),"
+  // 2026-11-22: fan_mode is read from the device's SPEED only, so a constant-on fan (FAN button on the wall)
+  // still says 'auto'. The fStatus sensor is the truth about whether the blower is actually running.
+  + " 'ts_fanrun': states('sensor.hcc_thermostat_fan_speed'),"
   + " 'ts_cool': states('sensor.hcc_thermostat_cooling'),"
   + " 'ts_heat': states('sensor.hcc_thermostat_heating'),"
   + " 'ts_aux': states('sensor.hcc_thermostat_aux'),"
@@ -7319,7 +7322,8 @@ function tsRender(d){
   // HERO: Fan badge + button highlight. The device reports fan_mode = auto/low/medium/high.
   var fanMode = (d && d.ts_fan) || 'auto';
   var fb = document.getElementById('tsFanBadge');
-  if (fb) fb.textContent = 'FAN ' + String(fanMode).toUpperCase();
+  var fanRun = !!(d && d.ts_fanrun != null && ['0','unavailable','unknown','none',''].indexOf(String(d.ts_fanrun).toLowerCase()) < 0);
+  if (fb) fb.textContent = 'FAN ' + String(fanMode).toUpperCase() + (fanRun ? ' \u00b7 RUNNING' : '');
   var fanBtns = {auto:'tsFanAuto', low:'tsFanLow', medium:'tsFanMed', high:'tsFanHigh'};
   Object.keys(fanBtns).forEach(function(f){
     var el = document.getElementById(fanBtns[f]); if (!el) return;
@@ -7333,6 +7337,8 @@ function tsRender(d){
     if (act && act !== 'idle' && act !== 'off') {
       ab.style.display = ''; ab.textContent = String(act).toUpperCase();
       ab.className = 'lux-badge ' + (act === 'cooling' ? 'lux-badge-cool' : act === 'heating' ? 'lux-badge-heat' : 'lux-badge-off');
+    } else if (fanRun && mode === 'off') {
+      ab.style.display = ''; ab.textContent = 'FAN RUNNING WHILE OFF'; ab.className = 'lux-badge lux-badge-heat';
     } else {
       ab.style.display = 'none';
     }
