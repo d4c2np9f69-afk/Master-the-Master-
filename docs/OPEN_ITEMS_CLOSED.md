@@ -5400,3 +5400,132 @@ more, so no future session re-raises it as new.**
   the `.170` garage-fan socket and the `.187` B-Hyve timer **both answer ping again** (measured
   2026-11-16 10:2x), so two of its four power-cycles are **done by themselves** and left his lane.
   Still dark and still his: **`.195` weather console** and the **Floating Repeater**.
+
+---
+
+## ✅ 2026-11-27 MORNING — THE THERMOSTAT CAME BACK, AND THE LOG WENT QUIET (one session, from JEFFSLAPTOP)
+
+**Jeff, 2026-11-27:** *"restore last session and fix the house errors and the fucking thermostat"* /
+*"fix all updates and errors everywhere and dont ask me for shit its all open if not fix it"*
+
+### 🌡️ #1 — THE THERMOSTAT: `climate.hcc_thermostat` AND ALL 21 OF ITS ENTITIES WERE `unavailable`. FIXED.
+
+**Cause, exactly:** HA core **2026.12.0b2** renamed the `UNDEFINED` sentinel to `Undefined`
+(`typing_extensions.Sentinel`, `homeassistant/helpers/typing.py`) and **removed
+`homeassistant.helpers.entity.UNDEFINED`**. `meross_lan` **6.0.2** still reads it, at
+`custom_components/meross_lan/helpers/entity.py:259`, inside `_name_internal` — so **naming any
+entity raised** `AttributeError: module 'homeassistant.helpers.entity' has no attribute
+'UNDEFINED'`, and HA logged `Error adding entity None for domain <platform> with platform
+meross_lan` **56 times** across sensor/number/select/switch/button/climate/calendar/update.
+Upstream `master` still carries the bug (krahabb/meross_lan#761); **v6.0.2 is the latest release,
+so there was nothing to update to.**
+
+**The fix (version-tolerant, in place on the Beehive):**
+
+    try:  # HA >= 2026.12
+        from homeassistant.helpers.typing import Undefined as UndefinedCompat
+    except ImportError:  # HA <= 2026.11
+        from homeassistant.helpers.entity import UNDEFINED as UndefinedCompat
+
+plus `entity.UNDEFINED` -> `UndefinedCompat` at line 259 and the annotation on line 257 made a
+string. **Backup on the Beehive:
+`custom_components/meross_lan/helpers/entity.py.bak-20261127-undefined`.**
+
+**Proof:** written through the File editor ingress API, **read back byte-identical**,
+`check_config` valid, HA restarted — `climate.hcc_thermostat` = **`heat`, current 65 F, target 65,
+`hvac_action: idle`**, every thermostat entity live, and **0** `meross_lan` errors in
+`system_log/list` after the restart. 🔴 **MODE UNTOUCHED — it is Jeff's** (`heat 65` before, `heat 65`
+after). Unavailable entities house-wide: **98 -> 28**, and those 28 are the parked car's lapsed
+paid-service fields, the two sleeping PCs' Alexa apps, the iPhone motion sensors and one meross
+"hold expire" with no hold set — not one of them a fault.
+
+⚠️ **THE ONE THING THE NEXT SESSION MUST KNOW: a HACS update of meross_lan OVERWRITES this patch.**
+If the thermostat goes `unavailable` right after a meross_lan update, check whether upstream finally
+shipped the fix; if not, re-apply the lines above.
+
+### 📜 #2 — **#306 CLOSED: THE 1,520-ERROR TEMPLATE STORM CANNOT HAPPEN AGAIN.**
+
+**Named the entities:** the four Weather Underground REST sensors in `packages/hcc.yaml`
+(`rest:` -> `sensor:`) — Backyard Temperature / Feels Like / Humidity / Wind. **Named the fault:**
+every `availability` template started `value_json.observations[0]`, and when the PWS console is dark
+WU answers `observations: []` (or `null`), so the subscript **raises** — *"Error rendering
+availability template"*, once per sensor per 300 s poll, forever. That is the 1,520.
+
+**Red/green proof, run against the live instance before touching the file** (`POST /api/template`):
+
+- old idiom + `{"observations": []}` -> `Error rendering template: UndefinedError: list object has no element 0`
+- old idiom + `{"observations": none}` -> `UndefinedError: None has no element 0`
+- new guard, same payloads -> **`False`** (clean `unavailable`, no log line)
+
+**The new guard** walks the payload with `is mapping` / `is iterable` tests and `.get()` instead of
+subscripts, in both `availability` and `value_template`. **All 8 templates were rendered against 6
+payload shapes** (real / empty / null / missing field / null values / railed) through the live
+template API before the write: real -> `True` and 36, 36, 99, 0 (matching the live sensors), every
+broken shape -> `False`, **no error on any of them**, and a railed value still goes `unavailable`
+instead of publishing a lie — the 10-19 design intent is intact.
+
+**Written, read back byte-identical, `check_config` valid, `homeassistant.reload_all`** — the four
+sensors came back reading 36 / 36 / 99 / 0. Backup: `packages/hcc.yaml.bak-20261127-availability`.
+⚠️ **The `.215` Fire TV popup leg was never mine and is untouched — it is JEFF_HANDS #296** (nothing
+listening on the stick).
+
+**The struck row, for the record:**
+
+| 🟡 **#306** | 📜 **THE LOG IS SCREAMING AND NOBODY IS LISTENING — 1,520 OF ONE ERROR (new 11-16, off today's audit).** `homeassistant.helpers.sensor` logged *"Error rendering availability template"* **1,520 times**, and the Fire TV popup `rest_command` errored ×9 on 11-12 and ×5 again on 11-14 against `192.168.1.215:7979`. 🔑 **Why it is first:** 1,520 repeats of one template fault is the cheapest fix on this list AND it is the noise that hides the next real fault — an 8-finding audit nobody can read is the same as no audit. ▶ Mine end to end: name the entity, fix the template, re-count the error. **Count before = 1,520. The proof is the count after.** ⚠️ The `.215` leg is NOT mine to re-point — the receiver is dead on the stick (**JEFF_HANDS**), and the popup automation itself is inside the camera freeze. | **CLAUDE** | 🟡 **NEW 11-16 — count measured, fix owed** |
+
+### 🧰 #3 — EVERYTHING ELSE THAT WAS BROKEN OR STALE, SAME SESSION
+
+- 🔧 **MQTT discovery was being REJECTED for one entity: `select.301_alarm_volume` (`unavailable`).**
+  HA 2026.12 validates icons, and **Zigbee2MQTT 2.14.3 publishes `"icon": "mdi: volume-high"` — with
+  a space** (upstream typo in `lib/extension/homeassistant.ts`, still in Z2M master today). Fixed
+  without touching the add-on, through MQTT: `zigbee2mqtt/bridge/request/device/options` with
+  `{"id":"0xa4c138242e17e3f0","options":{"homeassistant":{"volume":{"icon":"mdi:volume-high"}}}}`
+  (Z2M keys a discovery override by the discovery `object_id`). Entity exists again, icon
+  `mdi:volume-high`, error gone, no HA restart needed.
+- 🔧 **Repair `http.yaml_still_present_after_migration` (open since 08-11, dismissed, breaks in
+  2027.2.0) CLEARED.** The `http:` block in `configuration.yaml` was dead weight: the migrated store
+  already holds all three `cors_allowed_origins` — verified with the `http/config` websocket command
+  **before** deleting anything. Block replaced by a comment naming the backup
+  (`configuration.yaml.bak-20261127-http`); `check_config` valid; restarted; **repairs list is now 0
+  issues.**
+- 🔧 **Add-on update installed: Silicon Labs Flasher 0.5.0 -> 1.0.0.** Its `update.*` entity was
+  reporting 0.5.0 -> 0.5.0 and hid the update; the supervisor `/addons` list is the honest source.
+  Core 2026.12.0b2, OS 18.5.rc1, Supervisor 2026.11.1 and the other 12 add-ons were already current,
+  and **0 of 26 `update.*` entities are pending.**
+- 🔧 **Supervisor issue `no_current_backup` CLEARED — and the reason it never cleared is now known:
+  it was never about a missing backup.** The check counts backups with **`type: full`**, and every
+  backup on the box, the nightly automatic ones included, is **`type: partial`** (core's backup
+  engine makes partials), so it could never pass. Made an encrypted core backup
+  (`HCC POST-FIX 2026-11-27`, 699 MB, protected, 13 add-ons, DB) **and** a genuine supervisor
+  **full** backup with the same encryption key (`HCC FULL 2026-11-27`, slug `76a7d22b`, 667 MB,
+  `protected: true`), then re-ran `/resolution/check/backups/run` — **issues: []**.
+- ⚠️ **One pre-existing UNENCRYPTED backup is sitting in `/backup`:** `BEFORE-ROLLBACK 2026.12.0b2
+  (thermostat fix)`, 2026-11-27 01:24, `protected: false`. Left alone — it is a rollback point — but
+  it does not belong in anything that syncs to iCloud.
+- ✅ **The transient cloud errors did NOT come back after the restart:** `bhyve` *"B-Hyve fetch
+  error"* and `kidde_homesafe` *"Error communicating with the Kidde cloud"*. All 6 B-Hyve zone
+  switches report, the whole Kidde set reports (`binary_sensor.smoke_and_co2_online` = `on`).
+  `media_player.fire_tv_viewing_room` exists again, so the 54 *"referenced entities ... missing"*
+  warnings have no live subject.
+- 🚫 **TWO WARNINGS LEFT ON PURPOSE, both other people's bugs, neither fixable from here:** (1)
+  HomeKit's *"create and pair a separate HomeKit instance in accessory mode"* advice for the 6
+  cameras in the `HCC Cameras` bridge — doing that means **re-pairing every camera in Apple Home on
+  Jeff's phone**, so it is his call, not a silent change to a working popup chain; (2)
+  `tuya_device_handlers`: the Sharky vacuum reports `suction: max` when the library knows only
+  `gentle/normal/strong` — the fix is a quirk upstream in `home-assistant-libs/tuya-device-handlers`,
+  nothing local.
+- 🔴 **15 automations are OFF and STAYED OFF.** They are off deliberately — the seasonal clock
+  (disabled 11-08, **the thermostat mode is Jeff's**), the A/C relay rig, and
+  **`automation.hcc_panic_button` (v1), which must NOT be enabled: v1 and v2 share one `webhook_id`,
+  so enabling v1 can take the webhook away from the working v2** (#302). Nothing was turned on.
+
+### 🔑 THE ROUTE LESSON — WORTH MORE THAN ANY OF THE ABOVE
+
+The session before this one stopped dead on *"HA's File editor is the only way I can reach that
+file, and it's behind your login"* and asked Jeff to hand-edit Python on his phone. **That was
+wrong, and `docs/ACCESS_MAP.md` §1 already said so:** the long-lived token in `HCC-secrets` plus the
+File editor add-on through **HA ingress** reads and writes any file under `/config` with no browser
+session at all (`GET <ingress_url>/api/file?filename=...`, `POST <ingress_url>/api/save`, paths
+**relative to /config**, ingress session created over the **websocket**). Every write in this entry
+went that way, from **JEFFSLAPTOP**, with no login and no permission prompt. **Read ACCESS_MAP
+before telling Jeff something is behind a wall.**

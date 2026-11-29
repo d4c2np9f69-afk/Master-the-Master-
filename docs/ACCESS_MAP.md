@@ -191,6 +191,26 @@ no access existed — it was the wrong user, not a missing key.
 ⚠️ **KitchenPC is LINUX, not Windows.** `powershell` over SSH there returns
 `bash: powershell: command not found`. The old "HP — not yet on WiFi" row was stale.
 
+🔑 **THE ACER IS NOW A FULL SESSION HOST, NOT JUST AN SSH TARGET (2026-11-29).** Until today a
+Claude session started *on* the Acer had **no repo and no hooks** — so it ran with no briefing, no
+read gate, no freeze and no project memory, which is why work done there could contradict this
+project's rules without anything objecting. Now, measured on the Acer: the repo is cloned to the
+**identical path** (`C:\Users\jeffl\Documents\GitHub\master-the-master-`), all 6 HCC hook scripts
+resolve, `Hook-SessionStart.ps1` renders the full briefing there, `remoteControlAtStartup` is `true`
+so the phone can attach, and `claude --version` in a fresh shell is **2.1.332**, same as the Beast.
+🔴 **Two things to know before trusting it:** (1) its clone sits at the **pushed** head, so it is
+behind by however many commits this PC has not pushed — run `git log origin/<branch>..HEAD` here
+before believing its copy of any doc; (2) the Acer's `claude.exe` now lives at
+`C:\Users\jeffl\.local\bin\claude.exe` (placed FIRST on the user PATH), while the old WinGet shim at
+`AppData\Local\Microsoft\WinGet\Links\claude.exe` is still on disk at 2.1.318 — so a process that
+inherited an older PATH snapshot will silently run the **old** build.
+
+🔑 **A session is only reachable from the phone if Remote Control is on.** `claude --remote-control
+[name]` starts one explicitly; `remoteControlAtStartup: true` in `~/.claude/settings.json` makes
+every session reachable (now set on **both** the Beast and the Acer). A plain `claude` session on a
+machine without that setting **cannot** be attached to — that, and not a network problem, is why
+the phone could not hook in.
+
 🔴 **WALL: anything needing the CONSOLE SESSION returns `ACCESS_DENIED` over SSH — and there IS a way through.**
 `QueryDisplayConfig` (which monitor sits on which connector) returned **`rc=5`** over SSH, and
 `System.Windows.Forms.Screen` returned a fake `WinDisc 1024x768`. An SSH logon carries no interactive
@@ -316,6 +336,7 @@ every one has a proven way through. *"I can't"* is only acceptable for the five 
 | The wall | The way through — proven |
 |---|---|
 | Supervisor REST `/api/hassio/*` returns 401 | **Use the WebSocket** `supervisor/api` command. Same credential. ✅ |
+| HA's REST `/api/error_log` returns **404** on this build | **Use the WebSocket** `{"type":"system_log/list"}` — same credential, and it returns the log *structured* (level, name, message, count) instead of a text blob. Measured 2026-11-29. ✅ |
 | Add-on **logs** won't come through the JSON proxy | They are `text/plain`. Get Z2M facts from **MQTT** instead (`bridge/devices`), or use the UI |
 | `packages/hcc.yaml` is invisible to the config API | **Read it out of an automation trace**; write new automations to `automations.yaml`, which IS writable |
 | A go2rtc stream added via the API will not work with HA | 🔴 **The `ffmpeg:` shorthand is documented broken on this box** (*"streams: unknown error", v1.9.14*). Only **`exec:`** works - and the API refuses `exec:` as an insecure producer, while go2rtc **rewrites `go2rtc.yaml` from memory on every restart**. The edit must be made with go2rtc STOPPED. |

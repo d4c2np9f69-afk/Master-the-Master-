@@ -59,3 +59,28 @@ Mirrored to `C:\Users\jeffl\iCloudDrive\HCC-Archive\BEEHIVE_REFERENCE.md`.
 
 ---
 
+
+---
+
+## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)
+
+**2026-11-27 — `custom_components/meross_lan/helpers/entity.py` (meross_lan 6.0.2).** HA core
+2026.12 removed `homeassistant.helpers.entity.UNDEFINED` (the sentinel is now
+`homeassistant.helpers.typing.Undefined`). meross_lan still reads the old name at line 259 of
+`_name_internal`, which made **every** meross entity fail to be added — the 301 Wi-Fi Thermostat and
+all 21 of its entities went `unavailable` and the log carried 56 `Error adding entity None ...
+platform meross_lan`. Patched with a `try/except ImportError` alias (`UndefinedCompat`) that works on
+both HA generations. Upstream bug: krahabb/meross_lan#761, still open on master.
+**Backup beside the file: `entity.py.bak-20261127-undefined`.** 🔴 **A HACS update of meross_lan
+overwrites this file.** If the thermostat goes `unavailable` right after a meross_lan update, check
+whether upstream shipped the fix and, if not, re-apply the alias. Full detail:
+`docs/OPEN_ITEMS_CLOSED.md`, 2026-11-27 entry.
+
+**2026-11-27 — Zigbee2MQTT per-device discovery override for `0xa4c138242e17e3f0` (301 Alarm).**
+Z2M 2.14.3 publishes `"icon": "mdi: volume-high"` (with a space) for a `volume` select; HA 2026.12
+validates icon strings and rejected the whole discovery message, so `select.301_alarm_volume` was
+`unavailable`. Fixed by a device option, not a file:
+`zigbee2mqtt/bridge/request/device/options` ->
+`{"id":"0xa4c138242e17e3f0","options":{"homeassistant":{"volume":{"icon":"mdi:volume-high"}}}}`.
+It lives in Z2M's own `configuration.yaml` (add-on config, outside `/config`) and survives restarts;
+a Z2M release that fixes the typo makes it redundant, not harmful.
