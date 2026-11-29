@@ -11,6 +11,58 @@
 
 ---
 
+# 🟢 2026-11-29 SUNDAY — CURRENT STATE (this is the newest block; everything below is older)
+
+**Re-dated per the rule in the 11-04 block below: this file's “written Nd ago” comes from its
+mtime, so whoever touches it owns re-dating the top. The 11-04 block is no longer the current one,
+but NOTHING in it was dropped — its JOB 1 (mount the remaining Zigbee sensors) and JOB 2 (SONOFF
+MINI-D garage door opener) are still the plan and still waiting on Jeff's hands.**
+
+🔴🔴 **WHY THIS BLOCK EXISTS AT ALL: the 11-27 session did real work and left no
+trace of it.** Jeff, 11-29: *“you got to check what the last session did because I know he fucked
+something up with his laziness.”* He was right. What that session actually left behind:
+
+* It patched **two** real things on the Beehive (meross_lan vs HA 2026.12 removing `UNDEFINED`, and
+  the Z2M `"icon": "mdi: volume-high"` discovery rejection), wrote them up in
+  `BEEHIVE_REFERENCE.md` — **and never committed any of it.** The diff sat uncommitted in the
+  working tree for two days. Committed 11-29 as `981a21f`.
+* It left **three `.bak-20261127` files** in `docs/`. Those were part of a pile of **18** stale
+  `.bak-*` files going back to **2026-09-10**, all gitignored, all redundant against 356 commits of
+  `OPEN_ITEMS.md` history. **Deleted 11-29** (verified: 0 remaining, 0 tracked files disturbed, all
+  three list gates still clean).
+* It never re-dated THIS file, so the briefing announced a 21-day-old brief every session.
+
+## What 11-29 proved, with the command that proved it
+
+| thing | proof |
+|---|---|
+| **The clock's “2 errors” were ONE conflict taking turns** — one webcam, two readers. `hcc-studio.ps1` refuses to probe the Kiyo while OBS runs (a second DShow reader wedges it, `0x800705AA`); the 3 meter sensors carry `expire_after`. OBS down breaks `recording`; OBS up expires the meter. | `python chime_listener.py --status-text` → **“House status: everything is good.”** with OBS actually running. Fixed entity-EXACT in `HCC-Audit.py` `BASELINE_EXACT`, deliberately NOT a `hcc_studio` pattern in `status_known.json` (a pattern would swallow a real studio fault). 4 studio entities stay unbaselined and still FAIL on a real fault. |
+| **The thermostat reads the MASTER BEDROOM weather station, not the living room** — Jeff corrected this on 11-29 and the record had been wrong since 10-26. | `select.301_wi_fi_thermostat_sensor_association` = `Internal sensor` (the only option), so `HCC - THERMOSTAT TRACKS THE MASTER BEDROOM WEATHER STATION (calibration trim)` reads `sensor.my_weather_station_inside_temperature` (66.9 °F) and trims `number.smart_thermostat_…_calibration` (2.2) until the thermostat reads 67. Alias corrected + reloaded; `entity_id` and `id` deliberately left alone. Full section: `BEEHIVE_REFERENCE.md`. |
+| **The thermostat was never broken by the HA update** — it was meross_lan 6.0.2 vs HA 2026.12, patched 11-27. | 19 of 19 thermostat entities healthy, 0 unavailable; `heat`, 68 → 67 target, `idle`; `HEAT SCHEDULE` last_triggered 08:00 CT. ⚠️ **A HACS update of meross_lan reverts that patch.** |
+| **Jeff was right about the Kiyo** — *“The kiyo is on the fast port !!”* The lab board was telling him to redo something he had already done. | It is a **Razer Kiyo Pro** on the USB 3 root hub, but the link it NEGOTIATED is `ACPI(HS01)` = USB 2.0. `parent = ROOT_HUB30` proves nothing — on an xHCI-only machine every port hangs off it. Row 6 rewritten to report the measured link + the two $0 causes (Razer's bundled cable is often USB 2.0; or the port is USB-2-only). Board now **11 PASS / 4 WAIT / 0 FAIL**. |
+| **🔴 The studio scripts lived in TWO UNVERSIONED COPIES AND HAD DRIFTED.** | `Test-LabGoLive.ps1` on the Acer was dated **11-21** and newer than the Beast's; that 11-21 edit removed the Lenovo/Deskflow row (*“Jeff: Lenovo is not in the plan”*) and was never brought back. **I had edited the stale Beast copy — deploying it would have destroyed that work.** Caught by hashing both machines before pushing. Merged onto the Acer's base, deployed to both, **both md5 `1be2a9b0`**. The other 4 studio scripts are byte-identical. |
+| **The Acer is now a real session host** — it had **no repo and no hooks at all**, so a session there ran with zero guardrails. | Repo cloned to the identical path, all 6 hook scripts resolve, the briefing renders ON the Acer, `remoteControlAtStartup: true` (that, not the network, is why the phone could not attach), `claude 2.1.332` in a fresh shell, and a real `claude -p` session on the Acer returned **`READY`**. |
+| Both PCs patched, restore point taken, package + fallback mirror synced | 0 pending Windows updates on either machine, no reboot pending; restore point **seq 117**; `package-gate-test.js: clean — 721 files checked`; OpenClaw fallback **0 files differing**. |
+
+## 🔴 WHAT THE NEXT SESSION SHOULD KNOW BEFORE TOUCHING ANYTHING
+
+1. **`C:\Users\jeffl\HCC-Scripts` IS NOT A GIT REPO.** That is the root cause of the drift above,
+   and its **70 `.bak-*` files are the only history it has** — do NOT delete them the way the
+   `docs/` ones were deleted, because nothing else holds those versions. A `git init` there is the
+   permanent fix for both the litter and the drift; it is unproposed and un-run.
+2. **Two copies of every studio script exist (Beast + Acer).** Hash both before editing either.
+   The Kiyo only enumerates on the **Acer**, so the Acer's copy is the one that actually runs.
+3. **The branch is ahead of origin and NOT pushed** — the Acer's clone sits at the pushed head
+   (`e13c62e`, 11-14), so it reads a stale `OPEN_ITEMS`. The push is Jeff's call.
+4. **Bitwarden cannot share an unlock between machines** — cryptography, not permissions. A
+   per-machine PIN is the real version of that ask, and it needs two checkboxes clicked AT the Acer
+   with the vault unlocked. Never ask Jeff for the master password.
+5. **Jeff, 11-29: *“if you can fix something on the first use the web to look it up don't be
+   fucking guessing at shit.”*** The Razer cable finding above came from Razer's own support
+   notes, not from a guess.
+
+---
+
 # 🟢 2026-11-04 WEDNESDAY — CURRENT STATE (read this before the older sections below)
 
 **Why this block exists:** the briefing dates this file from its mtime. Editing it for any reason

@@ -62,6 +62,46 @@ Mirrored to `C:\Users\jeffl\iCloudDrive\HCC-Archive\BEEHIVE_REFERENCE.md`.
 
 ---
 
+## 🌡️ WHERE THE THERMOSTAT'S TEMPERATURE ACTUALLY COMES FROM (read this before saying a room name)
+
+**Jeff, 2026-11-29, verbatim: “The thermostat pulls its temperature from the weather station in the
+master bedroom so don't get all that old shit mixed up.”** He is right, and this section exists
+because the record said the wrong room and a session repeated it back to him.
+
+| what | value (measured 2026-11-29 14:1x) |
+|---|---|
+| the station | `sensor.my_weather_station_inside_temperature` = 66.9 °F — **it is in the MASTER BEDROOM** |
+| the thermostat | `climate.hcc_thermostat` current_temperature = 67 °F, target 67, `heat`, `idle` |
+| the device's own setting | `select.301_wi_fi_thermostat_sensor_association` = **`Internal sensor`** — and that is the ONLY option the MTS300 offers (verified 11-04) |
+| the trim being written | `number.smart_thermostat_25101126854698601201c4e7ae2244b2_calibration` = **2.2** |
+
+🔑 **So the chain is: the device CANNOT accept an external sensor, therefore the automation
+`HCC - THERMOSTAT TRACKS THE MASTER BEDROOM WEATHER STATION (calibration trim)` reads the station
+every 20 min and trims the device's own calibration until the thermostat READS what the station
+reads.** Thermostat 67 vs station 66.9 is that loop converged. HA is not in the control path — the
+thermostat keeps its own loop and compressor protection, and if HA dies the last good trim stays on
+the device.
+
+🔴 **THE NAME WAS WRONG UNTIL 11-29 AND IT MISLED A SESSION.** The alias and description said
+**LIVING ROOM**. That came from misreading Jeff's own 10-26 sentence — *“our bedroom always runs
+hotter the living room where I would like it to match the weather station”* — which says the bedroom
+runs hotter THAN the living room; it never said the station is in the living room. Alias corrected
+2026-11-29 and the correction written into the automation's own description. Backup of the original
+config: `HCC-Scripts\automation_hcc_thermostat_track_living_room.bak-20261129-before-room-rename.json`.
+
+⛔ **DELIBERATELY NOT CHANGED: the automation `id` and the `entity_id` still read `living_room`**
+(`automation.hcc_thermostat_tracks_the_living_room_weather_station_calibration`). Renaming either
+would orphan the automation's history and registry entry and every reference to it, for a cosmetic
+gain. The alias is what is displayed, and it is now correct. Renaming the alias does NOT change the
+entity_id — verified after the reload: state `on`, `last_triggered 2026-11-29T20:20:00Z`.
+
+❓ **STILL OPEN, AND IT IS JEFF'S CALL (on `JEFF_HANDS.md` as #300b):** his 10-26 goal was for the
+HOT bedroom to match the LIVING ROOM. A station that sits in the bedroom makes the thermostat read
+the *bedroom* accurately — it does not apply a living-room offset. Targeting the living room would
+need a living-room sensor; it is not a change to this automation.
+
+---
+
 ## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)
 
 **2026-11-27 — `custom_components/meross_lan/helpers/entity.py` (meross_lan 6.0.2).** HA core
