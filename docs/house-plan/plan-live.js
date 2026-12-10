@@ -347,7 +347,7 @@
   const DOORS = { front: 'binary_sensor.front_door_contact', deck: 'binary_sensor.back_deck_door_contact', man: 'binary_sensor.garage_man_door_contact' };
   const ZONES = { 43: 'switch.z1_front_right', 44: 'switch.z2_front_left', 45: 'switch.z3_back_left', 46: 'switch.z4_back_right', 47: 'switch.z5_right_side_drive', 48: 'switch.garden' };
   const CAMS = { 10: '301_front_doorbell', 11: '301_driveway', 12: 'front_right', 13: 'back_left', 14: '301_backyard', 15: 'garage' };
-  const ECHOS = { 54: 'media_player.living_room_echo_dot', 55: 'media_player.master_bedroom' };
+  const ECHOS = { 54: 'media_player.living_room_echo_dot', 55: 'media_player.all_devices_echo_dot' };
 
   function paintLife() {
     const hp = window.hccPlan, S = live.states;

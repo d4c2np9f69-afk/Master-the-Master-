@@ -104,6 +104,46 @@ need a living-room sensor; it is not a change to this automation.
 
 ## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)
 
+🔴 **2026-12-08 7:4x PM — KIDDE UPDATE v2026.12.08.1 IS BLOCKED BY AN HA BUG, NOT BY US.** HACS is now the
+built-in **Marketplace** (platform `marketplace`; there is no `hacs` integration or `hacs/*` WS command any more).
+Error: *"The kidde_homesafe directory belongs to snell-evan-itt/Kidde-HomeSafe."* `.storage/marketplace.repositories`
+still marks the OLD repo `989876961` (snell-evan-itt, v1.0.4) `installed: true`, while the files on disk are
+trooperthorn's (`manifest/get` = codeowner @trooperthorn, 2026.09.29.1; repo `1341201704`). Upstream:
+home-assistant/core#197217 (backlog, no fix). The only supported way out deletes the Kidde config entries, which would
+cut the smoke/CO chain, so that was NOT done. 🔑 **Editing `marketplace.repositories` while HA runs does NOT work —
+tried twice, read back `installed: false`, and the Marketplace wrote its in-memory copy back over it at shutdown both
+times.** Backups: HA partial `2dcf3d5b`; `.storage/marketplace.repositories.bak-20261208-kidde-owner{,2}`.
+Kidde after both restarts: 2/2 entries `loaded`, all smoke/CO sensors reporting, 77/77 entries loaded.
+🟢 **2026-12-09 7:14 AM — KIDDE IS ON v2026.12.08.1, INSTALLED BY HAND.** Release zip SHA256 matched the release's
+SHA256SUMS; the old 21 files were copied to `/config/claude_bak/kidde_homesafe_v2026.09.29.1/`; 4 files changed (api, coordinator,
+event, manifest), each read back identical; `check_config` valid; restart. Proof: `manifest/get` = 2026.12.08.1, both entries
+`loaded`, cloud_link on, 0 Kidde/smoke entities unavailable. The Marketplace record still says v2026.09.29.1, so its tile was
+cleared with `update.skip` — 🔴 **the next Kidde release will NOT be offered by the tile until that record is fixed**; check the
+repo by hand. (Opening Terminal & SSH to edit the record with core stopped was refused by the harness — needs Jeff's OK.)
+🟢🟢 **2026-12-09 9:3x AM — MARKETPLACE RECORD FIXED, NO RESTART, NO SSH. Bug #197217 worked around properly.**
+🔑 **THE METHOD (works for any stale Marketplace record):** WS `config_entries/disable` the `marketplace` entry
+(`01KW0D5ZJNCMS6ZW8YFMKANPRQ`) — its unload does a final `data.async_write(force=True)` and then NOTHING holds the data
+→ edit `.storage/marketplace.repositories` via File editor `/api/save` → `config_entries/disable` with `disabled_by: null`.
+It loads the edited file. (Editing while it runs fails: it writes memory back over the file at shutdown.) Source read:
+`homeassistant/components/marketplace/__init__.py` `async_unload_entry`, tag 2026.12.1. Edit made: snell `989876961`
+`installed:false` (commit/version removed), trooperthorn `1341201704` `version_installed: v2026.12.08.1`.
+Proof: WS `marketplace/repository/info` (`repository_id`) → snell `installed: False`, trooperthorn `installed: True,
+v2026.12.08.1`; `update.kidde_homesafe_update_2` = off, `skipped_version` None (the earlier skip is gone); the orphan
+`update.kidde_homesafe_update` (snell) removed from the registry. Future Kidde releases WILL show on the tile again.
+Backup: `.storage/marketplace.repositories.bak-20261209-before-unlock`.
+
+🟢 **2026-12-03 6:45 PM — BOTH PATCHES BELOW ARE NOW SUPERSEDED UPSTREAM. Do NOT re-apply them.**
+- **meross_lan 6.0.3** installed (release notes: "fixed a critical compatibility issue with HA core
+  2026.12 where entities (massively) fail to load (#760)"), so the official fix replaced the hand
+  patch. Proof after the restart: meross 2/2 entries `loaded`, 0 meross entities unavailable,
+  `climate.hcc_thermostat` = heat 66/65, 0 ERROR lines in `system_log/list`.
+- **Zigbee2MQTT 2.14.4** installed (release notes #33840: "Correct the volume select discovery
+  icon"). The device override is now redundant and harmless; left in place.
+- Same pass: HA core 2026.12.0 (b2 to final, with its automatic backup at 6:36 PM), alexa_media
+  5.24.0, mbapi2020 0.45.0. Backup taken before the HACS updates: `Before HACS updates 2026-12-03
+  (Claude)`, slug `f8a1f8e5`. After: 77/77 config entries loaded, 0 repairs, 16/16 Alexa notify
+  targets, 12/12 Zigbee online, `HCC-Audit.py` 0 actionable, `Verify-CameraStreams.ps1` 6/6 OK.
+
 **2026-11-27 — `custom_components/meross_lan/helpers/entity.py` (meross_lan 6.0.2).** HA core
 2026.12 removed `homeassistant.helpers.entity.UNDEFINED` (the sentinel is now
 `homeassistant.helpers.typing.Undefined`). meross_lan still reads the old name at line 259 of

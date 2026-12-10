@@ -50,6 +50,7 @@ class BhyveZoneSwitch(CoordinatorEntity, SwitchEntity):
             "run_mode": data.get("run_mode"),
             "rain_delay": data.get("rain_delay"),
             "connected": data.get("connected"),
+            "connection_raw": data.get("connection_raw"),
             "is_watering": self.is_on,
         }
 

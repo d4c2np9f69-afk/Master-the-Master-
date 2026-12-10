@@ -2124,9 +2124,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div>
     <div class="splash-bottom">
       <div class="splash-status">
-        <div class="splash-stat"><span class="ss-icon">🛡</span><span class="ss-label">Security:</span><span class="ss-val ss-green" id="splSecurity">--</span></div>
-        <div class="splash-stat"><span class="ss-icon">📡</span><span class="ss-label">Network:</span><span class="ss-val ss-green" id="splNetwork">--</span></div>
-        <div class="splash-stat"><span class="ss-icon">⚡</span><span class="ss-label">Power:</span><span class="ss-val ss-green" id="splPower">--</span></div>
+        <div class="splash-stat"><span class="ss-icon">🛡</span><span class="ss-label">Security:</span><span class="ss-val" id="splSecurity">--</span></div>
+        <div class="splash-stat"><span class="ss-icon">📡</span><span class="ss-label">Network:</span><span class="ss-val" id="splNetwork">--</span></div>
         <div class="splash-stat"><span class="ss-icon">🌡</span><span class="ss-label">Climate:</span><span class="ss-val ss-gold" id="splClimate">--</span></div>
       </div>
     </div>
@@ -2830,7 +2829,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div id="wxAlertsCard" class="nws-alerts-wrap has-alerts">
       <div class="card nws-alert-card nws-clear" id="wxAlertsShell" style="padding:14px">
         <div class="card-title nws-alert-title">
-          <span id="wxAlertsTitle">&#128994; No Active Warnings</span>
+          <span id="wxAlertsTitle">&#9203; Checking NWS alerts&hellip;</span>
           <span class="nws-alert-sub" style="font-size:9px;font-weight:700;letter-spacing:.5px">ROBERTSON &amp; SUMNER CO &bull; TNZ007 &bull; OHX</span>
         </div>
         <div id="wxAlertsList"></div>
@@ -3221,12 +3220,12 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <div class="spec-icon">&#9201;</div>
         <div>
           <div class="spec-label">Hour Meter</div>
-          <div class="hour-meter-box"><div class="hour-meter-num" id="hdrHours">2.5</div></div>
+          <div class="hour-meter-box"><div class="hour-meter-num" id="hdrHours">--</div></div>
           <div class="hour-meter-unit">HRS</div>
           <div id="hdrHoursCal" style="display:none;font-size:8px;color:var(--muted);line-height:1.15;margin-top:1px"></div>
         </div>
       </div>
-      <div class="spec-item"><div class="spec-icon">&#10084;</div><div><div class="spec-label">Condition</div><div class="spec-val" id="hdrCond" style="color:var(--green)">99%</div></div></div>
+      <div class="spec-item"><div class="spec-icon">&#10084;</div><div><div class="spec-label">Condition</div><div class="spec-val" id="hdrCond">--</div></div></div>
     </div>
     <div class="hdr-btns">
       <button class="hdr-btn red" onclick="showModal('mow')">&#127807; LOG MOW</button>
@@ -3380,11 +3379,13 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </div>
   <div class="card cat-status">
     <div class="card-title">&#128202; Equipment Status</div>
-    <div class="status-ok"><div class="status-dot"></div><div class="status-text">RUNNING PERFECTLY</div></div>
+    <!-- 2026-12-10: was a static green "all good" banner with no data behind it. Now set by
+         updateDashboard() from the hour-meter service schedule; it says what it measures. -->
+    <div id="eqStatus" class="status-ok" style="border:1px solid var(--border)"><div class="status-dot"></div><div class="status-text" id="eqStatusTxt">Checking service schedule&hellip;</div></div>
     <div class="main-meter">
       <div class="meter-left">
         <div class="meter-lbl">&#9201; Hour Meter</div>
-        <div class="meter-display"><div class="meter-num" id="mainHours">2.5</div></div>
+        <div class="meter-display"><div class="meter-num" id="mainHours">--</div></div>
         <div class="meter-unit">Hours Since Restoration</div>
       </div>
       <div class="meter-right">
@@ -3394,8 +3395,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
     </div>
     <div class="stat-boxes">
-      <div class="stat-box"><div class="stat-num" id="totalMows" style="color:var(--green)">2</div><div class="stat-lbl">Total Mows</div></div>
-      <div class="stat-box"><div class="stat-num" id="dashCond" style="color:var(--green)">99%</div><div class="stat-lbl">Condition</div></div>
+      <div class="stat-box"><div class="stat-num" id="totalMows">--</div><div class="stat-lbl">Total Mows</div></div>
+      <div class="stat-box"><div class="stat-num" id="dashCond">--</div><div class="stat-lbl">Condition</div></div>
       <div class="stat-box"><div class="stat-num" id="hrsToNext" style="color:#ffd24a">--</div><div class="stat-lbl">Hrs to Svc</div></div>
     </div>
   </div>
@@ -4226,14 +4227,16 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128147; Diagnostics &mdash; Real-Time Health</div>
 
       <ul class="spec-list">
-        <li><span class="sk">&#128994; Engine</span><span class="sv s-ok" id="carDiagEngine">Normal</span></li>
-        <li><span class="sk">&#128994; Transmission</span><span class="sv s-ok" id="carDiagTrans">Normal</span></li>
-        <li><span class="sk">&#128994; Brakes</span><span class="sv s-ok" id="carDiagBrakes">Normal</span></li>
-        <li><span class="sk">&#128994; Emissions</span><span class="sv s-ok" id="carDiagEmissions">Normal</span></li>
-        <li><span class="sk">&#128994; ABS</span><span class="sv s-ok" id="carDiagABS">Normal</span></li>
-        <li><span class="sk">&#128994; Airbags</span><span class="sv s-ok" id="carDiagAirbags">Normal</span></li>
-        <li><span class="sk">&#128994; 4MATIC AWD</span><span class="sv s-ok" id="carDiag4M">Normal</span></li>
-        <li><span class="sk">Check Engine</span><span class="sv" id="carDiagCEL">No Codes</span></li>
+        <!-- 2026-12-10: this list used to START at a green "Normal" for 8 rows, and 4 of them
+             (Transmission, ABS, Airbags, 4MATIC) were never written by any code, so they said
+             Normal forever; "Emissions" was really the washer-fluid sensor. Only the warnings
+             mbapi2020 actually publishes are listed now, and every row starts at "No data"
+             until a real reading arrives (carDiagRow in loadCar). -->
+        <li><span class="sk">Check Engine Light</span><span class="sv" id="carDiagEngine" style="color:var(--muted)">No data</span></li>
+        <li><span class="sk">Brake Fluid</span><span class="sv" id="carDiagBrakes" style="color:var(--muted)">No data</span></li>
+        <li><span class="sk">Coolant Level</span><span class="sv" id="carDiagCoolant" style="color:var(--muted)">No data</span></li>
+        <li><span class="sk">Washer Fluid</span><span class="sv" id="carDiagWash" style="color:var(--muted)">No data</span></li>
+        <li><span class="sk">Tire Pressure</span><span class="sv" id="carDiagTires" style="color:var(--muted)">No data</span></li>
       </ul>
 
       <div class="card" style="margin-top:14px">
@@ -4448,7 +4451,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">Engine Load</span><span class="sv" id="fordLoad">--</span></li>
         <li><span class="sk">Oil Pressure</span><span class="sv" id="fordOil">--</span></li>
         <li><span class="sk">Intake Temp</span><span class="sv" id="fordIntake">--</span></li>
-        <li><span class="sk">Check Engine</span><span class="sv s-ok" id="fordCEL">No Codes</span></li>
+        <li><span class="sk">Check Engine</span><span class="sv" id="fordCEL">--</span></li>
       </ul>
 
       <div style="font-size:11px;color:var(--muted);margin-top:14px;text-align:center">
@@ -5089,7 +5092,9 @@ function calcHealth(){
     if(r.key==='belt'||r.key==='trans') dr-=p;
   });
   e=Math.max(50,e); d=Math.max(50,d); b=Math.max(50,b); dr=Math.max(50,dr);
-  return {overall:Math.round((e+d+b+dr+98+98)/6),engine:e,deck:d,blades:b,drive:dr,electrical:98,fuel:98};
+  // 2026-12-10: overall used to average in two HARDCODED 98s (electrical, fuel) that no sensor
+  // or log ever set - they only padded the score upward. It is now the 4 parts the service log measures.
+  return {overall:Math.round((e+d+b+dr)/4),engine:e,deck:d,blades:b,drive:dr};
 }
 
 // PARTS
@@ -5215,6 +5220,16 @@ function updateDashboard(){
   }
   el=document.getElementById('hdrCond');   if(el){ el.textContent=h.overall+'%'; el.style.color=hc(h.overall); }
   el=document.getElementById('dashCond');  if(el){ el.textContent=h.overall+'%'; el.style.color=hc(h.overall); }
+  (function(){
+    var st=RULES.map(function(r){ return svcStatus(r).st; });
+    var over=st.filter(function(s){ return s==='OVERDUE'; }).length, soon=st.filter(function(s){ return s==='DUE SOON'; }).length;
+    var box=document.getElementById('eqStatus'), tx=document.getElementById('eqStatusTxt'); if(!box||!tx) return;
+    box.className = over ? '' : soon ? '' : 'status-ok';
+    box.style.background = over ? 'rgba(255,98,98,.12)' : soon ? 'rgba(255,210,74,.10)' : '';
+    box.style.borderColor = over ? 'rgba(255,98,98,.5)' : soon ? 'rgba(255,210,74,.45)' : '';
+    tx.style.color = over ? 'var(--bad)' : soon ? 'var(--warn)' : '';
+    tx.textContent = over ? over+' SERVICE ITEM'+(over>1?'S':'')+' OVERDUE' : soon ? soon+' SERVICE ITEM'+(soon>1?'S':'')+' DUE SOON' : 'SERVICE SCHEDULE UP TO DATE';
+  })();
   var tasks = RULES.map(function(r){ return Object.assign({},r,svcStatus(r)); });
   tasks.sort(function(a,b){ return a.rem-b.rem; });
   var ns = tasks[0];
@@ -7153,6 +7168,8 @@ var AC_TPL = "{%- set i = states.sensor.my_weather_station_inside_temperature -%
   + "{{ {'indoor': i.state if i else 'missing', 'indoor_reported': i.last_reported.isoformat() if i else none,"
   + " 'indoor_hum': states('sensor.my_weather_station_humidity_indoor'),"
   + " 'out_temp': states('sensor.my_weather_station_temperature'),"
+  // 2026-12-10: the outdoor array's own report time, so the station badge can say STALE.
+  + " 'out_reported': (states.sensor.my_weather_station_temperature.last_reported.isoformat() if states.sensor.my_weather_station_temperature else none),"
   + " 'out_hum': states('sensor.my_weather_station_humidity'),"
   + " 'feels': states('sensor.my_weather_station_feels_like'),"
   + " 'wind': states('sensor.my_weather_station_wind_speed'),"
@@ -7689,8 +7706,22 @@ function stRender(d){
     if (feels != null) hset('luxFeelsLike', Math.round(feels) + '&deg;');
   }
 
+  // 2026-12-10: this badge used to say LIVE on ANY reply - including a dead outdoor array whose
+  // last values HA keeps serving. LIVE now needs BOTH radios to have reported in the last 15 min.
   var conn = document.getElementById('stConn');
-  if (conn) { conn.innerHTML = ' &#9679; LIVE'; conn.style.color = 'var(--ok)'; }
+  if (conn) {
+    var ageMin = function(v){ var ms = v ? Date.parse(v) : NaN; return isFinite(ms) ? (Date.now() - ms) / 60000 : null; };
+    var inAge = ageMin(d && d.indoor_reported), outAge = ageMin(d && d.out_reported);
+    var stale = [];
+    if (inAge == null || inAge > 15) stale.push('console');
+    if (outAge == null || outAge > 15 || out == null) stale.push('outdoor');
+    if (!stale.length) { conn.innerHTML = ' &#9679; LIVE'; conn.style.color = 'var(--ok)'; }
+    else {
+      var oT = d && d.out_reported ? (function(){ try { return ' &middot; outdoor last ' + new Date(d.out_reported).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); } catch (e) { return ''; } })() : '';
+      conn.innerHTML = ' &#9679; STALE: ' + stale.join(' + ') + (stale.indexOf('outdoor') >= 0 ? oT : '');
+      conn.style.color = 'var(--bad)';
+    }
+  }
   if (!b) return;
   if (ind == null && out == null) { b.className = 'wx-banner wx-no'; b.innerHTML = '&#9888;&#65039; Station not reporting'; }
   else { b.className = 'wx-banner wx-go';
@@ -7800,9 +7831,23 @@ function loadIrrigationFromHA(token,base,onFail){
     var iicHA=document.getElementById('irrIntelCard');
     if(iicHA) iicHA.style.display='';
     function isetHA(id,v,color){ var e=document.getElementById(id); if(e){ e.innerHTML=v; e.style.color=color||''; } }
-    isetHA('irrIntelMode','AUTO','#22c55e');
+    // FIX 2026-12-10 (Jeff: "the B-Hyve controller is unplugged, how can it be online"):
+    // this used to say Online whenever HA HAD the zone switches -- which only proves
+    // Orbit's cloud answered, not that the timer is powered. Now it reads Orbit's own
+    // is_connected flag, which the bhyve integration exposes as attributes.connected
+    // (true / false / null = Orbit sent no flag -> say Unknown, never guess Online).
+    // Run Mode was also hard-coded 'AUTO'; it now shows Orbit's real run_mode.
+    var za=(zones[0]&&zones[0].attributes)||{};
+    var rm=(za.run_mode||'').toString();
+    isetHA('irrIntelMode', rm?rm.toUpperCase():'&mdash;', rm==='off'?'#ff6262':rm==='manual'?'#ffd24a':rm?'#22c55e':'var(--muted)');
     var anyAvail=zones.some(function(z){return z.state!=='unavailable'&&z.state!=='unknown';});
-    isetHA('irrIntelConn', anyAvail?'&#128994; Online':'&#128993; Check B-Hyve App', anyAvail?'#22c55e':'#ffd24a');
+    var lastConn=za.connection_raw&&za.connection_raw.last_connected_at;
+    var lastConnTxt='';
+    if(lastConn){ try{ lastConnTxt=' &middot; last seen '+new Date(lastConn).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ lastConnTxt=''; } }
+    if(!anyAvail) isetHA('irrIntelConn','&#128993; Beehive has no B-Hyve data','#ffd24a');
+    else if(za.connected===true) isetHA('irrIntelConn','&#128994; Online','#22c55e');
+    else if(za.connected===false) isetHA('irrIntelConn','&#9899; Offline'+lastConnTxt,'var(--muted)');
+    else isetHA('irrIntelConn','&#128993; Unknown &mdash; check B-Hyve App','#ffd24a');
     // most recent zone state change is the best "last watered" HA can give us
     var lastTs=null;
     zones.forEach(function(z){ if(z.last_changed){ var t=new Date(z.last_changed); if(!lastTs||t>lastTs) lastTs=t; } });
@@ -7995,8 +8040,13 @@ function loadIrrigationDirect(){
       else { iset('irrIntelNext','No schedule set'); }
       if(lastSeen){ try{ iset('irrIntelLast', new Date(lastSeen).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})); }catch(e){ iset('irrIntelLast','—'); } }
       else { iset('irrIntelLast','—','var(--muted)'); }
-      iset('irrIntelConn', dev.connected?'&#128994; Online':'&#128993; Check B-Hyve App', dev.connected?'#22c55e':'#ffd24a');
-      iset('irrIntelMode', (dev.run_mode||'AUTO').toString().toUpperCase(), dev.run_mode==='off'?'#ff6262':dev.run_mode==='manual'?'#ffd24a':'#22c55e');
+      // FIX 2026-12-10: same rule as the Beehive path - Online ONLY on Orbit's explicit true,
+      // Offline (with last seen) on false, Unknown on missing. A missing run_mode is shown as a dash, never a guessed AUTO.
+      if(dev.connected===true) iset('irrIntelConn','&#128994; Online','#22c55e');
+      else if(dev.connected===false) iset('irrIntelConn','&#9899; Offline'+(lastSeen?' &middot; last seen '+(function(){try{return new Date(lastSeen).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}catch(e){return '';}})():''),'var(--muted)');
+      else iset('irrIntelConn','&#128993; Unknown &mdash; check B-Hyve App','#ffd24a');
+      var drm=(dev.run_mode||'').toString();
+      iset('irrIntelMode', drm?drm.toUpperCase():'&mdash;', drm==='off'?'#ff6262':drm==='manual'?'#ffd24a':drm?'#22c55e':'var(--muted)');
       renderUsage();
       if(typeof renderReadiness==='function') renderReadiness();
     })
@@ -8560,28 +8610,28 @@ function splashStatus(){
   fetch('/api/weather',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(w){
     if(w&&w.temp!=null){var c=document.getElementById('splClimate');if(c)c.textContent=Math.round(w.temp)+'°F';}
   }).catch(function(){});
+  // 2026-12-10 FAKE-GREEN FIX: this used to print Security "Armed", Network "Online" and
+  // Power "Normal" in green with NO login, when HA failed, and (Network/Power) always - they
+  // were constants. HA has no power/UPS entity, so the Power row is gone. Now every value is
+  // read or it is a grey dash.
+  var put=function(id,txt,cls){ var e=document.getElementById(id); if(e){ e.textContent=txt; e.className='ss-val '+cls; } };
   var tok = getHaToken();
-  if(!tok){
-    var s=document.getElementById('splSecurity'); if(s) s.textContent='Armed';
-    var n=document.getElementById('splNetwork');  if(n) n.textContent='Online';
-    var p=document.getElementById('splPower');    if(p) p.textContent='Normal';
-    return;
-  }
-  haFetch('/api/states').then(function(r){ return r.json(); }).then(function(states){
-    var sec='Armed', net='Online', pwr='Normal';
+  if(!tok){ put('splSecurity','--','ss-gold'); put('splNetwork','--','ss-gold'); return; }
+  haFetch('/api/states').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(states){
+    if(!Array.isArray(states)) throw new Error('bad');
+    put('splNetwork','Beehive OK','ss-green');
+    var sec=null;
     for(var i=0;i<states.length;i++){
       var e=states[i];
       if(e.entity_id.indexOf('alarm_control_panel.')===0){
-        sec = e.state==='armed_away'||e.state==='armed_home'||e.state==='armed_night' ? 'Armed' : e.state==='disarmed' ? 'Disarmed' : e.state.replace(/_/g,' ');
+        sec = /^armed_/.test(e.state) ? 'Armed' : e.state==='disarmed' ? 'Disarmed' : e.state.replace(/_/g,' ');
       }
     }
-    var s=document.getElementById('splSecurity'); if(s){ s.textContent=sec; s.className='ss-val '+(sec==='Armed'?'ss-green':'ss-gold'); }
-    var n=document.getElementById('splNetwork');  if(n){ n.textContent=net; n.className='ss-val ss-green'; }
-    var p=document.getElementById('splPower');    if(p){ p.textContent=pwr; p.className='ss-val ss-green'; }
+    if(sec==null) put('splSecurity','--','ss-gold');
+    else put('splSecurity',sec,sec==='Armed'?'ss-green':'ss-gold');
   }).catch(function(){
-    var s=document.getElementById('splSecurity'); if(s) s.textContent='Armed';
-    var n=document.getElementById('splNetwork');  if(n) n.textContent='Online';
-    var p=document.getElementById('splPower');    if(p) p.textContent='Normal';
+    put('splNetwork','Beehive unreachable','ss-gold');
+    put('splSecurity','--','ss-gold');
   });
 }
 (function(){
@@ -8775,6 +8825,14 @@ setInterval(loadAlerts, 5*60*1000);
       .then(function(d){
         var isStub = (d.source === 'stub');
         var isHeartbeat = (d.source === 'heartbeat' || d.engine_running === false);
+        // 2026-12-10 FAKE-GREEN FIX: everything below is the LAST payload the server stored.
+        // The box posts every IDLE_INTERVAL_S (300 s) when parked, so a payload older than
+        // 30 min (6 missed posts) means the box is NOT reporting. Before this, an 8-day-old
+        // payload painted MPU OK / GPS OK / BATT / WIFI green and said "Box connected".
+        var boxAgeMin = d.lastSync ? (Date.now() - Date.parse(d.lastSync)) / 60000 : NaN;
+        var boxStale = !isStub && !(boxAgeMin <= 30);
+        var boxAgeTxt = !isFinite(boxAgeMin) ? 'never' : boxAgeMin < 120 ? Math.round(boxAgeMin)+' min ago'
+                      : boxAgeMin < 2880 ? Math.round(boxAgeMin/60)+' h ago' : Math.round(boxAgeMin/1440)+' days ago';
         var sensorHrs = (typeof d.hours === 'number') ? d.hours : 0;
         // Remember the sensor's latest cumulative runtime so Master Hour Calibration
         // can re-sync the baseline against it. (Skip stub/heartbeat with no hours.)
@@ -8810,7 +8868,11 @@ setInterval(loadAlerts, 5*60*1000);
         var battVolts = nval(d, ['battery','battery_v','voltage','voltage_v','batt']);
         setRow('sensorBatt', (battVolts!=null) ? battVolts.toFixed(2)+' V' : '\u2014');
         var bs=batteryStatus(battVolts);
-        var ba=document.getElementById('sensorBatteryAlert'); if(ba){ ba.className='sensor-alert '+bs.cls; ba.textContent=bs.msg; }
+        var ba=document.getElementById('sensorBatteryAlert');
+        if(ba){
+          if(boxStale){ ba.className='sensor-alert'; ba.textContent='Battery: no current reading — last value '+(battVolts!=null?battVolts.toFixed(2)+' V ':'')+boxAgeTxt; }
+          else { ba.className='sensor-alert '+bs.cls; ba.textContent=bs.msg; }
+        }
         setRow('sensorStartReliability', bs.rel);
         setRow('sensorBattHealth', (bs.health!=null) ? bs.health+'%' : '\u2014');
         var rp = (typeof d.rpm_peak==='number' && d.rpm_peak>0) ? d.rpm_peak : null;
@@ -8868,6 +8930,8 @@ setInterval(loadAlerts, 5*60*1000);
         // ---- Sensor Health strip ----
         var chip = function(id, txt, state){ // 'ok' | 'bad' | 'unk'
           var e=document.getElementById(id); if(!e) return;
+          // A stale payload can never paint a chip green or red - it is not a current reading.
+          if(boxStale){ state='unk'; txt=txt.split(' ')[0]+' — no data'; }
           e.textContent = txt;
           e.style.background = state==='ok' ? 'rgba(46,160,67,.22)' : state==='bad' ? 'rgba(218,54,51,.22)' : '#23262e';
           e.style.color      = state==='ok' ? '#3fb950'            : state==='bad' ? '#f85149'            : '#8b93a1';
@@ -8891,9 +8955,12 @@ setInterval(loadAlerts, 5*60*1000);
           var note='';
           if(d.mpu_ok===0) note='\u26a0 Motion sensor (MPU6050) offline \u2014 <b>Vibration, Pitch/Roll, Tip Risk and RPM all come from it</b>, so they show \u2014 until it\u2019s back. Check the sensor box\u2019s MPU6050 I\u00b2C wiring (SDA / SCL) and power (3V3 / GND), reseat the connector, then power-cycle the box.';
           else if(d.gps_rx===0) note='\u26a0 GPS module silent \u2014 no satellite data. Make sure the GPS antenna has clear sky view; the first fix after power-up can take 1\u20132 minutes.';
+          if(boxStale) note='⛔ <b>Sensor box NOT REPORTING</b> — last heard '+escHtml(when)+' ('+boxAgeTxt+'). It should post every 5 minutes while it has power. Every reading on this card is from that last report, not live.';
           if(note){ noteEl.style.display=''; noteEl.innerHTML=note; } else { noteEl.style.display='none'; }
         }
-        if(isStub){
+        if(boxStale){
+          setMsg('⛔ NOT REPORTING · last heard '+when+' ('+boxAgeTxt+')', '#f85149');
+        } else if(isStub){
           setMsg('Sensor box not connected yet \u2014 start the engine and the data will appear', '#f0a500');
         } else if(isHeartbeat){
           var hbBatt = nval(d,['battery','battery_parked','batt']);
@@ -10933,28 +11000,22 @@ function loadCar() {
       if (wEl) wEl.style.color = anyOpen ? 'var(--warn)' : '';
     }
 
-    var engine = val('engine_light') || val('check_engine');
-    if (engine) {
-      var celOn = engine.state === 'on';
-      set('carDiagEngine', celOn ? 'CHECK ENGINE' : 'Normal');
-      set('carDiagCEL', celOn ? 'Active' : 'No Codes');
-      var engEl = document.getElementById('carDiagEngine');
-      if (engEl) engEl.className = celOn ? 'sv s-bad' : 'sv s-ok';
+    // 2026-12-10: each row is written from its REAL warning sensor or says "No data".
+    // It never keeps a green default (the old rows did, for sensors that do not exist).
+    function carDiagRow(id, ent, badTxt) {
+      var el = document.getElementById(id); if (!el) return;
+      if (!ent || (ent.state !== 'on' && ent.state !== 'off')) {
+        el.textContent = 'No data'; el.className = 'sv'; el.style.color = 'var(--muted)'; return;
+      }
+      var bad = ent.state === 'on';
+      el.textContent = bad ? badTxt : 'OK';
+      el.className = bad ? 'sv s-bad' : 'sv s-ok'; el.style.color = '';
     }
-
-    var brake = val('brake_fluid') || val('brake');
-    if (brake) {
-      var brkWarn = brake.state === 'on';
-      set('carDiagBrakes', brkWarn ? 'WARNING' : 'Normal');
-      var brkEl = document.getElementById('carDiagBrakes');
-      if (brkEl) brkEl.className = brkWarn ? 'sv s-bad' : 'sv s-ok';
-    }
-
-    var wash = val('wash_water') || val('washer_fluid');
-    if (wash) {
-      var washLow = wash.state === 'on';
-      set('carDiagEmissions', washLow ? 'LOW FLUID' : 'Normal');
-    }
+    carDiagRow('carDiagEngine', val('engine_light_warning') || val('check_engine'), 'CHECK ENGINE');
+    carDiagRow('carDiagBrakes', val('low_brake_fluid_warning'), 'LOW BRAKE FLUID');
+    carDiagRow('carDiagCoolant', val('low_coolant_level_warning'), 'LOW COOLANT');
+    carDiagRow('carDiagWash', val('low_wash_water_warning'), 'LOW WASHER FLUID');
+    carDiagRow('carDiagTires', val('tire_warning'), 'TIRE WARNING');
 
     var svc = val('service_interval') || val('next_service');
     if (svc) {

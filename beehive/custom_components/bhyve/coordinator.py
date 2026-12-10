@@ -71,6 +71,15 @@ async def bhyve_login(session: aiohttp.ClientSession, email: str, password: str)
 
 
 
+def _connected(timer: dict, status: dict):
+    """Orbit's own connection flag, or None if Orbit did not send one."""
+    for src in (timer, status):
+        for key in ("is_connected", "connected"):
+            if key in src and src[key] is not None:
+                return bool(src[key])
+    return None
+
+
 class BhyveCoordinator(DataUpdateCoordinator):
     """Polls B-Hyve every 60 seconds and stores device + zone data."""
 
@@ -162,13 +171,17 @@ class BhyveCoordinator(DataUpdateCoordinator):
                 ],
                 "run_mode": status.get("run_mode", "auto"),
                 "rain_delay": status.get("rain_delay", 0),
-                "connected": bool(
-                    timer.get("is_connected")
-                    or timer.get("connected")
-                    or status.get("is_connected")
-                    or status.get("connected")
-                    or timer.get("hardware_version")
-                ),
+                # 2026-12-10: "connected" used to OR in timer["hardware_version"], which
+                # Orbit always sends, so an UNPLUGGED timer read connected=True. Now it is
+                # ONLY Orbit's own connection flag; if Orbit sends none, it is None
+                # (unknown) - never a guessed True. connection_raw shows Orbit's fields.
+                "connected": _connected(timer, status),
+                "connection_raw": {
+                    k: v
+                    for src in (timer, status)
+                    for k, v in src.items()
+                    if "connect" in k.lower()
+                },
             }
 
     async def send_ws_command(self, message: dict):
