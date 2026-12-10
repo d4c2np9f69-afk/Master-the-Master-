@@ -6392,7 +6392,7 @@ function renderNwsAlerts(alerts, ok){
   var strip=document.getElementById('homeAlertStrip');
   var stripText=document.getElementById('homeAlertText');
   if(!wrap) return;
-  if(ok===undefined) ok=true;
+  if(ok!==true) ok=false; // 2026-12-10: a caller that does not PROVE the check succeeded gets 'Alert Check Failed', never an all-clear
 
   // The card is ALWAYS visible now (2026-08-29) — this is Jeff's emergency page,
   // and a page that renders nothing on a calm day reads as broken.
@@ -8924,7 +8924,7 @@ setInterval(loadAlerts, 5*60*1000);
         setRow('sensorVibe', vibe!=null ? vibe.toFixed(2)+' g' : '\u2014');
         setRow('sensorShock', shocks!=null ? String(Math.round(shocks)) : '\u2014');
         var maxAngle=Math.max(Math.abs(pitch||0),Math.abs(roll||0));
-        setRow('sensorTip', maxAngle>=25 ? 'CRITICAL' : maxAngle>=20 ? 'RED' : maxAngle>=15 ? 'CAUTION' : (pitch!=null||roll!=null ? 'OK' : '\u2014'));
+        setRow('sensorTip', boxStale ? '—' : maxAngle>=25 ? 'CRITICAL' : maxAngle>=20 ? 'RED' : maxAngle>=15 ? 'CAUTION' : (pitch!=null||roll!=null ? 'OK' : '\u2014'));
         setRow('sensorWifi', wifi!=null ? wifi.toFixed(0)+' dBm' : '\u2014');
         setRow('sensorTemp', etemp!=null ? etemp.toFixed(0)+'°F' : '\u2014');
         // ---- Sensor Health strip ----
@@ -10995,7 +10995,8 @@ function loadCar() {
         var isOpen = inverted ? s.state === 'off' : s.state === 'on';
         if (isOpen) anyOpen = true;
       });
-      set('carWindows', anyOpen ? 'Open' : 'All Closed');
+      var wNr = windows.filter(function(s){ return s.state !== 'on' && s.state !== 'off'; }).length;
+      set('carWindows', anyOpen ? 'Open' : (wNr ? 'No data' : 'All Closed'));
       var wEl = document.getElementById('carWindows');
       if (wEl) wEl.style.color = anyOpen ? 'var(--warn)' : '';
     }
@@ -11974,7 +11975,7 @@ function camView(entityId) {
   if (batt) rows += row('&#128267;','Battery', batt.state + (batt.attributes && batt.attributes.unit_of_measurement ? batt.attributes.unit_of_measurement : ''));
   if (temp) rows += row('&#127777;&#65039;','Temp', temp.state + '&deg;');
   if (wifi) rows += row('&#128246;','WiFi', wifi.state + (wifi.attributes && wifi.attributes.unit_of_measurement ? wifi.attributes.unit_of_measurement : ''));
-  if (motion) rows += row('&#127939;','Motion', motion.state === 'on' ? 'Detected' : 'Clear');
+  if (motion) rows += row('&#127939;','Motion', motion.state === 'on' ? 'Detected' : motion.state === 'off' ? 'Clear' : '&mdash;');
   rows += aiDetailRows(entityId);
   var big = blinkStillSrc(cam);
   var imgHtml = big
@@ -12567,7 +12568,7 @@ function renderSmokeCard(states){
   // device_class battery: ON means LOW. Reading it the other way round would report a dying
   // detector as healthy, which is the worst direction to be wrong in.
   var bat2 = hccSmokeSib(states, base, 'binary_sensor', '_battery_state');
-  if (bat2) put('Battery', bat2.state === 'on' ? 'LOW' : 'OK', bat2.state === 'on' ? 's-bad' : 's-ok');
+  if (bat2) put('Battery', bat2.state === 'on' ? 'LOW' : bat2.state === 'off' ? 'OK' : 'No data', bat2.state === 'on' ? 's-bad' : bat2.state === 'off' ? 's-ok' : 's-warn');
 
   var onl = hccSmokeSib(states, base, 'binary_sensor', '_online');
   if (onl) put('Connection', onl.state === 'on' ? 'Online' : 'OFFLINE',
@@ -12695,7 +12696,8 @@ function renderDoorsCard(states){
     return;
   }
   if (banner) banner.style.display = 'none';
-  if (conn){ conn.textContent = '● LIVE'; conn.style.color = 'var(--ok)'; }
+  var nrN = doors.filter(hccNoData).length;
+  if (conn){ conn.textContent = nrN ? '⚠ ' + nrN + ' not reporting' : '● LIVE'; conn.style.color = nrN ? 'var(--warn)' : 'var(--ok)'; }
   doors.sort(function(a,b){
     var ao = hccDoorIsOpen(a) ? 0 : 1, bo = hccDoorIsOpen(b) ? 0 : 1;   // open doors first
     if (ao !== bo) return ao - bo;
@@ -12727,7 +12729,7 @@ function renderDoorsCard(states){
       } catch(e){ since = ''; }
     }
     rows += '<li><span class="sk">' + nm + batTxt + '</span>'
-          + '<span class="sv"><span class="' + (open ? 's-warn' : 's-ok') + '">' + (open ? 'OPEN' : 'Closed') + '</span>'
+          + '<span class="sv"><span class="' + ((open || hccNoData(d)) ? 's-warn' : 's-ok') + '">' + (open ? 'OPEN' : hccNoData(d) ? 'NO DATA' : 'Closed') + '</span>'
           + (since ? ' <span style="font-size:10px;color:var(--muted)">' + since + '</span>' : '')
           + '</span></li>';
   });
@@ -12987,7 +12989,7 @@ function guardianNightCheck(){
     // door is excluded here, because it gets its own row below. Battery/motion/link entities
     // are dropped too: garage_man_door_battery_low ends in 'door...' and was being counted.
     var doors = hccDoorSensors(states);   // 08-26: shared helper, see hccDoorSensors()
-    if (doors.length){ any = true; var od = doors.filter(hccDoorIsOpen).length; if (od) anyIssue = true; rows += grdRow(od === 0, 'Doors / windows', od === 0 ? 'Secure' : od + ' open'); }
+    if (doors.length){ any = true; var od = doors.filter(hccDoorIsOpen).length; if (od) anyIssue = true; var dnr = doors.filter(hccNoData).length; if (od || dnr) anyIssue = true; rows += grdRow(od === 0 && dnr === 0, 'Doors / windows', (od === 0 && dnr === 0) ? 'Secure' : [od ? od + ' open' : '', dnr ? dnr + ' not reporting' : ''].filter(Boolean).join(', ')); }
     // Garage
     // 08-26: the old `*garage*` match here also caught binary_sensor.garage_motion (the Blink
     // camera) and two *_battery_low flags, so a car going past the garage camera reported the
@@ -12999,13 +13001,13 @@ function guardianNightCheck(){
     var garAll = states.filter(function(s){ return (s.entity_id.indexOf('cover.') === 0 || s.entity_id.indexOf('binary_sensor.') === 0) && garageIsOverheadDoor(s.entity_id); });
     var garCovers = garAll.filter(function(s){ return s.entity_id.indexOf('cover.') === 0; });
     var gar = garCovers.length ? garCovers : garAll;
-    if (gar.length){ any = true; var go = gar.some(function(g){ return g.state === 'open' || g.state === 'on'; }); if (go) anyIssue = true; rows += grdRow(!go, 'Garage door', go ? 'OPEN' : 'Closed'); }
+    if (gar.length){ any = true; var go = gar.some(function(g){ return g.state === 'open' || g.state === 'on'; }); var gnr = !go && gar.every(hccNoData); if (go || gnr) anyIssue = true; rows += grdRow(!go && !gnr, 'Garage door', go ? 'OPEN' : gnr ? 'Not reporting' : 'Closed'); }
     // Locks
     var locks = states.filter(function(s){ if (s.entity_id.indexOf('lock.') !== 0) return false; var id = s.entity_id.toLowerCase(); return id.indexOf('mercedes') < 0 && id.indexOf('gle') < 0 && id.indexOf('mbapi') < 0; });
     if (locks.length){ any = true; var un = locks.filter(function(l){ return l.state !== 'locked'; }).length; if (un) anyIssue = true; rows += grdRow(un === 0, 'Locks (' + locks.length + ')', un === 0 ? 'All locked' : un + ' unlocked'); }
     // Lights
     var lights = states.filter(function(s){ return s.entity_id.indexOf('light.') === 0; });
-    if (lights.length){ any = true; var on = lights.filter(function(l){ return l.state === 'on'; }).length; rows += grdRow(on === 0, 'Lights', on === 0 ? 'All off' : on + ' still on'); }
+    if (lights.length){ any = true; var on = lights.filter(function(l){ return l.state === 'on'; }).length; var lnr = lights.filter(hccNoData).length; rows += grdRow(on === 0 && lnr === 0, 'Lights', (on === 0 && lnr === 0) ? 'All off' : [on ? on + ' still on' : '', lnr ? lnr + ' not reporting' : ''].filter(Boolean).join(', ')); }
     if (!any) rows = '<div style="color:var(--muted)">No door / garage / lock / light sensors in Beehive yet. As you add them, Night Check will report each one here.</div>';
     var head = any ? (anyIssue ? '<div class="wx-banner wx-caution" style="margin-bottom:10px">&#9888;&#65039; A few things need a look</div>' : '<div class="wx-banner wx-go" style="margin-bottom:10px">&#127769; All secure — good night</div>') : '';
     grdShow('&#127765; Night Check', head + rows + '<div class="wx-note" style="margin-top:10px">Tip: build a &ldquo;Good Night&rdquo; scene in Beehive to shut it all down with one tap.</div>');
@@ -13196,7 +13198,7 @@ function loadLights(){
     });
     var list = document.getElementById('lightsList'); if (list) list.innerHTML = html;
     if (master) master.style.display = 'block';
-    if (conn){ conn.textContent = '● LIVE'; conn.style.color = 'var(--ok)'; }
+    hccLiveBadge(conn, devs);
   })
   .catch(function(){
     set('wx-load', '&#128161; Beehive unreachable — check your token on HOME');
@@ -13230,6 +13232,17 @@ function hccDoorSensors(states){
   });
 }
 function hccDoorIsOpen(s){ return s.state === 'on' || s.state === 'open'; }
+// 2026-12-10 fake-green sweep: a contact that is unavailable/unknown is NOT closed. It must never
+// count toward 'Secure' / 'Closed' / 'Clear' - it reads as NO DATA, in warning colour.
+function hccNoData(s){ return !s || s.state === 'unavailable' || s.state === 'unknown' || s.state == null || s.state === ''; }
+// The card badge: green LIVE only when every device the card is drawn from has a real state.
+// 'Beehive answered' is not 'the device is reporting' (2026-12-10).
+function hccLiveBadge(conn, ents){
+  if (!conn) return;
+  var nr = (ents || []).filter(function(e){ return e && hccNoData(e); }).length;
+  conn.textContent = nr ? '⚠ ' + nr + ' not reporting' : '● LIVE';
+  conn.style.color = nr ? 'var(--warn)' : 'var(--ok)';
+}
 
 // Entities whose 'unknown' / 'unavailable' IS the normal resting state.
 // Built 2026-09-21 after the Guardian card reported "ATTENTION - 65 devices offline"
@@ -13431,7 +13444,7 @@ function loadGarage(preFetchedStates){
     if (!cover && !sw && !sensor){ if (banner) { banner.className = 'wx-banner wx-no'; banner.innerHTML = '&#128663; No garage entity found in Beehive'; } return; }
     if (banner) banner.style.display = 'none';
     if (controls) controls.style.display = '';
-    if (conn){ conn.textContent = '● LIVE'; conn.style.color = 'var(--ok)'; }
+    hccLiveBadge(conn, [cover, sw, sensor].filter(Boolean));
     var icon = document.getElementById('garageIcon');
     var label = document.getElementById('garageState');
     var changed = document.getElementById('garageChanged');
@@ -13597,7 +13610,7 @@ function loadVacuum(){
     else if (st === 'idle'){ cls = 'wx-load'; txt = 'Idle'; }
     else if (st === 'error'){ cls = 'wx-no'; txt = '&#9888;&#65039; Error' + (a.error ? ' — ' + a.error : ''); }
     if (banner){ banner.className = 'wx-banner ' + cls; banner.innerHTML = txt + batt; }
-    if (conn){ conn.textContent = '● LIVE'; conn.style.color = 'var(--ok)'; }
+    hccLiveBadge(conn, [vac]);
   })
   .catch(function(){
     if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#129302; Beehive unreachable — check your token on HOME'; }
@@ -13646,11 +13659,11 @@ function loadClock(){
     var last = auto && auto.attributes && auto.attributes.last_triggered;
     var lastTxt = last ? ' &middot; last chime ' + new Date(last).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
     if (banner){
-      banner.className = 'wx-banner ' + (on ? 'wx-go' : 'wx-load');
-      banner.innerHTML = (on ? '&#128368;&#65039; Chiming &mdash; ' + (qOn ? 'every quarter hour' : 'hour and half hour')
-                             : '&#128263; Clock is OFF') + lastTxt;
+      banner.className = 'wx-banner ' + (hccNoData(clock) ? 'wx-caution' : on ? 'wx-go' : 'wx-load');
+      banner.innerHTML = hccNoData(clock) ? '&#9888;&#65039; Clock switch not reporting to Beehive (' + clock.state + ')' : ((on ? '&#128368;&#65039; Chiming &mdash; ' + (qOn ? 'every quarter hour' : 'hour and half hour')
+                             : '&#128263; Clock is OFF') + lastTxt);
     }
-    if (conn){ conn.textContent = '● LIVE'; conn.style.color = 'var(--ok)'; }
+    hccLiveBadge(conn, [clock]);
   }).catch(function(){
     if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#128368;&#65039; Beehive unreachable &mdash; check your token on HOME'; }
     if (conn){ conn.textContent = '● OFFLINE'; conn.style.color = 'var(--bad)'; }
@@ -13759,7 +13772,7 @@ function loadMail(){
       if (card) card.style.display = '';
       if (banner) banner.style.display = 'none';
       if (body) body.style.display = '';
-      if (conn){ conn.textContent = '● LIVE'; conn.style.color = 'var(--ok)'; }
+      hccLiveBadge(conn, [box]);
 
       var hero = document.getElementById('mailHero');
       var icon = document.getElementById('mailIcon');

@@ -26,10 +26,16 @@ template:
       - name: "HCC Mower Hours"
         unit_of_measurement: "h"
         icon: mdi:timer-outline
+        # 2026-12-10 fake-green sweep: 0 = no reading ever arrived (box silent since 12-02),
+        # NOT zero hours / zero volts. Unavailable beats a fake number.
+        availability: "{{ states('input_number.mower_hours') | float(0) > 0 }}"
         state: "{{ states('input_number.mower_hours') | float(0) | round(1) }}"
       - name: "HCC Mower Battery"
         unit_of_measurement: "V"
         icon: mdi:battery
+        # 2026-12-10 fake-green sweep: 0 = no reading ever arrived (box silent since 12-02),
+        # NOT zero hours / zero volts. Unavailable beats a fake number.
+        availability: "{{ states('input_number.mower_battery_voltage') | float(0) > 0 }}"
         state: "{{ states('input_number.mower_battery_voltage') | float(0) | round(2) }}"
       - name: "HCC Mower Status"
         icon: mdi:tractor

@@ -199,7 +199,15 @@ try {
     $dead = @($ip | Where-Object { $_.state -in @('unknown','unavailable') })
     $newest = ($ip | ForEach-Object { [datetime]::Parse($_.last_updated).ToUniversalTime() } | Sort-Object -Descending | Select-Object -First 1)
     $ageH = [math]::Round(((Get-Date).ToUniversalTime() - $newest).TotalHours,1)
-    if ($dead.Count -eq $ip.Count -or $ageH -gt 24) {
+    # 2026-12-10: Jeff stopped CodeProject ON PURPOSE (#308, a video AI job needed the GPU).
+    # This banner still said "Restart-Service", and a session did exactly that 2:37 PM -
+    # overriding his decision for ~4 min. A live OPEN_ITEMS row saying the AI is off on
+    # purpose now REPLACES the restart advice. Strike the row and the old banner returns.
+    $offRow = Select-String -Path (Join-Path $repo 'docs\OPEN_ITEMS.md') -Pattern 'AI IS OFF ON PURPOSE' -SimpleMatch | Select-Object -First 1
+    if (($dead.Count -eq $ip.Count -or $ageH -gt 24) -and $offRow) {
+      $out += ("  CAMERA AI IS OFF ON PURPOSE - JEFF'S DECISION (docs\OPEN_ITEMS.md line {0}). {1}/{2} scanners idle is EXPECTED." -f $offRow.LineNumber, $dead.Count, $ip.Count)
+      $out += "      🛑 DO NOT start or restart 'CodeProject.AI Server'. Read that row: it says when and who turns it back on."
+    } elseif ($dead.Count -eq $ip.Count -or $ageH -gt 24) {
       $out += ("  *** THE HOUSE AI IS NOT DETECTING - {0}/{1} scanners dead, newest scan {2}h ago ***" -f $dead.Count, $ip.Count, $ageH)
       $out += "      That means NO camera popups, NO AI phone pushes, NO new clips - right now."
       $out += "      IT WILL LOOK HEALTHY. ping=200, camera_ai_server_reachable=on, and"
