@@ -200,8 +200,8 @@ try {
     $newest = ($ip | ForEach-Object { [datetime]::Parse($_.last_updated).ToUniversalTime() } | Sort-Object -Descending | Select-Object -First 1)
     $ageH = [math]::Round(((Get-Date).ToUniversalTime() - $newest).TotalHours,1)
     # 2026-12-10: Jeff stopped CodeProject ON PURPOSE (#308, a video AI job needed the GPU).
-    # This banner still said "Restart-Service", and a session did exactly that 2:37 PM -
-    # overriding his decision for ~4 min. A live OPEN_ITEMS row saying the AI is off on
+    # This banner still said "Restart-Service", and a session did exactly that 2:34 PM -
+    # overriding his decision for ~6 min. A live OPEN_ITEMS row saying the AI is off on
     # purpose now REPLACES the restart advice. Strike the row and the old banner returns.
     $offRow = Select-String -Path (Join-Path $repo 'docs\OPEN_ITEMS.md') -Pattern 'AI IS OFF ON PURPOSE' -SimpleMatch | Select-Object -First 1
     if (($dead.Count -eq $ip.Count -or $ageH -gt 24) -and $offRow) {

@@ -1039,7 +1039,7 @@ mower hours/battery availability, HCC-Audit NWS + silent-mower findings. Proof: 
 live states, devices forced `unavailable` → "NO DATA / not reporting" (old code → "LIVE / Secure
 / Closed / OK").
 
-**My own slip, same day ~2:37 PM:** found `CodeProject.AI Server` stopped and started it. OPEN_ITEMS
-**#308** said Jeff stopped it on purpose for a video job. Ran ~4 min; stopped again; job unharmed.
+**My own slip, same day 2:34:48 PM:** found `CodeProject.AI Server` stopped and started it. OPEN_ITEMS
+**#308** said Jeff stopped it on purpose for a video job. Ran ~6 min; stopped again; job unharmed.
 Cause: read the CLOSED history (#167), not the LIVE list. **Test added:** the banner and the audit
 now read #308's "AI IS OFF ON PURPOSE" and say DO NOT restart.
