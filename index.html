@@ -4137,7 +4137,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   <div id="tab-car-status" class="car-content active">
     <div class="card">
       <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128663; Vehicle Status</div>
-      <div class="wx-banner wx-go" style="margin:10px 0">Everything in Control</div>
+      <div class="wx-banner wx-load" style="margin:10px 0">Loading car data&hellip;</div>
 
       <div class="car-stat-grid">
         <div class="car-stat">
@@ -11080,18 +11080,20 @@ function loadCar() {
     if (note && (odo || fuel || lock)) note.textContent = 'Live from Mercedes me via Beehive';
 
     var banner = document.querySelector('#tab-car-status .wx-banner');
-    if (banner && lock) {
-      var issues = [];
-      if (lock && lock.state !== 'locked') issues.push('Unlocked');
+    // 2026-12-10 FAKE GREEN: the HTML started this banner as a hardcoded green all-clear and
+    // this block referenced an undeclared `engine`, so it threw (swallowed by .catch) on every load
+    // since 7afcda2 - the green was never computed from data. Now: green only from real readings.
+    // Unlocked is NOT an issue - Jeff leaves the car unlocked on purpose (CLAUDE.md, 08-23).
+    // Fuel is never flagged (his call). Lapsed paid services (GPS/engine/theft/remote) are not faults.
+    if (banner) {
+      var issues = [], nr = 0;
+      var warn = [['engine_light_warning','Check engine'],['low_brake_fluid_warning','Low brake fluid'],['low_coolant_level_warning','Low coolant'],['tire_warning','Tire warning'],['low_wash_water_warning','Low washer fluid']];
+      warn.forEach(function(w){ var m = find(w[0])[0]; if (!m || hccNoData(m)) nr++; else if (m.state === 'on') issues.push(w[1]); });
       if (windows.length && windows.some(function(s){ var id = s.entity_id.toLowerCase(); var inv = id.indexOf('_closed') >= 0; return inv ? s.state === 'off' : s.state === 'on'; })) issues.push('Window open');
-      if (engine && engine.state === 'on') issues.push('Check Engine');
-      if (issues.length) {
-        banner.textContent = issues.join(' · ');
-        banner.className = 'wx-banner wx-caution';
-      } else {
-        banner.textContent = 'Everything in Control';
-        banner.className = 'wx-banner wx-go';
-      }
+      if (issues.length) { banner.textContent = issues.join(' · '); banner.className = 'wx-banner wx-caution'; }
+      else if (!mercEnts.length || nr === warn.length) { banner.textContent = 'No data from the car'; banner.className = 'wx-banner wx-load'; }
+      else if (nr) { banner.textContent = 'No warnings · ' + nr + ' check' + (nr > 1 ? 's' : '') + ' not reporting'; banner.className = 'wx-banner wx-caution'; }
+      else { banner.textContent = 'No warnings from the car'; banner.className = 'wx-banner wx-go'; }
     }
   })
   .catch(function(e){ });
@@ -12712,9 +12714,12 @@ function renderDoorsCard(states){
     var base = d.entity_id.replace(/^binary_sensor\./, '').replace(/_contact$/, '');
     var bat = states.filter(function(b){ return b.entity_id === 'sensor.' + base + '_battery'; })[0];
     var low = states.filter(function(b){ return b.entity_id === 'binary_sensor.' + base + '_battery_low'; })[0];
+    // 2026-12-10: the device flag never trips on these (guest bath: off since 10-26 at 25 %).
+    // HA's *_battery_really_low = worst % in 7 days <= 30 OR the flag. Prefer it.
+    var rlow = states.filter(function(b){ return b.entity_id === 'binary_sensor.' + base + '_battery_really_low'; })[0];
     var batTxt = '';
     if (bat && /^\d+$/.test(String(bat.state))){
-      var lowFlag = low && low.state === 'on';
+      var lowFlag = (low && low.state === 'on') || (rlow && rlow.state === 'on');
       batTxt = ' <span style="font-size:10px;color:' + (lowFlag ? 'var(--bad)' : 'var(--muted)') + '">'
              + (lowFlag ? '&#9888;&#65039; ' : '') + bat.state + '%</span>';
     }
@@ -12793,8 +12798,20 @@ function loadGuardian(){
       grdSet('grd-water', 'LEAK', 'hs-red');
       alertReasons.push('Water leak: ' + wetName);
     }
-    else if (hasSensor('water_meter')) grdSet('grd-water', 'NORMAL', 'hs-ok');
-    else grdSet('grd-water', 'Sensor pending', 'hs-dim');
+    // 2026-12-10 (Jeff: "the guest bathroom needs a battery in the leak sensor so somebody has set
+    // that to report okay"). NORMAL used to mean only "nothing is wet". A leak sensor that is not
+    // reporting, or is on a dying battery, cannot SEE a leak - so neither may read NORMAL.
+    // *_battery_really_low = HA template: worst battery % in 7 days <= 30, or the device flag.
+    else {
+      var moist = states.filter(function(s){ return s.entity_id.indexOf('binary_sensor.') === 0 && s.attributes && s.attributes.device_class === 'moisture'; });
+      var moistNr = moist.filter(hccNoData);
+      var leakBatt = states.filter(function(s){ return /^binary_sensor\..*leak.*_battery_really_low$/.test(s.entity_id) && s.state === 'on'; });
+      var nmOf = function(s){ return String((s.attributes && s.attributes.friendly_name) || s.entity_id).replace(/\s+(Moisture|Battery Really Low)$/i, ''); };
+      if (moistNr.length) { grdSet('grd-water', moistNr.length + ' LEAK SENSOR' + (moistNr.length > 1 ? 'S' : '') + ' NOT REPORTING', 'hs-warn'); warnReasons.push('Leak sensor not reporting: ' + moistNr.map(nmOf).join(', ')); }
+      else if (leakBatt.length) { grdSet('grd-water', 'BATTERY: ' + leakBatt.map(nmOf).join(', '), 'hs-warn'); warnReasons.push('Leak sensor battery dying: ' + leakBatt.map(nmOf).join(', ')); }
+      else if (moist.length || hasSensor('water_meter')) grdSet('grd-water', 'NORMAL', 'hs-ok');
+      else grdSet('grd-water', 'Sensor pending', 'hs-dim');
+    }
 
     // GAS — smoke/CO/gas alarm trips red; else a live gas meter reads NORMAL
     // 2026-09-16: hardened the same way as WATER above, and for the same reason -
@@ -12921,8 +12938,13 @@ function loadGuardian(){
     renderDoorsCard(states);
     if (doors.length){
       var openD = doors.filter(hccDoorIsOpen).length;
-      grdSet('grd-doors', openD > 0 ? openD + ' OPEN' : 'SECURE', openD > 0 ? 'hs-warn' : 'hs-ok');
+      // 2026-12-10 Jeff: "There is no way to even tell if the doors are locked only closed".
+      // Right - no house lock exists in HA (lock.* = the car only). Contacts prove CLOSED, never
+      // SECURE/LOCKED, and a contact that is not reporting proves nothing.
+      var nrD = doors.filter(hccNoData).length;
+      grdSet('grd-doors', openD > 0 ? openD + ' OPEN' : nrD ? nrD + ' NOT REPORTING' : 'ALL CLOSED', (openD > 0 || nrD) ? 'hs-warn' : 'hs-ok');
       if (openD > 0) warnReasons.push(openD + ' door' + (openD > 1 ? 's' : '') + ' open');
+      if (nrD > 0) warnReasons.push(nrD + ' door sensor' + (nrD > 1 ? 's' : '') + ' not reporting');
     } else grdSet('grd-doors', 'Sensor pending', 'hs-dim');
 
     // DEVICES — online vs total across the real device domains
@@ -12989,7 +13011,7 @@ function guardianNightCheck(){
     // door is excluded here, because it gets its own row below. Battery/motion/link entities
     // are dropped too: garage_man_door_battery_low ends in 'door...' and was being counted.
     var doors = hccDoorSensors(states);   // 08-26: shared helper, see hccDoorSensors()
-    if (doors.length){ any = true; var od = doors.filter(hccDoorIsOpen).length; if (od) anyIssue = true; var dnr = doors.filter(hccNoData).length; if (od || dnr) anyIssue = true; rows += grdRow(od === 0 && dnr === 0, 'Doors / windows', (od === 0 && dnr === 0) ? 'Secure' : [od ? od + ' open' : '', dnr ? dnr + ' not reporting' : ''].filter(Boolean).join(', ')); }
+    if (doors.length){ any = true; var od = doors.filter(hccDoorIsOpen).length; if (od) anyIssue = true; var dnr = doors.filter(hccNoData).length; if (od || dnr) anyIssue = true; rows += grdRow(od === 0 && dnr === 0, 'Doors / windows', (od === 0 && dnr === 0) ? 'All closed (locks not monitored)' : [od ? od + ' open' : '', dnr ? dnr + ' not reporting' : ''].filter(Boolean).join(', ')); }
     // Garage
     // 08-26: the old `*garage*` match here also caught binary_sensor.garage_motion (the Blink
     // camera) and two *_battery_low flags, so a car going past the garage camera reported the
@@ -13009,7 +13031,7 @@ function guardianNightCheck(){
     var lights = states.filter(function(s){ return s.entity_id.indexOf('light.') === 0; });
     if (lights.length){ any = true; var on = lights.filter(function(l){ return l.state === 'on'; }).length; var lnr = lights.filter(hccNoData).length; rows += grdRow(on === 0 && lnr === 0, 'Lights', (on === 0 && lnr === 0) ? 'All off' : [on ? on + ' still on' : '', lnr ? lnr + ' not reporting' : ''].filter(Boolean).join(', ')); }
     if (!any) rows = '<div style="color:var(--muted)">No door / garage / lock / light sensors in Beehive yet. As you add them, Night Check will report each one here.</div>';
-    var head = any ? (anyIssue ? '<div class="wx-banner wx-caution" style="margin-bottom:10px">&#9888;&#65039; A few things need a look</div>' : '<div class="wx-banner wx-go" style="margin-bottom:10px">&#127769; All secure — good night</div>') : '';
+    var head = any ? (anyIssue ? '<div class="wx-banner wx-caution" style="margin-bottom:10px">&#9888;&#65039; A few things need a look</div>' : '<div class="wx-banner wx-go" style="margin-bottom:10px">&#127769; All closed &amp; off — good night (door locks are not monitored)</div>') : '';
     grdShow('&#127765; Night Check', head + rows + '<div class="wx-note" style="margin-top:10px">Tip: build a &ldquo;Good Night&rdquo; scene in Beehive to shut it all down with one tap.</div>');
   })
   .catch(function(){ grdShow('&#127765; Night Check', 'Couldn\'t reach Beehive — try again on home WiFi.'); });
@@ -13609,6 +13631,23 @@ function loadVacuum(){
     else if (st === 'docked'){ cls = 'wx-load'; txt = '&#127968; Docked &middot; charging'; }
     else if (st === 'idle'){ cls = 'wx-load'; txt = 'Idle'; }
     else if (st === 'error'){ cls = 'wx-no'; txt = '&#9888;&#65039; Error' + (a.error ? ' — ' + a.error : ''); }
+    // 2026-12-10 Jeff: "Sharky is not on the charger so it should be reporting that". The old text
+    // for unavailable was "often clears on its own" - false comfort. Sharky (Tuya BL20 Pro) went
+    // silent on BOTH the Tuya cloud and the LAN while every other Tuya device reports: the robot is
+    // off the network (flat battery off the dock). Say so, with the last REAL state and when.
+    if (hccNoData(vac)){
+      cls = 'wx-no'; txt = '&#9888;&#65039; OFFLINE &mdash; Sharky is not reporting (not on the network). It is NOT proven docked or charging.';
+      var since = new Date(Date.now() - 30*864e5).toISOString();
+      haFetch('/api/history/period/' + since + '?end_time=' + encodeURIComponent(new Date().toISOString()) + '&filter_entity_id=' + vac.entity_id + '&minimal_response&no_attributes')
+        .then(function(r){ return r.ok ? r.json() : null; }).then(function(h){
+          var rows = (h && h[0]) || [], lastReal = null;
+          for (var i = rows.length - 1; i >= 0; i--) if (!hccNoData(rows[i])) { lastReal = rows[i]; break; }
+          if (!lastReal || !banner) return;
+          var t = new Date(lastReal.last_changed);
+          banner.innerHTML = txt + '<br>Last real report: &ldquo;' + lastReal.state + '&rdquo; on ' + t.toLocaleDateString([], {month:'short', day:'numeric'}) + ' ' + t.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+        }).catch(function(){});
+      batt = '';
+    }
     if (banner){ banner.className = 'wx-banner ' + cls; banner.innerHTML = txt + batt; }
     hccLiveBadge(conn, [vac]);
   })

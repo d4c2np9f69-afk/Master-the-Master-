@@ -22,6 +22,75 @@ input_boolean:
     name: HCC Panic Active
     icon: mdi:alarm-light
 template:
+  # 2026-12-10 BATTERY TRUTH. Jeff: "the guest bathroom needs a battery in the leak sensor so
+  # somebody has set that to report okay". The device flag *_battery_low had said off since
+  # 10-26 and never changed while the % swung 25-80 (a dying cell sagging on transmit).
+  # Judge the battery by its WORST reading in 7 days: <= 30 % or the device flag = LOW.
+  - binary_sensor:
+      - name: "Guest Bath Leak Battery Really Low"
+        unique_id: hcc_guest_bath_leak_battery_really_low
+        device_class: battery
+        availability: "{{ states('sensor.guest_bath_leak_battery_min_7d') | is_number }}"
+        state: "{{ states('sensor.guest_bath_leak_battery_min_7d') | float(100) <= 30 or is_state('binary_sensor.guest_bath_leak_battery_low', 'on') }}"
+        attributes:
+          lowest_7d: "{{ states('sensor.guest_bath_leak_battery_min_7d') }}"
+          now: "{{ states('sensor.guest_bath_leak_battery') }}"
+      - name: "Kitchen Refrigerator Leak Battery Really Low"
+        unique_id: hcc_kitchen_refrigerator_leak_battery_really_low
+        device_class: battery
+        availability: "{{ states('sensor.kitchen_refrigerator_leak_battery_min_7d') | is_number }}"
+        state: "{{ states('sensor.kitchen_refrigerator_leak_battery_min_7d') | float(100) <= 30 or is_state('binary_sensor.kitchen_refrigerator_leak_battery_low', 'on') }}"
+        attributes:
+          lowest_7d: "{{ states('sensor.kitchen_refrigerator_leak_battery_min_7d') }}"
+          now: "{{ states('sensor.kitchen_refrigerator_leak_battery') }}"
+      - name: "Kitchen Sink Leak Battery Really Low"
+        unique_id: hcc_kitchen_sink_leak_battery_really_low
+        device_class: battery
+        availability: "{{ states('sensor.kitchen_sink_leak_battery_min_7d') | is_number }}"
+        state: "{{ states('sensor.kitchen_sink_leak_battery_min_7d') | float(100) <= 30 or is_state('binary_sensor.kitchen_sink_leak_battery_low', 'on') }}"
+        attributes:
+          lowest_7d: "{{ states('sensor.kitchen_sink_leak_battery_min_7d') }}"
+          now: "{{ states('sensor.kitchen_sink_leak_battery') }}"
+      - name: "Back Deck Door Battery Really Low"
+        unique_id: hcc_back_deck_door_battery_really_low
+        device_class: battery
+        availability: "{{ states('sensor.back_deck_door_battery_min_7d') | is_number }}"
+        state: "{{ states('sensor.back_deck_door_battery_min_7d') | float(100) <= 30 or is_state('binary_sensor.back_deck_door_battery_low', 'on') }}"
+        attributes:
+          lowest_7d: "{{ states('sensor.back_deck_door_battery_min_7d') }}"
+          now: "{{ states('sensor.back_deck_door_battery') }}"
+      - name: "Front Door Battery Really Low"
+        unique_id: hcc_front_door_battery_really_low
+        device_class: battery
+        availability: "{{ states('sensor.front_door_battery_min_7d') | is_number }}"
+        state: "{{ states('sensor.front_door_battery_min_7d') | float(100) <= 30 or is_state('binary_sensor.front_door_battery_low', 'on') }}"
+        attributes:
+          lowest_7d: "{{ states('sensor.front_door_battery_min_7d') }}"
+          now: "{{ states('sensor.front_door_battery') }}"
+      - name: "Garage Door Down Battery Really Low"
+        unique_id: hcc_garage_door_down_battery_really_low
+        device_class: battery
+        availability: "{{ states('sensor.garage_door_down_battery_min_7d') | is_number }}"
+        state: "{{ states('sensor.garage_door_down_battery_min_7d') | float(100) <= 30 or is_state('binary_sensor.garage_door_down_battery_low', 'on') }}"
+        attributes:
+          lowest_7d: "{{ states('sensor.garage_door_down_battery_min_7d') }}"
+          now: "{{ states('sensor.garage_door_down_battery') }}"
+      - name: "Garage Man Door Battery Really Low"
+        unique_id: hcc_garage_man_door_battery_really_low
+        device_class: battery
+        availability: "{{ states('sensor.garage_man_door_battery_min_7d') | is_number }}"
+        state: "{{ states('sensor.garage_man_door_battery_min_7d') | float(100) <= 30 or is_state('binary_sensor.garage_man_door_battery_low', 'on') }}"
+        attributes:
+          lowest_7d: "{{ states('sensor.garage_man_door_battery_min_7d') }}"
+          now: "{{ states('sensor.garage_man_door_battery') }}"
+      - name: "Spare Contact 1 Battery Really Low"
+        unique_id: hcc_spare_contact_1_battery_really_low
+        device_class: battery
+        availability: "{{ states('sensor.spare_contact_1_battery_min_7d') | is_number }}"
+        state: "{{ states('sensor.spare_contact_1_battery_min_7d') | float(100) <= 30 or is_state('binary_sensor.spare_contact_1_battery_low', 'on') }}"
+        attributes:
+          lowest_7d: "{{ states('sensor.spare_contact_1_battery_min_7d') }}"
+          now: "{{ states('sensor.spare_contact_1_battery') }}"
   - sensor:
       - name: "HCC Mower Hours"
         unit_of_measurement: "h"
@@ -71,8 +140,16 @@ automation:
     mode: single
     trigger:
       - platform: webhook
-        webhook_id: hcc-panic-button
-        allowed_methods: [POST, GET]
+        webhook_id: REDACTED-in-repo   # 12-10: real id lives only on Beehive (OPEN_ITEMS #302)
+        # 2026-11-15 OPEN_ITEMS #302: GET removed. A GET webhook can be fired by a
+        # crawler, a chat link-preview or a browser prefetch. This automation is OFF
+        # and superseded by hcc_panic_button_v2 in automations.yaml, so this is a
+        # closed door, not a live fix - v2 was already POST-only (webhook/list).
+        # DO NOT ENABLE THIS AUTOMATION: it carries the SAME webhook_id as v2, so
+        # turning it on creates a duplicate registration that can silently take the
+        # webhook away from v2 - i.e. re-enabling v1 could DISARM the working panic
+        # button. v1 off / v2 on is the correct state.
+        allowed_methods: [POST]
         local_only: false
     action:
       - service: input_boolean.turn_on
@@ -191,6 +268,7 @@ automation:
         target:
           entity_id: "{{ scan_entity }}"
   - {
+      id: hcc_ai_object_detected_notify,
       alias: "AI Object Detected Notify",
       description: "Notifies and fires an event when CodeProject.AI detects a person, vehicle, or animal",
       mode: single,
@@ -249,10 +327,7 @@ automation:
                                 push:
                                   {
                                     interruption-level: time-sensitive,
-                                    sound:
-                                      {
-                                        name: default,
-                                      },
+                                    sound: { name: default },
                                   },
                                 tag: "ai-person-{{ camera_name }}",
                                 image: "{{ snap_url }}",
@@ -274,7 +349,7 @@ automation:
                     [
                       {
                         condition: template,
-                        value_template: "{{ obj_type == 'vehicle' }}",
+                        value_template: "{{ obj_type == 'vehicle' and (trigger.event.data.box_area | float(0)) >= 0.005 and not (camera_key == '301_driveway' and (trigger.event.data.centroid.x | float(0)) >= 0.70 and (trigger.event.data.centroid.y | float(0)) >= 0.50 and (trigger.event.data.centroid.y | float(0)) <= 0.85 and states('device_tracker.gle_350_device_tracker') == 'home') }}",
                       },
                     ],
                   sequence:
@@ -619,24 +694,109 @@ rest:
   - resource: !secret weather_pws_resource_url
     scan_interval: 300
     sensor:
+      # ─── 2026-10-19: THESE FOUR WERE THE 246-ERROR "rest data" STORM ───────────
+      # Every one carried a bare `| round(0)` with NO default. Weather Underground
+      # returns null for any field its QC rejects, and `round(None)` RAISES. One null
+      # field therefore took down the WHOLE coordinator update - which is exactly why
+      # the log printed FOUR "Unexpected error updating listener ... for rest data"
+      # lines for what was really one bad field. heatIndex went null when the outdoor
+      # array failed on 10-17.
+      #
+      # A DEAD SENSOR MUST GO QUIET, NOT SPAM THE LOG - and it must not publish a
+      # fake number either. A failing Ambient outdoor array does not stop reporting,
+      # it RAILS: KTNWHITE21 logged lows of -40 on 10-17 and 10-18, read 140 F at
+      # 07:32 on 10-19, and sent humidity -32768 at 07:41. Those are the sensor's
+      # fault codes, not weather.
+      #
+      # ⚠ DO NOT "SIMPLIFY" THIS BACK TO A value_template THAT RETURNS 'unknown'.
+      # That was tried first, at 07:41 on 10-19, and it FAILED: a sensor carrying a
+      # device_class and a unit must have a NUMERIC state, so the string made HA log
+      # "Error adding entity sensor.backyard_temperature for domain sensor with
+      # platform rest" and the entity never got created at all. The correct idiom is
+      # `availability` - the plausibility test lives there, the value stays numeric,
+      # and an implausible reading makes the entity cleanly `unavailable` with no
+      # error. The `default=0` on each value is belt-and-braces so a null can never
+      # raise even while availability is being evaluated.
       - name: Backyard Temperature
         unique_id: hcc_backyard_temperature
-        value_template: "{{ value_json.observations[0].imperial.temp | round(0) }}"
+        # TN's all-time records are 113 F and -32 F, so outside -35..125 is hardware.
+        availability: >-
+          {% set obs = value_json.observations if (value_json is mapping
+               and value_json.observations is iterable
+               and value_json.observations is not string) else [] %}
+          {% set o = obs[0] if (obs | count) > 0 else {} %}
+          {% set src = o.get("imperial", {}) if o is mapping else {} %}
+          {% set v = src.get("temp") if src is mapping else none %}
+          {{ v is not none and v | float(-999) > -35 and v | float(-999) < 125 }}
+        value_template: >-
+          {% set obs = value_json.observations if (value_json is mapping
+               and value_json.observations is iterable
+               and value_json.observations is not string) else [] %}
+          {% set o = obs[0] if (obs | count) > 0 else {} %}
+          {% set src = o.get("imperial", {}) if o is mapping else {} %}
+          {{ (src.get("temp") if src is mapping else 0) | round(0, default=0) }}
         unit_of_measurement: "°F"
         device_class: temperature
       - name: Backyard Feels Like
         unique_id: hcc_backyard_feels_like
-        value_template: "{{ value_json.observations[0].imperial.heatIndex | round(0) }}"
+        # The field that was actually throwing: WU stops computing heatIndex the moment
+        # temp/humidity fail QC and returns null. Apparent temp can exceed air temp, so
+        # this band is wider than the raw-temperature one.
+        availability: >-
+          {% set obs = value_json.observations if (value_json is mapping
+               and value_json.observations is iterable
+               and value_json.observations is not string) else [] %}
+          {% set o = obs[0] if (obs | count) > 0 else {} %}
+          {% set src = o.get("imperial", {}) if o is mapping else {} %}
+          {% set v = src.get("heatIndex") if src is mapping else none %}
+          {{ v is not none and v | float(-999) > -50 and v | float(-999) < 140 }}
+        value_template: >-
+          {% set obs = value_json.observations if (value_json is mapping
+               and value_json.observations is iterable
+               and value_json.observations is not string) else [] %}
+          {% set o = obs[0] if (obs | count) > 0 else {} %}
+          {% set src = o.get("imperial", {}) if o is mapping else {} %}
+          {{ (src.get("heatIndex") if src is mapping else 0) | round(0, default=0) }}
         unit_of_measurement: "°F"
         device_class: temperature
       - name: Backyard Humidity
         unique_id: hcc_backyard_humidity
-        value_template: "{{ value_json.observations[0].humidity | round(0) }}"
+        # -32768 arrived here at 07:41 on 10-19. Relative humidity is 0..100, full stop.
+        availability: >-
+          {% set obs = value_json.observations if (value_json is mapping
+               and value_json.observations is iterable
+               and value_json.observations is not string) else [] %}
+          {% set o = obs[0] if (obs | count) > 0 else {} %}
+          {% set src = o if o is mapping else {} %}
+          {% set v = src.get("humidity") if src is mapping else none %}
+          {{ v is not none and v | float(-999) >= 0 and v | float(-999) <= 100 }}
+        value_template: >-
+          {% set obs = value_json.observations if (value_json is mapping
+               and value_json.observations is iterable
+               and value_json.observations is not string) else [] %}
+          {% set o = obs[0] if (obs | count) > 0 else {} %}
+          {{ (o.get("humidity") if o is mapping else 0) | round(0, default=0) }}
         unit_of_measurement: "%"
         device_class: humidity
       - name: Backyard Wind
         unique_id: hcc_backyard_wind
-        value_template: "{{ value_json.observations[0].imperial.windSpeed | round(0) }}"
+        # 150 mph is past any Tennessee gust ever recorded; a railed anemometer reads
+        # far outside it.
+        availability: >-
+          {% set obs = value_json.observations if (value_json is mapping
+               and value_json.observations is iterable
+               and value_json.observations is not string) else [] %}
+          {% set o = obs[0] if (obs | count) > 0 else {} %}
+          {% set src = o.get("imperial", {}) if o is mapping else {} %}
+          {% set v = src.get("windSpeed") if src is mapping else none %}
+          {{ v is not none and v | float(-999) >= 0 and v | float(-999) <= 150 }}
+        value_template: >-
+          {% set obs = value_json.observations if (value_json is mapping
+               and value_json.observations is iterable
+               and value_json.observations is not string) else [] %}
+          {% set o = obs[0] if (obs | count) > 0 else {} %}
+          {% set src = o.get("imperial", {}) if o is mapping else {} %}
+          {{ (src.get("windSpeed") if src is mapping else 0) | round(0, default=0) }}
         unit_of_measurement: "mph"
 
 utility_meter:
@@ -656,3 +816,6 @@ sensor:
     unique_id: hcc_water_flow
     unit_time: min
     time_window: "00:05:00"
+
+  # 2026-12-10 BATTERY TRUTH: the sensor.*_battery_min_7d sources are UI statistics helpers
+  # (value_min, max_age 7 d) - YAML statistics cannot be reloaded without an HA restart.

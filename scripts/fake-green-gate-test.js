@@ -82,5 +82,37 @@ must('car: windows "All Closed" only when every window sensor reports', /wNr \? 
 must('smoke card: battery OK only on a real off', !/put\('Battery', bat2\.state === 'on' \? 'LOW' : 'OK'/.test(app));
 must("viewer: motion 'Clear' only on a real off", !/motion\.state === 'on' \? 'Detected' : 'Clear'\)/.test(app));
 
+// 9. 2026-12-10 round 2 (Jeff: guest bath leak battery "set to report okay", Sharky "not on the
+//    charger", "no way to tell if the doors are locked only closed").
+must('water chip: NORMAL blocked by a not-reporting leak sensor or a dying leak battery',
+  /var moistNr = moist\.filter\(hccNoData\)/.test(app) && /leak\.\*_battery_really_low/.test(app));
+must('doors hero: never "SECURE" (no house locks exist); not-reporting blocks ALL CLOSED',
+  !/: 'SECURE'/.test(app) && /nrD \? nrD \+ ' NOT REPORTING' : 'ALL CLOSED'/.test(app));
+must("night check doors: says locks are not monitored", /'All closed \(locks not monitored\)'/.test(app));
+must('doors card: battery LOW also from *_battery_really_low (7-day worst %)', /rlow && rlow\.state === 'on'/.test(app));
+must('vacuum: unavailable = OFFLINE with last real report, never "often clears on its own" alone',
+  /if \(hccNoData\(vac\)\)\{/.test(app) && /NOT proven docked or charging/.test(app));
+must('car banner: no hardcoded green "Everything in Control", no undeclared engine',
+  !/Everything in Control/.test(app) && !/engine && engine\.state/.test(app));
+must('car banner: unlocked is never an issue (on purpose)', !/issues\.push\('Unlocked'\)/.test(app));
+must('HA: battery_really_low template sensors exist for the leak sensors',
+  /hcc_guest_bath_leak_battery_really_low/.test(hccYaml));
+const autoYaml = R('beehive-config/automations.yaml');
+must('HA: low-battery alert triggers on *_battery_really_low', /binary_sensor\.guest_bath_leak_battery_really_low/.test(autoYaml));
+
+// 10. The spoken house status (HCC-Audit.py, Beast only - not in this repo) may exempt a known
+//     outage ONLY while its OPEN_ITEMS row is live. 12-10: a permanent mower exemption would have
+//     kept the clock saying "everything is good" after a new engine went in with a silent box.
+const AUDIT = 'C:\\Users\\jeffl\\HCC-Scripts\\HCC-Audit.py';
+if (fs.existsSync(AUDIT)) {
+  const au = fs.readFileSync(AUDIT, 'utf8');
+  must('audit: mower exemption is conditional on the live #306 row',
+    /if MOWER_ENGINE_DEAD and eid in MOWER_DEAD_EXEMPT:/.test(au) && /"MOWER ENGINE DEAD" in f\.read\(\)/.test(au) &&
+    !/BASELINE_EXACT = \{[^}]*hcc_mower/.test(au) && !/KNOWN_NOW/.test(au));
+  must('audit: AI-server exemption is conditional on the live #308 row',
+    /if AI_OFF_ON_PURPOSE and eid == "binary_sensor\.camera_ai_server_reachable":/.test(au) &&
+    !/BASELINE_EXACT = \{[^}]*camera_ai_server_reachable/.test(au));
+} else console.log('SKIP audit exemption checks (HCC-Audit.py lives on the Beast only)');
+
 console.log(fails ? `\n${fails} FAKE-GREEN CHECK(S) FAILED` : '\nALL FAKE-GREEN CHECKS PASS');
 process.exit(fails ? 1 : 0);

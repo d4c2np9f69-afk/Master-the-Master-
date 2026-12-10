@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+// FAKE-GREEN RENDER GATE — feed the REAL app dead readings and read what the SCREEN says.
+//
+// 2026-12-10. fake-green-gate-test.js checks source text; that is a component check (a reviewer
+// session called it out, rightly). This one loads index.html in Chromium, answers every /api/ha
+// call from a fixture, runs the real loaders, and asserts on the rendered DOM text.
+//   Scenario DEAD: leak sensor, a door, a light, Sharky and the car's warning sensors unavailable.
+//     Nothing may read NORMAL / ALL CLOSED / All off / Docked / No warnings.
+//   Scenario LOWBATT: everything reporting, but the guest bath leak battery is really low
+//     (Jeff 12-10: "somebody has set that to report okay"). Water must say BATTERY, doors ALL CLOSED.
+// Fixture is synthetic (repo is public) but uses the real entity ids / device classes from live HA.
+// Usage: node scripts/fake-green-render-test.js
+const fs = require('fs'), path = require('path'), http = require('http');
+const REPO = path.join(__dirname, '..');
+const { chromium } = require(path.join(REPO, 'node_modules', 'playwright'));
+
+const E = (id, state, attrs) => ({ entity_id: id, state, attributes: attrs || {}, last_changed: '2026-12-10T12:00:00Z', last_updated: '2026-12-10T12:00:00Z' });
+function base(o) {
+  const u = o.dead;
+  return [
+    E('binary_sensor.guest_bath_leak_water_leak', u ? 'unavailable' : 'off', { device_class: 'moisture', friendly_name: 'Guest Bath Leak Water Leak' }),
+    E('binary_sensor.kitchen_sink_leak_water_leak', 'off', { device_class: 'moisture', friendly_name: 'Kitchen Sink Leak Water Leak' }),
+    E('binary_sensor.guest_bath_leak_battery_low', 'off', { device_class: 'battery' }),
+    E('binary_sensor.guest_bath_leak_battery_really_low', o.lowBatt ? 'on' : 'off', { device_class: 'battery', friendly_name: 'Guest Bath Leak Battery Really Low' }),
+    E('sensor.guest_bath_leak_battery', '50', { device_class: 'battery' }),
+    E('sensor.water_meter_reading', '292449.0', {}),
+    E('binary_sensor.front_door_contact', 'off', { device_class: 'door', friendly_name: 'Front Door Contact' }),
+    E('binary_sensor.back_deck_door_contact', u ? 'unavailable' : 'off', { device_class: 'door', friendly_name: 'Back Deck Door Contact' }),
+    E('sensor.front_door_battery', '100', { device_class: 'battery' }),
+    E('sensor.back_deck_door_battery', '90', { device_class: 'battery' }),
+    E('light.bedroom_cans', u ? 'unavailable' : 'off', { friendly_name: 'Bedroom Cans' }),
+    E('light.livingroom_cans', 'off', { friendly_name: 'Livingroom Cans' }),
+    E('vacuum.sharky', u ? 'unavailable' : 'docked', u ? { friendly_name: 'Sharky' } : { friendly_name: 'Sharky', battery_level: 100 }),
+    E('lock.gle_350_lock', 'unlocked', { friendly_name: 'GLE 350 Lock' }),
+    E('sensor.gle_350_odometer', '60106', {}),
+    ...['engine_light_warning', 'low_brake_fluid_warning', 'low_coolant_level_warning', 'tire_warning', 'low_wash_water_warning']
+      .map((k) => E('binary_sensor.gle_350_' + k, u ? 'unavailable' : 'off', {})),
+  ];
+}
+const vacHistory = [[{ state: 'idle', last_changed: '2026-12-06T19:52:00Z' }, { state: 'unavailable', last_changed: '2026-12-10T19:10:00Z' }]];
+
+const srv = http.createServer((q, r) => {
+  let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
+  const f = path.join(REPO, p);
+  if (!f.startsWith(REPO) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'Content-Type': p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' });
+  fs.createReadStream(f).pipe(r);
+});
+
+let fails = 0;
+function must(name, ok, got) { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '   got: ' + JSON.stringify(got))); if (!ok) fails++; }
+
+async function run(browser, port, states) {
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1536, height: 864 } });
+  await ctx.route('**/api/**', (rt) => {
+    const u = new URL(rt.request().url());
+    if (u.pathname === '/api/ha') {
+      const hp = u.searchParams.get('path') || '';
+      if (hp === '/api/states') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(states) });
+      if (hp.indexOf('/api/history/period/') === 0 && hp.indexOf('vacuum.sharky') >= 0) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(vacHistory) });
+      if (hp.indexOf('/api/states/') === 0) { const s = states.find((x) => x.entity_id === hp.slice(12)); return rt.fulfill({ status: s ? 200 : 404, contentType: 'application/json', body: JSON.stringify(s || {}) }); }
+      return rt.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    }
+    return rt.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
+  await pg.addInitScript(() => { localStorage.setItem('ha_token', 'test-token'); });
+  await pg.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForTimeout(3000);
+  await pg.evaluate(() => { if (typeof haStatesInvalidate === 'function') haStatesInvalidate(); loadGuardian(); loadCar(); loadVacuum(); guardianNightCheck(); });
+  await pg.waitForTimeout(4000);
+  const out = await pg.evaluate(() => {
+    const t = (el) => (el ? el.innerText.replace(/\s+/g, ' ').trim() : '(missing)');
+    return {
+      water: t(document.getElementById('grd-water')), doors: t(document.getElementById('grd-doors')),
+      vac: t(document.getElementById('vacBanner')), car: t(document.querySelector('#tab-car-status .wx-banner')),
+      doorsCard: t(document.getElementById('doorsCard')), body: document.body.innerText.replace(/\s+/g, ' '),
+    };
+  });
+  await ctx.close();
+  out.errs = errs;
+  return out;
+}
+
+(async () => {
+  await new Promise((res) => srv.listen(0, '127.0.0.1', res));
+  const port = srv.address().port;
+  const browser = await chromium.launch();
+  const nc = (b) => (b.match(/Night Check.{0,400}/) || [''])[0];
+  try {
+    const d = await run(browser, port, base({ dead: true }));
+    must('DEAD water chip: not NORMAL, says NOT REPORTING', !/NORMAL/.test(d.water) && /NOT REPORTING/.test(d.water), d.water);
+    must('DEAD doors hero: not ALL CLOSED/SECURE, says NOT REPORTING', !/ALL CLOSED|SECURE/.test(d.doors) && /NOT REPORTING/.test(d.doors), d.doors);
+    must('DEAD doors card: the dead contact reads NO DATA', /NO DATA/.test(d.doorsCard), d.doorsCard);
+    must('DEAD vacuum: OFFLINE + last real report, never "Docked"', /OFFLINE/.test(d.vac) && /Last real report/.test(d.vac) && !/Docked/.test(d.vac), d.vac);
+    must('DEAD car banner: not an all-clear', !/No warnings from the car|Everything in Control/.test(d.car), d.car);
+    must('DEAD night check: doors + lights say not reporting, no "All closed"/"All off"',
+      /Doors \/ windows[^]*not reporting/.test(d.body) && /Lights[^]*not reporting/.test(d.body) && !/All closed \(locks not monitored\)/.test(d.body) && !/All off/.test(d.body), nc(d.body));
+    must('DEAD: no page errors', d.errs.length === 0, d.errs);
+
+    const g = await run(browser, port, base({ dead: false, lowBatt: true }));
+    must('LOWBATT water chip: says BATTERY: Guest Bath Leak, not NORMAL', /BATTERY: Guest Bath Leak/.test(g.water) && !/NORMAL/.test(g.water), g.water);
+    must('LOWBATT doors hero: ALL CLOSED (never SECURE)', /ALL CLOSED/.test(g.doors) && !/SECURE/.test(g.doors), g.doors);
+    must('LOWBATT night check: "All closed (locks not monitored)", never "All secure" (no house locks exist)',
+      /All closed \(locks not monitored\)/.test(g.body) && /door locks are not monitored/.test(g.body) && !/All secure/.test(g.body), nc(g.body));
+    must('LOWBATT car banner: real all-clear only now, unlocked not an issue', /No warnings from the car/.test(g.car), g.car);
+    must('LOWBATT vacuum: Docked', /Docked/.test(g.vac), g.vac);
+    must('LOWBATT: no page errors', g.errs.length === 0, g.errs);
+  } finally { await browser.close(); srv.close(); }
+  console.log(fails ? `\n${fails} RENDER CHECK(S) FAILED` : '\nALL FAKE-GREEN RENDER CHECKS PASS');
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });
