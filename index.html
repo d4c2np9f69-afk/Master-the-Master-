@@ -13348,7 +13348,7 @@ function garagePositionId(){ return 'binary_sensor.garage_door_down_contact'; }
 function garageIsOverheadDoor(entityId){
   var id = String(entityId || '').toLowerCase();
   if (id.indexOf('garage') < 0) return false;
-  return !/(battery|_low|motion|camera|tamper|spare|update|connectivity|problem|linkquality|signal|man_door|man-door|person_door|light|lock)/.test(id);
+  return !/(battery|_low|motion|camera|tamper|spare|update|connectivity|problem|linkquality|signal|man_door|man-door|person_door|light|lock|laptop|online|hcc_machines|hcc_studio|secure)/.test(id);  // 12-11: + machine-presence/studio sensors and garage_secure (both on = fine, read as door OPEN on the fallback path)
 }
 function garagePickOne(states, domain, exactId, extraOk){
   var exact = states.filter(function(s){ return s.entity_id === exactId; })[0];
@@ -13451,8 +13451,14 @@ function loadStudio(){
       if (dCard) dCard.style.display = 'none';
     }
 
-    var n = pow.length + door.length;
-    if (n) set('wx-go', '\u2705 Bench online \u2014 <b>' + n + '</b> studio device(s) reporting');
+    // 2026-12-11: count only entities with a real state. 'unavailable'/'unknown' are NOT reporting;
+    // counting them painted a green "15 reporting" over 3 UNAVAILABLE rows (fake-green).
+    var all = pow.concat(door);
+    var dead = all.filter(function(s){ return s.state === 'unavailable' || s.state === 'unknown'; });
+    var n = all.length - dead.length;
+    if (n && !dead.length) set('wx-go', '\u2705 Bench online \u2014 <b>' + n + '</b> studio device(s) reporting');
+    else if (n) set('wx-caution', '\u26a0\ufe0f <b>' + n + '</b> of ' + all.length + ' studio device(s) reporting \u2014 <b>'
+      + dead.length + ' not reporting</b>: ' + dead.map(function(s){ return escHtml((s.attributes && s.attributes.friendly_name) || s.entity_id); }).join(', '));
     else   set('wx-caution', '\u26a0\ufe0f Beehive answered, but nothing in the garage is reporting yet');
   })
   .catch(function(e){

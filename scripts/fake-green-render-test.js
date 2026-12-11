@@ -34,6 +34,8 @@ function base(o) {
     E('vacuum.sharky', u ? 'unavailable' : 'docked', u ? { friendly_name: 'Sharky' } : { friendly_name: 'Sharky', battery_level: 100 }),
     E('lock.gle_350_lock', 'unlocked', { friendly_name: 'GLE 350 Lock' }),
     E('sensor.gle_350_odometer', '60106', {}),
+    E('binary_sensor.hcc_machines_garage_laptop_online', 'on', { friendly_name: 'HCC Machines Garage laptop online' }),
+    E('binary_sensor.hcc_studio_recording', u ? 'unavailable' : 'off', { friendly_name: 'HCC Studio Recording' }),
     ...['engine_light_warning', 'low_brake_fluid_warning', 'low_coolant_level_warning', 'tire_warning', 'low_wash_water_warning']
       .map((k) => E('binary_sensor.gle_350_' + k, u ? 'unavailable' : 'off', {})),
     // 2026-12-10: Home Status counted every *door* binary_sensor - these three 'on' read as "3 open".
@@ -73,14 +75,14 @@ async function run(browser, port, states) {
   await pg.addInitScript(() => { localStorage.setItem('ha_token', 'test-token'); });
   await pg.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3000);
-  await pg.evaluate(() => { if (typeof haStatesInvalidate === 'function') haStatesInvalidate(); loadGuardian(); loadCar(); loadVacuum(); guardianNightCheck(); if (typeof loadHomeStatus === 'function') loadHomeStatus(); if (typeof updateDashboard === 'function') { try { updateDashboard(); } catch (e) {} } if (typeof renderReadiness === 'function') { try { renderReadiness(); } catch (e) {} } });
+  await pg.evaluate(() => { if (typeof haStatesInvalidate === 'function') haStatesInvalidate(); loadGuardian(); loadCar(); loadVacuum(); guardianNightCheck(); if (typeof loadHomeStatus === 'function') loadHomeStatus(); if (typeof loadStudio === 'function') loadStudio(); if (typeof updateDashboard === 'function') { try { updateDashboard(); } catch (e) {} } if (typeof renderReadiness === 'function') { try { renderReadiness(); } catch (e) {} } });
   await pg.waitForTimeout(4000);
   const out = await pg.evaluate(() => {
     const t = (el) => (el ? el.innerText.replace(/\s+/g, ' ').trim() : '(missing)');
     return {
       water: t(document.getElementById('grd-water')), doors: t(document.getElementById('grd-doors')),
       vac: t(document.getElementById('vacBanner')), car: t(document.querySelector('#tab-car-status .wx-banner')),
-      doorsCard: t(document.getElementById('doorsCard')), cond: t(document.getElementById('dashCond')), ready: t(document.getElementById('readyReasons')), home: t(document.getElementById('homeStatusRows')), body: document.body.innerText.replace(/\s+/g, ' '),
+      doorsCard: t(document.getElementById('doorsCard')), studio: t(document.getElementById('studioBanner')), cond: t(document.getElementById('dashCond')), ready: t(document.getElementById('readyReasons')), home: t(document.getElementById('homeStatusRows')), body: document.body.innerText.replace(/\s+/g, ' '),
     };
   });
   await ctx.close();
@@ -105,6 +107,8 @@ async function run(browser, port, states) {
     must('DEAD home status: dead light + dead door say not reporting, never "All off"/"All closed"',
       /Lights\s*1 not reporting/.test(d.home) && /Doors\/Covers\s*1 not reporting/.test(d.home) && !/All off|All closed/.test(d.home), d.home);
     must('DEAD: no page errors', d.errs.length === 0, d.errs);
+    // 2026-12-11 live walk: banner said 'Bench online - 15 reporting' over 3 UNAVAILABLE studio rows.
+    must('DEAD studio banner: an unavailable studio entity is not counted as reporting', /not reporting/.test(d.studio) && !/Bench online/.test(d.studio), d.studio);
 
     const g = await run(browser, port, base({ dead: false, lowBatt: true }));
     must('LOWBATT water chip: says BATTERY: Guest Bath Leak, not NORMAL', /BATTERY: Guest Bath Leak/.test(g.water) && !/NORMAL/.test(g.water), g.water);
@@ -120,6 +124,7 @@ async function run(browser, port, states) {
     must('MOWER: engine down (#306) - Condition never a % and readiness never "health excellent"',
       /DOWN/.test(g.cond) && !/health excellent/.test(g.ready), { cond: g.cond, ready: g.ready });
     must('LOWBATT: no page errors', g.errs.length === 0, g.errs);
+    must('LOWBATT studio banner: every studio entity live -> Bench online', /Bench online/.test(g.studio) && !/not reporting/.test(g.studio), g.studio);
 
     const l = await run(browser, port, base({ dead: false, lightOn: true }));
     must('LIGHT ON home status: says 1 on', /Lights\s*1 on/.test(l.home), l.home);
