@@ -173,18 +173,24 @@ try {
   # STARTED. Not RUNNING, or started < 10 min ago = "not loaded yet", said as such with the re-check.
   # Outside that window the alarm below is UNCHANGED - a real dead sensor still alarms.
   # $env:HCC_HOOK_SIM_HA_START_MIN is TEST-ONLY, to prove this branch without restarting HA.
-  $haRun = ''; $startedMin = $null
+  # LOOP GUARD (peer review 12-11 00:10): a crash-looping HA is ALWAYS "started < 10 min ago", so the
+  # warm-up branch alone would never alarm at the worst moment. 2+ 'started' in 30 min = RESTART LOOP = red.
+  $haRun = ''; $startedMin = $null; $nStarts = 0
   if ($silent.Count) {
     try { $haRun = [string](Invoke-RestMethod -Uri 'http://192.168.1.66:8123/api/config' -Headers $hh -TimeoutSec 5 -ErrorAction Stop).state } catch { }
     try {
-      $since = (Get-Date).ToUniversalTime().AddMinutes(-15).ToString('yyyy-MM-ddTHH:mm:ssZ')
+      $since = (Get-Date).ToUniversalTime().AddMinutes(-30).ToString('yyyy-MM-ddTHH:mm:ssZ')
       $lb = Invoke-RestMethod -Uri ("http://192.168.1.66:8123/api/logbook/" + $since) -Headers $hh -TimeoutSec 6 -ErrorAction Stop
-      $hs = @($lb | Where-Object { $_.domain -eq 'homeassistant' -and "$($_.message)" -match 'started' }) | Select-Object -Last 1
+      $allStarts = @($lb | Where-Object { $_.domain -eq 'homeassistant' -and "$($_.message)" -match 'started' })
+      $nStarts = $allStarts.Count
+      $hs = $allStarts | Select-Object -Last 1
       if ($hs) { $startedMin = [math]::Round(((Get-Date).ToUniversalTime() - [datetime]::Parse($hs.when).ToUniversalTime()).TotalMinutes, 1) }
     } catch { }
     if ($env:HCC_HOOK_SIM_HA_START_MIN) { $startedMin = [double]$env:HCC_HOOK_SIM_HA_START_MIN }
+    if ($env:HCC_HOOK_SIM_HA_STARTS) { $nStarts = [int]$env:HCC_HOOK_SIM_HA_STARTS }
   }
-  $warming = ($haRun -and $haRun -ne 'RUNNING') -or ($null -ne $startedMin -and $startedMin -lt 10)
+  $haLoop  = ($nStarts -ge 2)
+  $warming = (-not $haLoop) -and (($haRun -and $haRun -ne 'RUNNING') -or ($null -ne $startedMin -and $startedMin -lt 10))
   if ($silent.Count -and $warming) {
     $out += ("  HA IS STARTING UP (state={0}, started {1} min ago) - {2} critical sensor(s) not loaded YET:" -f `
              $(if ($haRun) { $haRun } else { '?' }), $(if ($null -ne $startedMin) { $startedMin } else { '?' }), $silent.Count)
@@ -193,6 +199,7 @@ try {
     $out += "      Re-check /api/states 10 min after start. Do NOT reload MQTT or touch devices for this."
   }
   elseif ($silent.Count) {
+    if ($haLoop) { $out += ("  *** HA RESTART LOOP - {0} 'started' events in 30 min. HA itself is failing; the sensors below are its casualties ***" -f $nStarts) }
     $out += ("  *** {0} CRITICAL SENSOR(S) SILENT - DATA IS BEING LOST RIGHT NOW ***" -f $silent.Count)
     foreach ($x in $silent) { $out += ("      " + $x) }
     $out += "      A quiet house STILL reports. Silence = broken pipeline, not calm."

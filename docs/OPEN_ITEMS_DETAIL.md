@@ -28,6 +28,9 @@ Fix = `Hook-SessionStart.ps1`: when anything is missing/offline it asks `/api/co
 normal → "all reporting - OK"; fake missing + started 3 min → "HA IS STARTING UP"; fake missing, real start
 (3 h ago) → "*** 1 CRITICAL SENSOR(S) SILENT". ⚠️ Not proven live: the `state != RUNNING` leg during a real
 restart — it will be proven by the next restart's banner.
+**Loop guard (peer review 00:10):** a crash-looping HA is always "started < 10 min", so warm-up alone would
+never alarm. 2+ `started` in 30 min → red "HA RESTART LOOP" + the unchanged alarm. Proven 4 ways with
+`HCC_HOOK_SIM_HA_STARTS`: normal OK · 1 start → STARTING UP · 3 starts → RESTART LOOP + SILENT · real start → SILENT.
 
 ## #281
 
