@@ -36,6 +36,10 @@ function base(o) {
     E('sensor.gle_350_odometer', '60106', {}),
     ...['engine_light_warning', 'low_brake_fluid_warning', 'low_coolant_level_warning', 'tire_warning', 'low_wash_water_warning']
       .map((k) => E('binary_sensor.gle_350_' + k, u ? 'unavailable' : 'off', {})),
+    // 2026-12-10: Home Status counted every *door* binary_sensor - these three 'on' read as "3 open".
+    ...(o.noise ? [E('binary_sensor.front_door_battery_low', 'on', { device_class: 'battery' }),
+      E('binary_sensor.301_front_doorbell_motion', 'on', { device_class: 'motion' }),
+      E('binary_sensor.ai_doorbell_301_driveway', 'on', {})] : []),
   ];
 }
 const vacHistory = [[{ state: 'idle', last_changed: '2026-12-06T19:52:00Z' }, { state: 'unavailable', last_changed: '2026-12-10T19:10:00Z' }]];
@@ -119,6 +123,9 @@ async function run(browser, port, states) {
 
     const l = await run(browser, port, base({ dead: false, lightOn: true }));
     must('LIGHT ON home status: says 1 on', /Lights\s*1 on/.test(l.home), l.home);
+    const z = await run(browser, port, base({ dead: false, noise: true }));
+    must('NOISE home status: a door battery-low flag, doorbell motion and a camera AI sensor are not open doors',
+      /Doors\/Covers\s*All closed/.test(z.home) && !/open/.test(z.home), z.home);
     must('LIGHT ON night check: headline never "All closed & off" while a light is on', !/All closed & off/.test(l.body) && /A few things need a look/.test(l.body) && /1 still on/.test(nc(l.body)), nc(l.body));
   } finally { await browser.close(); srv.close(); }
   console.log(fails ? `\n${fails} RENDER CHECK(S) FAILED` : '\nALL FAKE-GREEN RENDER CHECKS PASS');

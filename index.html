@@ -12278,7 +12278,9 @@ function loadHomeStatus() {
     var lights = states.filter(function(s){ return s.entity_id.startsWith('light.') && !/^light\.[a-z0-9_]*_repeater$/.test(s.entity_id); });
     var locks  = states.filter(function(s){ return s.entity_id.startsWith('lock.') && !/^lock\.gle_350/.test(s.entity_id); });
     var climate = states.filter(function(s){ return s.entity_id.startsWith('climate.'); });
-    var doors  = states.filter(function(s){ return s.entity_id.startsWith('cover.') || (s.entity_id.startsWith('binary_sensor.') && s.entity_id.indexOf('door')>=0); });
+    // 2026-12-10: was every cover + every binary_sensor with 'door' in its id = 25 entities incl. battery-low flags, camera AI
+    // doorbell sensors, doorbell motion and the car's windows - a doorbell ring or a low battery read as "1 open". Same filter as the doors card now.
+    var doors  = hccDoorSensors(states).concat(states.filter(function(s){ return s.entity_id.startsWith('cover.') && !/^cover\.gle_350/.test(s.entity_id); }));
     var lightsOn = lights.filter(function(l){ return l.state==='on'; }).length;
     var lightsNr = lights.filter(hccNoData).length;
     var locksNr = locks.filter(hccNoData).length;
