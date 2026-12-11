@@ -1,4 +1,4 @@
-<#
+﻿<#
   Studio-Obs.ps1  --  the lab's OBS control channel (#300 step 4)
 
   SCOPE, STATED FIRST: the only devices named here are the two USB webcams physically
@@ -209,6 +209,26 @@ function Ensure-Cam([string] $name, [string] $scene, $dev) {
 # ======================================================================================
 switch ($Command.ToLower()) {
 
+'windowcap' {
+    # Capture an already-open window (e.g. the vendor's V-SCOPE viewer) into scene '20 MICROSCOPE'.
+    # Arg1 = text to match in the window list (default 'V-SCOPE'). Added 2026-11-19: the microscope
+    # will not stream through OBS's own camera source, but the vendor viewer shows it fine.
+    $match = if ($Arg1) { $Arg1 } else { 'V-SCOPE' }
+    $name  = 'WIN Microscope (viewer)'
+    Connect-Obs | Out-Null
+    $ins = (Invoke-Obs 'GetInputList').inputs | ForEach-Object { $_.inputName }
+    if ($ins -notcontains $name) {
+        Invoke-Obs 'CreateInput' @{ sceneName = '20 MICROSCOPE'; inputName = $name; inputKind = 'window_capture' } | Out-Null
+        Say "input created: $name -> 20 MICROSCOPE"
+    } else { Say "input present: $name" }
+    $opts = (Invoke-Obs 'GetInputPropertiesListPropertyItems' @{ inputName = $name; propertyName = 'window' }).propertyItems
+    $hit  = $opts | Where-Object { "$($_.itemName)$($_.itemValue)" -match [regex]::Escape($match) } | Select-Object -First 1
+    if (-not $hit) { Say ("no open window matches '{0}'. Windows OBS can see: {1}" -f $match, (($opts | ForEach-Object { $_.itemName }) -join ' | ')) 'FAIL'; Close-Obs; break }
+    Invoke-Obs 'SetInputSettings' @{ inputName = $name; inputSettings = @{ window = $hit.itemValue; method = 2; cursor = $false }; overlay = $true } | Out-Null
+    Say ("bound to window: {0}" -f $hit.itemName) 'PASS'
+    Close-Obs
+}
+
 'devices' {
     Connect-Obs | Out-Null
     $script:ProbeInput = 'hcc-probe-' + (Get-Random)
@@ -304,7 +324,7 @@ switch ($Command.ToLower()) {
     $kiyo  = Resolve-Cam $devs $script:CAMS.kiyo
     $lid   = Resolve-Cam $devs $script:CAMS.builtin
     # the microscope: any USB video device that is NOT the Kiyo, NOT the lid cam, NOT a virtual one
-    $scope = Resolve-Cam $devs 'usb#vid_' @($script:CAMS.kiyo, $script:CAMS.builtin, 'device_sw_')
+    $scope = Resolve-Cam $devs 'usb#(22)?vid_' @($script:CAMS.kiyo, $script:CAMS.builtin, 'device_sw_')
 
     Say ("kiyo       : {0}" -f $(if ($kiyo)  { $kiyo.itemName }  else { 'NOT FOUND' }))
     Say ("lid cam    : {0}" -f $(if ($lid)   { $lid.itemName }   else { 'NOT FOUND' }))
@@ -430,6 +450,9 @@ switch ($Command.ToLower()) {
         scene      = ''
         collection = ''
         obsVersion = ''
+        kiyoKnown  = $false      # 2026-12-10 (#300): is OBS HOLDING the Kiyo right now?
+        kiyoActive = $false      #   = 'CAM Bench (Kiyo)' active (program) OR showing (preview/projector)
+        kiyoWhy    = ''
         at         = (Get-Date -Format 'yyyy-MM-ddTHH:mm:sszzz')
     }
     try {
@@ -444,6 +467,14 @@ switch ($Command.ToLower()) {
         $out.collection = [string]$col.currentSceneCollectionName
         $out.obsVersion = [string]$v.obsVersion
         $out.ok         = $true
+        # Own try: a missing/renamed Kiyo source must NOT turn a good recording read into ok=false.
+        # deactivate_when_not_showing = true, so OBS opens the device only while the source is
+        # active or showing; kiyoActive=false therefore means OBS has RELEASED the camera.
+        try {
+            $ka = Invoke-Obs 'GetSourceActive' @{ sourceName = 'CAM Bench (Kiyo)' }
+            $out.kiyoActive = [bool]($ka.videoActive -or $ka.videoShowing)
+            $out.kiyoKnown  = $true
+        } catch { $out.kiyoWhy = (($_.Exception.Message -split "`n")[0]).Trim() }
     } catch {
         # The first line only: a .NET socket exception's full text runs to many lines and
         # this payload has to stay ONE line to be parseable.
@@ -491,7 +522,7 @@ switch ($Command.ToLower()) {
             Say ("fitted {0} / {1}{2}" -f $sc, $it.sourceName, $(if ($pip) { '  (inset)' } else { '' }))
         }
     }
-    # Kiyo: OBS's default (uncompressed YUY2) fails with DShow 0x800705AA "Insufficient system resources" (USB bandwidth, unproven; the real cause was old Kiyo firmware, fixed by the 1.5.0.1 update 11-19).
+    # Kiyo: OBS's default (uncompressed YUY2) fails with DShow 0x800705AA "Insufficient system resources" (USB bandwidth, seen 11-18 23:37).
     # Pin it to compressed MJPEG 1080p30 (video_format 400 = MJPEG); the lid webcam only does 1280x720 MJPEG, so pin that too.
     Invoke-Obs 'SetInputSettings' @{ inputName = 'CAM Bench (Kiyo)'; overlay = $true; inputSettings = @{ res_type = 1; resolution = '1920x1080'; frame_interval = 333333; video_format = 400 } } | Out-Null
     Invoke-Obs 'SetInputSettings' @{ inputName = 'CAM Face (lid)';   overlay = $true; inputSettings = @{ res_type = 1; resolution = '1280x720';  frame_interval = 333333; video_format = 400 } } | Out-Null
@@ -558,3 +589,4 @@ switch ($Command.ToLower()) {
 }
 default { throw "unknown command '$Command' - try: status | json | build | audio | video | mute | setinput | devices | scene | record | projector | shot" }
 }
+
