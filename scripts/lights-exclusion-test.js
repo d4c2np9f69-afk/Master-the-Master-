@@ -29,7 +29,7 @@ const block = src.slice(start, end);
 const sfx = src.match(/var LIGHT_CONFIG_SUFFIX = (\/.*\/);/);
 if (!sfx) { console.error('✗ lights-exclusion-test: LIGHT_CONFIG_SUFFIX not found'); process.exit(1); }
 
-const run = new Function('states', 'LIGHT_CONFIG_SUFFIX', 'lightIsIrrigation', 'isVacuumSwitch',
+const run = new Function('states', 'LIGHT_CONFIG_SUFFIX', 'lightIsIrrigation', 'isVacuumSwitch', 'hccIsGroup',
   block + '\nreturn devs.map(function(d){ return d.entity_id; });');
 
 const st = (id, a) => ({ entity_id: id, state: 'on', attributes: a || {} });
@@ -46,14 +46,19 @@ const states = [
   // the card to look right: the card held 16 entities and only 9 were lights or plugs.
   st('switch.smoke_and_co2_identifying'),            // fires the Kidde's own chirp
   st('switch.living_room_echo_dot_amazon_kids'),     // an Alexa setting, not a device
+  // 2026-12-11 live walk: an HA light GROUP of two cans already listed - a 9th 'device', a 2nd 'on'.
+  st('light.all_lights', { entity_id: ['light.livingroom_cans', 'light.kitchen_dining_room_cans'] }),
   st('light.livingroom_cans'), st('light.bedroom_cans'), st('light.kitchen_dining_room_cans'), // must be IN
   st('switch.bed_lamp_socket_1', { device_class: 'outlet' }), st('switch.masterbath_cans'),
 ];
-const kept = run(states, eval(sfx[1]), () => false, () => false);
+// the REAL group rule, cut from index.html like the filter itself
+const grp = src.match(/function hccIsGroup\(s\)\{[^\n]*\}/);
+if (!grp) { console.error('✗ lights-exclusion-test: hccIsGroup not found'); process.exit(1); }
+const kept = run(states, eval(sfx[1]), () => false, () => false, new Function('return ' + grp[0])());
 
 const mustOut = ['light.garage_repeater', 'light.floating_repeater', 'switch.ac_relay',
   'switch.garage_garage_door_opener', 'switch.301_alarm_light', 'switch.house_alarm',
-  'switch.smoke_and_co2_identifying', 'switch.living_room_echo_dot_amazon_kids'];
+  'switch.smoke_and_co2_identifying', 'switch.living_room_echo_dot_amazon_kids', 'light.all_lights'];
 const mustIn = ['light.livingroom_cans', 'light.bedroom_cans', 'light.kitchen_dining_room_cans',
   'switch.bed_lamp_socket_1', 'switch.masterbath_cans'];
 

@@ -31,6 +31,7 @@ function base(o) {
     E('light.bedroom_cans', u ? 'unavailable' : 'off', { friendly_name: 'Bedroom Cans' }),
     E('light.livingroom_cans', o.lightOn ? 'on' : 'off', { friendly_name: 'Livingroom Cans' }),
     E('light.garage_repeater', 'on', { friendly_name: 'Garage Repeater' }),   // mesh repeater, on 24/7 on purpose
+    E('light.all_lights', o.lightOn ? 'on' : 'off', { friendly_name: 'All Lights', entity_id: ['light.livingroom_cans', 'light.kitchen_dining_room_cans'] }),   // an HA GROUP of lights listed above - not a device (live walk 12-11)
     E('vacuum.sharky', u ? 'unavailable' : 'docked', u ? { friendly_name: 'Sharky' } : { friendly_name: 'Sharky', battery_level: 100 }),
     E('lock.gle_350_lock', 'unlocked', { friendly_name: 'GLE 350 Lock' }),
     E('sensor.gle_350_odometer', '60106', {}),
@@ -95,7 +96,7 @@ async function run(browser, port, states) {
     };
   });
   // IRR: open the tab the way the nav does, then read the drought cell + the winter note (date-independent).
-  await pg.evaluate(() => { try { hccSection('irrigation', null); } catch (e) {} });
+  await pg.evaluate(() => { try { loadLights(); hccSection('irrigation', null); } catch (e) {} });
   await pg.waitForTimeout(2500);
   out.extra = await pg.evaluate(() => {
     const keep = IRR_WINTERIZED;
@@ -103,7 +104,7 @@ async function run(browser, port, states) {
     IRR_WINTERIZED = { from: '2999-01-01', until: '2999-02-01' }; const outWin = irrWinterNote();
     IRR_WINTERIZED = keep;
     const g = (i) => { const e = document.getElementById(i); return e ? e.textContent.trim() : '(missing)'; };
-    return { drought: g('wxDroughtCat'), inWin, outWin, rpm: g('sensorRpm'), speed: g('sensorSpeed') };
+    return { drought: g('wxDroughtCat'), inWin, outWin, rpm: g('sensorRpm'), speed: g('sensorSpeed'), lightsBanner: g('lightsBanner'), lightsRows: [...document.querySelectorAll('#lightsList .hs-label')].map((e) => e.textContent.trim()) };
   });
   await ctx.close();
   out.errs = errs;
@@ -155,6 +156,8 @@ async function run(browser, port, states) {
 
     const l = await run(browser, port, base({ dead: false, lightOn: true }));
     must('LIGHT ON home status: says 1 on', /Lights\s*1 on/.test(l.home), l.home);
+    // 2026-12-11 live walk: light.all_lights is an HA GROUP of two cans already listed; it counted as a 9th device and a 2nd 'on'.
+    must('LIGHT ON lights card: a light GROUP is not a device - "1 of 2 on", no "All Lights" row', /1 of 2 on/.test(l.extra.lightsBanner) && !l.extra.lightsRows.includes('All Lights'), [l.extra.lightsBanner, l.extra.lightsRows]);
     const z = await run(browser, port, base({ dead: false, noise: true }));
     must('NOISE home status: a door battery-low flag, doorbell motion and a camera AI sensor are not open doors',
       /Doors\/Covers\s*All closed/.test(z.home) && !/open/.test(z.home), z.home);

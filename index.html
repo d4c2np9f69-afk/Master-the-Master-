@@ -12305,7 +12305,7 @@ function loadHomeStatus() {
     // "Lights 3 on" (two were the Zigbee *_repeater plugs, on 24/7 on purpose), "Locks CHECK" in red
     // (the only lock in HA is the Mercedes, unlocked ON PURPOSE - CLAUDE.md settled call), and would
     // have said "All closed" over a dead door contact. Same rules as the Night Check now.
-    var lights = states.filter(function(s){ return s.entity_id.startsWith('light.') && !/^light\.[a-z0-9_]*_repeater$/.test(s.entity_id); });
+    var lights = hccRealLights(states);
     var locks  = states.filter(function(s){ return s.entity_id.startsWith('lock.') && !/^lock\.gle_350/.test(s.entity_id); });
     var climate = states.filter(function(s){ return s.entity_id.startsWith('climate.'); });
     // 2026-12-10: was every cover + every binary_sensor with 'door' in its id = 25 entities incl. battery-low flags, camera AI
@@ -13080,7 +13080,7 @@ function guardianNightCheck(){
     // 12-10 live retest: the Zigbee mesh repeaters enumerate as light.* and stay on 24/7 on purpose
     // (Jeff 09-28), so Night Check said "3 still on" with ONE real light on. Same filter as the Lights card.
     // And lights on / not reporting is an issue: the headline said "All closed & off" above "3 still on".
-    var lights = states.filter(function(s){ return s.entity_id.indexOf('light.') === 0 && !/^light\.[a-z0-9_]*_repeater$/.test(s.entity_id); });
+    var lights = hccRealLights(states);
     if (lights.length){ any = true; var on = lights.filter(function(l){ return l.state === 'on'; }).length; var lnr = lights.filter(hccNoData).length; if (on || lnr) anyIssue = true; rows += grdRow(on === 0 && lnr === 0, 'Lights', (on === 0 && lnr === 0) ? 'All off' : [on ? on + ' still on' : '', lnr ? lnr + ' not reporting' : ''].filter(Boolean).join(', ')); }
     if (!any) rows = '<div style="color:var(--muted)">No door / garage / lock / light sensors in Beehive yet. As you add them, Night Check will report each one here.</div>';
     var head = any ? (anyIssue ? '<div class="wx-banner wx-caution" style="margin-bottom:10px">&#9888;&#65039; A few things need a look</div>' : '<div class="wx-banner wx-go" style="margin-bottom:10px">&#127769; All closed &amp; off — good night (door locks are not monitored)</div>') : '';
@@ -13206,6 +13206,7 @@ function loadLights(){
       // and the brightness slider here were switching the mesh's routers off. Anchored rule, not a
       // bare "contains" (§19 Pattern 2). HA also turns them back on (hcc_zigbee_repeaters_stay_on).
       if (/^light\.[a-z0-9_]*_repeater$/.test(s.entity_id)) return false;
+      if (hccIsGroup(s)) return false; // 2026-12-11: light.all_lights = a GROUP of two cans already listed
       if (s.entity_id.indexOf('light.') === 0) return true;
       if (s.entity_id.indexOf('switch.') !== 0) return false;
       if (lightIsIrrigation(s) || isVacuumSwitch(s)) return false; // sprinklers, vacuum settings
@@ -13308,6 +13309,12 @@ function hccDoorSensors(states){
 function hccDoorIsOpen(s){ return s.state === 'on' || s.state === 'open'; }
 // 2026-12-10 fake-green sweep: a contact that is unavailable/unknown is NOT closed. It must never
 // count toward 'Secure' / 'Closed' / 'Clear' - it reads as NO DATA, in warning colour.
+// 2026-12-11 live walk: light.all_lights is an HA GROUP (attributes.entity_id = [livingroom, kitchen cans]).
+// Counted as a device it made the Lights card read '4 of 9 on' (8 real) and Home Status / Night Check
+// say '2 on' with ONE light on. A group is not a device: its members are already counted.
+function hccIsGroup(s){ return Array.isArray(s && s.attributes && s.attributes.entity_id); }
+// Real lights: no Zigbee mesh repeaters (light.*_repeater, on 24/7 on purpose, Jeff 09-28) and no groups.
+function hccRealLights(states){ return states.filter(function(s){ return s.entity_id.indexOf('light.') === 0 && !/^light\.[a-z0-9_]*_repeater$/.test(s.entity_id) && !hccIsGroup(s); }); }
 function hccNoData(s){ return !s || s.state === 'unavailable' || s.state === 'unknown' || s.state == null || s.state === ''; }
 // The card badge: green LIVE only when every device the card is drawn from has a real state.
 // 'Beehive answered' is not 'the device is reporting' (2026-12-10).
