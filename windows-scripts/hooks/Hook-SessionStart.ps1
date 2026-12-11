@@ -134,6 +134,8 @@ try {
   # before - the same pattern doors-entity-test.js already uses. Deleting it from $crit outright
   # would have silently dropped that coverage forever, which is the opposite of the fix.
   $removedByDesign = @('binary_sensor.mailbox_contact')
+  # TEST-ONLY: $env:HCC_HOOK_SIM_MISSING adds a fake critical entity so both alarm branches can be proven.
+  if ($env:HCC_HOOK_SIM_MISSING) { $crit += $env:HCC_HOOK_SIM_MISSING }
   # ---- CORRECTED 2026-09-09. The old test flagged a 6h-old last_updated as "silent". ----
   # That is the CHANGE-DRIVEN SENSOR TRAP already in the record 3+ times. A dry leak
   # sensor, a closed door and a full battery never CHANGE, so HA never re-stamps them.
@@ -163,7 +165,34 @@ try {
       $silent += ("{0} OFFLINE (state={1})" -f $e.Split('.')[1], $o.state)
     }
   }
+  # ---- CORRECTED 2026-12-11. "6 MISSING" AT 9:04 PM 12-10 WAS AN HA RESTART, NOT A FAULT. ----
+  # Core 2026.12.2 update: logbook 'Home Assistant stopped' 21:03:54, 'started' 21:05:37 CT; every
+  # Zigbee entity re-appeared 21:09:14 (hcc_mqtt_resubscribe_after_start fires 3 min after start).
+  # A banner run in that window got /api/states with the entities not loaded yet and printed
+  # "DATA IS BEING LOST RIGHT NOW". So before alarming, ask HA whether it is RUNNING and when it last
+  # STARTED. Not RUNNING, or started < 10 min ago = "not loaded yet", said as such with the re-check.
+  # Outside that window the alarm below is UNCHANGED - a real dead sensor still alarms.
+  # $env:HCC_HOOK_SIM_HA_START_MIN is TEST-ONLY, to prove this branch without restarting HA.
+  $haRun = ''; $startedMin = $null
   if ($silent.Count) {
+    try { $haRun = [string](Invoke-RestMethod -Uri 'http://192.168.1.66:8123/api/config' -Headers $hh -TimeoutSec 5 -ErrorAction Stop).state } catch { }
+    try {
+      $since = (Get-Date).ToUniversalTime().AddMinutes(-15).ToString('yyyy-MM-ddTHH:mm:ssZ')
+      $lb = Invoke-RestMethod -Uri ("http://192.168.1.66:8123/api/logbook/" + $since) -Headers $hh -TimeoutSec 6 -ErrorAction Stop
+      $hs = @($lb | Where-Object { $_.domain -eq 'homeassistant' -and "$($_.message)" -match 'started' }) | Select-Object -Last 1
+      if ($hs) { $startedMin = [math]::Round(((Get-Date).ToUniversalTime() - [datetime]::Parse($hs.when).ToUniversalTime()).TotalMinutes, 1) }
+    } catch { }
+    if ($env:HCC_HOOK_SIM_HA_START_MIN) { $startedMin = [double]$env:HCC_HOOK_SIM_HA_START_MIN }
+  }
+  $warming = ($haRun -and $haRun -ne 'RUNNING') -or ($null -ne $startedMin -and $startedMin -lt 10)
+  if ($silent.Count -and $warming) {
+    $out += ("  HA IS STARTING UP (state={0}, started {1} min ago) - {2} critical sensor(s) not loaded YET:" -f `
+             $(if ($haRun) { $haRun } else { '?' }), $(if ($null -ne $startedMin) { $startedMin } else { '?' }), $silent.Count)
+    foreach ($x in $silent) { $out += ("      " + $x) }
+    $out += "      NOT a fault yet: Zigbee entities return ~4 min after start (MQTT resubscribe at +3 min)."
+    $out += "      Re-check /api/states 10 min after start. Do NOT reload MQTT or touch devices for this."
+  }
+  elseif ($silent.Count) {
     $out += ("  *** {0} CRITICAL SENSOR(S) SILENT - DATA IS BEING LOST RIGHT NOW ***" -f $silent.Count)
     foreach ($x in $silent) { $out += ("      " + $x) }
     $out += "      A quiet house STILL reports. Silence = broken pipeline, not calm."

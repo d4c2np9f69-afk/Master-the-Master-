@@ -2,6 +2,33 @@
 
 Moved verbatim from docs/OPEN_ITEMS.md on 2026-11-02: 145 KB of the table cost every session that read it. OPEN_ITEMS.md keeps the headline, owner and state. Search this file for the row number; do not read it whole.
 
+## #308 — 2026-12-11 00:00–00:20: two held audit/banner findings CLOSED by measurement (no device touched)
+
+**1. `rest.data` "Timeout while fetching data" ×65 = #308 itself, not a new fault.** Source:
+`binary_sensor.camera_ai_server_reachable` (`packages/hcc_ai_health.yaml`, REST, `scan_interval: 300`,
+`timeout: 10`) → `http://192.168.1.194:32168/v1/status/ping` = CodeProject.AI on the Beast, **Stopped on
+purpose**. HCC-Audit.log counts ×41 18:05 → ×53 19:05 → ×65 20:05 = **exactly 12/h = every poll**; ×65 back-dates
+to ~14:45 12-10, when it was stopped the 2nd time. **Predates the 21:03 core 2026.12.2 update.** After that restart
+the same fault logs as WARNING `Setup of binary_sensor platform rest is taking over 10 seconds` (×59 by 00:02) and
+the sensor reads `unavailable` — the TRUE reading. Not silenced (that would be a fake green; restarting the AI is
+forbidden by #308). Fix = the audit: `HCC-Audit.py` `check_log` now reports `192.168.1.194:32168` errors as INFO
+"OFF ON PURPOSE… do NOT restart" **only while this row says AI IS OFF ON PURPOSE**; strike #308 and they FAIL
+again. Backup `HCC-Scripts\HCC-Audit.py.bak-20261211-before-ai-ping-log` (md5 e9c0b763…) → 18d610a6… (CRLF kept).
+Proof: import + `check_log` on synthetic rows — AI-ping ×65 → INFO with #308 open, FAIL with it struck; an
+unrelated REST timeout → FAIL both ways.
+
+**2. Banner "6 critical sensors MISSING" at 9:04 PM = HA mid-restart.** Logbook: `Home Assistant stopped` 21:03:54,
+`started` 21:05:37; every Zigbee entity's `last_reported` = 21:09:14 (MQTT resubscribe at +3 min). Measured 23:58:
+all six present — door contacts `off`, three `*_water_leak` `off`, none `unavailable` (Z2M availability = the
+liveness signal, per `docs/zigbee/zigbee_mesh_routers_2026-08-27.md`), `sensor.water_meter_last_seen` 05:58:14Z
+(0 min old). 🔴 Their `last_reported` (21:09:14) is the RESTART re-stamp, not liveness — change-driven sensors.
+Fix = `Hook-SessionStart.ps1`: when anything is missing/offline it asks `/api/config` state + the logbook's last
+`started`; not RUNNING or started < 10 min → "HA IS STARTING UP … not loaded YET, re-check at +10 min", never
+"DATA IS BEING LOST". Outside that window the alarm is unchanged. Proof (3 runs, `HCC_HOOK_SIM_*` test-only env):
+normal → "all reporting - OK"; fake missing + started 3 min → "HA IS STARTING UP"; fake missing, real start
+(3 h ago) → "*** 1 CRITICAL SENSOR(S) SILENT". ⚠️ Not proven live: the `state != RUNNING` leg during a real
+restart — it will be proven by the next restart's banner.
+
 ## #281
 
 
