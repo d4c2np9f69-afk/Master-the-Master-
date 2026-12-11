@@ -5655,3 +5655,43 @@ Jeff power-cycled the MINI-D (unplugged + re-plugged). Still dead. Proof: `ping 
 **#300 11-19 01:25 — Acer Quick Access updated 3018 -> 3030** (Setup.exe /s). Nothing outdated left on the Acer except Synapse 3 (left on purpose).
 
 **#300 — 11-19 01:55 OPENCLAW ON THE ACER (Jeff: Claude usage 86%, resets Sat).** Installed + gateway running on loopback :18789 (login item), config valid after `openclaw doctor --fix`, local whisper STT proven (`HCC-Scripts\oc-stt.py` transcribed the test clip), browser Talk configured (`stt-tts`, Edge voice). **BLOCKED ON ONE THING: Jeff has no OpenRouter key** (Beast `.env` value is 19 chars; OpenRouter returned 401). Morning plan: Jeff creates key at openrouter.ai (Keys → Create; credits are his), pastes it → I write `~\.openclaw\.env` on the Acer, open `openclaw dashboard`, run a real spoken exchange. Fallback if no card: a free OpenRouter model. Not yet tested: Talk UI, TTS reply, restart survival.
+
+## #283 — 2026-12-10 10:5x PM: THE RESET-AND-OBSERVE PLAN (written now, run when `ai.done` exists)
+
+**Measured tonight (read-only, no admin):** uptime **8 d 08:14** (last boot 12-02 was a clean restart: System Event 41/1001/6008 since 11-10 = none — 31 days crash-free), no new
+bugcheck; `verifier /querysettings` = flags **`0x001209bb`** — special pool, **Force IRQL checking**,
+pool tracking, I/O, deadlock, DMA, security, misc, DDI — on **7 drivers**: `amdgpio2`, `amdgpio3`,
+`AMDPCIDev`, `asmthub3`, `asmtxhci`, `nvhda64v`, `nvlddmkm`. Pagefile = **`C:\pagefile.sys` on disk 0,
+the ADATA SU650** (23.4 GB, 9.4 GB in use, peak 13.0 GB).
+
+**What the sources say (cited, not recalled):**
+- Microsoft, *Bug check 0x7A*: Arg2 **`0xC000000E` STATUS_NO_SUCH_DEVICE = "a hardware failure or an
+  incorrect drive configuration."** The storage path is the documented suspect class.
+- Microsoft, *Driver Verifier — what's new (Win7+)*: **Force IRQL checking trims the System process's
+  working set** to expose paged-memory bugs — that is the mechanism behind the **5.7 M trims** counted
+  11-15: the instrument manufactures the very page-ins this crash series fails on.
+- Microsoft, *Special pool*: "**not recommended that multiple drivers be verified at the same time**
+  if Special Pool is activated" — seven are.
+- ⛔ Cables are NOT reopened: retired 11-14 by measurement (SMART 199 = 0, zero storahci 129/153, 174
+  moves only on crash days). RAM + BIOS stay out of scope (Jeff 11-04).
+
+**Why wait for `ai.done`:** `verifier /reset` only takes effect at a reboot, and a reboot kills the
+resumable Real-ESRGAN job (#308) and auto-starts CodeProject.AI (StartType Automatic). At the job's end
+the reboot is wanted anyway (it is #308's turn-back-on).
+
+**THE PLAN (needs Jeff's word — he armed Verifier on purpose; the commands need an admin prompt):**
+1. **Baseline, read-only, me:** `verifier /query` (save the counters), `Watch-Crashes.ps1` row (SMART
+   174/199 on both disks), `Get-WinEvent System` IDs 41/1001/129/153/WHEA for 7 d, uptime. Save to
+   `HCC-Scripts\logs\283-baseline-<date>.txt`.
+2. **Jeff, admin prompt:** `verifier /reset` → expect exit code **2 (reboot needed)** → restart.
+3. **Prove the reset, me:** `verifier /querysettings` must list **no** verified drivers; `verifier
+   /query` empty. Also #308: `CodeProject.AI Server` Running, `:32168` answers.
+4. **Observe, me, from `Watch-Crashes.ps1` — no new tool:** clean = **19 days** (the series' longest
+   gap was 18) with no Event 1001/41 and no new `MEMORY.DMP`. ⚠️ `storahci.sys` was replaced 11-10 — any
+   clean run must be read against that too, not credited to the reset alone.
+5. **Tripwires, decided now so nobody improvises later:**
+   - SMART **174 moves with NO crash beside it** → the power path is confirmed (11-14 inversion).
+   - a new **0x7A with Arg2 `0xC000000E` and Verifier OFF** → the storage path, not an amplified
+     artefact; next lead = SU650 firmware (`V8X01c55`, flashing is Jeff's call) / controller
+     `VEN_1022&DEV_43B7`.
+   - any other code → read the dump first (`!analyze -v`), never the bucket label.
