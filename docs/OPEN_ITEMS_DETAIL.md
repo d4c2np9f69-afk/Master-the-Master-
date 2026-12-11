@@ -2611,6 +2611,34 @@ channel on its own. And ⚠️ **DO NOT PORT-SCAN THE AIRTV** to read signal str
 
 ## #300
 
+### 🔴 12-11 06:4x — THE MONTHLY UPDATE REBOOT LEAVES THE LAB DARK. OPTIONS FOR JEFF (nothing changed)
+
+**Measured (all on the Acer, read-only):**
+- Task `HCC-NightlyUpdates` (SYSTEM, daily 02:30) runs `C:\HCC\auto-update.ps1` (09-18): search → install →
+  `shutdown /r /t 60 /c "Claude: finishing Windows updates"` **only when Windows says a reboot is needed**.
+  `auto-update.log`: reboots on **11-11 02:32** and **12-11 02:37** (Patch Tuesday months). Windows active hours: not set.
+- `AutoAdminLogon=0`. Jeff normally **unlocks** a session that stays alive (Security 4624: type 7 unlock 12-09 13:41,
+  no fresh sign-in in 31 days) — so the reboot is the ONLY thing that ends the studio, and it then stays dark.
+- All 5 studio tasks (`HCC OBS Launch`, `HCC Studio Driver`, `HCC Studio Watcher`, `HCC Lab Board`,
+  `HCC Lab Speaker Keepalive`) are **LogonType Interactive** = run only inside a signed-in session.
+- `Test-LabGoLive.ps1` run over SSH (session 0, no desktop) at 06:45 **works**: 7 PASS / 4 WAIT / 4 FAIL, every
+  FAIL true (driver heartbeat, OBS, watcher, idle). So the board does NOT need a desktop; OBS does.
+- `jeffl` = `PrincipalSource: MicrosoftAccount`; `PasswordLess\Device\DevicePasswordLessBuildVersion` NOT set
+  (the Beast's 10-15 hidden blocker is absent here). Sysinternals Autologon not on the Acer.
+
+**Options (Jeff picks; $0 each):**
+| # | option | brings OBS back? | needs | proof / source |
+|---|---|---|---|---|
+| A | **Keep as is**, Jeff signs in after an update reboot | yes, at his sign-in (+3 min OBS delay) | his hands ~1×/month | measured above; the 06:19 alert fix now tells him (push 06:00–22:00, 06:05 re-check) |
+| B | **Auto-logon via Sysinternals Autologon** (LSA secret, not plaintext) | **yes, by itself** | Jeff types his password ONCE; anyone at the Acer gets his desktop after a reboot | MS Learn `sysinternals/downloads/autologon` + KB324737 (plaintext `DefaultPassword` = avoid); same recipe as the Beast, memory `project_hcc_autologon_2026_10_15` |
+| C | **No auto-reboot**: script installs, logs "reboot pending", never restarts; Jeff reboots when he is there | yes (he is there to sign in) | a 1-line script edit (mine, with his yes); updates sit half-applied until he reboots | `auto-update.ps1` line `if ($ir.RebootRequired) { shutdown ... }` |
+| D | **Lab Board → "run whether logged on"** (Password or S4U logon type) | **no** — only makes the board honest during the outage | Password type = his password stored by Task Scheduler; S4U = no password but MS documents "no access to the network" (board needs HTTP to HA — **untested**) | MS Learn `taskschd/taskschedulerschema-logontype-simpletype`; Password/S4U need Logon-as-Batch (admins have it) |
+
+**My recommendation: B** (the lab is meant to be ready unattended; it is the same proven recipe as the
+Beast), or **A** now that the alert actually fires. **D is not worth it** — the 06:19 alert fix already
+covers what D would add. Not done: anything — the updater and the tasks are unchanged.
+
+
 # 🔬💡 THE LAB — MICROSCOPE RIG + LIGHT GRID + ONE BRAIN
 
 **Jeff, 2026-11-14:** *"take all this and come up with a plan that brings all this together and it

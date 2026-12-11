@@ -21,7 +21,7 @@ Jeff's hands except the #306 email read-out.**
 | **06:00+** | **#300 ACTIVE branch** (LAB_GO_LIVE row 6) | Switch OBS to a bench scene so `CAM Bench (Kiyo)` is ACTIVE, then prove OBS opens the Kiyo (non-zero source size, a real frame) and the meter takes luma from OBS's own frame (`GetSourceScreenshot`) instead of a 2nd DShow reader. **Tell Jeff before switching his scene.** Hash BOTH copies of `hcc-studio.ps1` (Beast + Acer) before editing either. **Guard the screenshot call on `GetSourceActive` / non-zero size** — see the 23:29:49 note below. |
 | ⛔ **06:1x** | **#300 BLOCKED — Acer rebooted 02:37 (Windows update task `HCC-NightlyUpdates`), nobody signed in** | No OBS until Jeff signs in to the Acer; then do the row above. Alert gap that hid it fixed 06:19 (`hcc_lab_board_alert` now fires on an UNAVAILABLE board). Detail: OPEN_ITEMS #300, LAB_GO_LIVE row 5. |
 | **08:00** | **#306 order status** | Tell Jeff first, then the 12-02 Route email (Edge/UIA) or he reads it on his phone. |
-| — | nothing else needs hands | #309 trace is after 22:00 tonight; the hook's `state != RUNNING` leg is proven only at the next real HA restart. |
+| — | nothing else needs hands | #309 trace is after 22:00 tonight — ONE command: `node scripts/read-309-trace.js` (needs `HCC_HA_TOKEN`); the hook's `state != RUNNING` leg is proven only at the next real HA restart. |
 
 **OBS `23:29:49 device_stagesurface_create (D3D11): Failed to create staging surface (80070057)` — ROOT-CAUSED, OURS, HARMLESS.**
 It was this session's own probe: `Studio-Obs.ps1 shot 'CAM Bench (Kiyo)'` at 23:29:44 (transcript tool call),
