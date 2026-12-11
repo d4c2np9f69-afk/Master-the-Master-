@@ -72,6 +72,9 @@ async function run(browser, port, states) {
       if (hp.indexOf('/api/states/') === 0) { const s = states.find((x) => x.entity_id === hp.slice(12)); return rt.fulfill({ status: s ? 200 : 404, contentType: 'application/json', body: JSON.stringify(s || {}) }); }
       return rt.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     }
+    // 2026-12-11: /api/drought + /api/hours fixtures for the IRR drought cell and the mower engine-off rows.
+    if (u.pathname === '/api/drought') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ category: 'None', label: 'No Drought', percent: 0 }) });
+    if (u.pathname === '/api/hours') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ lastSync: new Date().toISOString(), source: 'heartbeat', engine_running: false, hours: 7.7, hours_seconds: 27720, battery: 13.1, rpm_peak: 0, rpm_avg: 0, dist_total_m: 9541, dist_session_m: 0, fw: '1.4.0', history: [] }) });
     return rt.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   const pg = await ctx.newPage();
@@ -90,6 +93,17 @@ async function run(browser, port, states) {
       painted2dash: [...document.querySelectorAll('#tab-car-trip .car-stat-val, #tab-car-trip .sv, #tab-car-maint .sv, #tab-car-assist .sv, #tab-ford-status .car-stat-val, #tab-ford-status .sv, #tab-ford-mods .sv')]
         .filter((e) => e.closest('[data-nosource]') === null && /^--$/.test(e.textContent.trim())).map((e) => e.id), cond: t(document.getElementById('dashCond')), ready: t(document.getElementById('readyReasons')), home: t(document.getElementById('homeStatusRows')), body: document.body.innerText.replace(/\s+/g, ' '),
     };
+  });
+  // IRR: open the tab the way the nav does, then read the drought cell + the winter note (date-independent).
+  await pg.evaluate(() => { try { hccSection('irrigation', null); } catch (e) {} });
+  await pg.waitForTimeout(2500);
+  out.extra = await pg.evaluate(() => {
+    const keep = IRR_WINTERIZED;
+    IRR_WINTERIZED = { from: '2000-01-01', until: '2999-01-01' }; const inWin = irrWinterNote();
+    IRR_WINTERIZED = { from: '2999-01-01', until: '2999-02-01' }; const outWin = irrWinterNote();
+    IRR_WINTERIZED = keep;
+    const g = (i) => { const e = document.getElementById(i); return e ? e.textContent.trim() : '(missing)'; };
+    return { drought: g('wxDroughtCat'), inWin, outWin, rpm: g('sensorRpm'), speed: g('sensorSpeed') };
   });
   await ctx.close();
   out.errs = errs;
@@ -131,6 +145,10 @@ async function run(browser, port, states) {
       /DOWN/.test(g.cond) && !/health excellent/.test(g.ready), { cond: g.cond, ready: g.ready });
     must('LOWBATT: no page errors', g.errs.length === 0, g.errs);
     must('LOWBATT studio banner: every studio entity live -> Bench online', /Bench online/.test(g.studio) && !/not reporting/.test(g.studio), g.studio);
+    // 2026-12-11 live walk #2 (Yard / Irrigation).
+    must('IRR drought cell fills when IRRIGATION opens (was a dash unless WEATHER was opened first)', g.extra.drought === 'No Drought', g.extra.drought);
+    must('IRR offline note: says winterized inside the window, silent outside it', /winterized/.test(g.extra.inWin) && g.extra.outWin === '', [g.extra.inWin, g.extra.outWin]);
+    must('YARD: live box + engine off -> RPM and GPS Speed read "engine off", not a bare dash', g.extra.rpm === 'engine off' && g.extra.speed === 'engine off', [g.extra.rpm, g.extra.speed]);
     // 2026-12-11 live walk: ~37 CAR/Ford cells were static '--' with no writer at all.
     must('CAR trip/assist cells wired from the car: 3.9 / 1h 21m / 12.6 / 11 mph / 0.31 gal / VIN / 2021', g.carCells[0] === '3.9' && g.carCells[1] === '1h 21m' && g.carCells[2] === '12.6' && g.carCells[3] === '11 mph' && /0\.31 gal/.test(g.carCells[4]) && /^4JGFB/.test(g.carCells[5]) && /^2021/.test(g.carCells[6]), g.carCells);
     must('CAR/Ford: no visible cell is a permanent "--" (no-source rows are hidden, not blank)', g.painted2dash.length === 0, g.painted2dash);
