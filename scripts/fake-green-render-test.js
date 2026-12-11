@@ -29,7 +29,8 @@ function base(o) {
     E('sensor.front_door_battery', '100', { device_class: 'battery' }),
     E('sensor.back_deck_door_battery', '90', { device_class: 'battery' }),
     E('light.bedroom_cans', u ? 'unavailable' : 'off', { friendly_name: 'Bedroom Cans' }),
-    E('light.livingroom_cans', 'off', { friendly_name: 'Livingroom Cans' }),
+    E('light.livingroom_cans', o.lightOn ? 'on' : 'off', { friendly_name: 'Livingroom Cans' }),
+    E('light.garage_repeater', 'on', { friendly_name: 'Garage Repeater' }),   // mesh repeater, on 24/7 on purpose
     E('vacuum.sharky', u ? 'unavailable' : 'docked', u ? { friendly_name: 'Sharky' } : { friendly_name: 'Sharky', battery_level: 100 }),
     E('lock.gle_350_lock', 'unlocked', { friendly_name: 'GLE 350 Lock' }),
     E('sensor.gle_350_odometer', '60106', {}),
@@ -105,8 +106,13 @@ async function run(browser, port, states) {
     must('LOWBATT night check: "All closed (locks not monitored)", never "All secure" (no house locks exist)',
       /All closed \(locks not monitored\)/.test(g.body) && /door locks are not monitored/.test(g.body) && !/All secure/.test(g.body), nc(g.body));
     must('LOWBATT car banner: real all-clear only now, unlocked not an issue', /No warnings from the car/.test(g.car), g.car);
-    must('LOWBATT vacuum: Docked', /Docked/.test(g.vac), g.vac);
+    must('LOWBATT vacuum: Docked, and NOT "charging" (HA reports no charging status)', /Docked/.test(g.vac) && !/charging/i.test(g.vac), g.vac);
+    must('LOWBATT doors card footer: closed, never "secure"', /closed \(locks not monitored\)/.test(g.doorsCard) && !/secure/i.test(g.doorsCard), g.doorsCard);
+    must('LOWBATT night check: an on repeater is not a light left on', /Lights[^]{0,40}All off/.test(g.body) && !/still on/.test(nc(g.body)), nc(g.body));
     must('LOWBATT: no page errors', g.errs.length === 0, g.errs);
+
+    const l = await run(browser, port, base({ dead: false, lightOn: true }));
+    must('LIGHT ON night check: headline never "All closed & off" while a light is on', !/All closed & off/.test(l.body) && /A few things need a look/.test(l.body) && /1 still on/.test(nc(l.body)), nc(l.body));
   } finally { await browser.close(); srv.close(); }
   console.log(fails ? `\n${fails} RENDER CHECK(S) FAILED` : '\nALL FAKE-GREEN RENDER CHECKS PASS');
   process.exit(fails ? 1 : 0);

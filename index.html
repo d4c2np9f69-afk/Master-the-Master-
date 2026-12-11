@@ -12741,7 +12741,7 @@ function renderDoorsCard(states){
   if (list){ list.innerHTML = rows; list.style.display = ''; }
   if (note) note.innerHTML = openN
     ? '<b>' + openN + ' open</b> of ' + doors.length + ' &middot; live from Beehive'
-    : 'All ' + doors.length + ' secure &middot; live from Beehive';
+    : (doors.filter(hccNoData).length ? doors.filter(hccNoData).length + ' of ' + doors.length + ' not reporting' : 'All ' + doors.length + ' closed (locks not monitored)') + ' &middot; live from Beehive';   // 12-10: was "secure" - no house locks exist
 }
 function loadGuardian(){
   if (!getHaToken()) { grdPlaceholder(); return; }
@@ -13028,8 +13028,11 @@ function guardianNightCheck(){
     var locks = states.filter(function(s){ if (s.entity_id.indexOf('lock.') !== 0) return false; var id = s.entity_id.toLowerCase(); return id.indexOf('mercedes') < 0 && id.indexOf('gle') < 0 && id.indexOf('mbapi') < 0; });
     if (locks.length){ any = true; var un = locks.filter(function(l){ return l.state !== 'locked'; }).length; if (un) anyIssue = true; rows += grdRow(un === 0, 'Locks (' + locks.length + ')', un === 0 ? 'All locked' : un + ' unlocked'); }
     // Lights
-    var lights = states.filter(function(s){ return s.entity_id.indexOf('light.') === 0; });
-    if (lights.length){ any = true; var on = lights.filter(function(l){ return l.state === 'on'; }).length; var lnr = lights.filter(hccNoData).length; rows += grdRow(on === 0 && lnr === 0, 'Lights', (on === 0 && lnr === 0) ? 'All off' : [on ? on + ' still on' : '', lnr ? lnr + ' not reporting' : ''].filter(Boolean).join(', ')); }
+    // 12-10 live retest: the Zigbee mesh repeaters enumerate as light.* and stay on 24/7 on purpose
+    // (Jeff 09-28), so Night Check said "3 still on" with ONE real light on. Same filter as the Lights card.
+    // And lights on / not reporting is an issue: the headline said "All closed & off" above "3 still on".
+    var lights = states.filter(function(s){ return s.entity_id.indexOf('light.') === 0 && !/^light\.[a-z0-9_]*_repeater$/.test(s.entity_id); });
+    if (lights.length){ any = true; var on = lights.filter(function(l){ return l.state === 'on'; }).length; var lnr = lights.filter(hccNoData).length; if (on || lnr) anyIssue = true; rows += grdRow(on === 0 && lnr === 0, 'Lights', (on === 0 && lnr === 0) ? 'All off' : [on ? on + ' still on' : '', lnr ? lnr + ' not reporting' : ''].filter(Boolean).join(', ')); }
     if (!any) rows = '<div style="color:var(--muted)">No door / garage / lock / light sensors in Beehive yet. As you add them, Night Check will report each one here.</div>';
     var head = any ? (anyIssue ? '<div class="wx-banner wx-caution" style="margin-bottom:10px">&#9888;&#65039; A few things need a look</div>' : '<div class="wx-banner wx-go" style="margin-bottom:10px">&#127769; All closed &amp; off — good night (door locks are not monitored)</div>') : '';
     grdShow('&#127765; Night Check', head + rows + '<div class="wx-note" style="margin-top:10px">Tip: build a &ldquo;Good Night&rdquo; scene in Beehive to shut it all down with one tap.</div>');
@@ -13628,7 +13631,9 @@ function loadVacuum(){
     if (st === 'cleaning'){ cls = 'wx-go'; txt = '&#129529; Cleaning'; }
     else if (st === 'returning'){ cls = 'wx-caution'; txt = '&#127968; Returning to dock'; }
     else if (st === 'paused'){ cls = 'wx-caution'; txt = '&#9208;&#65039; Paused'; }
-    else if (st === 'docked'){ cls = 'wx-load'; txt = '&#127968; Docked &middot; charging'; }
+    // 12-10 live retest: said "Docked · charging" while HA reported NO battery and NO status -
+    // docked is the real state, charging was never reported. Say charging only when HA says so.
+    else if (st === 'docked'){ cls = 'wx-load'; txt = '&#127968; Docked' + (/charg/i.test(String(a.status || '')) ? ' &middot; charging' : ''); }
     else if (st === 'idle'){ cls = 'wx-load'; txt = 'Idle'; }
     else if (st === 'error'){ cls = 'wx-no'; txt = '&#9888;&#65039; Error' + (a.error ? ' — ' + a.error : ''); }
     // 2026-12-10 Jeff: "Sharky is not on the charger so it should be reporting that". The old text

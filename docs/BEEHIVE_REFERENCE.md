@@ -102,6 +102,28 @@ need a living-room sensor; it is not a change to this automation.
 
 ---
 
+## 🌐 2026-12-10 — REMOTE ACCESS CUT BY NABU CASA (HA ≤ 2026.12.1), FIXED BY CORE 2026.12.2
+
+**Symptom:** from 7:11 PM CT every Beehive card in loewenhome.com was blank — `/api/ha` returned
+**Cloudflare `error code: 525`**. HA itself was fine on the LAN.
+**Cause (not ours):** Nabu Casa incident *"Disabling remote access for HA 2026.12.1 or older"* (18:24 CT,
+security vulnerability). HA log: `hass_nabucasa.iot Connection closed: Closed by server. Too many
+connections, retry later (4003)`; `cloud/status` = `cloud connected`, `remote_connected False`,
+`prefs.remote_enabled True`. **`cloud/remote/connect` and disconnect+connect do NOT fix it** — tried.
+**Where to look first next time: `https://status.nabucasa.com/api/v2/summary.json`.**
+**Fix (Jeff approved 8:58 PM):** core 2026.12.1 → **2026.12.2** (released 12-10 14:50 CT). Release notes
+read first (no blink/tuya/meross/kidde/mbapi/alexa_media changes; custom_components top-level files
+grepped for `orjson` because 2026.12.2 swaps it for meteorjson — none). `/supervisor/reload` first, or
+the update entity still says no update (it also self-updated Supervisor to 2026.12.3). Install with an
+explicit `version` + `backup: true` → backup `b067ae23` 9:00 PM. HA back RUNNING 9:05 PM.
+**Proof after:** `remote_connected True`; `loewenhome.com/api/ha` returns live states; 85/85 entries
+loaded; 0 ERROR in `system_log/list`; `matter/ping_node` True; Zigbee LQI 11/11; Verify-CameraStreams 6/6.
+**Why nothing told Jeff for 2 h:** `HCC-Audit.py check_app` tested the site + weather endpoints but
+never `/api/ha`. Added 12-10 21:12 (CRIT on non-200 or no "API running"), proven green + red (bad
+token → CRIT 401). Backup `HCC-Audit.py.bak-20261210-2112-before-relay-check`.
+
+---
+
 ## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)
 
 🔴 **2026-12-08 7:4x PM — KIDDE UPDATE v2026.12.08.1 IS BLOCKED BY AN HA BUG, NOT BY US.** HACS is now the
