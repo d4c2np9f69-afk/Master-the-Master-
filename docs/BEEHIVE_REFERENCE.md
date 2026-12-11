@@ -122,6 +122,16 @@ loaded; 0 ERROR in `system_log/list`; `matter/ping_node` True; Zigbee LQI 11/11;
 never `/api/ha`. Added 12-10 21:12 (CRIT on non-200 or no "API running"), proven green + red (bad
 token → CRIT 401). Backup `HCC-Audit.py.bak-20261210-2112-before-relay-check`.
 
+**Same night, 21:3x — SPEEDTEST INTEGRATION DISABLED (fake readings).** `sensor.speedtest_download` read
+**1–3 Mbit/s on most hours since 12-09 13:17 CT** while the line was fine: the Beast pulled 100 MB at
+95 Mbit/s single-stream from France (proof.ovh.net) and HA's own Pineville NC hours read 587. Cause =
+the auto server pick (Toronto, Ottawa, PA, Chicago, FL - all ~2 Mbit/s); the options flow offers only
+11 Florida servers to pin (Gainesville/Fort Myers also read 1-2), and HA's docs say speedtest-cli
+results are inconsistent. Read by nothing (app, functions, beehive-config, HCC-Scripts grepped).
+Disabled via WS `config_entries/disable` (entry `01KZWK0ZM2BBTGN50EVT2TC6HV`) → `not_loaded`,
+`disabled_by: user`. **To restore: Settings → Devices → SpeedTest → Enable.** Measure WAN from the
+Beast instead (no-VPN baseline 942/371, `docs/network/no_vpn_2026-10-20.md`).
+
 ---
 
 ## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)

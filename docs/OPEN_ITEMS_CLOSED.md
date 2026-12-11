@@ -5529,3 +5529,12 @@ session at all (`GET <ingress_url>/api/file?filename=...`, `POST <ingress_url>/a
 **relative to /config**, ingress session created over the **websocket**). Every write in this entry
 went that way, from **JEFFSLAPTOP**, with no login and no permission prompt. **Read ACCESS_MAP
 before telling Jeff something is behind a wall.**
+
+---
+
+## Closed 2026-12-10
+
+| # | Item | Owner | Closed | Proof |
+|---|---|---|---|---|
+| ✅ **#289** | ⚱️ **SUCCESSION — the runbook no longer lives only in iCloud.** `FAMILY_RUNBOOK.md` + `docs/projects/FAMILY_RUNBOOK_PRINT.html` copied to a plain local folder on **all four PCs**: Beast + Acer `C:\Users\Public\Documents\HCC Family Runbook\`, KitchenPC + Lenovo `~/HCC Family Runbook/`. Contains no secret values (grep for long tokens/`password:` = 0). The paper copy in the safe stays Jeff's optional extra; the two stale iCloud duplicates are his call (family documents). 🔑 **Re-copy whenever the iCloud runbook changes** — check md5, not filename. | CLAUDE | 2026-12-10 21:4x | `md5sum` on Beast, KitchenPC, Lenovo and `Get-FileHash` on Acer all = `5aae974a…` (runbook) / `687873d2…` (printable), equal to the iCloud source |
+

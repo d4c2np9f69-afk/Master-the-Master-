@@ -155,11 +155,17 @@ function check(name, cond, detail) {
   const ferrs = [];
   fp.on('pageerror', (e) => ferrs.push(e.message));
   fp.on('dialog', (d) => d.accept());
+  // 2026-12-10: record the FIRST core write. Reading localStorage 800 ms later raced the app's own
+  // first sync, which (correctly) overwrites it with the server meter - a 1-in-3 false FAIL under load.
+  await fp.addInitScript(() => {
+    const o = Storage.prototype.setItem; window.__firstCore = null;
+    Storage.prototype.setItem = function (k, v) { if (k === 'toro21200_core' && window.__firstCore === null) window.__firstCore = v; return o.apply(this, arguments); };
+  });
   await fp.goto(base);
   await fp.waitForTimeout(800);
   await fp.evaluate(() => { const s = document.getElementById('splashScreen'); if (s) s.style.display = 'none'; });
   const seeded = await fp.evaluate(() => ({
-    core: localStorage.getItem('toro21200_core'), main: localStorage.getItem('toro21200'),
+    core: window.__firstCore, main: localStorage.getItem('toro21200'),
   }));
   // The page writes its own core mirror ON LOAD (index.html ~4866) before this can read it, so
   // a fresh device legitimately already holds the 5.9 factory default here. That IS the

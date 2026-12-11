@@ -114,5 +114,25 @@ if (fs.existsSync(AUDIT)) {
     !/BASELINE_EXACT = \{[^}]*camera_ai_server_reachable/.test(au));
 } else console.log('SKIP audit exemption checks (HCC-Audit.py lives on the Beast only)');
 
+// 11a. 2026-12-10: with the engine holed (#306) the readiness panel said "Mower health excellent (97%)".
+//      The out-of-service flag must be set exactly while the #306 row is open - never left on, never forgotten.
+{
+  const rowOpen = /MOWER ENGINE DEAD/.test(R('docs/OPEN_ITEMS.md'));
+  const m = app.match(/var MOWER_OUT_OF_SERVICE = '([^']*)';/);
+  must('mower: out-of-service flag exists and matches the #306 row (' + (rowOpen ? 'open' : 'closed') + ')',
+    !!m && (rowOpen ? m[1].length > 0 : m[1] === '') && /if\(MOWER_OUT_OF_SERVICE\)\{ rs\.push/.test(app) && /MOWER_OUT_OF_SERVICE\?'DOWN'/.test(app));
+}
+
+// 11. 2026-12-10: the clock card said "Silent 10:01 PM - 6 AM" for weeks; the real speaker gate
+//     (chime_listener.py, Jeff 11-17 "only chime or announce from 8am to 10pm") is 22:10-08:00.
+const CHIME = 'C:\\Users\\jeffl\\HCC-Scripts\\chime_listener.py';
+if (fs.existsSync(CHIME)) {
+  const ch = fs.readFileSync(CHIME, 'utf8');
+  const f = ch.match(/QUIET_FROM = (\d+) \* 60 \+ (\d+)/), u = ch.match(/QUIET_UNTIL = (\d+) \* 60\b/);
+  const clk = (h, m) => ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM');
+  const want = f && u ? 'Silent ' + clk(+f[1], +f[2]) + ' &ndash; ' + ((+u[1] % 12) || 12) + (+u[1] < 12 ? ' AM' : ' PM') : null;
+  must('clock card quiet hours match chime_listener.py (' + want + ')', !!want && app.indexOf('id="clockNote">' + want) >= 0);
+} else console.log('SKIP clock quiet-hours check (chime_listener.py lives on the Beast only)');
+
 console.log(fails ? `\n${fails} FAKE-GREEN CHECK(S) FAILED` : '\nALL FAKE-GREEN CHECKS PASS');
 process.exit(fails ? 1 : 0);

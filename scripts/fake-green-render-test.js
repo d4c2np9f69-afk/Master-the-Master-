@@ -69,14 +69,14 @@ async function run(browser, port, states) {
   await pg.addInitScript(() => { localStorage.setItem('ha_token', 'test-token'); });
   await pg.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3000);
-  await pg.evaluate(() => { if (typeof haStatesInvalidate === 'function') haStatesInvalidate(); loadGuardian(); loadCar(); loadVacuum(); guardianNightCheck(); });
+  await pg.evaluate(() => { if (typeof haStatesInvalidate === 'function') haStatesInvalidate(); loadGuardian(); loadCar(); loadVacuum(); guardianNightCheck(); if (typeof loadHomeStatus === 'function') loadHomeStatus(); if (typeof updateDashboard === 'function') { try { updateDashboard(); } catch (e) {} } if (typeof renderReadiness === 'function') { try { renderReadiness(); } catch (e) {} } });
   await pg.waitForTimeout(4000);
   const out = await pg.evaluate(() => {
     const t = (el) => (el ? el.innerText.replace(/\s+/g, ' ').trim() : '(missing)');
     return {
       water: t(document.getElementById('grd-water')), doors: t(document.getElementById('grd-doors')),
       vac: t(document.getElementById('vacBanner')), car: t(document.querySelector('#tab-car-status .wx-banner')),
-      doorsCard: t(document.getElementById('doorsCard')), body: document.body.innerText.replace(/\s+/g, ' '),
+      doorsCard: t(document.getElementById('doorsCard')), cond: t(document.getElementById('dashCond')), ready: t(document.getElementById('readyReasons')), home: t(document.getElementById('homeStatusRows')), body: document.body.innerText.replace(/\s+/g, ' '),
     };
   });
   await ctx.close();
@@ -98,6 +98,8 @@ async function run(browser, port, states) {
     must('DEAD car banner: not an all-clear', !/No warnings from the car|Everything in Control/.test(d.car), d.car);
     must('DEAD night check: doors + lights say not reporting, no "All closed"/"All off"',
       /Doors \/ windows[^]*not reporting/.test(d.body) && /Lights[^]*not reporting/.test(d.body) && !/All closed \(locks not monitored\)/.test(d.body) && !/All off/.test(d.body), nc(d.body));
+    must('DEAD home status: dead light + dead door say not reporting, never "All off"/"All closed"',
+      /Lights\s*1 not reporting/.test(d.home) && /Doors\/Covers\s*1 not reporting/.test(d.home) && !/All off|All closed/.test(d.home), d.home);
     must('DEAD: no page errors', d.errs.length === 0, d.errs);
 
     const g = await run(browser, port, base({ dead: false, lowBatt: true }));
@@ -109,9 +111,14 @@ async function run(browser, port, states) {
     must('LOWBATT vacuum: Docked, and NOT "charging" (HA reports no charging status)', /Docked/.test(g.vac) && !/charging/i.test(g.vac), g.vac);
     must('LOWBATT doors card footer: closed, never "secure"', /closed \(locks not monitored\)/.test(g.doorsCard) && !/secure/i.test(g.doorsCard), g.doorsCard);
     must('LOWBATT night check: an on repeater is not a light left on', /Lights[^]{0,40}All off/.test(g.body) && !/still on/.test(nc(g.body)), nc(g.body));
+    must('LOWBATT home status: repeater not a light on; car lock (unlocked on purpose) never a red CHECK',
+      /Lights\s*All off/.test(g.home) && !/CHECK/.test(g.home) && /No door locks monitored/.test(g.home) && /Doors\/Covers\s*All closed/.test(g.home), g.home);
+    must('MOWER: engine down (#306) - Condition never a % and readiness never "health excellent"',
+      /DOWN/.test(g.cond) && !/health excellent/.test(g.ready), { cond: g.cond, ready: g.ready });
     must('LOWBATT: no page errors', g.errs.length === 0, g.errs);
 
     const l = await run(browser, port, base({ dead: false, lightOn: true }));
+    must('LIGHT ON home status: says 1 on', /Lights\s*1 on/.test(l.home), l.home);
     must('LIGHT ON night check: headline never "All closed & off" while a light is on', !/All closed & off/.test(l.body) && /A few things need a look/.test(l.body) && /1 still on/.test(nc(l.body)), nc(l.body));
   } finally { await browser.close(); srv.close(); }
   console.log(fails ? `\n${fails} RENDER CHECK(S) FAILED` : '\nALL FAKE-GREEN RENDER CHECKS PASS');

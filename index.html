@@ -4053,7 +4053,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <button type="button" class="btn-full btn-gray" onclick="clockWeatherTest(CLOCK_NIGHT_AUTO)">&#127769; 10 PM</button>
       </div>
       <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadClock()">&#128260; Refresh</button>
-      <div class="wx-note" id="clockNote">Silent 10:01 PM &ndash; 6 AM (10 PM still strikes) &bull; plays on the QFX speaker by the clock, never the TV</div>
+      <div class="wx-note" id="clockNote">Silent 10:10 PM &ndash; 8 AM (the 10 PM strike still plays; alarms always play) &bull; plays on the QFX speaker by the clock, never the TV</div>
     </div>
 
     <!-- Safety & Emergency (moved from HOME 07-14) -->
@@ -5041,6 +5041,11 @@ RESTORATION.unshift(
 
 
 // SERVICE RULES
+// 2026-12-10 - MOWER OUT OF SERVICE (OPEN_ITEMS #306). The service-schedule score below cannot see a
+// broken engine, so with a hole through the crankcase it still said "Mower health excellent (97%)".
+// While this string is non-empty, Condition reads DOWN and readiness says why. Clear it to '' the day
+// the new engine runs. scripts/fake-green-gate-test.js FAILS if this and the #306 row disagree.
+var MOWER_OUT_OF_SERVICE = 'Engine failed 12-02 (crankcase holed) — replacement engine ordered';
 var RULES = [
   {key:'blade',     name:'Blade Sharpening',          interval:25,  icon:'&#9986;',  video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+blade+sharpening'},
   {key:'oil',       name:'Oil Change',                interval:50,  icon:'&#128698;', video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+oil+change'},
@@ -5218,8 +5223,8 @@ function updateDashboard(){
       el.style.display=''; el.textContent='set '+cd.toLocaleDateString(undefined,{month:'short',day:'numeric'});
     } else { el.style.display='none'; }
   }
-  el=document.getElementById('hdrCond');   if(el){ el.textContent=h.overall+'%'; el.style.color=hc(h.overall); }
-  el=document.getElementById('dashCond');  if(el){ el.textContent=h.overall+'%'; el.style.color=hc(h.overall); }
+  el=document.getElementById('hdrCond');   if(el){ el.textContent=MOWER_OUT_OF_SERVICE?'DOWN':h.overall+'%'; el.style.color=MOWER_OUT_OF_SERVICE?'var(--bad)':hc(h.overall); if(MOWER_OUT_OF_SERVICE) el.title=MOWER_OUT_OF_SERVICE; }
+  el=document.getElementById('dashCond');  if(el){ el.textContent=MOWER_OUT_OF_SERVICE?'DOWN':h.overall+'%'; el.style.color=MOWER_OUT_OF_SERVICE?'var(--bad)':hc(h.overall); if(MOWER_OUT_OF_SERVICE) el.title=MOWER_OUT_OF_SERVICE; }
   (function(){
     var st=RULES.map(function(r){ return svcStatus(r).st; });
     var over=st.filter(function(s){ return s==='OVERDUE'; }).length, soon=st.filter(function(s){ return s==='DUE SOON'; }).length;
@@ -8118,7 +8123,8 @@ function renderReadiness(){
   else if(dueSoon.length){ rs.push(['&#128295;',dueSoon.length+' service'+(dueSoon.length>1?'s':'')+' due soon: '+dueSoon.map(function(t){return t.name;}).join(', '),'warn']); }
   else { rs.push(['&#10003;','All maintenance up to date','ok']); }
   // Health line
-  if(health<75){ rs.push(['&#10084;','Mower health low ('+health+'%) \u2014 check service tab','bad']); }
+  if(MOWER_OUT_OF_SERVICE){ rs.push(['&#128295;','Mower out of service: '+MOWER_OUT_OF_SERVICE,'bad']); }
+  else if(health<75){ rs.push(['&#10084;','Mower health low ('+health+'%) \u2014 check service tab','bad']); }
   else if(health<90){ rs.push(['&#10084;','Mower health fair ('+health+'%)','warn']); }
   else { rs.push(['&#10084;','Mower health excellent ('+health+'%)','ok']); }
 
@@ -12265,21 +12271,29 @@ function loadHomeStatus() {
   .then(function(r) { return r.json(); })
   .then(function(states) {
     if (!rows) return;
-    var lights = states.filter(function(s){ return s.entity_id.startsWith('light.'); });
-    var locks  = states.filter(function(s){ return s.entity_id.startsWith('lock.'); });
+    // 2026-12-10 (fake-green round 3, read live through the real relay): this card said
+    // "Lights 3 on" (two were the Zigbee *_repeater plugs, on 24/7 on purpose), "Locks CHECK" in red
+    // (the only lock in HA is the Mercedes, unlocked ON PURPOSE - CLAUDE.md settled call), and would
+    // have said "All closed" over a dead door contact. Same rules as the Night Check now.
+    var lights = states.filter(function(s){ return s.entity_id.startsWith('light.') && !/^light\.[a-z0-9_]*_repeater$/.test(s.entity_id); });
+    var locks  = states.filter(function(s){ return s.entity_id.startsWith('lock.') && !/^lock\.gle_350/.test(s.entity_id); });
     var climate = states.filter(function(s){ return s.entity_id.startsWith('climate.'); });
     var doors  = states.filter(function(s){ return s.entity_id.startsWith('cover.') || (s.entity_id.startsWith('binary_sensor.') && s.entity_id.indexOf('door')>=0); });
     var lightsOn = lights.filter(function(l){ return l.state==='on'; }).length;
-    var allLocked = locks.length>0 && locks.every(function(l){ return l.state==='locked'; });
+    var lightsNr = lights.filter(hccNoData).length;
+    var locksNr = locks.filter(hccNoData).length;
+    var allLocked = locks.length>0 && !locksNr && locks.every(function(l){ return l.state==='locked'; });
     var html = '';
     if (lights.length>0){
       html += '<div class="hs-row"><span class="hs-icon">&#128161;</span><span class="hs-label">Lights</span>'
-        + '<span class="hs-val '+(lightsOn>0?'hs-warn':'hs-ok')+'">'+(lightsOn>0?lightsOn+' on':'All off')+'</span></div>';
+        + '<span class="hs-val '+((lightsOn>0||lightsNr>0)?'hs-warn':'hs-ok')+'">'
+        + (lightsOn>0 ? lightsOn+' on' : '') + (lightsOn>0 && lightsNr>0 ? ' &middot; ' : '')
+        + (lightsNr>0 ? lightsNr+' not reporting' : '') + ((lightsOn||lightsNr) ? '' : 'All off') + '</span></div>';
     }
-    if (locks.length>0){
-      html += '<div class="hs-row"><span class="hs-icon">&#128274;</span><span class="hs-label">Locks ('+locks.length+')</span>'
-        + '<span class="hs-val '+(allLocked?'hs-ok':'hs-red')+'">'+(allLocked?'Locked':'CHECK')+'</span></div>';
-    }
+    html += '<div class="hs-row"><span class="hs-icon">&#128274;</span><span class="hs-label">Locks' + (locks.length ? ' ('+locks.length+')' : '') + '</span>'
+      + (locks.length
+          ? '<span class="hs-val '+(allLocked?'hs-ok':'hs-red')+'">'+(allLocked?'Locked':(locksNr?locksNr+' not reporting':'CHECK'))+'</span></div>'
+          : '<span class="hs-val hs-neutral">No door locks monitored</span></div>');
     if (climate.length>0){
       var c=climate[0]; var ct=c.attributes&&c.attributes.current_temperature;
       html += '<div class="hs-row"><span class="hs-icon">&#127777;&#65039;</span><span class="hs-label">Thermostat</span>'
@@ -12287,8 +12301,11 @@ function loadHomeStatus() {
     }
     if (doors.length>0){
       var open=doors.filter(function(d){ return d.state==='open'||d.state==='on'; }).length;
+      var doorsNr=doors.filter(hccNoData).length;
       html += '<div class="hs-row"><span class="hs-icon">&#128682;</span><span class="hs-label">Doors/Covers</span>'
-        + '<span class="hs-val '+(open>0?'hs-warn':'hs-ok')+'">'+(open>0?open+' open':'All closed')+'</span></div>';
+        + '<span class="hs-val '+((open>0||doorsNr>0)?'hs-warn':'hs-ok')+'">'
+        + (open>0 ? open+' open' : '') + (open>0 && doorsNr>0 ? ' &middot; ' : '')
+        + (doorsNr>0 ? doorsNr+' not reporting' : '') + ((open||doorsNr) ? '' : 'All closed') + '</span></div>';
     }
     if (!html) html = '<div style="font-size:11px;color:var(--muted)">No smart home entities found yet</div>';
     rows.innerHTML = html;
