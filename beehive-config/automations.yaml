@@ -5110,7 +5110,8 @@
   alias: HCC Lab - Go-live board FAIL or silent (#300)
   description: '#300 (2026-12-10): plan item 18 - ''if something dies he hears about it''. Fires
     when sensor.hcc_studio_lab_ready (Test-LabGoLive.ps1 on the Acer, every 15 min) shows any
-    FAIL for 30 min, or stops reporting for 60 min while the Acer is online. WAIT rows are Jeff''s
+    FAIL for 30 min, or stops reporting for 60 min while the Acer is online. 12-11: an UNAVAILABLE
+    board now counts as silent (it has no checked attr, so the 02:37 update reboot never fired this). WAIT rows are Jeff''s
     list, never alerted. Acer off = not a fault. Persistent notification always; phone push
     only 06:00-22:00 (house quiet rule); a 06:05 re-check catches an overnight fault. Map half:
     plan-live.js device 87 (scripts/lab-board-map-test.js).'
@@ -5121,9 +5122,7 @@
       minutes: 30
     id: fail
   - trigger: template
-    value_template: '{{ is_state(''binary_sensor.hcc_machines_acer_laptop_online'',''on'') and
-      ((now() - (state_attr(''sensor.hcc_studio_lab_ready'',''checked'') | as_datetime(now()))).total_seconds()
-      > 3600) }}'
+    value_template: '{% set s = states.sensor.hcc_studio_lab_ready %}{% set c = state_attr(''sensor.hcc_studio_lab_ready'',''checked'') %}{{ (is_state(''binary_sensor.hcc_machines_acer_laptop_online'',''on'') and s is not none and ((now() - ((c | as_datetime(s.last_changed)) if c else s.last_changed)).total_seconds() > 3600)) }}'
     for:
       minutes: 5
     id: silent
@@ -5132,9 +5131,7 @@
     id: morning
   conditions:
   - condition: template
-    value_template: '{{ (state_attr(''sensor.hcc_studio_lab_ready'',''fail'') | int(0) > 0)
-      or (is_state(''binary_sensor.hcc_machines_acer_laptop_online'',''on'') and ((now() - (state_attr(''sensor.hcc_studio_lab_ready'',''checked'')
-      | as_datetime(now()))).total_seconds() > 3600)) }}'
+    value_template: '{% set s = states.sensor.hcc_studio_lab_ready %}{% set c = state_attr(''sensor.hcc_studio_lab_ready'',''checked'') %}{{ (state_attr(''sensor.hcc_studio_lab_ready'',''fail'') | int(0) > 0) or (is_state(''binary_sensor.hcc_machines_acer_laptop_online'',''on'') and s is not none and ((now() - ((c | as_datetime(s.last_changed)) if c else s.last_changed)).total_seconds() > 3600)) }}'
   actions:
   - action: persistent_notification.create
     data:
@@ -5143,8 +5140,7 @@
       message: '{% set a = states.sensor.hcc_studio_lab_ready %}{% if state_attr(''sensor.hcc_studio_lab_ready'',''fail'')
         | int(0) > 0 %}Lab go-live board: {{ a.attributes.fail }} FAIL - {{ (a.attributes.failing
         or []) | join(''; '') | truncate(200) }}{% else %}Lab go-live board has not reported
-        for over an hour while the Acer is on (last {{ a.attributes.checked }}). Task HCC Lab
-        Board may be dead.{% endif %}'
+        for over an hour while the Acer is on (last {{ a.attributes.checked or (a.state ~ '' since '' ~ as_local(a.last_changed).strftime(''%H:%M'')) }}). Acer rebooted with nobody signed in, or task HCC Lab Board is dead.{% endif %}'
   - if:
     - condition: time
       after: 06:00:00
@@ -5157,6 +5153,5 @@
         message: '{% set a = states.sensor.hcc_studio_lab_ready %}{% if state_attr(''sensor.hcc_studio_lab_ready'',''fail'')
           | int(0) > 0 %}Lab go-live board: {{ a.attributes.fail }} FAIL - {{ (a.attributes.failing
           or []) | join(''; '') | truncate(200) }}{% else %}Lab go-live board has not reported
-          for over an hour while the Acer is on (last {{ a.attributes.checked }}). Task HCC
-          Lab Board may be dead.{% endif %}'
+          for over an hour while the Acer is on (last {{ a.attributes.checked or (a.state ~ '' since '' ~ as_local(a.last_changed).strftime(''%H:%M'')) }}). Acer rebooted with nobody signed in, or task HCC Lab Board is dead.{% endif %}'
   mode: single
