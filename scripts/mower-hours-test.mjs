@@ -279,11 +279,26 @@ console.log('\n-- control channel: command delivery + ack --');
   check('an unknown command is refused', r.status === 400, `status ${r.status}`);
 
   r = await post(kv, { __cmd: 'queue_cmd', do: 'ota', token: TOKEN });
-  check('OTA without a pinned https URL is refused', r.status === 400, `status ${r.status}`);
+  check('OTA without a pinned URL is refused', r.status === 400, `status ${r.status}`);
+
+  // #273: the .bin carries the WiFi password + device secret, so the firmware only takes it
+  // from the LAN over plain http. A public host must be refused, https or not.
+  for (const bad of ['https://toro1-5rz.pages.dev/fw/mower-1.5.0.bin', 'http://loewenhome.com/fw.bin',
+                     'http://192.168.1.194:8000/fw.txt', 'http://8.8.8.8/fw.bin', 'ftp://192.168.1.194/fw.bin',
+                     'http://user:pw@192.168.1.194/fw.bin', 'http://192.168.1.999/fw.bin', 'http://172.32.0.1/fw.bin']) {
+    r = await post(kv, { __cmd: 'queue_cmd', do: 'ota', token: TOKEN, url: bad });
+    const jb = await r.json();
+    check('OTA from a non-LAN / non-.bin URL is refused: ' + bad, r.status === 400 && jb.error === 'ota_needs_lan_bin_url', JSON.stringify(jb));
+  }
+  r = await post(kv, { __cmd: 'queue_cmd', do: 'ota', url: 'http://192.168.1.194:8000/mower-1.5.0.bin' });
+  check('OTA without a credential is refused', r.status === 401 || r.status === 403, `status ${r.status}`);
 
   const j = await (await post(kv, { __cmd: 'queue_cmd', do: 'ota', token: TOKEN,
-    url: 'https://toro1-5rz.pages.dev/fw/mower-1.4.0.bin', sha256: 'abc' })).json();
-  check('OTA with a pinned URL is accepted', j.queued?.args?.url?.endsWith('.bin'), JSON.stringify(j));
+    url: 'http://192.168.1.194:8000/mower-1.5.0.bin', sha256: 'abc' })).json();
+  check('OTA from a LAN http .bin is accepted (the only way the firmware may get one)', j.queued?.args?.url === 'http://192.168.1.194:8000/mower-1.5.0.bin', JSON.stringify(j));
+  // The box must actually be handed it, in the shape handleDownlink() parses ("id","do","url").
+  const d = await (await post(kv, parked())).json();
+  check('the queued OTA rides down on the next upload with id/do/url', d.cmd?.do === 'ota' && typeof d.cmd?.id === 'number' && d.cmd?.args?.url?.startsWith('http://192.168.'), JSON.stringify(d));
 }
 
 console.log('\n-- control channel: config handed down only when box is behind --');

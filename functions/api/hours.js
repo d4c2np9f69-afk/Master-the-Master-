@@ -103,6 +103,20 @@ const CMDS_ALLOWED = ['zero_tilt', 'clear_track', 'flush_buffer', 'reboot', 'ota
 // beats a trip to the Cloudflare dashboard every time the map needs resetting.
 const SERVER_CMDS_ALLOWED = ['clear_coverage'];
 
+// #273: an OTA image may only come from Jeff's LAN (see queue_cmd 'ota').
+function otaUrlIsLan(u) {
+  if (typeof u !== 'string') return false;
+  let x; try { x = new URL(u); } catch (_) { return false; }
+  if (x.protocol !== 'http:' && x.protocol !== 'https:') return false;
+  if (x.username || x.password || !/\.bin$/i.test(x.pathname)) return false;
+  const h = x.hostname.toLowerCase();
+  if (/\.local$/.test(h) && h.length > 6) return true;
+  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!m || m.slice(1).some((o) => +o > 255)) return false;
+  const [a, b] = [+m[1], +m[2]];
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
 // ---- THE HOUR METER, AS JEFF READS IT ------------------------------------------------
 // Jeff, 2026-11-05: "The hours say 14.5 instead of 15.5" / "Make sure the app all matches
 // the box". The app used to compute hours on each device from a baseline stored in that
@@ -933,8 +947,14 @@ export async function onRequestPost({ request, env }) {
       if (doWhat === 'ota') {
         // An OTA has to be pinned to an exact artefact. No URL, no command —
         // never let the box fetch "whatever is at the default path".
-        if (typeof body.url !== 'string' || !/^https:\/\//.test(body.url)) {
-          return Response.json({ ok: false, error: 'ota_needs_https_url' }, { status: 400 });
+        // #273 (2026-12-10): this used to demand https://, i.e. a PUBLIC host - but a built
+        // .bin carries the WiFi password and the device secret in plaintext, and the firmware's
+        // binding rule (doOta, .ino) is that it is served ONLY on the LAN, over plain http. So
+        // the one safe URL was refused and the one accepted URL would publish the secrets.
+        // Rule now: a private-LAN host (RFC 1918 or .local), a .bin path, http or https.
+        if (!otaUrlIsLan(body.url)) {
+          return Response.json({ ok: false, error: 'ota_needs_lan_bin_url',
+            hint: 'http://192.168.x.y:port/<file>.bin - the image holds the WiFi password, never serve it publicly' }, { status: 400 });
         }
         cmd.args = { url: body.url, sha256: typeof body.sha256 === 'string' ? body.sha256 : null };
       }
