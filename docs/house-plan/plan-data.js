@@ -319,6 +319,7 @@ window.PLAN = (function () {
     D(90, 'Jiusion USB microscope', 'LAB', 7.4, 33.5, 'lands week of 16 Nov 2026 · USB into the Acer -> OBS -> Dell. Test-Microscope.ps1 is waiting. No HA entity yet.'),
     D(91, '32in onn TV (Miracast)', 'LAB', 3.6, 32.5, 'wireless screen from the Acer, on purpose - no HDMI cable. No HA entity.'),
     D(92, 'Bench lights - 2x4 booms + ~25 ft LED strip', 'LAB', 9.0, 33.6, 'key / fill / rim overhead, task strip over the work. Not yet switched by HA - the actuator waits on the LED reel label (OPEN_ITEMS #300). Its level shows on 88.'),
+    D(93, 'Smoke + CO detector (Kidde, hallway)', 'OTH', H(21.5), 13.2, 'Kidde HomeSafe on Wi-Fi, 192.168.1.134 (BGW320 census 11 Dec 2026). Hallway per the record; exact spot provisional - drag it. Fire/CO chain: hcc_smoke_co_alarm.'),
     D(86, 'Bluetooth dongle (clock link)', 'NET', 43.5, 12.0, 'QGOO Class 1 BT 5.3, Actions ATS2851, on a USB extension in the hallway - 15 ft line-of-sight to the QFX by the clock. Range is measured from HERE, not from the Beast.'),
   ];
 
@@ -331,8 +332,9 @@ window.PLAN = (function () {
 
      A BLANK IS DELIBERATE, NOT A MISSING LOOKUP. Most devices on this plan have no address of their
      own: the contacts, leak sensors and repeater plugs are Zigbee, the clock speaker and the garage
-     speaker are Bluetooth, the switch, the UPS and the Ethernet jacks are passive, and the Kasa
-     dimmers never joined the Wi-Fi. Do not fill one in by inference — the census has a standing
+     speaker are Bluetooth, and the switch, the UPS and the Ethernet jacks are passive. (The old line
+     here said the Kasa dimmers never joined the Wi-Fi - wrong: on 11 Dec 2026 all four matched by MAC
+     between the BGW320 list and HA's device registry.) Do not fill one in by inference — the census has a standing
      list of addresses that were guessed wrong and disproven (.198, .166, .171), and the rule there
      is "do not re-guess these". Only MAC-vendor or unplug-test evidence goes in this table.
 
@@ -343,10 +345,15 @@ window.PLAN = (function () {
     2: '192.168.1.194 · fixed',              // the Beast / 301SERVER
     3: '192.168.1.66 · fixed',               // Beehive (Home Assistant)
     7: '192.168.1.121 / .212 · offline',     // Garage PC, HP TouchSmart - down since the extender retirement
+    16: '192.168.1.180',                     // Bedroom HS220 - BGW320 MAC = HA device registry MAC, 11 Dec 2026
+    17: '192.168.1.179',                     // Kitchen HS220 - same MAC match
+    18: '192.168.1.178',                     // Livingroom HS220 - same MAC match
+    19: '192.168.1.181',                     // Masterbath HS210 - same MAC match
     21: '192.168.1.224',                     // Tuya socket, MAC-embedded id ESP_DFE142
     22: '192.168.1.171',                     // the "Nest Protect" impostor - unplug test, 13 Aug
     23: '192.168.1.170',                     // Tuya socket, ESP_DFC785
     24: '192.168.1.209',                     // TY_WR, last Tuya standing
+    39: '192.168.1.122',                     // Meross MTS300 thermostat - MAC match, 11 Dec 2026
     42: '192.168.1.187',                     // B-hyve Water Hog - Orbit OUI 44:67:55, joined within 9 s of the cloud record
     43: 'switch.z1_front_right',
     44: 'switch.z2_front_left',
@@ -358,13 +365,15 @@ window.PLAN = (function () {
     54: '192.168.1.186',                     // Echo Dot - Amazon OUI fc:49:2d
     56: '192.168.1.68',                      // VIZIOCastAudio4523
     62: '192.168.1.231',                     // Sharky - died the moment Jeff switched it off, 13 Aug 15:03
-    67: 'KTNWHITE21 · WU station',
     69: '192.168.1.196 · wired AP',          // the office RE200 on Cat6 backhaul - admin at http://192.168.1.196
     79: 'Bluetooth to the Beast (192.168.1.194) · HCC-Scripts\\chime_listener.py',
+    67: 'KTNWHITE21 · WU station · console 192.168.1.195',
     80: '192.168.1.232',                     // mower ESP32 - confirmed by 5-min heartbeat timing
     81: '192.168.1.159 USB-Ethernet · Wi-Fi link-local only, .176 unassigned',            // 2026-11-13 MEASURED, supersedes the 10-24 note below: the Acer is DUAL-HOMED. It now answers on .159 via a USB gigabit Ethernet adapter (ASIX VID_0B95 PID_1790); .176 is still assigned to its Wi-Fi but returns 'Destination host unreachable'. SSH to .159 as jeffl returns hostname JeffsLapTop, TTL=128 (Windows). .159 does NOT belong to the Lenovo - the Lenovo holds only .158. Pointing anything at .176 is what left the Deskflow client in SYN-SENT. [10-24, now stale: Ethernet is NOT connected here (0 bps / 169.254); .159 belongs to the LENOVO's Wi-Fi.]
     82: '192.168.1.158 wired (only address)', // 2026-11-13 MEASURED: `ip -4 -o addr` on the Lenovo lists exactly ONE address, 192.168.1.158 on enp3s0. It does NOT hold .159 any more - that is the Acer now. [10-24: .158 MOVED onto the wired NIC (1000Mb/s full duplex); Wi-Fi was demoted to .159 as a fallback.] Needs arp_ignore=1 / arp_announce=2 or the Wi-Fi NIC answers ARP for .158 and the gigabit run is silently bypassed.
     83: '192.168.1.192 · fixed',                     // KitchenPC (HP TouchSmart). The comment that used to sit here described a different device entirely - copy-paste error. Link reads 100Mb/s: the far end never advertises gigabit on three separate ports INCLUDING straight into the gateway, so the kitchen cable run or this PC's own jack is the fault.
+    91: '192.168.1.241',                     // 32onnRokuTV - router name, matches the record
+    93: '192.168.1.134',                     // Kidde HomeSafe - MAC match, 11 Dec 2026
   };
   devices.forEach(d => { if (IP[d.n]) d.ip = IP[d.n]; });
 

@@ -34,6 +34,9 @@
   const MO = id => 'binary_sensor.' + id + '_motion';
   const MAP = {
     1: { e: ['binary_sensor.remote_ui'], say: { on: 'Internet up (HA cloud link connected)', off: 'HA cloud link down' }, offBad: true },
+    // 2026-12-11: every machine with a Machine Health entity gets a lamp. The Beast never sleeps, so off = RED;
+    // the laptops and KitchenPC being off is BLACK (Jeff's law), like the Acer (81).
+    2: { e: ['binary_sensor.hcc_machines_beast_online'], offBad: true, say: { on: 'Online (Machine Health, every 5 min)', off: 'NOT ANSWERING' } },
     3: { ha: true },
     8: { e: ['binary_sensor.zigbee2mqtt_bridge_connection_state'], say: { on: 'Zigbee2MQTT connected', off: 'Zigbee2MQTT DISCONNECTED' }, offBad: true },
     10: { e: [MO('301_front_doorbell')], note: CAM },
@@ -84,6 +87,12 @@
     67: { e: ['sensor.my_weather_station_temperature'], quietMin: 60 },
     79: { e: ['input_boolean.grandfather_clock'], offOk: true, note: 'HA runs the chimes; the Beast plays them on the W200. The speaker itself does not report to HA.' },
     80: { mower: true },
+    82: { e: ['binary_sensor.hcc_machines_garage_laptop_online'], offOk: true, say: { on: 'Online (Machine Health, every 5 min)', off: 'Off / asleep' } },
+    83: { e: ['binary_sensor.hcc_machines_kitchenpc_online'], offOk: true, say: { on: 'Online (Machine Health, every 5 min)', off: 'Off / asleep' } },
+    // 93: the Kidde smoke/CO detector (hallway, 192.168.1.134). Same rule as the app's Guardian card:
+    // alarm on smoke/CO; red when it says offline/lost or every entity is gone; amber past the 26 h
+    // check-in backstop or on any fault. last_seen is NOT a heartbeat - gaps of ~19 h are normal.
+    93: { smoke: 'smoke_and_co2' },
     // THE LAB (2026-11-14). 81 = the Acer itself: off is BLACK (Jeff's law - a laptop that is off is not broken).
     81: { e: ['binary_sensor.hcc_machines_acer_laptop_online'], offOk: true, say: { on: 'Online (Machine Health, every 5 min)', off: 'Off / asleep' } },
     // 87: the studio driver. Judged on its HEARTBEAT (a timestamp written every run), never on a
@@ -134,9 +143,10 @@
   function judge(n) {
     const m = MAP[n]; if (!m) return null;
     if (m.none) return { lvl: null, lines: [m.none] };
-    if (m.ha) return live.err ? { lvl: 'unknown', lines: ['Could not reach Home Assistant: ' + live.err] } : { lvl: 'ok', lines: ['Home Assistant answering (' + Object.keys(live.states || {}).length + ' entities)'] };
+    if (m.ha) return live.err ? { lvl: 'unknown', lines: ['Could not reach Home Assistant: ' + live.err] } : !live.states ? { lvl: 'unknown', lines: ['Waiting for Home Assistant'] } : { lvl: 'ok', lines: ['Home Assistant answering (' + Object.keys(live.states || {}).length + ' entities)'] };
     if (m.mower) return judgeMower();
     if (!live.states) return { lvl: 'unknown', lines: ['Waiting for Home Assistant'] };
+    if (m.smoke) return judgeSmoke(m.smoke);
     const S = live.states, lines = []; let lvl = 'ok';
     if (m.host) { const h = S[m.host]; if (!h || h.state !== 'on') return { lvl: 'off', lines: [m.hostOff || 'Host machine is off'] }; }
     if (m.status && S[m.status] && S[m.status].state !== 'ok') return { lvl: 'unknown', lines: ['Meter paused: ' + S[m.status].state] };
@@ -190,6 +200,26 @@
     if (m.lit && S[m.lit]) { if (S[m.lit].state === 'on') lines.push('Lit enough for the camera'); else if (S[m.lit].state === 'off') { lines.push('Too dark for the camera (lights off or low)'); bump('off'); } }
     (m.info || []).forEach(id => { if (S[id]) lines.push(fname(S[id], id) + ': ' + words(id, S[id])); });
     if (m.note) lines.push(m.note);
+    return { lvl, lines };
+  }
+  function judgeSmoke(p) {
+    const S = live.states, lines = []; let lvl = 'ok';
+    const bump = l => { if (RANK[l] > RANK[lvl]) lvl = l; };
+    const ids = Object.keys(S).filter(id => id.split('.')[1].indexOf(p + '_') === 0);
+    const v = suf => { const id = ids.find(i => i.slice(-suf.length - 1) === '_' + suf); return id ? S[id].state : null; };
+    if (!ids.length) return { lvl: 'down', lines: ['The detector is not in Home Assistant'] };
+    if (ids.every(id => S[id].state === 'unavailable' || S[id].state === 'unknown')) return { lvl: 'down', lines: ['Every reading from the detector is unavailable'] };
+    if (v('smoke_alarm') === 'on') { bump('alarm'); lines.push('SMOKE DETECTED'); }
+    if (v('co_alarm') === 'on') { bump('alarm'); lines.push('CARBON MONOXIDE DETECTED'); }
+    if (v('online') === 'off' || v('lost') === 'on') { bump('down'); lines.push('Kidde cloud says the detector is offline'); }
+    if (lvl === 'ok') lines.push('Smoke clear · CO clear');
+    ids.filter(id => /_fault$/.test(id) && S[id].state === 'on').forEach(id => { bump('warn'); lines.push('FAULT: ' + fname(S[id], id)); });
+    const co = v('co_ppm'), sl = v('smoke_level'), sig = v('signal_strength'), seen = Date.parse(v('last_seen') || '');
+    if (co != null && !isNaN(+co)) lines.push('CO ' + co + ' ppm');
+    if (sl != null && !isNaN(+sl)) lines.push('Smoke level ' + sl);
+    if (sig != null && !isNaN(+sig)) lines.push('Wi-Fi signal ' + sig + ' dBm');
+    if (isNaN(seen)) { bump('warn'); lines.push('No check-in time from the detector'); }
+    else { const age = Date.now() - seen; if (age > 26 * 3600000) { bump('warn'); lines.push('No check-in for ' + Math.round(age / 3600000) + ' h (gaps up to ~19 h are normal)'); } else lines.push('Last check-in ' + ago(age)); }
     return { lvl, lines };
   }
   function judgeMower() {
@@ -269,6 +299,9 @@
     Object.keys(live.states).forEach(id => {
       if (!/^(light|switch)\./.test(id)) return;
       if (/all_lights|do_not_disturb|camera_motion_detection|_led$|auto_update/.test(id)) return;
+      if (/^light\.[a-z0-9_]*_repeater$/.test(id)) return;                     // Zigbee repeaters' indicator LEDs, not lights (12-11)
+      const at = live.states[id].attributes; if (at && Array.isArray(at.entity_id)) return;   // a group is not one more light
+      if (/^switch\./.test(id) && !/lamp|light|cans/i.test((at && at.friendly_name) || id)) return;   // a plug counts only if it runs a light - the hot-water pump is not one
       if (live.states[id].state === 'on') lit++;
     });
 
@@ -280,10 +313,13 @@
     const tiles = [];
     const T = (k, v, u, lamp, cls, title) => tiles.push({ k, v, u, lamp, cls, title });
 
-    T('Inside', inside == null ? '--' : inside, '°F', inside == null ? 'idle' : 'ok',
-      inside == null ? '' : inside >= 78 ? 'hot' : inside <= 64 ? 'cold' : '', 'Ambient weather station, indoor sensor');
-    T('Outside', out == null ? '--' : out, '°F', out == null ? 'idle' : 'ok',
-      out == null ? '' : out >= 90 ? 'hot' : out <= 40 ? 'cold' : '', 'Jeff’s own PWS (KTNWHITE21)');
+    // 12-11: a frozen station kept its last value under a green lamp. Amber after 60 min with no report.
+    const quiet = id => { const s = live.states[id]; const t = s ? Date.parse(s.last_reported || s.last_updated) : NaN; return isNaN(t) ? null : Math.round((Date.now() - t) / 60000); };
+    const qIn = quiet('sensor.my_weather_station_inside_temperature'), qOut = quiet('sensor.my_weather_station_temperature');
+    T('Inside', inside == null ? '--' : inside, '°F', inside == null ? 'idle' : qIn > 60 ? 'warn' : 'ok',
+      inside == null ? '' : inside >= 78 ? 'hot' : inside <= 64 ? 'cold' : '', 'Ambient weather station, indoor sensor' + (qIn > 60 ? ' - NO NEW READING FOR ' + qIn + ' MIN' : ''));
+    T('Outside', out == null ? '--' : out, '°F', out == null ? 'idle' : qOut > 60 ? 'warn' : 'ok',
+      out == null ? '' : out >= 90 ? 'hot' : out <= 40 ? 'cold' : '', 'Jeff’s own PWS (KTNWHITE21)' + (qOut > 60 ? ' - NO NEW READING FOR ' + qOut + ' MIN' : ''));
     T('Alarm', alarm ? (alarm === 'armed_away' ? 'ARMED' : alarm === 'armed_home' ? 'HOME' : alarm === 'disarmed' ? 'OFF' : String(alarm).toUpperCase()) : '--',
       '', alarm == null ? 'idle' : /^armed/.test(alarm) ? 'ok' : 'warn', '', 'Blink system arm state');
     T('Garage', garage ? String(garage).toUpperCase() : '--', '',
@@ -361,7 +397,7 @@
   const DOORS = { front: 'binary_sensor.front_door_contact', deck: 'binary_sensor.back_deck_door_contact', man: 'binary_sensor.garage_man_door_contact' };
   const ZONES = { 43: 'switch.z1_front_right', 44: 'switch.z2_front_left', 45: 'switch.z3_back_left', 46: 'switch.z4_back_right', 47: 'switch.z5_right_side_drive', 48: 'switch.garden' };
   const CAMS = { 10: '301_front_doorbell', 11: '301_driveway', 12: 'front_right', 13: 'back_left', 14: '301_backyard', 15: 'garage' };
-  const ECHOS = { 54: 'media_player.living_room_echo_dot', 55: 'media_player.all_devices_echo_dot' };
+  const ECHOS = { 54: 'media_player.living_room_echo_dot' };   // 55 was the all-devices GROUP - it lit a room for audio playing anywhere (12-11)
 
   function paintLife() {
     const hp = window.hccPlan, S = live.states;
@@ -538,6 +574,9 @@
     }
 
     // 9. THE MERCEDES — parked in the driveway when it is home
+    // 12-11: the tracker is a lapsed PAID service (unavailable since 10-17, Jeff's choice). No data is not
+    // "away" - with no tracker reading the car is simply not drawn.
+    if (st('device_tracker.gle_350_device_tracker') && !/^(unavailable|unknown)$/.test(st('device_tracker.gle_350_device_tracker').state))
     { const e = st('device_tracker.gle_350_device_tracker'); const home = e && e.state === 'home';
       const cx = X(7.4), cy = Y(-1.4), w = 6.3 * PF, l = 13 * PF;
       const g = mk('g', { transform: `translate(${cx} ${cy})`, opacity: home ? 1 : .35 }, top);

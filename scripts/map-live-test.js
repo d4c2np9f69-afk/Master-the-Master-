@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+// HOUSE MAP - NO FAKE OR STALE READINGS (2026-12-11, Jeff: "I want no fake readings !!! Show the real data !!!")
+// Loads the real plan page in Chromium, answers /api/ha from a fixture, and reads what the map PAINTS.
+// Every case below was a live defect on 12-11 (BGW320 census + HA /api/states):
+//   - the Beast, the Lenovo and KitchenPC had a live Machine Health entity but no status light
+//   - the Kidde smoke/CO detector (hallway, 192.168.1.134) was not on the map at all
+//   - "Lights on" counted the two Zigbee repeaters' indicator LEDs, light groups and the hot-water pump plug as lights
+//   - the Inside / Outside tiles stayed green on a frozen weather station
+//   - Echo ring 55 was driven by the all-devices Alexa GROUP, not a speaker in that room
+//   - the Mercedes was drawn "away" when its tracker was unavailable (lapsed paid service since 10-17;
+//     no data is not "away")
+// Usage: node scripts/map-live-test.js
+const fs = require('fs'), path = require('path'), http = require('http');
+const REPO = path.join(__dirname, '..');
+const { chromium } = require(path.join(REPO, 'node_modules', 'playwright'));
+const now = Date.now(), iso = (ms) => new Date(ms).toISOString();
+const E = (id, state, attrs, agoMin) => ({ entity_id: id, state, attributes: attrs || {},
+  last_changed: iso(now - (agoMin || 0) * 60000), last_updated: iso(now - (agoMin || 0) * 60000), last_reported: iso(now - (agoMin || 0) * 60000) });
+const K = 'smoke_and_co2';
+function states(o) {
+  o = o || {};
+  const kid = (o.kiddeDead ? [
+    E('binary_sensor.' + K + '_smoke_alarm', 'unavailable'), E('binary_sensor.' + K + '_co_alarm', 'unavailable'),
+    E('binary_sensor.' + K + '_online', 'unavailable'), E('sensor.' + K + '_last_seen', 'unavailable')] : [
+    E('binary_sensor.' + K + '_smoke_alarm', o.smoke ? 'on' : 'off'),
+    E('binary_sensor.' + K + '_co_alarm', 'off'),
+    E('binary_sensor.' + K + '_online', o.kiddeOffline ? 'off' : 'on'),
+    E('binary_sensor.' + K + '_lost', 'off'),
+    E('binary_sensor.' + K + '_end_of_life_fault', 'off'),
+    E('sensor.' + K + '_last_seen', iso(now - (o.seenH || 3) * 3600000)),
+    E('sensor.' + K + '_co_ppm', '0'), E('sensor.' + K + '_smoke_level', '0'),
+    E('sensor.' + K + '_signal_strength', '-48', { unit_of_measurement: 'dBm' })]);
+  return kid.concat([
+    E('binary_sensor.hcc_machines_beast_online', o.beastDead ? 'unavailable' : 'on'),
+    E('binary_sensor.hcc_machines_acer_laptop_online', 'on'),
+    E('binary_sensor.hcc_machines_garage_laptop_online', 'off'),
+    E('binary_sensor.hcc_machines_kitchenpc_online', 'on'),
+    E('binary_sensor.remote_ui', 'on'),
+    E('light.livingroom_cans', 'on', { brightness: 200 }),
+    E('switch.hot_water_heater_socket_1', 'on', { friendly_name: 'Hot Water Circulation Pump Socket' }),
+    E('switch.bed_lamp_socket_1', 'on', { friendly_name: 'Jeff’s Bed lamp Socket' }),
+    E('light.garage_repeater', 'on'), E('light.floating_repeater', 'on'),
+    E('light.house_group', 'on', { entity_id: ['light.livingroom_cans', 'light.bedroom_cans'] }),
+    E('sensor.my_weather_station_inside_temperature', '70', { unit_of_measurement: '°F' }, o.wxStaleMin || 2),
+    E('sensor.my_weather_station_temperature', '48', { unit_of_measurement: '°F' }, o.wxStaleMin || 2),
+    E('media_player.living_room_echo_dot', 'idle'),
+    E('media_player.all_devices_echo_dot', 'playing'),
+    E('device_tracker.gle_350_device_tracker', o.carHome ? 'home' : 'unavailable', o.carHome ? { latitude: 36.5, longitude: -86.6 } : {}),
+    E('zone.home', '0', { latitude: 36.5, longitude: -86.6 }),
+  ]);
+}
+const srv = http.createServer((q, r) => {
+  let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(REPO, p);
+  if (!f.startsWith(REPO) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'Content-Type': p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' });
+  fs.createReadStream(f).pipe(r);
+});
+let fails = 0;
+const must = (n, ok, got) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '   got: ' + JSON.stringify(got))); if (!ok) fails++; };
+async function load(browser, port, st) {
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
+  await ctx.route('**/*', (rt) => {
+    const rq = rt.request(), u = new URL(rq.url());
+    if (u.hostname !== '127.0.0.1') return rt.abort();              // nothing leaves this machine
+    if (rq.method() !== 'GET') return rt.abort();                    // nothing is ever commanded
+    if (u.pathname === '/api/ha') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) });
+    if (u.pathname.startsWith('/api/')) return rt.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    return rt.continue();
+  });
+  const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
+  await pg.addInitScript(() => { localStorage.setItem('ha_token', 'test-token'); });
+  await pg.goto(`http://127.0.0.1:${port}/docs/house-plan/`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForFunction(() => window.hccLive && window.hccLive.level(1) && document.querySelector('#cluster .cl'), null, { timeout: 15000 });
+  const out = await pg.evaluate(() => {
+    const L = (n) => ({ lvl: window.hccLive.level(n), text: (window.hccLive.detail(n) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') });
+    const tile = (k) => { const t = [...document.querySelectorAll('#cluster .cl')].find((c) => c.querySelector('.cl-k') && c.querySelector('.cl-k').textContent === k);
+      return t ? { v: t.querySelector('.cl-v').textContent, lamp: t.querySelector('.cl-s') ? t.querySelector('.cl-s').className : '' } : null; };
+    const life = document.getElementById('L-life'), pools = document.getElementById('L-pools');
+    return { d2: L(2), d82: L(82), d83: L(83), d93: L(93), has93: !!(window.hccPlan && window.hccPlan.devices && window.hccPlan.devices[93]),
+      lights: tile('Lights on'), inside: tile('Inside'), outside: tile('Outside'),
+      cyan: pools ? pools.querySelectorAll('[fill="url(#pool-cyan)"]').length : -1,
+      car: life ? /GLE 350/.test(life.textContent) : null };
+  });
+  await ctx.close(); out.errs = errs; return out;
+}
+(async () => {
+  await new Promise((res) => srv.listen(0, '127.0.0.1', res));
+  const port = srv.address().port, browser = await chromium.launch();
+  try {
+    const a = await load(browser, port, states({}));
+    must('Beast (2) has a live lamp: online -> green', a.d2.lvl === 'ok', a.d2);
+    must('Lenovo (82) off -> black, never red', a.d82.lvl === 'off', a.d82);
+    must('KitchenPC (83) online -> green', a.d83.lvl === 'ok', a.d83);
+    must('Kidde smoke/CO (93) is on the map', a.has93, a.has93);
+    must('Kidde (93) healthy -> green, shows CO ppm', a.d93.lvl === 'ok' && /CO 0 ppm/.test(a.d93.text), a.d93);
+    must('Lights on counts real lights only (cans + bed lamp; no repeater LEDs, no groups, no pump) = 2', a.lights && a.lights.v === '2', a.lights);
+    must('Inside tile fresh -> green lamp', a.inside && /\bok\b/.test(a.inside.lamp), a.inside);
+    must('Echo GROUP playing does not light a room ring', a.cyan === 0, a.cyan);
+    must('car tracker unavailable -> no car drawn (no fake "away")', a.car === false, a.car);
+    const b = await load(browser, port, states({ smoke: true }));
+    must('Kidde smoke alarm -> ALARM', b.d93.lvl === 'alarm' && /SMOKE/.test(b.d93.text), b.d93);
+    const c = await load(browser, port, states({ kiddeOffline: true }));
+    must('Kidde says offline -> red', c.d93.lvl === 'down' && /offline/i.test(c.d93.text), c.d93);
+    const d = await load(browser, port, states({ kiddeDead: true, beastDead: true }));
+    must('Kidde entities all unavailable -> red', d.d93.lvl === 'down', d.d93);
+    must('Beast machine-health unavailable -> red', d.d2.lvl === 'down', d.d2);
+    const e = await load(browser, port, states({ seenH: 30 }));
+    must('Kidde not seen 30 h (past the 26 h backstop) -> amber', e.d93.lvl === 'warn' && /30 h/.test(e.d93.text), e.d93);
+    const f = await load(browser, port, states({ wxStaleMin: 180 }));
+    must('weather station frozen 3 h -> Inside/Outside tiles amber', f.inside && /\bwarn\b/.test(f.inside.lamp) && f.outside && /\bwarn\b/.test(f.outside.lamp), [f.inside, f.outside]);
+    const g = await load(browser, port, states({ carHome: true }));
+    must('car tracker home -> car drawn', g.car === true, g.car);
+    must('no page errors', [a, b, c, d, e, f, g].every((x) => x.errs.length === 0), [a, b, c, d, e, f, g].map((x) => x.errs));
+  } finally { await browser.close(); srv.close(); }
+  console.log(fails ? `\n${fails} MAP LIVE CHECK(S) FAILED` : '\nALL MAP LIVE CHECKS PASS');
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });
