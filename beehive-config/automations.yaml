@@ -3798,6 +3798,23 @@
   - action: automation.turn_on
     target:
       entity_id: automation.hcc_night_mode_lights
+  - alias: '#309 retry: Tuya cloud can reject a command (-9999999 sign invalid); re-send
+      ONLY to sockets still on, max 3 tries, 20 s apart. Nothing is sent when all are
+      off. Placed after the re-enable so it can never delay it.'
+    repeat:
+      while:
+      - condition: template
+        value_template: "{{ repeat.index <= 3 and (['switch.masterbath_cans','switch.bed_lamp_socket_1','switch.smart_socket_2_socket_1'] | select('is_state','on') | list | count) > 0 }}"
+      sequence:
+      - delay:
+          seconds: 20
+      - condition: template
+        value_template: "{{ (['switch.masterbath_cans','switch.bed_lamp_socket_1','switch.smart_socket_2_socket_1'] | select('is_state','on') | list | count) > 0 }}"
+      - action: switch.turn_off
+        target:
+          entity_id: "{{ ['switch.masterbath_cans','switch.bed_lamp_socket_1','switch.smart_socket_2_socket_1'] | select('is_state','on') | list }}"
+        continue_on_error: true
+    continue_on_error: true
   mode: single
 - id: hcc_zigbee_repeaters_stay_on
   alias: HCC - ZIGBEE REPEATERS STAY ON 24/7 (they show up as lights)
