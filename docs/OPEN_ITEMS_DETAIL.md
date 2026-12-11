@@ -32,6 +32,24 @@ restart — it will be proven by the next restart's banner.
 never alarm. 2+ `started` in 30 min → red "HA RESTART LOOP" + the unchanged alarm. Proven 4 ways with
 `HCC_HOOK_SIM_HA_STARTS`: normal OK · 1 start → STARTING UP · 3 starts → RESTART LOOP + SILENT · real start → SILENT.
 
+**3. 00:21 full audit + entity sweep (peer order 00:21).** `HCC-Audit.py --brief` → 2 FAIL:
+- `SpeedTest (speedtestdotnet) not_loaded` = disabled ON PURPOSE 12-10 21:3x (fake readings, BEEHIVE_REFERENCE).
+  Fix: `check_entries_repairs` reports `disabled_by: user` as INFO; a real load failure (`disabled_by` None)
+  still FAILs. Unit-tested both. Backup `HCC-Audit.py.bak-20261211-before-user-disabled` → md5 414e93a5…, CRLF kept.
+- `hcc_house_shutdown_10_pm` ×1 22:00 = **#309** (open row, retry added 22:40). No change; ages to INFO at 4 h.
+Sweep: **106** unavailable/unknown of 713. 7-day history on the ten least obvious: **none had a real value in 7 days**
+— nothing broke tonight. All 106 are already explained in the `HCC-Audit.py` BASELINE (+ `index.html` fake-green
+exemptions) with reasons: never-pressed buttons, Alexa "nothing set", iPhone motion sensors, Mercedes (lapsed
+services, settled), the six AI-scan entities (#308), camera stats (frozen; the garage Mini has no temp), lightning
+(no strikes), stt/tts, Sharky, `thermostat_timestamp` = Hold-expire (no hold), `select.301_alarm_volume`
+(write-only), mower (#306), `media_player.garagepc` (#112, Jeff physical). **Nothing disabled:** the only hygiene
+candidates, `media_player.dellmasterbed` + `person.mqtt`, are on record "NOT confirmed unwanted — ask before
+removing" (`docs/beehive/alexa_exposure_cleanup_2026-08-14.md`) → Jeff's call.
+"Not proven" lines, read-only: Acer OBS log (session of 12-09 13:45, still PID 12088) has **no Kiyo/dshow/device
+error after 23:29** — the meter probes from 23:50 on have not disturbed OBS (partial; OBS actually opening the Kiyo
+still needs a scene switch, LAB_GO_LIVE row 6). One unexplained line 23:29:49 `Failed to create staging surface`
+— before the probes; cause not established. Hook `state != RUNNING` leg: still needs a real restart.
+
 ## #281
 
 
