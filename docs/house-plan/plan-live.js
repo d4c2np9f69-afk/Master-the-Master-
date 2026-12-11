@@ -90,6 +90,7 @@
     // change-driven value. Gated on the Acer: Acer off -> black, not red.
     87: { host: 'binary_sensor.hcc_machines_acer_laptop_online', hostOff: 'The Acer is off, so the studio driver is not running - not a fault.',
           beat: 'sensor.hcc_studio_studio_driver_heartbeat', beatWarnMin: 12, beatDownMin: 30,
+          board: 'sensor.hcc_studio_lab_ready',   // #300 (12-10): the go-live board itself, every 15 min
           info: ['sensor.hcc_studio_bench_meter_status', 'binary_sensor.hcc_studio_obs_control_channel'] },
     // 88: the light meter. Lit = green, dark = BLACK (lights off is not broken). OBS holding the Kiyo
     // = grey with the reason, never red.
@@ -172,6 +173,19 @@
       const b = S[m.beat], t = b ? Date.parse(b.state) : NaN;
       if (isNaN(t)) { bump('down'); lines.push('No heartbeat from the studio driver'); }
       else { const age = Date.now() - t; lines.push('Last ran ' + ago(age)); if (age > (m.beatDownMin || 30) * 60000) bump('down'); else if (age > (m.beatWarnMin || 12) * 60000) bump('warn'); }
+    }
+    if (m.board) {
+      // Go-live board (Test-LabGoLive.ps1 on the Acer). FAIL = red; WAIT = still on Jeff's list, not a fault.
+      // A board older than 45 min is amber: a frozen PASS count must never read as a live one.
+      const b = S[m.board], a = (b && b.attributes) || {}, t = Date.parse(a.checked || '');
+      if (!b || b.state === 'unavailable' || b.state === 'unknown') { bump('warn'); lines.push('Go-live board: no reading'); }
+      else {
+        lines.push('Go-live board: ' + b.state + ' pass, ' + (+a.fail || 0) + ' FAIL, ' + (+a.wait || 0) + ' waiting');
+        (a.failing || []).forEach(f => lines.push('FAIL: ' + String(f).slice(0, 120)));
+        if (+a.fail > 0) bump('down');
+        if (isNaN(t)) { bump('warn'); lines.push('Board has no check time'); }
+        else if (Date.now() - t > 45 * 60000) { bump('warn'); lines.push('Board last checked ' + ago(Date.now() - t)); }
+      }
     }
     if (m.lit && S[m.lit]) { if (S[m.lit].state === 'on') lines.push('Lit enough for the camera'); else if (S[m.lit].state === 'off') { lines.push('Too dark for the camera (lights off or low)'); bump('off'); } }
     (m.info || []).forEach(id => { if (S[id]) lines.push(fname(S[id], id) + ': ' + words(id, S[id])); });

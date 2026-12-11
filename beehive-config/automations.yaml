@@ -5106,3 +5106,57 @@
       entity_id: climate.hcc_thermostat
     action: climate.set_temperature
   mode: single
+- id: hcc_lab_board_alert
+  alias: HCC Lab - Go-live board FAIL or silent (#300)
+  description: '#300 (2026-12-10): plan item 18 - ''if something dies he hears about it''. Fires
+    when sensor.hcc_studio_lab_ready (Test-LabGoLive.ps1 on the Acer, every 15 min) shows any
+    FAIL for 30 min, or stops reporting for 60 min while the Acer is online. WAIT rows are Jeff''s
+    list, never alerted. Acer off = not a fault. Persistent notification always; phone push
+    only 06:00-22:00 (house quiet rule); a 06:05 re-check catches an overnight fault. Map half:
+    plan-live.js device 87 (scripts/lab-board-map-test.js).'
+  triggers:
+  - trigger: template
+    value_template: '{{ state_attr(''sensor.hcc_studio_lab_ready'',''fail'') | int(0) > 0 }}'
+    for:
+      minutes: 30
+    id: fail
+  - trigger: template
+    value_template: '{{ is_state(''binary_sensor.hcc_machines_acer_laptop_online'',''on'') and
+      ((now() - (state_attr(''sensor.hcc_studio_lab_ready'',''checked'') | as_datetime(now()))).total_seconds()
+      > 3600) }}'
+    for:
+      minutes: 5
+    id: silent
+  - trigger: time
+    at: 06:05:00
+    id: morning
+  conditions:
+  - condition: template
+    value_template: '{{ (state_attr(''sensor.hcc_studio_lab_ready'',''fail'') | int(0) > 0)
+      or (is_state(''binary_sensor.hcc_machines_acer_laptop_online'',''on'') and ((now() - (state_attr(''sensor.hcc_studio_lab_ready'',''checked'')
+      | as_datetime(now()))).total_seconds() > 3600)) }}'
+  actions:
+  - action: persistent_notification.create
+    data:
+      notification_id: hcc_lab_board
+      title: HCC Lab not ready
+      message: '{% set a = states.sensor.hcc_studio_lab_ready %}{% if state_attr(''sensor.hcc_studio_lab_ready'',''fail'')
+        | int(0) > 0 %}Lab go-live board: {{ a.attributes.fail }} FAIL - {{ (a.attributes.failing
+        or []) | join(''; '') | truncate(200) }}{% else %}Lab go-live board has not reported
+        for over an hour while the Acer is on (last {{ a.attributes.checked }}). Task HCC Lab
+        Board may be dead.{% endif %}'
+  - if:
+    - condition: time
+      after: 06:00:00
+      before: '22:00:00'
+      alias: HCC quiet hours - no phone push or Echo announce 10 PM to 6 AM
+    then:
+    - action: notify.mobile_app_jeffs_iphone
+      data:
+        title: HCC Lab not ready
+        message: '{% set a = states.sensor.hcc_studio_lab_ready %}{% if state_attr(''sensor.hcc_studio_lab_ready'',''fail'')
+          | int(0) > 0 %}Lab go-live board: {{ a.attributes.fail }} FAIL - {{ (a.attributes.failing
+          or []) | join(''; '') | truncate(200) }}{% else %}Lab go-live board has not reported
+          for over an hour while the Acer is on (last {{ a.attributes.checked }}). Task HCC
+          Lab Board may be dead.{% endif %}'
+  mode: single
