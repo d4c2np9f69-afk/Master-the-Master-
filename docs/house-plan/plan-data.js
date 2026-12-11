@@ -320,6 +320,10 @@ window.PLAN = (function () {
     D(91, '32in onn TV (Miracast)', 'LAB', 3.6, 32.5, 'wireless screen from the Acer, on purpose - no HDMI cable. No HA entity.'),
     D(92, 'Bench lights - 2x4 booms + ~25 ft LED strip', 'LAB', 9.0, 33.6, 'key / fill / rim overhead, task strip over the work. Not yet switched by HA - the actuator waits on the LED reel label (OPEN_ITEMS #300). Its level shows on 88.'),
     D(93, 'Smoke + CO detector (Kidde, hallway)', 'OTH', H(21.5), 13.2, 'Kidde HomeSafe on Wi-Fi, 192.168.1.134 (BGW320 census 11 Dec 2026). Hallway per the record; exact spot provisional - drag it. Fire/CO chain: hcc_smoke_co_alarm.'),
+    // 94-96 added 11 Dec 2026 from the BGW320 census + the record (docs/inventory/NETWORK_MAP.md). Spots provisional - drag them.
+    D(94, 'AirTV Anywhere (antenna DVR)', 'MED', H(19.9), 2.2, 'AirTV3 at 192.168.1.184, wired through the 10-port switch on gateway LAN-1 (NETWORK_MAP 10-20). 4 tuners, 1 TB built in. Exact spot provisional - drag it.'),
+    D(95, 'HP OfficeJet 4650 printer', 'OTH', H(34.5), 20.2, 'HP444BD6 at 192.168.1.208, a client of the office RE200 (NETWORK_MAP 09-03). Exact spot provisional - drag it.'),
+    D(96, 'Sylvania Wi-Fi lamp plugs (x3 online)', 'PLG', H(24.0), 21.0, '192.168.1.200 / .202 / .205 (Tuya OUI 10:d5:61). The living-room Sylvania SMART+ plugs - vendor-locked, cannot join HA (settled 13 Aug). No lamp: nothing reports them.'),
     D(86, 'Bluetooth dongle (clock link)', 'NET', 43.5, 12.0, 'QGOO Class 1 BT 5.3, Actions ATS2851, on a USB extension in the hallway - 15 ft line-of-sight to the QFX by the clock. Range is measured from HERE, not from the Beast.'),
   ];
 
@@ -354,6 +358,7 @@ window.PLAN = (function () {
     23: '192.168.1.170',                     // Tuya socket, ESP_DFC785
     24: '192.168.1.209',                     // TY_WR, last Tuya standing
     39: '192.168.1.122',                     // Meross MTS300 thermostat - MAC match, 11 Dec 2026
+    41: '192.168.1.183',                     // SONOFF MINI-D garage relay - MAC 28:05:a5:9e:88:f0 (record, 11-15)
     42: '192.168.1.187',                     // B-hyve Water Hog - Orbit OUI 44:67:55, joined within 9 s of the cloud record
     43: 'switch.z1_front_right',
     44: 'switch.z2_front_left',
@@ -362,6 +367,7 @@ window.PLAN = (function () {
     47: 'switch.z5_right_side_drive',
     48: 'switch.garden',
     50: '192.168.1.215 · fixed',             // Fire TV Stick, the PiPup target
+    51: '192.168.1.104 · wired',             // Apple TV 4K: AirPlay /info on .104 returns deviceID 36:AA:51:C3:90:90 = HA's apple_tv identifier, 11 Dec 2026
     54: '192.168.1.186',                     // Echo Dot - Amazon OUI fc:49:2d
     56: '192.168.1.68',                      // VIZIOCastAudio4523
     62: '192.168.1.231',                     // Sharky - died the moment Jeff switched it off, 13 Aug 15:03
@@ -373,6 +379,9 @@ window.PLAN = (function () {
     82: '192.168.1.158 wired (only address)', // 2026-11-13 MEASURED: `ip -4 -o addr` on the Lenovo lists exactly ONE address, 192.168.1.158 on enp3s0. It does NOT hold .159 any more - that is the Acer now. [10-24: .158 MOVED onto the wired NIC (1000Mb/s full duplex); Wi-Fi was demoted to .159 as a fallback.] Needs arp_ignore=1 / arp_announce=2 or the Wi-Fi NIC answers ARP for .158 and the gigabit run is silently bypassed.
     83: '192.168.1.192 · fixed',                     // KitchenPC (HP TouchSmart). The comment that used to sit here described a different device entirely - copy-paste error. Link reads 100Mb/s: the far end never advertises gigabit on three separate ports INCLUDING straight into the gateway, so the kitchen cable run or this PC's own jack is the fault.
     91: '192.168.1.241',                     // 32onnRokuTV - router name, matches the record
+    94: '192.168.1.184 · wired',             // AirTV3, MAC 88:b6:ee:c7:06:e4 (label e5 = its radio)
+    95: '192.168.1.208',                     // HP OfficeJet 4650, MAC 30:e1:71:44:4b:d6
+    96: '192.168.1.200 / .202 / .205',       // Sylvania SMART+ plugs, Tuya port 6668 (NETWORK_MAP 08-13)
     93: '192.168.1.134',                     // Kidde HomeSafe - MAC match, 11 Dec 2026
   };
   devices.forEach(d => { if (IP[d.n]) d.ip = IP[d.n]; });
