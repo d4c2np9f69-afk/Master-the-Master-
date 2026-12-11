@@ -11,7 +11,29 @@
 
 ---
 
-# 🟢 2026-11-29 SUNDAY — CURRENT STATE (this is the newest block; everything below is older)
+# 🟢 2026-12-11 FRIDAY 00:4x — DAYLIGHT QUEUE (newest block; everything below is older)
+
+**Written 00:4x CT by session 416d5f69 so the queue survives if the session ends. Nothing here needs
+Jeff's hands except the #306 email read-out.**
+
+| when | item | what "done" means |
+|---|---|---|
+| **06:00+** | **#300 ACTIVE branch** (LAB_GO_LIVE row 6) | Switch OBS to a bench scene so `CAM Bench (Kiyo)` is ACTIVE, then prove OBS opens the Kiyo (non-zero source size, a real frame) and the meter takes luma from OBS's own frame (`GetSourceScreenshot`) instead of a 2nd DShow reader. **Tell Jeff before switching his scene.** Hash BOTH copies of `hcc-studio.ps1` (Beast + Acer) before editing either. **Guard the screenshot call on `GetSourceActive` / non-zero size** — see the 23:29:49 note below. |
+| **08:00** | **#306 order status** | Tell Jeff first, then the 12-02 Route email (Edge/UIA) or he reads it on his phone. |
+| — | nothing else needs hands | #309 trace is after 22:00 tonight; the hook's `state != RUNNING` leg is proven only at the next real HA restart. |
+
+**OBS `23:29:49 device_stagesurface_create (D3D11): Failed to create staging surface (80070057)` — ROOT-CAUSED, OURS, HARMLESS.**
+It was this session's own probe: `Studio-Obs.ps1 shot 'CAM Bench (Kiyo)'` at 23:29:44 (transcript tool call),
+while OBS sat on `00 IDLE`. That source is `deactivate_when_not_showing`, so it was 0×0. obs-websocket sizes the
+staging surface from `obs_source_get_width/height` (`RequestHandler_Sources.cpp:31-66`) → `gs_stagesurface_create(0,0)`
+→ D3D11 `E_INVALIDARG` → websocket `702 Failed to render screenshot` (the probe saw exactly that), and the probe's
+throw dropped the socket (the `1006` close at 23:29:49.114). Not the GPU (Intel UHD 620, driver 31.0.101.2141) and
+not the driver: OBS PID 12088 kept responding, no device error since. **OBS is 33.0.3** (log line 21), not 33.0.1.
+No fix applied: nothing is broken; the guard belongs in the ACTIVE-branch code above.
+
+---
+
+# 🟢 2026-11-29 SUNDAY — CURRENT STATE (superseded by the 12-11 block above)
 
 **Re-dated per the rule in the 11-04 block below: this file's “written Nd ago” comes from its
 mtime, so whoever touches it owns re-dating the top. The 11-04 block is no longer the current one,
