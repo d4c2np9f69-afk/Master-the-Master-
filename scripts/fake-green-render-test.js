@@ -34,6 +34,10 @@ function base(o) {
     E('vacuum.sharky', u ? 'unavailable' : 'docked', u ? { friendly_name: 'Sharky' } : { friendly_name: 'Sharky', battery_level: 100 }),
     E('lock.gle_350_lock', 'unlocked', { friendly_name: 'GLE 350 Lock' }),
     E('sensor.gle_350_odometer', '60106', {}),
+    E('sensor.gle_350_distance_start', '3.9', { drivenTimeStart: '81', unit_of_measurement: 'mi' }),
+    E('sensor.gle_350_average_speed_start', '11', {}),
+    E('sensor.gle_350_range_liquid', '112', {}),
+    E('sensor.gle_350_liquid_consumption_start', '12.6', {}),
     E('binary_sensor.hcc_machines_garage_laptop_online', 'on', { friendly_name: 'HCC Machines Garage laptop online' }),
     E('binary_sensor.hcc_studio_recording', u ? 'unavailable' : 'off', { friendly_name: 'HCC Studio Recording' }),
     ...['engine_light_warning', 'low_brake_fluid_warning', 'low_coolant_level_warning', 'tire_warning', 'low_wash_water_warning']
@@ -82,7 +86,9 @@ async function run(browser, port, states) {
     return {
       water: t(document.getElementById('grd-water')), doors: t(document.getElementById('grd-doors')),
       vac: t(document.getElementById('vacBanner')), car: t(document.querySelector('#tab-car-status .wx-banner')),
-      doorsCard: t(document.getElementById('doorsCard')), studio: t(document.getElementById('studioBanner')), cond: t(document.getElementById('dashCond')), ready: t(document.getElementById('readyReasons')), home: t(document.getElementById('homeStatusRows')), body: document.body.innerText.replace(/\s+/g, ' '),
+      doorsCard: t(document.getElementById('doorsCard')), studio: t(document.getElementById('studioBanner')), carCells: ['carTripDist','carTripTime','carMPG','carAvgSpeed','carFuelUsed','carVIN','carYear'].map((i) => t(document.getElementById(i))),
+      painted2dash: [...document.querySelectorAll('#tab-car-trip .car-stat-val, #tab-car-trip .sv, #tab-car-maint .sv, #tab-car-assist .sv, #tab-ford-status .car-stat-val, #tab-ford-status .sv, #tab-ford-mods .sv')]
+        .filter((e) => e.closest('[data-nosource]') === null && /^--$/.test(e.textContent.trim())).map((e) => e.id), cond: t(document.getElementById('dashCond')), ready: t(document.getElementById('readyReasons')), home: t(document.getElementById('homeStatusRows')), body: document.body.innerText.replace(/\s+/g, ' '),
     };
   });
   await ctx.close();
@@ -125,6 +131,9 @@ async function run(browser, port, states) {
       /DOWN/.test(g.cond) && !/health excellent/.test(g.ready), { cond: g.cond, ready: g.ready });
     must('LOWBATT: no page errors', g.errs.length === 0, g.errs);
     must('LOWBATT studio banner: every studio entity live -> Bench online', /Bench online/.test(g.studio) && !/not reporting/.test(g.studio), g.studio);
+    // 2026-12-11 live walk: ~37 CAR/Ford cells were static '--' with no writer at all.
+    must('CAR trip/assist cells wired from the car: 3.9 / 1h 21m / 12.6 / 11 mph / 0.31 gal / VIN / 2021', g.carCells[0] === '3.9' && g.carCells[1] === '1h 21m' && g.carCells[2] === '12.6' && g.carCells[3] === '11 mph' && /0\.31 gal/.test(g.carCells[4]) && /^4JGFB/.test(g.carCells[5]) && /^2021/.test(g.carCells[6]), g.carCells);
+    must('CAR/Ford: no visible cell is a permanent "--" (no-source rows are hidden, not blank)', g.painted2dash.length === 0, g.painted2dash);
 
     const l = await run(browser, port, base({ dead: false, lightOn: true }));
     must('LIGHT ON home status: says 1 on', /Lights\s*1 on/.test(l.home), l.home);

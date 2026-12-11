@@ -4253,16 +4253,17 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128295; Maintenance &mdash; Stay Ahead</div>
 
       <ul class="spec-list">
-        <li><span class="sk">Next Service</span><span class="sv" id="carNextSvc">--</span></li>
-        <li><span class="sk">Oil Change</span><span class="sv" id="carOilChange">--</span></li>
-        <li><span class="sk">Tire Rotation</span><span class="sv" id="carTireRot">--</span></li>
-        <li><span class="sk">Brake Pads (Front)</span><span class="sv" id="carBrakeFront">--</span></li>
-        <li><span class="sk">Brake Pads (Rear)</span><span class="sv" id="carBrakeRear">--</span></li>
-        <li><span class="sk">Air Filter</span><span class="sv" id="carAirFilter">--</span></li>
-        <li><span class="sk">Cabin Filter</span><span class="sv" id="carCabinFilter">--</span></li>
-        <li><span class="sk">Wiper Blades</span><span class="sv" id="carWipers">--</span></li>
-        <li><span class="sk">Coolant</span><span class="sv" id="carCoolant">--</span></li>
-        <li><span class="sk">Transmission Fluid</span><span class="sv" id="carTransFluid">--</span></li>
+        <li id="carNextSvcRow" style="display:none" data-nosource="1"><span class="sk">Next Service</span><span class="sv" id="carNextSvc">--</span></li>
+        <!-- 2026-12-11: rows hidden: no source. Next Service shows only if HA ever exposes a service-interval sensor (none today); the per-item rows have no source at all (LOG SERVICE is a stub). -->
+        <li style="display:none" data-nosource="1"><span class="sk">Oil Change</span><span class="sv" id="carOilChange">--</span></li>
+        <li style="display:none" data-nosource="1"><span class="sk">Tire Rotation</span><span class="sv" id="carTireRot">--</span></li>
+        <li style="display:none" data-nosource="1"><span class="sk">Brake Pads (Front)</span><span class="sv" id="carBrakeFront">--</span></li>
+        <li style="display:none" data-nosource="1"><span class="sk">Brake Pads (Rear)</span><span class="sv" id="carBrakeRear">--</span></li>
+        <li style="display:none" data-nosource="1"><span class="sk">Air Filter</span><span class="sv" id="carAirFilter">--</span></li>
+        <li style="display:none" data-nosource="1"><span class="sk">Cabin Filter</span><span class="sv" id="carCabinFilter">--</span></li>
+        <li style="display:none" data-nosource="1"><span class="sk">Wiper Blades</span><span class="sv" id="carWipers">--</span></li>
+        <li style="display:none" data-nosource="1"><span class="sk">Coolant</span><span class="sv" id="carCoolant">--</span></li>
+        <li style="display:none" data-nosource="1"><span class="sk">Transmission Fluid</span><span class="sv" id="carTransFluid">--</span></li>
       </ul>
 
       <button class="btn-full btn-gray" style="margin-top:14px" onclick="carLogService()">&#128221; LOG SERVICE</button>
@@ -4295,7 +4296,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
           <div class="car-stat-val" id="carMPG">--</div>
           <div class="car-stat-lbl">AVG MPG</div>
         </div>
-        <div class="car-stat">
+        <div class="car-stat" style="display:none" data-nosource="1">
           <div class="car-stat-icon">&#128176;</div>
           <div class="car-stat-val" id="carFuelCost">--</div>
           <div class="car-stat-lbl">Est. Fuel Cost</div>
@@ -4342,8 +4343,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <ul class="spec-list" style="margin-top:14px">
         <li><span class="sk">VIN</span><span class="sv" id="carVIN">--</span></li>
         <li><span class="sk">Model Year</span><span class="sv" id="carYear">--</span></li>
-        <li><span class="sk">Insurance</span><span class="sv" id="carInsurance">--</span></li>
-        <li><span class="sk">Policy #</span><span class="sv" id="carPolicy">--</span></li>
+        <li style="display:none" data-nosource="1"><span class="sk">Insurance</span><span class="sv" id="carInsurance">--</span></li>
+        <li style="display:none" data-nosource="1"><span class="sk">Policy #</span><span class="sv" id="carPolicy">--</span></li>
       </ul>
 
       <div class="card" style="margin-top:14px">
@@ -4423,7 +4424,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128666; Truck Status</div>
       <div class="wx-banner wx-go" style="margin:10px 0">Ready to Roll</div>
 
-      <div class="car-stat-grid">
+      <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0">No live data &mdash; the truck has no sensor in Home Assistant yet (the OBD-II sensor below is not installed). Nothing here is a reading.</div>
+      <div class="car-stat-grid" style="display:none" data-nosource="1">
         <div class="car-stat">
           <div class="car-stat-icon">&#9981;</div>
           <div class="car-stat-val" id="fordOdo">--</div>
@@ -4446,7 +4448,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         </div>
       </div>
 
-      <ul class="spec-list" style="margin-top:14px">
+      <ul class="spec-list" style="margin-top:14px;display:none" data-nosource="1">
         <li><span class="sk">Engine RPM</span><span class="sv" id="fordRPM">--</span></li>
         <li><span class="sk">Engine Load</span><span class="sv" id="fordLoad">--</span></li>
         <li><span class="sk">Oil Pressure</span><span class="sv" id="fordOil">--</span></li>
@@ -4527,14 +4529,14 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
 
       <ul class="spec-list" style="margin-top:10px">
-        <li><span class="sk">Lift Kit</span><span class="sv" id="fordModLift">--</span></li>
-        <li><span class="sk">Wheels / Tires</span><span class="sv" id="fordModWheels">--</span></li>
-        <li><span class="sk">Exhaust</span><span class="sv" id="fordModExhaust">--</span></li>
-        <li><span class="sk">Tuner / Programmer</span><span class="sv" id="fordModTuner">--</span></li>
-        <li><span class="sk">Intake</span><span class="sv" id="fordModIntake">--</span></li>
-        <li><span class="sk">Headlights</span><span class="sv" id="fordModLights">--</span></li>
-        <li><span class="sk">Bumper / Grille</span><span class="sv" id="fordModBumper">--</span></li>
-        <li><span class="sk">Bed / Accessories</span><span class="sv" id="fordModBed">--</span></li>
+        <li><span class="sk">Lift Kit</span><span class="sv" id="fordModLift">Not logged</span></li>
+        <li><span class="sk">Wheels / Tires</span><span class="sv" id="fordModWheels">Not logged</span></li>
+        <li><span class="sk">Exhaust</span><span class="sv" id="fordModExhaust">Not logged</span></li>
+        <li><span class="sk">Tuner / Programmer</span><span class="sv" id="fordModTuner">Not logged</span></li>
+        <li><span class="sk">Intake</span><span class="sv" id="fordModIntake">Not logged</span></li>
+        <li><span class="sk">Headlights</span><span class="sv" id="fordModLights">Not logged</span></li>
+        <li><span class="sk">Bumper / Grille</span><span class="sv" id="fordModBumper">Not logged</span></li>
+        <li><span class="sk">Bed / Accessories</span><span class="sv" id="fordModBed">Not logged</span></li>
       </ul>
 
       <button class="btn-full btn-gray" style="margin-top:14px" onclick="fordLogMod()">&#128296; LOG MOD</button>
@@ -10733,6 +10735,11 @@ function carLogFuel() {
 }
 
 var CAR_VIN = '4JGFB4KB0MA478988';
+function carVinYear(v){ var c = String(v || '').charAt(9).toUpperCase(); var k = 'ABCDEFGHJKLMNPRSTVWXY'.indexOf(c);
+  if (k >= 0) return 2010 + k; var d = '123456789'.indexOf(c); return d >= 0 ? 2031 + d : null; }
+(function(){ var put = function(){ var a = document.getElementById('carVIN'), y = document.getElementById('carYear');
+  if (a) a.textContent = CAR_VIN; var yr = carVinYear(CAR_VIN); if (y && yr) y.textContent = yr + ' (from VIN)'; };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put(); })();
 function carMbSvc(service, extra) {
   var d = { vin: CAR_VIN };
   if (extra) Object.keys(extra).forEach(function(k){ d[k] = extra[k]; });
@@ -10944,6 +10951,18 @@ function loadCar() {
     var range = val('range_liquid') || val('fuel_range') || val('range_electric') || val('range');
     if (range) { var rmi = parseFloat(range.state).toFixed(0); set('carRange', rmi + ' mi'); set('carTripRange', rmi + ' mi'); set('carScrRange', rmi + ' mi'); }
 
+    // 2026-12-11: Trip tab cells had NO writer (static '--' forever). Source = the car's own
+    // 'since start' sensors (mbapi2020). A dead sensor leaves '--'; nothing is defaulted.
+    var num = function(s){ var v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? null : v; };
+    var tDist = val('distance_start'), tSpd = val('average_speed_start'), tMpg = val('liquid_consumption_start');
+    var dv = num(tDist), sv = num(tSpd), mv = num(tMpg);
+    if (dv !== null) set('carTripDist', dv.toFixed(1));
+    var tMin = tDist && tDist.attributes ? parseInt(tDist.attributes.drivenTimeStart, 10) : NaN;
+    if (!isNaN(tMin)) set('carTripTime', (tMin >= 60 ? Math.floor(tMin / 60) + 'h ' : '') + (tMin % 60) + 'm');
+    if (mv !== null) set('carMPG', mv.toFixed(1));
+    if (sv !== null) set('carAvgSpeed', sv.toFixed(0) + ' mph');
+    if (dv !== null && mv) set('carFuelUsed', '≈ ' + (dv / mv).toFixed(2) + ' gal (distance ÷ MPG)');
+
     var lockEnts = states.filter(function(s){
       if (s.entity_id.indexOf('lock.') !== 0) return false;
       var id = s.entity_id.toLowerCase();
@@ -11029,6 +11048,7 @@ function loadCar() {
       var a = svc.attributes || {};
       var dist = a.distance || a.distance_to_service;
       set('carNextSvc', dist ? dist + ' mi' : svc.state);
+      var nsr = document.getElementById('carNextSvcRow'); if (nsr) { nsr.style.display = ''; nsr.removeAttribute('data-nosource'); }
     }
 
     // REAL MISS, not missing data: this car DOES publish pre-conditioning, as
