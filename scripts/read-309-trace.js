@@ -7,7 +7,6 @@
 //   The verdict uses socket state AT RUN END (history), never the live state.
 const HA = process.env.HCC_HA_BASE || 'http://192.168.1.66:8123';
 const TOKEN = process.env.HCC_HA_TOKEN;
-if (!TOKEN) { console.error('set HCC_HA_TOKEN'); process.exit(2); }
 const ITEM = 'hcc_house_shutdown_10_pm';
 const SOCKETS = ['switch.masterbath_cans', 'switch.bed_lamp_socket_1', 'switch.smart_socket_2_socket_1'];
 const day = process.argv[2] || new Date().toLocaleDateString('en-CA');
@@ -27,22 +26,41 @@ function ws() {
   });
 }
 
+// Times are printed in Central and labelled, whatever the machine's zone (12-12: a UTC stamp read as local).
+const CT = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/Chicago' }) + ' CT';
+
+// PURE: trace + history-at-run-end -> verdict. Exported so scripts/read-309-trace-test.js can feed it
+// mocked data and exercise every branch, including NOT RECOVERED, which no real night has produced yet.
+function analyse(t, hist) {
+  const errs = [];
+  for (const [path, steps] of Object.entries((t && t.trace) || {})) for (const s of steps) if (s.error) errs.push(`${path}: ${s.error}`);
+  const retry = Object.keys((t && t.trace) || {}).filter((p) => /^action\/9/.test(p));
+  const iters = (t && t.trace && t.trace['action/9/repeat/sequence/0'] || []).length;
+  const atEnd = SOCKETS.map((id) => { const a = (hist || []).find((x) => x[0] && x[0].entity_id === id); return [id, a ? a[0].state : '(no history)']; });
+  const known = atEnd.every(([, s]) => s === 'on' || s === 'off');
+  const stillOn = atEnd.filter(([, s]) => s === 'on').length;
+  const verdict = !errs.length ? 'CLEAN - no rejection that night (retry not exercised)'
+    : !known ? 'UNKNOWN - rejection seen, but socket history at run end is missing (recorder purge?)'
+    : stillOn === 0 && retry.length ? `RECOVERED - rejection seen, retry ran (${iters} re-send), all sockets off at run end`
+    : stillOn === 0 ? 'REJECTED, NO HARM - rejection seen, retry step not present in that run, but all sockets were off at run end'
+    : `NOT RECOVERED - ${stillOn} socket(s) still on at run end`;
+  const exit = /^NOT/.test(verdict) ? 1 : /^UNKNOWN/.test(verdict) ? 2 : 0;
+  return { errs, retry, iters, atEnd, verdict, exit };
+}
+module.exports = { analyse, SOCKETS };
+if (require.main !== module) return;
+if (!TOKEN) { console.error('set HCC_HA_TOKEN'); process.exit(2); }
+
 (async () => {
   const c = await ws();
   const list = (await c.call({ type: 'trace/list', domain: 'automation', item_id: ITEM })).result || [];
-  const runs = list.filter((r) => new Date(r.timestamp.start).toLocaleDateString('en-CA') === day)
+  const runs = list.filter((r) => new Date(r.timestamp.start).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) === day)
     .sort((a, b) => a.timestamp.start.localeCompare(b.timestamp.start));
   if (!runs.length) { console.log(`NO RUN of ${ITEM} on ${day} (traces held: ${list.length}). Run after 22:01.`); c.close(); process.exitCode = 2; return; }
   const r = runs[runs.length - 1];
   const t = (await c.call({ type: 'trace/get', domain: 'automation', item_id: ITEM, run_id: r.run_id })).result;
   c.close();
-  console.log(`run ${r.run_id}  start ${new Date(r.timestamp.start).toLocaleString()}  state=${t.state} exec=${t.script_execution}${t.error ? ' error=' + t.error : ''}`);
-  const errs = [];
-  for (const [path, steps] of Object.entries(t.trace || {})) for (const s of steps) if (s.error) errs.push(`${path}: ${s.error}`);
-  console.log('step errors: ' + (errs.length ? '\n  ' + errs.join('\n  ') : 'none'));
-  const retry = Object.keys(t.trace || {}).filter((p) => /^action\/9/.test(p));
-  const iters = retry.filter((p) => /^action\/9\/repeat\/sequence\/0$/.test(p)).length ? (t.trace['action/9/repeat/sequence/0'] || []).length : 0;
-  console.log(`retry step reached: ${retry.length ? 'yes' : 'NO'}; re-sends: ${iters}`);
+  console.log(`run ${r.run_id}  start ${CT(r.timestamp.start)}  state=${t.state} exec=${t.script_execution}${t.error ? ' error=' + t.error : ''}`);
   // 2026-12-12: the verdict used to come from /api/states, i.e. the sockets NOW - so for any past
   // night it said "NOT RECOVERED" whenever a lamp happened to be on the next morning (12-10 did,
   // at 10:30 AM 12-12). The verdict now uses each socket's state AT THE END OF THE RUN, from
@@ -52,19 +70,14 @@ function ws() {
   const hist = await (await fetch(HA + '/api/history/period/' + encodeURIComponent(endIso) + '?end_time=' +
     encodeURIComponent(new Date(Date.parse(endIso) + 1000).toISOString()) + '&filter_entity_id=' + SOCKETS.join(',') +
     '&minimal_response&no_attributes', H)).json();
-  const atEnd = SOCKETS.map((id) => { const a = (hist || []).find((x) => x[0] && x[0].entity_id === id); return [id, a ? a[0].state : '(no history)']; });
-  console.log(`socket state AT RUN END (${new Date(endIso).toLocaleString()}, from history):`);
-  atEnd.forEach(([id, s]) => console.log(`  ${id} = ${s}`));
+  const a = analyse(t, hist);
+  console.log('step errors: ' + (a.errs.length ? '\n  ' + a.errs.join('\n  ') : 'none'));
+  console.log(`retry step reached: ${a.retry.length ? 'yes' : 'NO'}; re-sends: ${a.iters}`);
+  console.log(`socket state AT RUN END (${CT(endIso)}, from history):`);
+  a.atEnd.forEach(([id, s]) => console.log(`  ${id} = ${s}`));
   const st = await (await fetch(HA + '/api/states', H)).json();
   console.log('CURRENT state (now - NOT used for the verdict):');
   SOCKETS.forEach((id) => console.log(`  ${id} = ${(st.find((x) => x.entity_id === id) || {}).state}`));
-  const known = atEnd.every(([, s]) => s === 'on' || s === 'off');
-  const stillOn = atEnd.filter(([, s]) => s === 'on').length;
-  const verdict = !errs.length ? 'CLEAN - no rejection that night (retry not exercised)'
-    : !known ? 'UNKNOWN - rejection seen, but socket history at run end is missing (recorder purge?)'
-    : stillOn === 0 && retry.length ? `RECOVERED - rejection seen, retry ran (${iters} re-send), all sockets off at run end`
-    : stillOn === 0 ? 'REJECTED, NO HARM - rejection seen, retry step not present in that run, but all sockets were off at run end'
-    : `NOT RECOVERED - ${stillOn} socket(s) still on at run end`;
-  console.log('VERDICT: ' + verdict);
-  process.exitCode = /^NOT/.test(verdict) ? 1 : /^UNKNOWN/.test(verdict) ? 2 : 0;
+  console.log('VERDICT: ' + a.verdict);
+  process.exitCode = a.exit;
 })().catch((e) => { console.error(e.message); process.exitCode = 2; });

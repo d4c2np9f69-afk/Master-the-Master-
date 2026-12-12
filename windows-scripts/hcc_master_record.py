@@ -11,6 +11,14 @@ Re-runnable: safe to run any time, always rebuilds from source of truth.
 """
 import json, os, re, glob, datetime, io, hashlib
 
+from zoneinfo import ZoneInfo
+def _to_ct(ts):
+    """Transcript timestamps are UTC (naive after the [:19] slice). Convert with the real zone, so DST is right."""
+    d = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=datetime.timezone.utc)
+    return d.astimezone(ZoneInfo("America/Chicago"))
+
 SRC = r"C:\Users\jeffl\.claude\projects\C--Users-jeffl"
 OUT = r"C:\Users\jeffl\iCloudDrive\HCC-Archive\MASTER-RECORD"
 os.makedirs(OUT, exist_ok=True)
@@ -96,8 +104,9 @@ def ct(ts):
     if not ts:
         return "(no timestamp)"
     try:
-        d = datetime.datetime.fromisoformat(ts)
-        return (d - datetime.timedelta(hours=5)).strftime("%Y-%m-%d %I:%M:%S %p CT")
+        # 2026-12-12: was a flat "- 5 h", which is right only in summer (CDT). Central is UTC-6
+        # from November to March, so every winter stamp read one hour LATE while labelled CT.
+        return _to_ct(ts).strftime("%Y-%m-%d %I:%M:%S %p CT")
     except Exception:
         return ts
 
@@ -200,6 +209,14 @@ are not Jeff talking. Real decisions are short, first-person, and his own words.
 """
 import json, os, re, glob, datetime, io
 
+from zoneinfo import ZoneInfo
+def _to_ct(ts):
+    """Transcript timestamps are UTC (naive after the [:19] slice). Convert with the real zone, so DST is right."""
+    d = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=datetime.timezone.utc)
+    return d.astimezone(ZoneInfo("America/Chicago"))
+
 SRC = r"C:\Users\jeffl\.claude\projects\C--Users-jeffl"
 OUT = r"C:\Users\jeffl\iCloudDrive\HCC-Archive\MASTER-RECORD"
 
@@ -227,8 +244,7 @@ def flatten(content):
 
 def ct(ts):
     try:
-        return (datetime.datetime.fromisoformat(ts) - datetime.timedelta(hours=5)
-                ).strftime("%Y-%m-%d %I:%M %p CT")
+        return _to_ct(ts).strftime("%Y-%m-%d %I:%M %p CT")   # 2026-12-12: was a flat -5 h (wrong all winter)
     except Exception:
         return ts
 

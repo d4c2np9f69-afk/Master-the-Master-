@@ -217,6 +217,18 @@ Not acted on in this pass:
   - No change made; the #309 retry step stays as it is.
   - ⚠️ The script's `now ... =` lines are the CURRENT state, so for a past date its VERDICT line can say "NOT RECOVERED" just
     because a lamp is on this morning. On a past date, read the `step errors` line, not the verdict.
+    **FIXED in 22a2ac6:** the verdict now comes from history at the end of the run.
+  - **Class sweep, same day:** I swept for tools that print UTC as if it were local.
+    - Fixed:
+      - `windows-scripts/hcc_master_record.py` used a flat −5 h, so **every winter stamp in the master record read 1 h late**. It is rebuilt nightly at 04:45, so the record corrects itself on the next run.
+      - `windows-scripts/hcc_platform_state.py` printed raw UTC for last_triggered and pushed_at.
+      - `HCC-Scripts/tools/Sec-Automations.ps1` printed raw last_triggered.
+      - read-309-trace.js now prints its times in CT, labelled. `scripts/read-309-trace-test.js` exercises every verdict, including NOT RECOVERED.
+    - Named, not edited:
+      - `HCC-Scripts/tools/Sec-Automations2.ps1` (a CodeProject probe).
+      - `HCC-UtilityCycle.py`, which hard-codes `-05:00` (a meter tool, so excluded; it is wrong in winter).
+      - `tools/Panic-DropGet.py` (a one-shot #302 writer).
+      - `HCC-WeatherWarning.py` (the privacy guard refused the read).
 - The `rest` binary_sensor "setup taking over 10 s" x704 (that is `camera_ai_server_reachable`, the CodeProject probe).
 
 ---

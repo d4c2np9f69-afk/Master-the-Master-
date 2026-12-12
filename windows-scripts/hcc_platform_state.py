@@ -9,6 +9,20 @@ the whole system is wired without re-discovering it. Re-run any time; it overwri
 NO SECRETS ARE WRITTEN HERE. Credentials live only in C:\\Users\\jeffl\\HCC-secrets\\.
 """
 import json, os, ssl, subprocess, urllib.request, urllib.error, datetime, io
+from zoneinfo import ZoneInfo
+
+def ct(iso):
+    """2026-12-12: HA last_triggered and GitHub pushed_at are UTC; this file printed them raw, so a
+    reader took the UTC date for the local one. Show Central (DST-correct) and say so."""
+    if not iso:
+        return iso
+    try:
+        d = datetime.datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=datetime.timezone.utc)
+        return d.astimezone(ZoneInfo("America/Chicago")).strftime("%Y-%m-%d %I:%M %p CT")
+    except Exception:
+        return str(iso) + " (UTC?)"
 
 REPO = r"C:\Users\jeffl\Documents\GitHub\master-the-master-"
 OUT = r"C:\Users\jeffl\iCloudDrive\HCC-Archive\MASTER-RECORD"
@@ -46,7 +60,7 @@ if s == 200:
     j = json.loads(b)
     w(f"- **Repo:** `{j['full_name']}` · **{j['visibility']}** ⚠️ public — never commit secrets\n")
     w(f"- Default branch `{j['default_branch']}` · **deploy branch `claude/time-master-project-liq1jw`**\n")
-    w(f"- Size {j['size']} KB · open issues {j['open_issues_count']} · last push {j['pushed_at']}\n")
+    w(f"- Size {j['size']} KB · open issues {j['open_issues_count']} · last push {ct(j['pushed_at'])}\n")
 s, b, _ = get(API + "/branches?per_page=100", {"Accept": "application/vnd.github+json"})
 if s == 200:
     w(f"- Branches: " + ", ".join(f"`{x['name']}`" for x in json.loads(b)) + "\n")
@@ -100,7 +114,7 @@ if s == 200:
         if x["entity_id"].startswith("automation."):
             a = x["attributes"]
             w(f"| {a.get('friendly_name', x['entity_id'])} | {x['state']} | "
-              f"{a.get('last_triggered') or 'never'} |\n")
+              f"{ct(a.get('last_triggered')) or 'never'} |\n")
     w("\n### Cameras\n\n")
     for x in sorted(S, key=lambda z: z["entity_id"]):
         if x["entity_id"].startswith("camera."):
