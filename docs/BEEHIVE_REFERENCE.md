@@ -162,6 +162,43 @@ were saved to the session scratchpad before editing. HCC-Scripts is not under gi
 
 ---
 
+## 🧹 2026-12-12 10:1x — GHOST-ENTITY SWEEP (Jeff's 08-19 hygiene rule). 15 DISABLED, NONE DELETED.
+
+**Measured from `/api/states`:**
+- **Before:** 713 states, **32 unavailable**, 75 unknown.
+- **After:** 698 states, **17 unavailable**, 75 unknown.
+- All 15 disabled ids are gone from `/api/states`.
+- The live halves of the same integrations still read, measured after the change: `lock.gle_350_lock`, `sensor.gle_350_odometer` = 60110, `device_tracker.jeffs_iphone` = home, `sensor.jeffs_iphone_battery_level` = 75.
+
+**How each one was qualified:**
+1. Unavailable in `/api/states`.
+2. **Zero real values in 14 days** (`/api/history` since 11-28).
+3. **No automation, script, scene or group uses it** (WS `search/related`).
+4. **Nothing in the app reads it**: grep of index.html, docs/house-plan/*.js, functions/, scripts/ and HCC-Scripts. The only hits were state dumps and `recovery_baseline.json`.
+
+**Method:** WS `config/entity_registry/update`, `disabled_by: user`. **To restore one: Settings → Entities → pick it → Enable.**
+
+| Disabled | Why |
+|---|---|
+| `binary_sensor.gle_350_remote_start_active`, `binary_sensor.gle_350_theft_system_armed`, `sensor.gle_350_interior_protection`, `sensor.gle_350_last_park_event` | These are the lapsed paid Mercedes services (dead since 10-17, Jeff 11-05: *"if we can't get it for free then we don't need it"*). They are `restored: true` shells. HCC-Audit.py baselines two of them by exact id; a disabled entity simply leaves the states list, so the audit is unaffected. |
+| `sensor.jeffs_iphone_{activity,average_active_pace,current_cadence,current_pace,distance,floors_ascended,floors_descended,pressure,steps}` | Companion-app motion/fitness sensors. They have never reported in 14 days, and the iPhone does not send them. These are not devices. |
+| `sensor.angelas_iphone_{current_cadence,current_pace}` | Same class, Angela's phone. |
+
+**LEFT ALONE, and why (the ambiguous or excluded ones are named here so nobody re-sweeps them blind):**
+- `device_tracker.gle_350_device_tracker`: dead (paid service), BUT **5 automations reference it** (Angela almost home / 15 min out / at work / at barn, vehicle arrived-left). Disabling it means deciding about those automations. **That is Jeff's call.**
+- `binary_sensor.gle_350_engine_state`: read by `docs/house-plan/plan-live.js`.
+- `sensor.gle_350_end_of_charge`: unknown, but read by index.html.
+- `binary_sensor.jeffs_iphone_focus`: it did report (off on 11-28), so it is a permission/state question, not a ghost.
+- `media_player.jeffrey_s_alexa_app_for_pc` / `_2nd_`: these are the PC Alexa apps. They are real software endpoints that are off when the app is closed, and they belong to the Alexa addressing family. Ambiguous, so kept.
+- `media_player.garagepc`, `media_player.dellmasterbed`: real machines that are switched off. KEEP.
+- `sensor.thermostat_timestamp`: `unknown` is its normal state (no timed hold), as documented in HCC-Audit.py.
+- `sensor.hcc_mower_battery` / `_hours`, `input_text.mower_last_sync`: ours. The mower is out of service.
+- `person.mqtt` (unknown): HA created a person for the MQTT service user. Ambiguous, so NOT touched; deleting or ignoring a person is a different operation from disabling an entity.
+- Hard exclusions, not evaluated: every camera / Blink / AI-scanner / CodeProject entity (incl. `binary_sensor.camera_ai_server_reachable`), meters and utilities, the Alexa group targets, `switch.sharky_do_not_disturb`.
+- The 75 `unknown` are almost all `button.*`, `event.*`, `scene.*`, `notify.*`, the Alexa `next_alarm/timer/reminder` sensors (unknown = nothing set) and Blitzortung azimuth/distance (unknown = no strike). **That is normal, not ghosts.**
+
+---
+
 ## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)
 
 🔴 **2026-12-08 7:4x PM — KIDDE UPDATE v2026.12.08.1 IS BLOCKED BY AN HA BUG, NOT BY US.** HACS is now the
