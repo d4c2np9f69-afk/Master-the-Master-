@@ -44,10 +44,12 @@
 | 39cd80a (12-12 12:48) | "Angela push failed" = 2 keep-alive timeouts; target healthy. **Real finding: her phone silent since 12-11 09:29** | system_log ×2; notify service + entry loaded; ~40 sends OK |
 | eebde47 (12-12 12:59) | Battery sweep: **guest bath leak sensor low (30 %, low 25 %)**, everything else OK | MQTT `debug_info` last-received per device cadence; HA pushed Jeff 12-10 21:08 (trace) |
 | fa8a7e3 (12-12 13:09) | `hcc_mower_sensor_sync` dead by config (Pages `HA_WEBHOOK_BASE` unset), redundant for the hour meter. Nothing changed. | Pages API env names; `/api/hours` history holds all 5 mows; `index.html` 0 HA mower refs |
+| (this commit, 12-12 13:5x) | **Mirror drift is now a gate.** All 4 copy sets measured: **87 copies drifted** (archive 1, the family's `HCC-Archive\DOCS\` 17, the HCC-PROJECT package 59, OpenClaw context 7, at 26–88 days behind), and every one was refreshed. One list: `scripts/lib/mirror-pairs.js`. `scripts/sync-mirrors.js` copies one-way and only when the copy is provably older. `mirror-drift-gate-test.js` fails by name. `Sync-iCloudMirrors.ps1` is now a wrapper | 59 copies = an older repo commit (`git hash-object` match), 28 had older mtimes; 2 copies first REFUSED as newer, then reconciled by reading both (Find-GaragePC → repo, Log-BlinkBatteries → HCC-Scripts). Red: a hand-edited copy → FAIL by name, sync REFUSED; a stale copy → FAIL, then sync repaired it, then green. Credential patterns over 87 sources = 0 hits; `package-gate-test` clean, 723 files |
 
 **"5 GATE(S) ASSERTED NOTHING" is not 5 dead gates.** doors-entity, garage-entity and sensor-liveness need `--states`; sensor-coverage needs `HCC_HA_TOKEN`; live-e2e needs `--live`. Run the full invocation (token + `--live --states=<dump>`) and the runner prints *all gates clean - nothing skipped*. A plain run skipping them is expected, not a pass.
 
 ## The queue now: every line waits on Jeff, re-measured 12-12 13:1x. ORDERED BY WHAT IT COSTS THE HOUSE.
+🔁 **After editing ANY doc, script or memory note that has a copy outside the repo: `node scripts/sync-mirrors.js`, BEFORE the gate.** `mirror-drift-gate-test.js` fails by name otherwise.
 Every row below has its row in `docs/JEFF_HANDS.md` (the GLE + leak→Angela questions sit in the "GLE" and "Angela phone" rows).
 | # | item | waits on | measured 12-12 13:1x | then CLAUDE does |
 |---|---|---|---|---|
