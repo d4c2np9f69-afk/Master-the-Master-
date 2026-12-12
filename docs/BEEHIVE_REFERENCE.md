@@ -297,6 +297,7 @@ Not acted on in this pass:
     mower_sensor_sync, plus 5 camera/AI.
     - Watch `hcc_mower_sensor_sync`: it is a sync, not an alarm, so "never" is suspicious. It is the mower's
       off-season, though.
+      🟢 **ANSWERED 12-12 13:0x: DEAD by configuration, and REDUNDANT for the hour meter. Leave it.** See "MOWER SENSOR SYNC" below.
   - **ON, not triggered for more than 60 days:** 6. They are garage_relay_auto_release (64 d), alexa_check_garage (106 d),
     ff_the_commercials (92 d), severe_weather_v2 (92 d; no severe weather since), and 2 excluded.
 - **🚗 2026-12-12 ~11:15 CT — WHAT STILL DEPENDS ON THE DEAD GLE TRACKER (read-only, nothing changed).**
@@ -425,6 +426,40 @@ Not acted on in this pass:
 **Spares, $0 first:** Homebox `/api/v1/entities?q=` returned nothing for battery, CR2032, CR123, AAA, leak, HOBEIAN or zbeacon.
 - The only "battery" hits are an EGO pack, a Ryobi charger and a clamp maintainer.
 - "Not in Homebox" is NOT "not owned": spare coin cells may just not be logged.
+
+## 🚜 2026-12-12 13:0x — `hcc_mower_sensor_sync`: DEAD BY CONFIGURATION, REDUNDANT FOR THE HOUR METER. NOTHING CHANGED.
+
+**Question (before the #306 engine goes in):** will this automation carry hours on the first mow? **No. It never has, and the hour meter does not need it.**
+
+**Can the trigger fire? Each link, measured:**
+- **Trigger:** `webhook` `hcc-mower-sensor`, POST, `local_only: false`. There are no conditions (`beehive-config/hcc.yaml`). It is a YAML
+  package automation, so the UI config API returns 404 for it. WS `webhook/list` shows it registered: `{"webhook_id":"hcc-mower-sensor","domain":"automation",
+  "allowed_methods":["POST"],"local_only":false}`. **The HA half is healthy.**
+- **Who would call it:** NOT the box. `firmware/mower_hours_esp32/mower_hours_esp32.ino` (FW 1.5.0 source) has 1 `/api/hours`
+  and 0 `webhook` / `:8123` / `hcc-mower-sensor`. The caller is **Cloudflare**: `functions/api/hours.js:1385` forwards every
+  upload to `${env.HA_WEBHOOK_BASE}/api/webhook/hcc-mower-sensor`, **only `if (env.HA_WEBHOOK_BASE)`**, and it swallows errors.
+- **That env var does not exist.** Pages API, project `toro1`: production holds BHYVE_EMAIL, BHYVE_PASSWORD, CONTROL_PIN, DEVICE_SECRET, LUX_EMAIL,
+  LUX_PASSWORD and WU_API_KEY. **No `HA_WEBHOOK_BASE`**, and preview holds none. So the forward is skipped on every upload, and the automation cannot fire.
+- **Not renamed or recreated:** registry `created_at` 06-23 09:13 CT, `modified_at` 07-02, `unique_id hcc_mower_sensor_sync`,
+  `last_triggered` null, 0 logbook rows (that only covers recorder retention). It has been dead since creation, not reset.
+- 🔴 **Correction to #141 (09-05):** it said the automation waits on "a call the box never makes". True, but incomplete. The box was
+  never meant to call it; the Cloudflare forward was, and that forward is switched off by a missing env var.
+
+**What actually carried the hours (box → Cloudflare KV → app), measured:**
+- GET `toro1-5rz.pages.dev/api/hours` at 13:0x returned `hours 7.7583`, fw 1.4.0, `source heartbeat`, lastSync 12-12 12:50 CT, 13.12 V.
+- `history` holds all 5 recorded mows: 08-11 (5.575), 09-24 (6.65), 10-23 (7.0833), 11-03 (7.1583) and 11-03 (7.7583).
+- `index.html` has 12 `/api/hours` references and **0** references to `input_number.mower_hours`, `sensor.hcc_mower_*` or the webhook.
+- HA received none of those mows. Its `input_number.mower_hours` = 0.0 since the 12-10 restart.
+
+**Verdict:**
+- **DEAD:** a missing Cloudflare env var means it cannot fire.
+- **REDUNDANT:** the app's hour meter never reads HA, and every real mow reached the app through `/api/hours`.
+- **Not broken in any way that touches the first mow after #306.**
+
+🛑 **Do NOT "fix" it by setting `HA_WEBHOOK_BASE`.** That would make this automation write `input_number.mower_hours`, which is the
+exact write `docs/FINDINGS_AND_STOPS.md` (#141, Jeff: *"Don't you dare touch that mower"*) forbids. The value ratchets
+upward and becomes the new floor. If HA ever needs mower telemetry, it is #141's `platform: rest` sensor on `/api/hours`, with Jeff's explicit go.
+Disabling the dead automation is hygiene, and that is Jeff's call. It was left as is.
 
 ## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)
 

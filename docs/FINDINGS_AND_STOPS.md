@@ -233,6 +233,9 @@ esp_temp_f 136 · wifi_rssi -71 · has_fix True   (43 fields)
 And in HA, all six read **0.0 / Unknown**. **So #141's diagnosis is confirmed against live data:**
 the firmware posts only to Cloudflare, and `automation.hcc_mower_sensor_sync` is a **webhook**
 automation waiting on a call the box never makes.
+🔴 **12-12 correction:** the intended caller was never the box. It is `functions/api/hours.js:1385`, which forwards to that webhook
+only when the Pages env var `HA_WEBHOOK_BASE` is set, and that var is NOT set (Pages API, 12-12). **Setting it is the same forbidden
+write of `input_number.mower_hours`.** Detail: `BEEHIVE_REFERENCE.md` "MOWER SENSOR SYNC".
 
 ⚠️ **A Cloudflare bot check 403s a bare Python UA on that endpoint — send a browser User-Agent.**
 
