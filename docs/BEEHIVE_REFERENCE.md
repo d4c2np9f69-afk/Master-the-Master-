@@ -290,6 +290,34 @@ Not acted on in this pass:
     - Its last change was **12-11 9:29 AM CT** (home).
     - It has 49 rows since 10-31, including the states **Work** and **Barn**, with 10 changes in the last 7 days.
     - So the phone already sees both zones the three GLE-only automations need.
+- **💾 2026-12-12 ~11:30 CT — HA BACKUP CHAIN, MEASURED END TO END.** Read-only: no purge, no new backup.
+  1. **Beehive (`backup/info`):** 28 backups, 3 of them automatic.
+     - Newest: **`5d386a9c`, 12-12 5:38 AM CT, 740,198,400 B**, agent `hassio.local`, protected, no failed agents.
+     - Contents: DB + HA 2026.12.2 + 13 add-ons + share/ssl/media.
+     - The schedule is healthy: last attempted 5:38, last completed 5:40, next 12-13 5:44 AM CT, state idle.
+  2. **Beast copy:** `HCC-Beehive-Backups\HCC-Beehive-Backup-2026-12-12.tar`, written 6:33 AM by
+     `\HCC Beehive Backup Sync`.
+     - The task's last result is 0 (12-12 6:33), and the next run is 12-13 6:33.
+     - The repo and HCC-Scripts copies of `Sync-HABackup.ps1` are byte-identical.
+     - **The md5 is identical to the source:** I re-downloaded `5d386a9c` from Beehive (HTTP 200, same byte count) and
+       compared the md5 of both files.
+     - `tar -tf` shows 18 members.
+  3. **The key decrypts it:** the backup key (path in HCC_ACCESS.md) passes `SecureTarFile.validate_password()` on
+     `homeassistant.tar.gz`. All 669 members decrypted and read, and so did the mosquitto add-on. This is the
+     ACCESS_MAP §3 test, run on today's file.
+  4. 🔴 **iCloud is BROKEN: iCloud for Windows has been signed out since Fri 12-04 12:20 PM CT.**
+     - The iCloudDrive log under `AppleInc.iCloud_*\LocalCache\Local\Logs\` shows
+       `kAOSErrorInvalidCredentials ... show auth prompt` once a minute, 11,306 times so far.
+     - Explorer "Availability status": the tars from **11-29 through 12-04 are synced**, and **12-05 through 12-12 are
+       "Sync pending"**. The problem is drive-wide: 17 of 36 recently changed files are pending, including this file's
+       HCC-Archive mirror.
+     - **The newest off-machine copy is the 12-04 backup.** Everything since then exists only on the Beast.
+     - The sync script cannot see this: it logs `OK` because its job ends at the local folder.
+     - The 12-11 #234 check measured `.Trash`, not upload state.
+     - **The fix is Jeff's:** sign back in to iCloud for Windows (Apple ID password + 2FA).
+     - **Feature test after he signs in:** the 12-12 tar's status leaves "Sync pending", and the log stops showing that error.
+  - **A restore today would use `5d386a9c` (12-12 5:38 AM CT).** It is on Beehive, and an identical copy is on the Beast.
+    The newest copy that would survive losing the Beast is 12-04's, and only until Jeff signs in.
 - The `rest` binary_sensor "setup taking over 10 s" x704 (that is `camera_ai_server_reachable`, the CodeProject probe).
 
 ---
