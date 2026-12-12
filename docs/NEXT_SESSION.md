@@ -11,9 +11,9 @@
 
 ---
 
-# 🟢 2026-12-12 SATURDAY 09:1x — CURRENT STATE + THE QUEUE AS IT REALLY IS (newest block)
+# 🟢 2026-12-12 SATURDAY 13:1x — CURRENT STATE + THE QUEUE AS IT REALLY IS (newest block)
 
-**Written 09:1x CT by session 416d5f69. Every line was measured this morning; the proof is on the line.**
+**Written 09:1x CT and brought current 13:1x CT by session 416d5f69. Every queue line was re-measured at 13:1x; the proof is on the line.**
 
 ## Done since the 12-11 block (each with its proof)
 | commit | what | proof |
@@ -26,19 +26,45 @@
 | ab04d1c (12-12 08:46) | House map: printer (95), Garage PC (7) and electric meter (66) paint real HA data instead of "Not connected" | `map-live-test.js`: 6 new cases FAIL on the old code, PASS on the new; re-walked live after deploy |
 | 5affb0c (12-12 08:47) | Family runbook: the Acer + Homebox inventory added | Homebox `/groups/statistics` |
 | c9e9131 (12-12 09:04) | `live-e2e-test.js` refuses every write; it had sent 6 camera-trigger POSTs on every `--live` gate run | live run: 7 writes refused, 20/20 PASS; `run-all-gates.js --live --states` = **47/47, nothing skipped** |
+| 30a6727 (12-12 09:26) | This block, first version | gate 47/47, nothing skipped |
+| 7a4f2f5 (12-12 10:03) | yard-map-test flake root-caused: two app syncs raced the test's track wait. The runner now prints the failing check. | forced 600 ms track delay: old test 24/25 every run, new one 25/25; 13 normal runs 25/25 |
+| 93db572 (12-12 10:17) | 15 dead ghost entities disabled (4 lapsed Mercedes shells, 11 iPhone fitness sensors). Nothing deleted. | `/api/states` unavailable **32 → 17**; each had 0 refs (WS search/related) and 0 app reads (grep) |
+| 64a7c12 (12-12 10:25) | HA Repairs list: nothing to fix | WS `repairs/list_issues` = `{"issues":[]}` |
+| d04f044 (12-12 10:33) | Shutdown "Tuya rejection" = the already-closed #309 (a UTC stamp I misread as new) | `read-309-trace.js`: 12-10 action/3 sign invalid; 12-11 CLEAN |
+| 22a2ac6 (12-12 10:41) | `read-309-trace.js` verdict reads socket state AT RUN END, not now (it had printed a false "NOT RECOVERED") | live: 12-10 → REJECTED, NO HARM; 12-11 → CLEAN |
+| a706e8a (12-12 10:52) | UTC-read-as-local sweep: the master record ran **1 h late all winter** (flat −5 h); 3 more printers fixed | 16:00Z 12-12 before 11:00 AM CT, after 10:00 AM CT; new `read-309-trace-test.js` 5/5 verdicts |
+| 906a091 (12-12 11:02) | Automation-integrity sweep, 102 items; dead #182 v1 `hcc_severe_weather_alert` turned OFF (v2 stays on) | 286 refs checked, 0 >7-day-unavailable; v1 on → off, nothing fired |
+| 55a45c7 (12-12 11:09) | Fixed 2 doc copies that said `hcc_weather_severe` was gone (live: loaded + ON) | config API |
+| 0d439c2 / 4afc612 (11:18 / 11:33) | GLE tracker dependents measured exactly → the JEFF_HANDS "GLE" question | search/related + history: 3 car-GPS-only automations dead since ≤10-31 |
+| 61cc835 (12-12 11:45) | HA backup chain sound (Beehive → Beast identical, key decrypts). **iCloud SIGNED OUT since 12-04** | md5 match; `SecureTarFile.validate_password` OK; iCloud log `kAOSErrorInvalidCredentials` ×11,306 |
+| 8f6282d (12-12 11:56) | map-live-test `duct`/`cats` flake = a socket failure (`ERR_NO_BUFFER_SPACE`), not an app race; it now serves from disk | 40/40 clean, 8 parallel × 5 |
+| 20123b9 (12-12 12:06) | Hourly audit now NAMES an iCloud sign-out (briefing only, never a push) + `icloud-signout-gate-test.js` | live audit FAIL line names 12-04 as newest off-site tar; selftest 31/31; gate red on 2 mutations |
+| ee3b1a9 (12-12 12:19) | Backup members 2,778 → 669 = HACS removed (Marketplace), benign | tar diff: `custom_components/hacs` 2,282 → 0; every live integration present |
+| 4fb7caa (12-12 12:37) | 8 Playwright gates serve from disk and NAME any failed local load (`scripts/lib/disk-origin.js`) | each gate red on `HCC_LOAD_PROBE=1`; 42/42 concurrent clean |
+| 39cd80a (12-12 12:48) | "Angela push failed" = 2 keep-alive timeouts; target healthy. **Real finding: her phone silent since 12-11 09:29** | system_log ×2; notify service + entry loaded; ~40 sends OK |
+| eebde47 (12-12 12:59) | Battery sweep: **guest bath leak sensor low (30 %, low 25 %)**, everything else OK | MQTT `debug_info` last-received per device cadence; HA pushed Jeff 12-10 21:08 (trace) |
+| fa8a7e3 (12-12 13:09) | `hcc_mower_sensor_sync` dead by config (Pages `HA_WEBHOOK_BASE` unset), redundant for the hour meter. Nothing changed. | Pages API env names; `/api/hours` history holds all 5 mows; `index.html` 0 HA mower refs |
 
 **"5 GATE(S) ASSERTED NOTHING" is not 5 dead gates.** doors-entity, garage-entity and sensor-liveness need `--states`; sensor-coverage needs `HCC_HA_TOKEN`; live-e2e needs `--live`. Run the full invocation (token + `--live --states=<dump>`) and the runner prints *all gates clean - nothing skipped*. A plain run skipping them is expected, not a pass.
 
-## The queue now: every line waits on Jeff, re-measured 12-12 09:1x
-| item | waits on | measured 12-12 09:1x | then CLAUDE does |
-|---|---|---|---|
-| **#300 Autologon** | Jeff clicks **Enable** in `Autologon64.exe` on the Acer | `ssh .159 reg query ...Winlogon /v AutoAdminLogon` = **0** | announce ONE reboot → prove `AutoAdminLogon=1`, OBS + `hcc_studio_*` live, Homebox `/api/v1/status` up before sign-in (#307) |
-| **#307 photos** | Jeff sends bin photos (Bins 2, 8, 9–12; next free bin **18**) | Homebox `/groups/statistics` = **223 items, 95 locations, $7,374.71** | add each photo the session it arrives |
-| **Map: 3 where-is-it questions** | Jeff answers (JEFF_HANDS): the `.166` Echo in the garage, the 2nd Dot's room, the alarm plug's spot | asked in 5c23755, no answer yet | place them in `plan-data.js`, bump `?v=` |
-| **#302 panic deploy** | Jeff, daylight, home: rotate the id in Cloudflare + HA together, then merge | `git branch -v`: `panic-env-var-302` @ **4c68efd**, local only, not pushed | follow `docs/beehive/PANIC_302_DEPLOY.md` on that branch |
-| **#306 engine install** | Jeff installs the engine | `index.html:5050` `MOWER_OUT_OF_SERVICE` = "…received 12-11, being prepped for install" | sensor-box re-mount check, first-run hours, clear the banner; then **#273** firmware OTA |
-| **#308 camera AI** | the video job's `ai.done`, then Jeff `Start-Service` (admin) | service **Stopped**; `D:\Tools\video2x-out\FunFile347\ai\ai-progress.log` = **21 of 50** (07:08:18, ~7,600 s/piece ⇒ ai.done ≈ 12-14 evening, estimate); no `ai.done` | detection POST to `127.0.0.1:32168` with a non-camera image. 🛑 Do NOT start it. Cameras frozen (Jeff 12-11 10:12) |
-| **#283 Beast Verifier** | `ai.done` + Jeff's one word | (12-11 12:3x: 32 d crash-free, Verifier armed. Not re-measured today) | `verifier /reset` → reboot → 19 clean days |
+## The queue now: every line waits on Jeff, re-measured 12-12 13:1x. ORDERED BY WHAT IT COSTS THE HOUSE.
+Every row below has its row in `docs/JEFF_HANDS.md` (the GLE + leak→Angela questions sit in the "GLE" and "Angela phone" rows).
+| # | item | waits on | measured 12-12 13:1x | then CLAUDE does |
+|---|---|---|---|---|
+| 1 🔴 | **Angela's alerts** (life-safety) | Angela opens the HA app once. No test push (Jeff's call). | HA template: `device_tracker.angelas_iphone` last_reported **12-11 09:29** (28 h). Notify target healthy (39cd80a) | read `last_reported` = now, strike the JEFF_HANDS row (and the older #305 row) |
+| 2 🔴 | **Guest bath leak battery** (life-safety) | Jeff swaps the cell (read the type off the old one; junk drawer first) | `sensor.guest_bath_leak_battery` = **30 %** (last change 12-12 10:27), `_really_low` = **on** | read the new %, strike the row |
+| 3 🟠 | **iCloud sign-in** (off-site backups) | Jeff signs in to iCloud for Windows on the Beast | signed out since **12-04 12:20 PM** (audit FAIL in this session's briefing); newest off-site HA tar = **12-04** | confirm the 12-12 tar leaves "Sync pending" and the audit iCloud FAIL clears |
+| 4 🟠 | **Leak alerts → Angela too?** | one word from Jeff | `hcc_possible_water_leak_idle_flow` targets Jeff only, by config (BEEHIVE_REFERENCE "Angela push") | add her notify target; prove by config read, no test push |
+| 5 🟠 | **#302 panic deploy** (the webhook id is public until this ships) | Jeff, daylight, home: rotate the id in Cloudflare + HA together, then merge | `panic-env-var-302` @ **4c68efd**, local only (`git ls-remote` = none) | `docs/beehive/PANIC_302_DEPLOY.md` on that branch |
+| 6 🟡 | **#306 engine install** | Jeff installs the engine | banner `index.html:5050` unchanged; box alive: `/api/hours` fw **1.4.0**, lastSync **13:04 CT**, 13.47 V | re-mount check, first-run hours via box → `/api/hours` → app (NOT `hcc_mower_sensor_sync`, fa8a7e3), clear the banner; then **#273** OTA |
+| 7 🟡 | **#300 Autologon** | Jeff clicks Enable in `Autologon64.exe` on the Acer | ssh `.159`: `AutoAdminLogon` = **0** | announce ONE reboot → prove `AutoAdminLogon=1`, OBS + studio live, Homebox up before sign-in |
+| 8 🟡 | **GLE: 2 automations → Angela's phone, 1 off?** | one word from Jeff | 3 car-GPS-only automations dead since ≤10-31 (0d439c2); her phone covers Barn + Work | re-point 2 to `person.angela_loewen`, turn the car one off |
+| 9 🟢 | **#307 photos** | Jeff sends bin photos (Bins 2, 8, 9–12; next free bin **18**) | Homebox `/groups/statistics` = **223 items, 95 locations, $7,374.71** | add each photo the session it arrives |
+| 10 🟢 | **Map: 3 where-is-it questions** | Jeff answers (JEFF_HANDS) | asked in 5c23755, no answer yet | `plan-data.js`, bump `?v=` |
+| 11 ⏳ | **#308 camera AI** | the video job's `ai.done`, then Jeff `Start-Service` (admin) | service **Stopped**; `ai-progress.log` **22 of 50** (09:15:21, ~7,605 s/piece ⇒ 28 left ≈ 59 h ⇒ **ai.done ≈ 12-14 ~8 PM**, estimate); no `ai.done` | detection POST with a non-camera image. 🛑 Do NOT start it. Cameras frozen |
+| 12 ⏳ | **#283 Beast Verifier** | `ai.done` + Jeff's one word | last WER bugcheck event **11-09 7:03 PM** (33 d crash-free); `verifier /querysettings` flags **0x001209bb** (armed) | `verifier /reset` → reboot → 19 clean days |
+
+**Kidde smoke/CO (re-check due after 18:00 CT, its ~24 h check-in):** 13:1x reading `last_seen` **12-11 17:44**, battery flags off/off, `online` = on. The 18:0x line goes here.
 
 ---
 
