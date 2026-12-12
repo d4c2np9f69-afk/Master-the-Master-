@@ -11,7 +11,38 @@
 
 ---
 
-# 🟢 2026-12-11 FRIDAY 00:4x — DAYLIGHT QUEUE (newest block; everything below is older)
+# 🟢 2026-12-12 SATURDAY 09:1x — CURRENT STATE + THE QUEUE AS IT REALLY IS (newest block)
+
+**Written 09:1x CT by session 416d5f69. Every line was measured this morning; the proof is on the line.**
+
+## Done since the 12-11 block (each with its proof)
+| commit | what | proof |
+|---|---|---|
+| 5d0b7a5 (12-11 08:12) | CAR/Ford: the ~37 static `--` cells wired or hidden (the 12-11 "STILL OWED") | commit body (not re-walked on the car tabs today) |
+| 8fbe907 (12-11 11:12) | #300 ACTIVE-branch luma proven live (OBS frame 31.4 / DShow 40.3, both meter ok) | commit body |
+| 3b7d9a6 (12-11 22:17) | **#309 CLOSED**: the 22:00 shutdown trace was clean (no step errors, 3 sockets off) | `read-309-trace.js` output in the commit |
+| 5c23755 (12-12 08:27) | Router census: the 6 unknown BGW320 devices identified read-only; 3 where-is-it questions → JEFF_HANDS | HA device registry MAC match |
+| 6529c6e (12-12 08:37) | BEEHIVE_REFERENCE: the biweekly maintenance false-FAILed 5 of 5; the recovery check is fixed | read-only `beehive-recovery.py --check` vs live HA |
+| ab04d1c (12-12 08:46) | House map: printer (95), Garage PC (7) and electric meter (66) paint real HA data instead of "Not connected" | `map-live-test.js`: 6 new cases FAIL on the old code, PASS on the new; re-walked live after deploy |
+| 5affb0c (12-12 08:47) | Family runbook: the Acer + Homebox inventory added | Homebox `/groups/statistics` |
+| c9e9131 (12-12 09:04) | `live-e2e-test.js` refuses every write; it had sent 6 camera-trigger POSTs on every `--live` gate run | live run: 7 writes refused, 20/20 PASS; `run-all-gates.js --live --states` = **47/47, nothing skipped** |
+
+**"5 GATE(S) ASSERTED NOTHING" is not 5 dead gates.** doors-entity, garage-entity and sensor-liveness need `--states`; sensor-coverage needs `HCC_HA_TOKEN`; live-e2e needs `--live`. Run the full invocation (token + `--live --states=<dump>`) and the runner prints *all gates clean - nothing skipped*. A plain run skipping them is expected, not a pass.
+
+## The queue now: every line waits on Jeff, re-measured 12-12 09:1x
+| item | waits on | measured 12-12 09:1x | then CLAUDE does |
+|---|---|---|---|
+| **#300 Autologon** | Jeff clicks **Enable** in `Autologon64.exe` on the Acer | `ssh .159 reg query ...Winlogon /v AutoAdminLogon` = **0** | announce ONE reboot → prove `AutoAdminLogon=1`, OBS + `hcc_studio_*` live, Homebox `/api/v1/status` up before sign-in (#307) |
+| **#307 photos** | Jeff sends bin photos (Bins 2, 8, 9–12; next free bin **18**) | Homebox `/groups/statistics` = **223 items, 95 locations, $7,374.71** | add each photo the session it arrives |
+| **Map: 3 where-is-it questions** | Jeff answers (JEFF_HANDS): the `.166` Echo in the garage, the 2nd Dot's room, the alarm plug's spot | asked in 5c23755, no answer yet | place them in `plan-data.js`, bump `?v=` |
+| **#302 panic deploy** | Jeff, daylight, home: rotate the id in Cloudflare + HA together, then merge | `git branch -v`: `panic-env-var-302` @ **4c68efd**, local only, not pushed | follow `docs/beehive/PANIC_302_DEPLOY.md` on that branch |
+| **#306 engine install** | Jeff installs the engine | `index.html:5050` `MOWER_OUT_OF_SERVICE` = "…received 12-11, being prepped for install" | sensor-box re-mount check, first-run hours, clear the banner; then **#273** firmware OTA |
+| **#308 camera AI** | the video job's `ai.done`, then Jeff `Start-Service` (admin) | service **Stopped**; `D:\Tools\video2x-out\FunFile347\ai\ai-progress.log` = **21 of 50** (07:08:18, ~7,600 s/piece ⇒ ai.done ≈ 12-14 evening, estimate); no `ai.done` | detection POST to `127.0.0.1:32168` with a non-camera image. 🛑 Do NOT start it. Cameras frozen (Jeff 12-11 10:12) |
+| **#283 Beast Verifier** | `ai.done` + Jeff's one word | (12-11 12:3x: 32 d crash-free, Verifier armed. Not re-measured today) | `verifier /reset` → reboot → 19 clean days |
+
+---
+
+# ⚪ 2026-12-11 FRIDAY 00:4x — DAYLIGHT QUEUE — **SUPERSEDED by the 12-12 block above** (every row is done or moved into it)
 
 **Written 00:4x CT by session 416d5f69 so the queue survives if the session ends. Nothing here needs
 Jeff's hands except the #306 email read-out.**
