@@ -17,6 +17,8 @@
 //   docs      iCloudDrive\HCC-Archive\DOCS\  - repo\ scripts\ claude-memory\ (the family's copy)
 //   package   iCloudDrive\HCC-PROJECT\       - the handoff package (MANIFEST.md)
 //   openclaw  OpenClaw-HCC\hcc-context\      - the fallback AI's context
+//   family    C:\Users\Public\Documents\HCC Family Runbook\ - the runbook kept OFF iCloud (#289).
+//             The Acer / KitchenPC / Lenovo copies are remote: re-copy by scp, then check md5.
 //
 // Only files ALREADY in a copy set are paired. A copy with no source left
 // (deleted or renamed in the repo) is an ORPHAN: reported, never gated.
@@ -33,6 +35,7 @@ const MEM = path.join(U, '.claude', 'projects', 'C--Users-jeffl', 'memory');
 const ARCH = path.join(U, 'iCloudDrive', 'HCC-Archive');
 const PKG = path.join(U, 'iCloudDrive', 'HCC-PROJECT');
 const OC = path.join(U, 'OpenClaw-HCC', 'hcc-context');
+const FAM = path.join(process.env.PUBLIC || 'C:/Users/Public', 'Documents', 'HCC Family Runbook');
 
 // Never refreshed by a session, with the reason. A drift here is reported, not failed.
 const EXCLUDE = {
@@ -117,6 +120,10 @@ function pairs() {
       } else if (!s) s = path.join(MEM, r);   // a single memory note copied to the top level
       add('openclaw', path.join(OC, r), exists(s) ? s : null);
     });
+  }
+  if (fs.existsSync(FAM)) {
+    add('family', path.join(FAM, 'FAMILY_RUNBOOK.md'), path.join(ARCH, 'FAMILY_RUNBOOK.md'));
+    add('family', path.join(FAM, 'FAMILY_RUNBOOK_PRINT.html'), path.join(REPO, 'docs', 'projects', 'FAMILY_RUNBOOK_PRINT.html'));
   }
   return out;
 }

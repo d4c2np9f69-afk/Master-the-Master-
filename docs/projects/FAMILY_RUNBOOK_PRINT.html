@@ -56,6 +56,7 @@
   no internet and no iCloud &mdash; but you have to be able to find it, and the safe is the one
   place you are certain to look. Nothing on these pages is a password.</span>
 </div>
+<!-- BODY: generated from HCC-Archive\FAMILY_RUNBOOK.md by scripts/build-family-runbook-print.js - do not hand-edit -->
 <h1>If You're Reading This — How to Run the House</h1>
 <h2>For Angela and Braxton</h2>
 <p>Jeff built this house's systems with an AI assistant called Claude, and he built it so that <strong>you don't have to understand any of it.</strong> You just have to know how to ask.</p>
@@ -75,11 +76,11 @@
 <h2>The safe - start here for anything that needs a password</h2>
 <p>Jeff moved every password he owns into one secure program called <strong>Bitwarden</strong>. You do not need to learn it. You need one thing, and it is in the safe.</p>
 <p><strong>In the safe there is a sealed envelope labeled:</strong></p>
-<blockquote class="big"><code>master password <em>Important</em></code></blockquote>
+<blockquote class="big"><code>master password *Important*</code></blockquote>
 <p>That envelope holds five words. Those five words open the vault that holds <strong>every other password Jeff had</strong> - email, bank, Amazon, the house systems, all of it. There is no other copy. Jeff kept it that way on purpose, and told Claude never to keep one.</p>
 <p><strong>How to use it:</strong></p>
 <ol>
-<li>Go to <strong><strong>bitwarden.com</strong></strong> and click <strong>Log in</strong>.</li>
+<li>Go to <strong>bitwarden.com</strong> and click <strong>Log in</strong>.</li>
 <li>Email: <strong>jeff.loewen@comcast.net</strong></li>
 <li>Password: <strong>type the five words from the envelope exactly as written</strong> - capital letters where they are capital, dashes between each word, no spaces.</li>
 <li>You are now looking at every account Jeff had. Search it like a phone book.</li>
@@ -95,19 +96,24 @@
 <table><thead><tr><th>Name Jeff uses</th><th>What it actually is</th></tr></thead><tbody>
 <tr><td><strong>Beehive</strong></td><td>A small black computer that runs the whole smart home (cameras, sprinklers, thermostat, meters). It lives on the network at 192.168.1.66. <strong>Don't unplug it.</strong></td></tr>
 <tr><td><strong>The beast</strong></td><td>Jeff's main PC. Claude works from here and all the records live here.</td></tr>
-<tr><td><strong>The app</strong></td><td><strong><strong>loewenhome.com</strong></strong> on your phone — cameras, weather, sprinklers, the mower, the cars. Log in with the family password (Jeff or Claude can tell you where it's kept).</td></tr>
+<tr><td><strong>The app</strong></td><td><strong>loewenhome.com</strong> on your phone — cameras, weather, sprinklers, the mower, the cars. Log in with the family password (Jeff or Claude can tell you where it's kept).</td></tr>
 <tr><td><strong>HCC-secrets</strong></td><td>A folder on the beast (<code>C:\Users\jeffl\HCC-secrets</code>) with the keys to the house systems. Claude knows how to use it. <strong>Never email or share this folder.</strong></td></tr>
 <tr><td><strong>The vault</strong></td><td><strong>Bitwarden</strong> - every password Jeff owned, opened by the five words in the safe (see above).</td></tr>
 <tr><td><strong>The Acer</strong></td><td>Jeff's laptop in the garage lab (192.168.1.159). It runs the lab cameras and the inventory below.</td></tr>
-<tr><td><strong>The inventory</strong></td><td><strong>Homebox</strong>: a list of everything in the garage and its bins, with photos and prices. Open <strong>http://192.168.1.159</strong> in a browser on the home network. It needs no password. <strong>Useful for insurance, or for deciding what to keep, sell or give away.</strong> Claude can export it.</td></tr>
+<tr><td><strong>The inventory</strong></td><td><strong>Homebox</strong>: a list of everything in the garage and its bins, with photos and prices. On 2026-12-12 it held 223 items worth about $7,375 across 95 locations. Open <strong>http://192.168.1.159</strong> in a browser on the home network. It needs no password. <strong>Useful for insurance, or for deciding what to keep, sell or give away.</strong> Claude can export it.</td></tr>
 <tr><td><strong>The archive</strong></td><td>Everything Jeff and Claude ever did or decided, saved in iCloud (<code>HCC-Archive</code>). This is Claude's memory of the house.</td></tr>
 </tbody></table>
 <h2>Things that cost money (so nothing lapses)</h2>
 <ul>
 <li><strong>Claude Max subscription</strong> — this is what makes the assistant work. Keep it, at least until you've decided what to do with the systems.</li>
 <li><strong>Nabu Casa</strong> (~$6.50/mo) — makes the smart home reachable away from home.</li>
-<li><strong>iCloud storage</strong> — holds all the backups and this archive.</li>
-<li>Utilities are the normal ones: CEMC electric, WHUD water, Piedmont/Spire gas. Account numbers are in the archive; Claude can list them.</li>
+<li><strong>iCloud storage</strong> — holds all the backups and this archive (only while iCloud is signed in on the beast; see the next section).</li>
+<li>Utilities are the normal ones: CEMC electric, WHUD water, Piedmont/Spire gas, and the City of White House bill (sewer, garbage and stormwater). Account numbers are in the archive; Claude can list them.</li>
+</ul>
+<h2>Two things that quietly stop working if nobody notices</h2>
+<ul>
+<li><strong>iCloud on the beast has to stay signed in.</strong> The house backups and this archive only leave the house while iCloud for Windows on the beast is signed in to Jeff's Apple account. If it signs out, nothing looks broken, but the backups stop reaching Apple's servers. (On 2026-12-12 it had been signed out since December 4.) Ask Claude: <em>"Is iCloud signed in on the beast?"</em> It can check. Signing back in takes Jeff's Apple account password and the code Apple sends to a trusted phone.</li>
+<li><strong>Angela's alarms come through the Home Assistant app on her iPhone.</strong> Smoke and carbon monoxide, fire, the panic button, severe weather, and a door opening while nobody is home all reach her through that one app. Keep it installed, and open it now and then. If her phone stops checking in, Home Assistant cannot confirm the alarms are reaching her. (On 2026-12-12 her phone had not checked in since December 11.) <strong>Water-leak alerts go only to Jeff's phone right now.</strong> Ask Claude to add yours.</li>
 </ul>
 <h2>If something seems seriously wrong</h2>
 <ol>
@@ -130,7 +136,8 @@
 <p>He said why himself, better than anyone could say it for him:</p>
 <blockquote><em>"It's not a lawnmower project that it started as. It's an old man learning how AI can help make sure his family can carry on when he's not around to fix things anymore — and that's going to be the legacy of this project."</em></blockquote>
 <blockquote>— Jeff, August 17, 2026</blockquote>
-<p><em>— written 2026-08-17, at Jeff's direction. Vault and safe section added 2026-08-19.</em></p>
+<p><em>— written 2026-08-17, at Jeff's direction. Vault and safe section added 2026-08-19. Every address, file and count checked against the live house 2026-12-12.</em></p>
+<!-- /BODY -->
 <div class="foot">
   <b>Printed from</b> <code>iCloudDrive\HCC-Archive\FAMILY_RUNBOOK.md</code> &mdash; the live file.
   Every word above is that file, word for word. If Jeff changes it, print it again and replace
