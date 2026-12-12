@@ -265,6 +265,31 @@ Not acted on in this pass:
       off-season, though.
   - **ON, not triggered for more than 60 days:** 6. They are garage_relay_auto_release (64 d), alexa_check_garage (106 d),
     ff_the_commercials (92 d), severe_weather_v2 (92 d; no severe weather since), and 2 excluded.
+- **🚗 2026-12-12 ~11:15 CT — WHAT STILL DEPENDS ON THE DEAD GLE TRACKER (read-only, nothing changed).**
+  Sources: `search/related` on `device_tracker.gle_350_device_tracker` and the config API. History came from
+  `/api/history/period` with an explicit `end_time`; without one, the API silently returns 1 day and shows zero rows.
+
+  | Automation | State | Last triggered (CT) | Role of the GLE tracker |
+  |---|---|---|---|
+  | hcc_vehicle_arrived_left_gle_gps | on | 10-15 4:40 PM | the only trigger (home↔not_home) |
+  | hcc_angela_arrived_at_barn | on | 10-12 4:50 PM | the only trigger (zone.barn enter) |
+  | hcc_angela_arrived_at_work | on | 09-23 10:38 AM | the only trigger (zone.work enter) |
+  | hcc_angela_15_minutes_out | on | **11-24 12:32 PM** | 1 of 2 triggers; the other is **person.angela_loewen**, which is what fired on 11-24 |
+  | angela_almost_home (YAML, no id) | **off** since 09-21 (deliberate, FINDINGS_AND_STOPS:1306) | 09-15 11:34 AM | 2nd trigger; the 1st is person.angela_loewen |
+
+  - No script references the tracker.
+  - **When the tracker last had a real value:**
+    - The record says **10-17**, when the free remote services lapsed (CLAUDE.md, Mercedes).
+    - The recorder keeps history from 10-31 9:37 AM CT onward. In that whole window the tracker has
+      **exactly 1 row: `unavailable`**, so it has never held a real value since 10-31. The last triggers above
+      (10-12, 10-15) fit the 10-17 date.
+    - The live `last_changed` of 12-10 9:05 PM CT is the **HA restart floor**: person.mqtt has the same minute.
+      It is not a real event. My integrity sweep read it as "unavailable since 12-11", and that was wrong
+      in two ways: it was a restart floor, and it was a UTC date.
+  - **A working equivalent exists:** `person.angela_loewen`, whose source is `device_tracker.angelas_iphone`.
+    - Its last change was **12-11 9:29 AM CT** (home).
+    - It has 49 rows since 10-31, including the states **Work** and **Barn**, with 10 changes in the last 7 days.
+    - So the phone already sees both zones the three GLE-only automations need.
 - The `rest` binary_sensor "setup taking over 10 s" x704 (that is `camera_ai_server_reachable`, the CodeProject probe).
 
 ---
