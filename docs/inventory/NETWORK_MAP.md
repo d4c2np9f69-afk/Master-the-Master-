@@ -676,3 +676,16 @@ the same call `hcc_blink_auto_heal` already uses, so it is a known-safe lever on
 
 **Baseline for any of that work:** `Verify-CameraStreams.ps1` ran **exit 0, all 6 RTSP streams
 served real frames**, at 09:04 on 2026-10-24, *before* anything was touched.
+
+## 🔎 12-12 08:2x — THE SIX "UNKNOWN" BGW320 DEVICES, IDENTIFIED (read-only; nothing lit, sounded or commanded)
+
+| IP | router name | MAC → vendor (OUI) | proof | identity | on the map? |
+|---|---|---|---|---|---|
+| `.166` | dp-730602E4 | `00:fc:8b` Amazon | `GET :4070/spotifyConnect?action=getInfo` → `modelDisplayName: Echo`, remoteName `Echo-2E4 Speaker`; TLS cert on :55443 `O=WHALEXA` | **full-size Amazon Echo** = Alexa "All devices Amazon Echo" (serial …90F0; the only non-Dot Echo on the account) — this finally closes the 08-27 ".166 not the AirTV" mystery | no — spot in the garage unproven (JEFF_HANDS map row) |
+| `.82` | Linux / mDNS `none-3` | `34:af:b3` Amazon | getInfo → `Echo_Dot` (productID 2000000000); cert `O=WHALEXA` | **Echo Dot** — bedroom G6G1 or 2nd Dot GRA22 | no — which-is-which unproven |
+| `.161` | Linux / mDNS `none-2` | `8c:19:52` Amazon | getInfo → `Echo_Dot` (productID 2000000006); cert `O=WHALEXA` | **Echo Dot** — the other of G6G1 / GRA22 | no — same |
+| `.133` | lwip0 | `d8:fc:92` Tuya | TCP 6668 open; 30 s of Tuya UDP 6666/6667 broadcasts decrypted (public v3.3 broadcast key) = `.170` garage fan, `.224` Jeff's bed lamp, `.171` Angela's bed lamp, `.209` hot-water pump, `.231` Sharky, `.200/.202/.205` Sylvanias — every HA Tuya device except **House Alarm** (`ebef9dfc20df3a4a16hega`); `.133` never broadcasts | **House Alarm Tuya plug** (#228) — by elimination | no — where it is plugged in is not in the record |
+| `.201` | Sony BDP | `00:6b:9e` Vizio | only port open 1–12000 = 8099, TLS cert `CN=TV Widgets, O=Yahoo, OU=Connected TV` (Yahoo widget engine = original VIA platform); the Beast's HDMI EDID reads `VIZIO E600i-B3`, 2013 | an older **Vizio TV with VIA apps — probably the Beast's E600i-B3 (map #52)**; not proven (the other Vizio, `.119` VC-E-L-2T3HD74, was asleep — no ports) | no — probable only |
+| `.204` | — | `48:5f:2d` Amazon | **not probed** — likely the Blink sync module; cameras frozen | — | no |
+
+Side result, written to `plan-data.js` comments: `.171` is **Angela's Bed Lamp** (the old "Nest Protect impostor" note is retired), `.209` the **hot-water pump** socket, `.231` **Sharky** — each by the device id in its own LAN broadcast = the HA device registry Tuya id.

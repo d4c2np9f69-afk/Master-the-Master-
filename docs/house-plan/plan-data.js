@@ -354,9 +354,9 @@ window.PLAN = (function () {
     18: '192.168.1.178',                     // Livingroom HS220 - same MAC match
     19: '192.168.1.181',                     // Masterbath HS210 - same MAC match
     21: '192.168.1.224',                     // Tuya socket, MAC-embedded id ESP_DFE142
-    22: '192.168.1.171',                     // the "Nest Protect" impostor - unplug test, 13 Aug
+    22: '192.168.1.171',                     // Angela's Bed Lamp - Tuya LAN broadcast gwId ebd759ad... = HA device 'Angela's Bed Lamp', 12 Dec 2026
     23: '192.168.1.170',                     // Tuya socket, ESP_DFC785
-    24: '192.168.1.209',                     // TY_WR, last Tuya standing
+    24: '192.168.1.209',                     // Hot water pump socket - Tuya LAN broadcast gwId eb8308e1... = HA 'Hot Water Circulation Pump', 12 Dec 2026
     39: '192.168.1.122',                     // Meross MTS300 thermostat - MAC match, 11 Dec 2026
     41: '192.168.1.183',                     // SONOFF MINI-D garage relay - MAC 28:05:a5:9e:88:f0 (record, 11-15)
     42: '192.168.1.187',                     // B-hyve Water Hog - Orbit OUI 44:67:55, joined within 9 s of the cloud record
@@ -370,7 +370,7 @@ window.PLAN = (function () {
     51: '192.168.1.104 · wired',             // Apple TV 4K: AirPlay /info on .104 returns deviceID 36:AA:51:C3:90:90 = HA's apple_tv identifier, 11 Dec 2026
     54: '192.168.1.186',                     // Echo Dot - Amazon OUI fc:49:2d
     56: '192.168.1.68',                      // VIZIOCastAudio4523
-    62: '192.168.1.231',                     // Sharky - died the moment Jeff switched it off, 13 Aug 15:03
+    62: '192.168.1.231',                     // Sharky - Tuya LAN broadcast gwId eb5e904f... = HA 'Sharky' (BL20 Pro), 12 Dec 2026
     69: '192.168.1.196 · wired AP',          // the office RE200 on Cat6 backhaul - admin at http://192.168.1.196
     79: 'Bluetooth to the Beast (192.168.1.194) · HCC-Scripts\\chime_listener.py',
     67: 'KTNWHITE21 · WU station · console 192.168.1.195',
