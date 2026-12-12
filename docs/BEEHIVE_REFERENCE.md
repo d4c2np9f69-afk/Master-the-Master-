@@ -229,6 +229,42 @@ Not acted on in this pass:
       - `HCC-UtilityCycle.py`, which hard-codes `-05:00` (a meter tool, so excluded; it is wrong in winter).
       - `tools/Panic-DropGet.py` (a one-shot #302 writer).
       - `HCC-WeatherWarning.py` (the privacy guard refused the read).
+- **🔎 2026-12-12 ~11:05 CT — AUTOMATION-INTEGRITY SWEEP (read-only except one turn_off).** This repeats the
+  earlier sweep in OPEN_ITEMS_DETAIL.md (~line 5496) and uses the same false-positive rules.
+  - **Scope:** 97 automations and 5 scripts. 87 were read through the config API, which returned 286 entity
+    references. The other 15 (YAML-defined, which the config API cannot serve) went through `search/related`.
+  - **Dead references found:** 19 items.
+    - **False positives, from the regex:** `event.data` (that is `trigger.event.data`) and
+      `input_datetime.hcc_ai_mute_` (a template concatenation).
+    - **The parked mailbox pair, left alone:** `binary_sensor.mailbox_contact` was removed on 09-24.
+      The automations `hcc_mail_arrived…` and `hcc_mail_evidence…` are both OFF.
+    - **`switch.ac_relay`, disabled by Jeff when the SONOFF was retired 10-26:** its three A/C automations
+      are all OFF already.
+    - **`sensor.3rd_all_devices_echo_dot_temperature`, disabled by the user:** it feeds `hcc_ac_manual_rig…`,
+      which is OFF.
+    - Camera/CodeProject automations were excluded and not edited.
+  - **Unavailable for more than 7 days:** 0 referenced entities.
+  - **Today's 15 disables:** none of them is referenced by any automation or script.
+  - **FIXED:** `automation.hcc_severe_weather_alert` (id `hcc_weather_severe`, `packages/hcc.yaml`) is the
+    #182 v1. It triggers on `weather.home`, which returns 404 (the only weather entity is `weather.forecast_home`).
+    It had never fired, and it was still ON next to its replacement v2.
+    - Turned OFF with `automation.turn_off` and `stop_actions:false`, so nothing fired.
+    - Proof: before `on / last_triggered None`, after `off / None`; v2 `on`, last_triggered unchanged.
+    - The YAML block itself is still in the package. Deleting it needs a file edit plus a reload, so that is Jeff's call.
+    - ⚠️ Correction: NEXT_SESSION.md:766 says the box "runs hcc_freeze_warning" instead of this block. The live box
+      contradicts that: `hcc_weather_severe` IS loaded, and no freeze entity exists.
+  - **OFF:** 15 automations, all named and none changed. In addition to the ones above:
+    - zigbee_pairing_mode, seasonal_mode_clock (disabled 11-08, Jeff's), hcc_panic_button (v1, replaced by v2)
+    - angela_almost_home (GLE, with Jeff)
+    - camera/AI excluded: 6
+  - **ON but never triggered:** 17. Nearly all are watchdogs or alarms that are *supposed* to stay silent:
+    recorder_down, water_leak_alarm, garage_relay_stuck, panic_button_v2, house_alarm_runaway, fire_ask_to_dispatch,
+    fire_somebody_answered, thermostat_fan_while_off, zigbee_repeaters_stay_on, spring_valve_reminder,
+    mower_sensor_sync, plus 5 camera/AI.
+    - Watch `hcc_mower_sensor_sync`: it is a sync, not an alarm, so "never" is suspicious. It is the mower's
+      off-season, though.
+  - **ON, not triggered for more than 60 days:** 6. They are garage_relay_auto_release (64 d), alexa_check_garage (106 d),
+    ff_the_commercials (92 d), severe_weather_v2 (92 d; no severe weather since), and 2 excluded.
 - The `rest` binary_sensor "setup taking over 10 s" x704 (that is `camera_ai_server_reachable`, the CodeProject probe).
 
 ---
