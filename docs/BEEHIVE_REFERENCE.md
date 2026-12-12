@@ -380,6 +380,52 @@ Not acted on in this pass:
 
 ---
 
+## 🔋 2026-12-12 12:5x — BATTERY SWEEP (read-only). ONE REAL LOW: GUEST BATH LEAK. ONE SILENT: ANGELA'S PHONE.
+
+**Method.**
+- **Scope:** every entity with `device_class: battery` or "battery" in its id. Read through `/api/template`, because REST can misreport `last_reported`.
+- **Liveness, Zigbee:** read from the device's **last received MQTT message** (WS `mqtt/device/debug_info`), NOT `last_reported`.
+  HA skips unchanged MQTT writes, so all 4 contact sensors' `last_reported` sat frozen at the 12-10 21:09 restart
+  while they were reporting every 2 h.
+- **Liveness, other devices:** judged against the device's OWN cadence, measured from its message gaps or history. No flat cutoff.
+- **Excluded:**
+  - Every Blink/camera battery (front_right + driveway are a deliberate experiment).
+  - The mower (`sensor.hcc_mower_battery` unavailable; out of service, #306).
+  - The GLE starter battery (frozen at 11-23 with the lapsed free services; per Jeff, never a finding).
+- **Not present in HA:** no lock, remote or siren battery entity exists.
+  - `301 Alarm` (TS0224) has no battery entity, and HA does not state its power source.
+  - Like both repeaters, its last MQTT message is the 12-10 21:09 restart. Routers send nothing unless something changes, so that
+    proves nothing either way. It was NOT tested: a siren test is Jeff's call.
+
+| device | battery | last heard (CT) | its normal cadence | verdict |
+|---|---|---|---|---|
+| **Guest Bath Leak** (HOBEIAN ZG-222Z) | **30 % now, 7-day low 25 %; read 10 % on 11-29**. It swings 25↔80 between reports | 12-12 10:27 | 3 h (179-min gaps) | 🔴 **LOW: life-safety under 30 %.** Its own `..._battery_really_low` = `on` |
+| Kitchen Refrigerator Leak (ZG-222Z) | 90 % (80↔90) | 12-12 11:06 | 3 h | ✅ reporting |
+| Kitchen Sink Leak (ZG-222Z) | 80 % | 12-12 11:07 | 3 h | ✅ reporting |
+| Front Door (zbeacon DS01) | 100 %, 3000 mV | 12-12 12:49 | 2 h (119-min gaps) | ✅ |
+| Back Deck Door (DS01) | 90 %, 2700 mV | 12-12 11:03 | 2 h | ✅ |
+| Garage Man Door (DS01) | 100 %, 3000 mV | 12-12 10:56 | 2 h | ✅ |
+| Garage Door Down (DS01) | 100 %, 3000 mV | 12-12 12:38 | 2 h | ✅ |
+| Spare Contact 1 (DS01) | 100 %, 3000 mV | 12-12 12:39 | 2 h | ✅ |
+| **Kidde Smoke + CO** (EssWFAC, AC + battery) | low-battery, main-board, wireless-board and fatal-low flags all `off` | `last_seen` 12-11 17:44 | about 24 h (cloud check-in gaps of 24.0 h) | ✅ within its cadence. Re-check after 12-12 ~18:00 |
+| Jeff's iPhone | 75 % | 12-12 12:34 | minutes | ✅ |
+| **Angela's iPhone** | 45 %, Not Charging (stale value) | **12-11 09:29** | minutes, plus 30-min wakes | 🔴 **SILENT 27 h.** See "Angela push" above + JEFF_HANDS |
+| Sharky vacuum (Tuya) | 100 % | 12-11 21:32 | on change (cloud) | ✅ not life-safety |
+
+**Under 15 % (non-life-safety):** none.
+
+**The alarm path already works, and it was proven by trace, not by asking.**
+- `hcc_low_battery_alert_all_cameras_zigbee_sensors` fired 12-10 21:08:40 CT on `guest_bath_leak_battery_really_low`.
+- It created a persistent notification and sent `notify.mobile_app_jeffs_iphone`: "Guest Bath Leak Battery Really Low needs new batteries."
+- So Jeff has been told. The battery is simply not swapped yet.
+- (Its trigger list still names `binary_sensor.mailbox_battery_low`, which no longer exists. That is harmless, and it was not changed.)
+
+**Battery type:** neither HA nor the device record states it for any of these. **Check the label.**
+
+**Spares, $0 first:** Homebox `/api/v1/entities?q=` returned nothing for battery, CR2032, CR123, AAA, leak, HOBEIAN or zbeacon.
+- The only "battery" hits are an EGO pack, a Ryobi charger and a clamp maintainer.
+- "Not in Homebox" is NOT "not owned": spare coin cells may just not be logged.
+
 ## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)
 
 🔴 **2026-12-08 7:4x PM — KIDDE UPDATE v2026.12.08.1 IS BLOCKED BY AN HA BUG, NOT BY US.** HACS is now the
