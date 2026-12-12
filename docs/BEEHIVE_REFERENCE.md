@@ -316,6 +316,12 @@ Not acted on in this pass:
      - The 12-11 #234 check measured `.Trash`, not upload state.
      - **The fix is Jeff's:** sign back in to iCloud for Windows (Apple ID password + 2FA).
      - **Feature test after he signs in:** the 12-12 tar's status leaves "Sync pending", and the log stops showing that error.
+     - 🟢 **Now watched (12-12 ~12:05 CT):** `HCC-Audit.py` `check_icloud()` runs every hour. It reports a FAIL, area
+       `icloud`, that goes to the session briefing and never to the phone. It fires on either of two signals: the
+       credential-error streak in the iCloud log, or the newest HA tar still "Sync pending" more than 24 h after
+       it was written. The live run said "SIGNED OUT since 12-04 12:20 PM CT (8.0 days)… Newest HA backup that is off
+       this PC: …12-04.tar". The gate is `scripts/icloud-signout-gate-test.js`: 5 mocked self-test cases, plus a
+       check that `main()` calls it. Both go red when broken.
   - **A restore today would use `5d386a9c` (12-12 5:38 AM CT).** It is on Beehive, and an identical copy is on the Beast.
     The newest copy that would survive losing the Beast is 12-04's, and only until Jeff signs in.
 - The `rest` binary_sensor "setup taking over 10 s" x704 (that is `camera_ai_server_reachable`, the CodeProject probe).
