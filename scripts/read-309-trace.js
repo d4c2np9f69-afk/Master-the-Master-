@@ -3,7 +3,8 @@
 // the Tuya cloud rejected the socket turn_off (action/3) and whether the #309 retry (action/9)
 // cleaned it up. Read-only: trace/list + trace/get + /api/states. Sends no command.
 // Usage (after 22:01 CT):  HCC_HA_TOKEN=... node scripts/read-309-trace.js [YYYY-MM-DD]
-//   date defaults to today (local). Exit 0 = CLEAN or RECOVERED, 1 = NOT RECOVERED, 2 = no run / error.
+//   date defaults to today (local). Exit 0 = CLEAN / RECOVERED / REJECTED-NO-HARM, 1 = NOT RECOVERED, 2 = no run / unknown / error.
+//   The verdict uses socket state AT RUN END (history), never the live state.
 const HA = process.env.HCC_HA_BASE || 'http://192.168.1.66:8123';
 const TOKEN = process.env.HCC_HA_TOKEN;
 if (!TOKEN) { console.error('set HCC_HA_TOKEN'); process.exit(2); }
@@ -39,17 +40,31 @@ function ws() {
   const errs = [];
   for (const [path, steps] of Object.entries(t.trace || {})) for (const s of steps) if (s.error) errs.push(`${path}: ${s.error}`);
   console.log('step errors: ' + (errs.length ? '\n  ' + errs.join('\n  ') : 'none'));
-  const rejected = errs.some((e) => /^action\/3/.test(e));
   const retry = Object.keys(t.trace || {}).filter((p) => /^action\/9/.test(p));
   const iters = retry.filter((p) => /^action\/9\/repeat\/sequence\/0$/.test(p)).length ? (t.trace['action/9/repeat/sequence/0'] || []).length : 0;
   console.log(`retry step reached: ${retry.length ? 'yes' : 'NO'}; re-sends: ${iters}`);
-  const st = await (await fetch(HA + '/api/states', { headers: { Authorization: 'Bearer ' + TOKEN } })).json();
-  const on = SOCKETS.map((id) => [id, (st.find((x) => x.entity_id === id) || {}).state]);
-  on.forEach(([id, s]) => console.log(`  now ${id} = ${s}`));
-  const stillOn = on.filter(([, s]) => s === 'on').length;
-  const verdict = !rejected && !errs.length ? 'CLEAN - no rejection tonight (retry not exercised)'
-    : stillOn === 0 && retry.length ? `RECOVERED - rejection seen, retry ran (${iters} re-send), all sockets off`
-    : 'NOT RECOVERED - a socket is still on or the retry never ran';
+  // 2026-12-12: the verdict used to come from /api/states, i.e. the sockets NOW - so for any past
+  // night it said "NOT RECOVERED" whenever a lamp happened to be on the next morning (12-10 did,
+  // at 10:30 AM 12-12). The verdict now uses each socket's state AT THE END OF THE RUN, from
+  // /api/history; the live state is still printed, labelled as such, and never feeds the verdict.
+  const H = { headers: { Authorization: 'Bearer ' + TOKEN } };
+  const endIso = new Date(new Date(t.timestamp.finish || r.timestamp.finish || r.timestamp.start).getTime() + 1000).toISOString();
+  const hist = await (await fetch(HA + '/api/history/period/' + encodeURIComponent(endIso) + '?end_time=' +
+    encodeURIComponent(new Date(Date.parse(endIso) + 1000).toISOString()) + '&filter_entity_id=' + SOCKETS.join(',') +
+    '&minimal_response&no_attributes', H)).json();
+  const atEnd = SOCKETS.map((id) => { const a = (hist || []).find((x) => x[0] && x[0].entity_id === id); return [id, a ? a[0].state : '(no history)']; });
+  console.log(`socket state AT RUN END (${new Date(endIso).toLocaleString()}, from history):`);
+  atEnd.forEach(([id, s]) => console.log(`  ${id} = ${s}`));
+  const st = await (await fetch(HA + '/api/states', H)).json();
+  console.log('CURRENT state (now - NOT used for the verdict):');
+  SOCKETS.forEach((id) => console.log(`  ${id} = ${(st.find((x) => x.entity_id === id) || {}).state}`));
+  const known = atEnd.every(([, s]) => s === 'on' || s === 'off');
+  const stillOn = atEnd.filter(([, s]) => s === 'on').length;
+  const verdict = !errs.length ? 'CLEAN - no rejection that night (retry not exercised)'
+    : !known ? 'UNKNOWN - rejection seen, but socket history at run end is missing (recorder purge?)'
+    : stillOn === 0 && retry.length ? `RECOVERED - rejection seen, retry ran (${iters} re-send), all sockets off at run end`
+    : stillOn === 0 ? 'REJECTED, NO HARM - rejection seen, retry step not present in that run, but all sockets were off at run end'
+    : `NOT RECOVERED - ${stillOn} socket(s) still on at run end`;
   console.log('VERDICT: ' + verdict);
-  process.exitCode = /^NOT/.test(verdict) ? 1 : 0;
+  process.exitCode = /^NOT/.test(verdict) ? 1 : /^UNKNOWN/.test(verdict) ? 2 : 0;
 })().catch((e) => { console.error(e.message); process.exitCode = 2; });
