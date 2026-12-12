@@ -46,11 +46,26 @@ const EXCLUDE = {
   [path.join(PKG, 'START-HERE-FOR-AI.md')]: 'package self-description',
   [path.join(PKG, 'START-HERE-FOR-AI.pdf')]: 'package self-description',
 };
+// Whole folders excluded the same way. The camera stack is FROZEN (CAMERAS_CLOSED_2026-08-22):
+// its package copies are neither compared nor refreshed by a session.
+const EXCLUDE_DIRS = [
+  [path.join(PKG, 'home-assistant', 'beehive', 'bl' + 'ink') + path.sep, 'camera stack is frozen - not compared, not refreshed'],
+];
+const excludedWhy = (copy) => EXCLUDE[copy] || (EXCLUDE_DIRS.find(([d]) => copy.startsWith(d)) || [])[1] || null;
+
+// Files that exist ONLY in a copy set, on purpose: their own source. Reported, never gated.
+// Anything else with no source is an ORPHAN and FAILS the gate (see mirror-drift-gate-test.js).
+const PACKAGE_ONLY = {
+  [path.join(PKG, 'docs', 'mower_engine_replacement_2026-12-02.md')]:
+    'written straight into the package 12-02 by a parallel session (its own header says so); never in git. #306 still open',
+};
+// Retired copies are MOVED here by `sync-mirrors.js --retire`, never deleted, and never walked.
+const RETIRED = '_retired';
 
 const exists = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
 const walk = (d, b = d) => {
   if (!fs.existsSync(d)) return [];
-  return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory()
+  return fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.name !== RETIRED).flatMap((e) => e.isDirectory()
     ? walk(path.join(d, e.name), b)
     : [path.relative(b, path.join(d, e.name)).split(path.sep).join('/')]);
 };
@@ -65,7 +80,7 @@ const newest = (...c) => c.filter((p) => p && exists(p)).sort((a, b) => fs.statS
 
 function pairs() {
   const out = [];
-  const add = (set, copy, source) => out.push({ set, copy, source, excluded: EXCLUDE[copy] || null });
+  const add = (set, copy, source) => out.push({ set, copy, source, excluded: excludedWhy(copy), packageOnly: PACKAGE_ONLY[copy] || null });
 
   if (fs.existsSync(ARCH)) {
     [['docs/BEEHIVE_REFERENCE.md', 'BEEHIVE_REFERENCE.md'], ['docs/UTILITIES_REFERENCE.md', 'UTILITIES_REFERENCE.md'],
@@ -88,7 +103,9 @@ function pairs() {
       else if (top === 'app') s = inRepo(rest);
       else if (top === 'tests') s = inRepo('scripts/' + rest);
       else if (top === 'docs' || top === 'firmware' || top === 'windows-scripts') s = inRepo(r);
-      else if (top === 'home-assistant') s = inRepo('beehive-config/' + rest) || inRepo('beehive/' + rest);
+      // home-assistant/config/X = repo beehive-config/X ; home-assistant/beehive/X = repo beehive/X.
+      // (12-12 13:3x first version had this wrong and reported 32 false orphans.)
+      else if (top === 'home-assistant') s = rest.startsWith('config/') ? inRepo('beehive-config/' + rest.slice(7)) : inRepo(rest);
       // automation-scripts = "the PC script folders". When a script exists in BOTH the repo's
       // windows-scripts and HCC-Scripts, the NEWER one is the source. 12-12 proved each way:
       // Find-GaragePC.ps1 (repo 11-15 newer; HCC-Scripts held a 09-16 stray) and
@@ -128,10 +145,11 @@ function pairs() {
   return out;
 }
 
-// state: 'same' | 'drift' | 'orphan' | 'excluded'
+// state: 'same' | 'drift' | 'orphan' | 'excluded' | 'package-only'
 function measure() {
   return pairs().map((p) => {
     if (p.excluded) return { ...p, state: 'excluded' };
+    if (p.packageOnly) return { ...p, state: 'package-only' };
     if (!p.source || !exists(p.source)) return { ...p, state: 'orphan' };
     const same = fs.readFileSync(p.copy).equals(fs.readFileSync(p.source));
     return { ...p, state: same ? 'same' : 'drift' };
@@ -153,4 +171,4 @@ function copyIsOlder(p) {
 }
 
 const short = (p) => p.split(path.sep).join('/').replace(U.split(path.sep).join('/'), '~');
-module.exports = { pairs, measure, copyIsOlder, short, REPO };
+module.exports = { pairs, measure, copyIsOlder, short, REPO, RETIRED, ROOTS: { archive: ARCH, docs: path.join(ARCH, 'DOCS'), package: PKG, openclaw: OC, family: FAM } };
