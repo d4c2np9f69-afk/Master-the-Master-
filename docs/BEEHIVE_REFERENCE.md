@@ -204,7 +204,19 @@ were saved to the session scratchpad before editing. HCC-Scripts is not under gi
 Not acted on in this pass:
 - CodeProject/camera lines (excluded; CodeProject is Stopped on purpose).
 - One-off cloud timeouts (bhyve, Mercedes websocket, the weather.com REST, Angela push).
-- One Tuya rejection inside `hcc_house_shutdown_10_pm_*` at 04:00 UTC 12-11.
+- One Tuya rejection inside `hcc_house_shutdown_10_pm_*` stamped 04:00 UTC 12-11. 🔴 **CORRECTED 10:3x: that is 22:00 CT on
+  12-10. It is the ALREADY-CLOSED #309, not a new failure.** I flagged it to the peer as new because I read the UTC date as
+  the local date. Proof:
+  - `node scripts/read-309-trace.js 2026-12-10` → `action/3: The Tuya cloud rejected the command because the request
+    signature is invalid`.
+  - `... 2026-12-11` (last night) → run `d78ab7dd`, `exec=finished`, **step errors: none**, retry step reached, 0 re-sends,
+    **CLEAN**.
+  - pos 4 (`action/3`) is `switch.turn_off` on the masterbath cans, bed lamp and smart socket 2. That is NOT the House
+    Alarm plug and NOT the siren/smoke chain.
+  - All three sockets report a state now (no `unavailable`).
+  - No change made; the #309 retry step stays as it is.
+  - ⚠️ The script's `now ... =` lines are the CURRENT state, so for a past date its VERDICT line can say "NOT RECOVERED" just
+    because a lamp is on this morning. On a past date, read the `step errors` line, not the verdict.
 - The `rest` binary_sensor "setup taking over 10 s" x704 (that is `camera_ai_server_reachable`, the CodeProject probe).
 
 ---
