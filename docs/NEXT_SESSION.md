@@ -764,7 +764,7 @@ Do not tidy it.**
   forced) but the end-to-end event needs a device dark past the timeout — 25 h, not stageable.
 - **`packages/hcc.yaml` was NOT read live.** The config API serves only UI automations, and the
   repo's `beehive-config/hcc.yaml` is **from 08-19 and stale** (has `hcc_weather_severe`; the box
-  runs `hcc_freeze_warning`). Used instead: nothing fired when every Zigbee entity dropped at
+  runs `hcc_freeze_warning`). **[CORRECTED 2026-12-12: wrong — live `automation.hcc_severe_weather_alert` has id `hcc_weather_severe` and `search/related` shows it on `weather.home`; no freeze entity exists. Retired (turned OFF) in 906a091.]** Used instead: nothing fired when every Zigbee entity dropped at
   18:43:23 and 18:46:44, and the only `to: unavailable` triggers in the 42 UI automations are Fire
   TV, Blink doorbell, a Tuya socket and the Mercedes.
 
