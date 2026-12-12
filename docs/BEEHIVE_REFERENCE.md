@@ -322,6 +322,24 @@ Not acted on in this pass:
        it was written. The live run said "SIGNED OUT since 12-04 12:20 PM CT (8.0 days)… Newest HA backup that is off
        this PC: …12-04.tar". The gate is `scripts/icloud-signout-gate-test.js`: 5 mocked self-test cases, plus a
        check that `main()` calls it. Both go red when broken.
+  5. **Why `homeassistant.tar.gz` now holds 669 members when the 09-20 proof held 2,778 — BENIGN (12-12 ~12:20 CT).**
+     Read-only: I downloaded Beehive's own `2af22104` (POST-UPDATE-ENC 09-20 18:04, 657,510,400 B) and decrypted it. It
+     lists 2,780 members, which matches the 2,778 in the record. I diffed that list against `5d386a9c` (669) and the Beast's
+     11-29 tar (640). The count is rising again since 11-29.
+     - **`custom_components/hacs`: 2,282 → 0** (48 MB of frontend js/gz/map), plus `.storage/hacs.*` → `.storage/marketplace.*`.
+       HACS was replaced by HA's built-in **Marketplace** (see the Kidde section above: "there is no `hacs` integration any
+       more"). That alone is 2,286 files, MORE than the whole net drop of 2,111, because new integrations added files
+       back: meross_lan +110, kidde_homesafe +25 plus its `claude_bak` copy +24, alexa_media +13.
+     - `www/blink_archive` 54 → 37: the rolling clip window, by design.
+     - Ten 09-15/09-20 Zigbee2MQTT `log/` folders are gone. That is log rotation.
+     - **Nothing a restore needs is missing.**
+       - Every custom integration HA runs today (`config_entries`: alexa_media, bhyve, blitzortung, kidde_homesafe,
+         mbapi2020, meross_lan, smarthub, water_monitor) is in the 12-12 backup.
+       - `kidde_homesafe` and `meross_lan` are new since 09-20.
+       - No `packages/` file was lost; 3 new `.bak` files were added.
+       - `.storage` went 51 → 56 files.
+       - Every top-level yaml is still there.
+     - **Nothing to fix.** The full lists were in my scratchpad and are deleted; the method can be re-run in about 3 min.
   - **A restore today would use `5d386a9c` (12-12 5:38 AM CT).** It is on Beehive, and an identical copy is on the Beast.
     The newest copy that would survive losing the Beast is 12-04's, and only until Jeff signs in.
 - The `rest` binary_sensor "setup taking over 10 s" x704 (that is `camera_ai_server_reachable`, the CodeProject probe).
