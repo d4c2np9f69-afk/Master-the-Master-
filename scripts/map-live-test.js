@@ -10,7 +10,7 @@
 //   - the Mercedes was drawn "away" when its tracker was unavailable (lapsed paid service since 10-17;
 //     no data is not "away")
 // Usage: node scripts/map-live-test.js
-const fs = require('fs'), path = require('path'), http = require('http');
+const fs = require('fs'), path = require('path');
 const REPO = path.join(__dirname, '..');
 const { chromium } = require(path.join(REPO, 'node_modules', 'playwright'));
 const now = Date.now(), iso = (ms) => new Date(ms).toISOString();
@@ -54,16 +54,23 @@ function states(o) {
     E('sensor.electric_smarthub_energy_monthly_usage_4501007001_electric_smarthub_energy_monthly_usage_4501007001', '341.0', { friendly_name: 'Electric SmartHub Energy Monthly Usage', unit_of_measurement: 'kWh' }),
   ]);
 }
-const srv = http.createServer((q, r) => {
-  let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+// 2026-12-12: files are served FROM DISK through the route below - no local HTTP server, no socket.
+// Before, a real server on 127.0.0.1 served them, and under load (gates running in two sessions at once,
+// 831 sockets in TIME_WAIT) a script request failed with net::ERR_NO_BUFFER_SPACE. plan-data.js then never
+// ran, and the test reported 'reading duct' / 'reading cats' + 3 map checks - a test-harness failure that
+// looked like an app race. Reproduced 1 in 24 with 8 runs in parallel. No socket = nothing to exhaust.
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+function fromDisk(pathname) {
+  let p = decodeURIComponent(pathname); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(REPO, p);
-  if (!f.startsWith(REPO) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'Content-Type': p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' });
-  fs.createReadStream(f).pipe(r);
-});
+  if (!f.startsWith(REPO) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return { status: 404, body: '' };
+  return { status: 200, contentType: TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', body: fs.readFileSync(f) };
+}
+const ORIGIN = 'http://127.0.0.1:8799';   // never listened on: every request is answered by the route
 let fails = 0;
 const must = (n, ok, got) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '   got: ' + JSON.stringify(got))); if (!ok) fails++; };
-async function load(browser, port, st) {
+async function load(browser, st) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   await ctx.route('**/*', (rt) => {
     const rq = rt.request(), u = new URL(rq.url());
@@ -71,11 +78,14 @@ async function load(browser, port, st) {
     if (rq.method() !== 'GET') return rt.abort();                    // nothing is ever commanded
     if (u.pathname === '/api/ha') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) });
     if (u.pathname.startsWith('/api/')) return rt.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-    return rt.continue();
+    return rt.fulfill(fromDisk(u.pathname));
   });
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
+  // A local file that fails to load must be NAMED, not surface later as an undefined-property error.
+  pg.on('requestfailed', (q) => { if (new URL(q.url()).hostname === '127.0.0.1') errs.push('LOAD FAILED ' + q.url() + ' ' + ((q.failure() || {}).errorText || '')); });
+  pg.on('response', (r) => { if (new URL(r.url()).hostname === '127.0.0.1' && r.status() !== 200) errs.push('HTTP ' + r.status() + ' ' + r.url()); });
   await pg.addInitScript(() => { localStorage.setItem('ha_token', 'test-token'); });
-  await pg.goto(`http://127.0.0.1:${port}/docs/house-plan/`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(ORIGIN + '/docs/house-plan/', { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => window.hccLive && window.hccLive.level(1) && document.querySelector('#cluster .cl'), null, { timeout: 15000 });
   const out = await pg.evaluate(() => {
     const L = (n) => ({ lvl: window.hccLive.level(n), text: (window.hccLive.detail(n) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') });
@@ -90,10 +100,9 @@ async function load(browser, port, st) {
   await ctx.close(); out.errs = errs; return out;
 }
 (async () => {
-  await new Promise((res) => srv.listen(0, '127.0.0.1', res));
-  const port = srv.address().port, browser = await chromium.launch();
+  const browser = await chromium.launch();
   try {
-    const a = await load(browser, port, states({}));
+    const a = await load(browser, states({}));
     must('Beast (2) has a live lamp: online -> green', a.d2.lvl === 'ok', a.d2);
     must('Lenovo (82) off -> black, never red', a.d82.lvl === 'off', a.d82);
     must('KitchenPC (83) online -> green', a.d83.lvl === 'ok', a.d83);
@@ -107,26 +116,26 @@ async function load(browser, port, st) {
     must('Printer (95) idle -> green, shows ink', a.d95.lvl === 'ok' && /70 %/.test(a.d95.text), a.d95);
     must('Garage PC (7) unavailable = switched off -> black, never red', a.d7.lvl === 'off' && /not a fault/.test(a.d7.text), a.d7);
     must('Electric meter (66) shows the real SmartHub kWh, no lamp, says it is not a heartbeat', !a.d66.lvl && /341\.0 kWh/.test(a.d66.text) && /not a live heartbeat/.test(a.d66.text), a.d66);
-    const b = await load(browser, port, states({ smoke: true }));
+    const b = await load(browser, states({ smoke: true }));
     must('Kidde smoke alarm -> ALARM', b.d93.lvl === 'alarm' && /SMOKE/.test(b.d93.text), b.d93);
-    const c = await load(browser, port, states({ kiddeOffline: true }));
+    const c = await load(browser, states({ kiddeOffline: true }));
     must('Kidde says offline -> red', c.d93.lvl === 'down' && /offline/i.test(c.d93.text), c.d93);
-    const d = await load(browser, port, states({ kiddeDead: true, beastDead: true }));
+    const d = await load(browser, states({ kiddeDead: true, beastDead: true }));
     must('Kidde entities all unavailable -> red', d.d93.lvl === 'down', d.d93);
     must('Beast machine-health unavailable -> red', d.d2.lvl === 'down', d.d2);
-    const e = await load(browser, port, states({ seenH: 30 }));
+    const e = await load(browser, states({ seenH: 30 }));
     must('Kidde not seen 30 h (past the 26 h backstop) -> amber', e.d93.lvl === 'warn' && /30 h/.test(e.d93.text), e.d93);
-    const f = await load(browser, port, states({ wxStaleMin: 180 }));
+    const f = await load(browser, states({ wxStaleMin: 180 }));
     must('weather station frozen 3 h -> Inside/Outside tiles amber', f.inside && /\bwarn\b/.test(f.inside.lamp) && f.outside && /\bwarn\b/.test(f.outside.lamp), [f.inside, f.outside]);
-    const g = await load(browser, port, states({ carHome: true }));
+    const g = await load(browser, states({ carHome: true }));
     must('car tracker home -> car drawn', g.car === true, g.car);
-    const h = await load(browser, port, states({ printer: 'unavailable', gpcOn: true }));
+    const h = await load(browser, states({ printer: 'unavailable', gpcOn: true }));
     must('Printer unavailable = off/asleep -> black', h.d95.lvl === 'off', h.d95);
     must('Garage PC on -> green', h.d7.lvl === 'ok', h.d7);
-    const i = await load(browser, port, states({ printer: 'stopped' }));
+    const i = await load(browser, states({ printer: 'stopped' }));
     must('Printer stopped (jam/error) -> amber', i.d95.lvl === 'warn', i.d95);
     must('no page errors', [a, b, c, d, e, f, g, h, i].every((x) => x.errs.length === 0), [a, b, c, d, e, f, g, h, i].map((x) => x.errs));
-  } finally { await browser.close(); srv.close(); }
+  } finally { await browser.close(); }
   console.log(fails ? `\n${fails} MAP LIVE CHECK(S) FAILED` : '\nALL MAP LIVE CHECKS PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
