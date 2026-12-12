@@ -13,6 +13,7 @@ REM
 REM  Run it through an INTERACTIVE scheduled task (/ru jeffl /it): OBS needs the real
 REM  console session (session 1) for a GPU + desktop. Launched from an SSH session 0 it
 REM  cannot render and exits.
+tasklist /fi "imagename eq obs64.exe" | find /i "obs64.exe" >nul && exit /b 0
 cd /d "C:\Program Files\obs-studio\bin\64bit"
 if errorlevel 1 (
   echo [FAIL] OBS install path not found

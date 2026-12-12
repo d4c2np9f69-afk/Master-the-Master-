@@ -10,6 +10,7 @@
 # (fails if any staged file holds an Acer HCC-secrets value) and writes a sha256 manifest. The
 # snapshot comes back by scp; EVERY file is hash-checked against the manifest (and no extras).
 # Any failure = exit 1 (task Last Result != 0); a half-written copy stays <date>.partial.
+# Repo copy != the copy the Acer runs (4 studio scripts, by name) = exit 2, backup still saved.
 # One dated folder per night under $root, newest $keep kept. The D: mirror (Mirror-BeastToD.ps1)
 # carries $root to the second physical disk. Nothing on the Acer changes except its temp folder.
 #
@@ -76,6 +77,26 @@ try {
     Get-ChildItem $root -Directory | Where-Object { $_.Name -match '^\d{4}-\d{2}-\d{2}$' } | Sort-Object Name -Descending |
         Select-Object -Skip $keep | ForEach-Object { Remove-Item $_.FullName -Recurse -Force }
     Write-Log ("PULL OK: {0} files, {1} MB, every file sha256-identical to the Acer snapshot; secret guard checked {2} values, 0 hits -> {3}" -f $v.identical, $sum.mb, $sum.secret_values_checked, $dest)
+    # DRIFT CHECK (added 12-12): the Acer's tasks run their LOCAL copies, and on 12-12 two repo copies
+    # were found older than what runs (a restore from the repo would have brought back the 1000 Hz
+    # tone and the double-launch bug). Compare each pair by sha256 with CR stripped (the repo checks
+    # out CRLF via autocrlf; the Acer files are CRLF). The backup above is already saved either way.
+    # Drift = exit 2, so the task's Last Result shows it, distinct from a failed pull (1).
+    $drift = @()
+    foreach ($pair in @(
+        @('HCC-Scripts\Lab-Speaker-Keepalive.ps1', 'garage-studio\Lab-Speaker-Keepalive.ps1'),
+        @('HCC-Scripts\Launch-Obs.cmd',            'garage-studio\Launch-Obs.cmd'),
+        @('HCC-Scripts\Studio-Obs.ps1',            'garage-studio\Studio-Obs.ps1'),
+        @('HCC-Scripts\Studio-Polish.ps1',         'garage-studio\Studio-Polish.ps1'))) {
+        $h = foreach ($f in @((Join-Path $dest ('files\' + $pair[0])), (Join-Path $here $pair[1]))) {
+            if (-not (Test-Path -LiteralPath $f)) { 'MISSING'; continue }
+            $b = [IO.File]::ReadAllBytes($f) | Where-Object { $_ -ne 13 }
+            [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([byte[]]@($b))).Replace('-', '')
+        }
+        if ($h[0] -ne $h[1]) { $drift += ('{0} (Acer {1} / repo {2})' -f $pair[1], $h[0].Substring(0, [Math]::Min(8, $h[0].Length)), $h[1].Substring(0, [Math]::Min(8, $h[1].Length))) }
+    }
+    if ($drift) { Write-Log ("DRIFT: repo copy differs from what the Acer runs: " + ($drift -join '; ')); exit 2 }
+    Write-Log "DRIFT CHECK OK: 4 repo copies = the copies the Acer runs"
     exit 0
 } catch {
     Write-Log ("PULL FAILED: " + $_.Exception.Message)

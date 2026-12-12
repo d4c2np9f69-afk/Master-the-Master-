@@ -8,7 +8,7 @@
  is the cheap insurance. Log: HCC-Scripts\lab-speaker-keepalive.log (start, failures, hourly heartbeat).
  Tune: $IntervalSec, $Amp. Single instance (named mutex).
 #>
-$IntervalSec = 150; $Amp = 0.0018; $Hz = 1000; $Secs = 0.6; $Frag = 'Headphones (High Definition'
+$IntervalSec = 150; $Amp = 0.0018; $Hz = 25; $Secs = 0.6; $Frag = 'Headphones (High Definition'
 $log = Join-Path $PSScriptRoot 'lab-speaker-keepalive.log'
 function L($m) { try { Add-Content -Path $log -Value ("{0:yyyy-MM-dd HH:mm:ss} {1}" -f (Get-Date), $m) } catch {} }
 $mx = New-Object System.Threading.Mutex($false, 'Global\HCC-Lab-Speaker-Keepalive')
