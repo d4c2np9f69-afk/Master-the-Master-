@@ -204,6 +204,40 @@ were saved to the session scratchpad before editing. HCC-Scripts is not under gi
 Not acted on in this pass:
 - CodeProject/camera lines (excluded; CodeProject is Stopped on purpose).
 - One-off cloud timeouts (bhyve, Mercedes websocket, the weather.com REST, Angela push).
+  🔴 **12-12 12:4x, the "Angela push" is CLASSIFIED: TRANSIENT on the send side. The real finding is that HER PHONE IS SILENT.**
+  - The line: `ERROR homeassistant.components.mobile_app.notify` `Timeout sending notification to Angela's iPhone`, count 2.
+    First seen 12-11 10:00:11 AM CT, last 12-11 5:00:11 PM CT (`notify.py:274`).
+  - What sent it: `automation.hcc_phones_silent_keep_alive_request_location_update`. It is the silent
+    `request_location_update` wake (no banner), sent through `notify.mobile_app_angelas_iphone`.
+    - That automation runs at :00 and :30, 06:00–22:00, and only sends when her battery sensor has not reported for more than 1,500 s.
+    - Each error is stamped 11 s after a :00 run. That is the INFERRED sender; 12-11 traces have rotated out (5 kept).
+    - The 12-12 12:30 trace shows the step `notify.mobile_app_angelas_iphone`, called with no error.
+  - The target is NOT broken:
+    - The service exists in `/api/services`.
+    - The `mobile_app` config entry "Angela's iPhone" is `loaded` and not disabled. Device: iPhone17,2, iOS 27.2.1, app 2026.10.3.
+    - About 40 keep-alive sends since 12-11 10:00 went through. Only those 2 timed out at the push relay. No rename, no typo, no stale entry.
+  - Every life-safety push to her uses that ONE service:
+    - smoke/CO siren
+    - fire ask-to-dispatch
+    - fire somebody-answered
+    - panic v2
+    - severe weather v2
+    - door opened while away
+    - the keep-alive itself
+  - **Leak alerts do NOT go to her at all.** `hcc_possible_water_leak_idle_flow` targets Jeff's phone only. That is by
+    configuration, not a fault, and whether to add her is Jeff's call.
+  - **THE REAL FINDING:** every `sensor.angelas_iphone_*` and `device_tracker.angelas_iphone` last reported 12-11 09:29:56 CT.
+    That was 27 h silent at 12-12 12:40, while the keep-alive woke her phone every 30 min.
+    - The last values were battery 45 %, Not Charging, permission `Authorized Always`.
+    - HA cannot tell which cause it is: phone off or dead, app force-quit or offloaded, Background App Refresh off, or no data.
+    - Visible pushes are shown by iOS, not by the app, so they MAY still land. HA cannot prove they do.
+  - The watchdogs saw it:
+    - `hcc_watchdog_phone_stopped_reporting` fired 12-11 20:00. It is logbook only, by design.
+    - `hcc_presence_tracker_stale_watchdog` (Angela) failed at 09:07 on 12-12, because the gap was then 23.6 h, under its 24 h bar.
+      It will raise a persistent notification at 09:07 on 12-13 if she is still silent.
+  - **Feature test owed: JEFF'S call, nothing sent by Claude.** Have Angela open the Home Assistant app on her phone.
+    That alone makes it report, so no test push is needed. Then the sensors' `last_reported` moves to "now".
+    If the app is gone or will not open, that IS the fault. A real test push to her phone is Jeff's decision.
 - One Tuya rejection inside `hcc_house_shutdown_10_pm_*` stamped 04:00 UTC 12-11. 🔴 **CORRECTED 10:3x: that is 22:00 CT on
   12-10. It is the ALREADY-CLOSED #309, not a new failure.** I flagged it to the peer as new because I read the UTC date as
   the local date. Proof:
