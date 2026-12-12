@@ -5,6 +5,16 @@ Placed in iCloudDrive so it reaches Jeff's phone and survives whichever session 
 **Not** written to `docs/OPEN_ITEMS.md` on purpose — session `jeffl-04` said it was logging there,
 and `PROJECT_REFERENCE.md:231` has a rule about two Claudes writing the same files.
 
+> 📌 **ANNOTATED 2026-12-12 2:5x PM CT. The 12-02 text below is unchanged; every `📌` block is
+> added.** Until today this file lived only in `iCloudDrive\HCC-PROJECT\docs\`, outside git. Commit
+> `1d58a71` holds it byte-for-byte as written. Each claim was re-checked against the record
+> (`docs/OPEN_ITEMS.md` and `OPEN_ITEMS_DETAIL.md` #306/#273, commit `fa8a7e3`) and against live
+> `GET /api/hours` and `?log=1` (5,000 rows) at 2:4x PM today.
+> **Where this stands now:** the engine is **ORDERED and RECEIVED.** The recoil
+> **14D932-0110-F1** came from Arlington: ordered 12-02 5:06 PM, $265.71 total, received 12-11.
+> Jeff is installing it. **#306 IS on `docs/OPEN_ITEMS.md` now** and links here.
+> Its install guide is `Documents\HCC-Mower-Swap\TimeMaster-Engine-Swap-Guide.pdf`.
+
 ---
 
 ## The machine
@@ -19,6 +29,9 @@ Engine  B&S 14D935
 
 Engine is scrap: connecting rod let go and tore a hole **outward** through the crankcase wall.
 Fracture lips were bright and unoxidized in the photos. Not repairable.
+
+> 📌 12-12: the values still match, but the line numbers moved. Model / Serial / Engine are now at
+> `index.html:3215-3217`.
 
 ---
 
@@ -53,6 +66,15 @@ The difference is the flywheel:
 harness can move onto the recoil engine decides whether the $399.95 option keeps electric start
 or loses it permanently. **Not yet verified. Do not assume either way.**
 
+> 📌 **SUPERSEDED 12-02, the same evening.**
+> - **Decided by Jeff, 3:43 PM:** he will move the flywheel onto the replacement.
+> - **Bought:** the RECOIL engine, 14D932-0110-F1, from Arlington. It was $289.68 listed, $265.71
+>   total after a $50 offer, ordered 5:06 PM. That price is below every option in the table above.
+> - **What the record says about fit:** PartsTree lists the same flywheel 591399 and starter 799241
+>   for both 14D932-0110 and 14D935-0111.
+> - **What is still not proven:** those lists are model-wide, so this is inferred, not proof. The
+>   new block's starter holes are on the guide's open bench list (#306 detail).
+
 ---
 
 ## Jeff's planned-obsolescence point is literally in the spec sheet
@@ -63,6 +85,10 @@ is the flywheel.
 
 No cast-iron-bore vertical-shaft engine with the 25 mm × 3-5/32" / tapped-7/16" spec has been
 located yet. **Unresolved.**
+
+> 📌 12-12: still unresolved. Nothing in the record shows this was pursued, and it became moot once
+> the engine was bought. The swap-forum search on 12-02 named the **Kohler CV224-3002** as the
+> usual TimeMaster swap ($679, recoil only). It was not bought.
 
 ---
 
@@ -89,6 +115,10 @@ A $399.95 engine onto a freshly rebuilt deck is effectively a new machine.
 successor model. So the repair-vs-replace dollar comparison is **not yet possible**; it needs a
 dealer or retailer quote.
 
+> 📌 12-12: the six parts above re-add to exactly $450. Each is in `var RESTORATION` at
+> `index.html:5031` (it was line 5026 on 12-02). No dealer quote is in the record. That stopped
+> mattering once the engine was bought.
+
 ---
 
 ## Also found, unrelated to the engine — the mower battery is finished
@@ -103,6 +133,24 @@ From 5,000 telemetry rows:
 A full charge that collapses in 5 days under a milliamp load is a dead battery. Needs replacing
 regardless of what happens with the engine.
 
+> 📌 **12-12, OVERTAKEN BY LIVE DATA. Treat "dead battery" above as an inference, not a finding.**
+> #306 records it as *"flat twice (7.13 V 11-25, 5.11 V 12-01); drain or battery not
+> determined."*
+>
+> **The 12-02 numbers re-measure exactly** (from `?log=1`): 14.25 V with `reset_reason` 1 at
+> 11-25 17:50Z, and 5.11 V at 12-01 14:14Z (8:14 AM CT).
+>
+> **But the box came back:**
+> - One row at 12-02 23:28Z, reading 10.87 V.
+> - Silence for 190 h.
+> - Since **12-10 22:04Z (4:04 PM CT)**: 13.46 V, `boot_count` 48, then 49.
+> - 189 rows since 12-02, all between 10.87 and 14.4 V. They arrive about every 15 min, all
+>   `heartbeat`, and `engine_running` is true in 0 of them.
+> - **Latest: 13.53 V at 12-12 20:19Z (2:19 PM CT).**
+>
+> **Not observed:** what restored the power (a charge, a new battery, or a reconnect during the
+> engine prep). Ask before replacing anything.
+
 **Important for the forensics:** the flight recorder was already dead when the engine let go.
 `hours` still reading 7.7583 is **not** evidence the engine never ran — the box does not count
 runtime while unpowered. The blind window opens 2026-12-01 8:14 AM CT.
@@ -111,6 +159,26 @@ runtime while unpowered. The blind window opens 2026-12-01 8:14 AM CT.
 meter read **15.5 h on 2026-11-05**, and the box under-counts per-start — that is open item
 **#273**, still unfixed. **15.5 h is the figure to use**, measured from the restoration-start
 oil change of 2026-05-09 ("Hour meter at 0.0 hrs", `index.html:5026`).
+
+> 📌 **12-12, CONFIRMED, and this is the first-mow path.**
+>
+> **What the live record says:**
+> - Live `/api/hours` holds the calibration
+>   `meter_cal {meter: 15.5, box: 7.7583, at: 2026-11-05T20:49Z, by: jeff_message}` and
+>   `meter_hours 15.5`.
+> - The box's `hours` still reads **7.7583**. It hasn't moved, because the engine has not run.
+> - Commit `fa8a7e3` proved the hour meter is fed by `/api/hours` **alone**. Its history holds all
+>   5 recorded mows, through 7.7583 h. The HA webhook automation `hcc_mower_sensor_sync` has never
+>   fired, because `HA_WEBHOOK_BASE` is unset. That is not a fault, and it must stay unset; it is
+>   not a path to the hours.
+>
+> **What happens next:**
+> - The box runs firmware `fw 1.4.0` live, which still has the #273 per-start under-count.
+>   Firmware 1.5.0 is built, and its OTA waits on a running mower (#273). That is not touched here.
+> - Swap guide step 16 says: keep the mower total, and count new-engine hours from 0.
+> - #306 closes with: the sensor-box re-mount check, the first-run hours check, then
+>   `MOWER_OUT_OF_SERVICE = ''` (`index.html:5050`, live text: *"…replacement engine received
+>   12-11, being prepped for install"*).
 
 ---
 
@@ -123,6 +191,14 @@ oil change of 2026-05-09 ("Hour meter at 0.0 hrs", `index.html:5026`).
   **max |pitch| 3.3°, max |roll| 3.9°, max combined `hypot(pitch,roll)` 5.11°.** There is no
   `tilt` field at all. `jeffl-04`'s 3.9° (max roll) was the correct single-axis figure.
   Either way: no slope-related oil starvation — that needs roughly 15–20°.
+
+  > 📌 **12-12: THE "CORRECTION" ABOVE WAS ITSELF WRONG. The original 4.7° was right.**
+  > - **The field exists.** The firmware's own `tilt_deg` is present in **4,808 of the 4,810**
+  >   `?log=1` rows from before this doc was written, and its maximum there is **4.7°**.
+  > - **The other figures stand:** max |pitch| 3.3° and max |roll| 3.9° re-measure exactly.
+  > - **The conclusion is unchanged:** under 5° is nowhere near oil-starvation angles.
+  >
+  > Shock events = 0 and rpm_peak max = 3800 also re-measure exactly.
 - **RPM consistent at 3650–3800 peak across every mow.** No over-speed.
 - **Oil starvation ruled out by Jeff**, who checked the level before starting and has run full
   synthetic and ethanol-free gas for nine years.
@@ -143,3 +219,17 @@ parked → hydrolock on start, or gasoline-diluted oil. **Two cheap tests, neith
 - [ ] Oil smell test + rod recovery
 - [ ] Mower battery replacement
 - [ ] Leaves still need mulching — inventory confirms **no second mower and no leaf blower**
+
+> 📌 **Status of the list above, 12-12:**
+>
+> | Item | Status |
+> |---|---|
+> | Flywheel | Decided by Jeff 12-02: he moves the flywheel; the recoil engine was bought. |
+> | Cast-iron bore | Not pursued. |
+> | Dealer price | Not in the record; moot. |
+> | Oil smell / rod recovery | No result in the record. |
+> | Battery | The box has been back on 13.1–14.4 V since 12-10. The cause is not observed (see the battery 📌 above). |
+> | Leaves | Not tracked in #306. |
+>
+> **The live item is #306.** Jeff installs, then Claude does the sensor-box re-mount check and the
+> first-run hours check.

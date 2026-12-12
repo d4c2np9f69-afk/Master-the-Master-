@@ -55,9 +55,9 @@ const excludedWhy = (copy) => EXCLUDE[copy] || (EXCLUDE_DIRS.find(([d]) => copy.
 
 // Files that exist ONLY in a copy set, on purpose: their own source. Reported, never gated.
 // Anything else with no source is an ORPHAN and FAILS the gate (see mirror-drift-gate-test.js).
+// (Empty since 12-12 14:5x: its one entry, the #306 engine doc, now lives in git at
+// docs/mower/mower_engine_replacement_2026-12-02.md and pairs normally.)
 const PACKAGE_ONLY = {
-  [path.join(PKG, 'docs', 'mower_engine_replacement_2026-12-02.md')]:
-    'written straight into the package 12-02 by a parallel session (its own header says so); never in git. #306 still open',
 };
 // Retired copies are MOVED here by `sync-mirrors.js --retire`, never deleted, and never walked.
 const RETIRED = '_retired';
