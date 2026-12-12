@@ -21,7 +21,7 @@ proved it.** A list that disagrees with reality makes the next session confident
 
 ---
 
-## 🔨 MY LIST — FASTEST FIRST. 8 of 10 slots used.
+## 🔨 MY LIST — FASTEST FIRST. 7 of 10 slots used.
 
 | # | What | Owner | State |
 |---|---|---|---|
@@ -32,9 +32,8 @@ proved it.** A list that disagrees with reality makes the next session confident
 | 🔴 **#306** | 🚜 **MOWER ENGINE DEAD (crankcase holed, 12-02) — REPLACEMENT RECEIVED 12-11.** Jeff 12-11 09:4x: *"I received the engine and I'm preparing it for install"*. **12-11 12:3x measured:** app banner `index.html:5050` `MOWER_OUT_OF_SERVICE` = "…replacement engine received 12-11, being prepped for install" (live); mower box entities `unavailable` (box flat/unpowered — expected while down). Swap guide: `Documents\HCC-Mower-Swap\TimeMaster-Engine-Swap-Guide.pdf` (15 pp, torque card). ▶ **Next:** Jeff installs → CLAUDE: sensor-box re-mount check + first-run hours (meter 15.5 h on 11-05), set `MOWER_OUT_OF_SERVICE = ''` (fake-green-gate-test 11a pairs it), close. *(order/price/decal/forum history: OPEN_ITEMS_DETAIL.md #306 + §12-11 trim)* | **CLAUDE** (Jeff installs) | 🟢 **engine in hand** |
 | 🟢 **#307** | 📦 **GARAGE INVENTORY — HOMEBOX + BIN LABELS, LIVE AND GROWING.** Homebox on the Acer, no login (`http://192.168.1.159/`). **12-11 12:3x measured:** `/api/v1/status` health:true; `/groups/statistics` = **223 items, 95 locations, $7,374.71**; tasks `HCC Homebox` + `HCC Homebox Open Door` = Running, AT STARTUP (fixed 10:15 after the 02:38 reboot outage). Next free bin = **18**. ▶ **Next:** prove it survives a REAL reboot at the #300 autologon reboot (read `/api/v1/status` before sign-in); add each photo the session it arrives (Bins 2, 8, 9–12 still need his photos). Rules: memory `reference_homebox_inventory_open`. *(history: OPEN_ITEMS_DETAIL.md #307 + §12-11 trim)* | **CLAUDE** (Jeff sends photos) | Ongoing |
 | 🔴 **#308** | 📷 **CAMERA AI IS OFF ON PURPOSE — TURN IT BACK ON WHEN THE VIDEO AI JOB ENDS.** Jeff 12-10 10:51: *"Turn off CodeProject while this is running so it can have all the resources"*. 🛑 Do NOT start it (a session did 12-10 14:34–14:41; caught). While off, the AI heartbeat alarm + spoken status report it — expected. **12-11 12:3x measured:** service `Stopped`, 0 CodeProject processes; job log `ai-progress.log` = **12 of 50 pieces** (last 12:30:44, ~7,700 s/piece ⇒ `ai.done` roughly 12-14/15 — estimate); `ai.done` absent. ▶ **Next:** at `ai.done` Jeff runs `Start-Service 'CodeProject.AI Server'` (admin) → CLAUDE proves a detection POST to `127.0.0.1:32168/v1/vision/detection` (non-camera image) and strikes this row. *(history: OPEN_ITEMS_DETAIL.md §12-11 trim)* | **JEFF** (admin) / CLAUDE (proof) | 🔴 **OFF on purpose — 12 of 50** |
-| 🟡 **#309** | 🔌 **TUYA CLOUD REJECTED ONE COMMAND AT 22:00 12-10 (`sign invalid`).** Nothing stayed on; upstream Tuya-cloud intermittent fault. The siren plug rides the same path but its chain retries; the 10 PM shutdown did not — **retry step added 12-10 22:40** (re-sends `turn_off` only to sockets still on, ≤3×, 20 s apart; config API ok, repo == live). **12-11 12:3x:** `scripts/read-309-trace.js` present (proven on the 12-10 trace). ▶ **Next: after 22:01 TONIGHT** run `node scripts/read-309-trace.js` → `CLEAN`/`RECOVERED` closes the row; `NOT RECOVERED` = fix. *(history: OPEN_ITEMS_DETAIL.md §12-11 trim)* | **CLAUDE** | ⏳ **read at 22:01** |
 
-**2 slots free (#245 closed 12-11 12:1x). #308 strikes itself the day the camera AI is proven back on.**
+**3 slots free (#245 closed 12-11 12:1x; #309 closed 12-11 22:0x). #308 strikes itself the day the camera AI is proven back on.**
 
 ---
 
