@@ -11,9 +11,10 @@
 //
 // Usage: node scripts/mower-meter-app-test.js     (needs Playwright, like smoke-test.js)
 
-const http = require('http');
-const fs = require('fs');
 const path = require('path');
+// 2026-12-12: no local http server. The app is served from disk and /api/hours is answered by a
+// route (same responses as the old server); every local load that fails is named.
+const { ORIGIN, serveFromDisk, watchLoads } = require('./lib/disk-origin');
 
 let chromium;
 try { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); } catch (e) { ({ chromium } = require('playwright')); }
@@ -36,37 +37,28 @@ const hoursBody = () => JSON.stringify({
   meter_hours: state.meter, meter_cal: { meter: state.meter, box: 7.7583, at: state.calAt, by: 'test' },
 });
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/json' };
-
-const server = http.createServer((req, res) => {
-  const u = new URL(req.url, 'http://x');
-  if (u.pathname === '/api/hours' && req.method === 'GET' && ![...u.searchParams.keys()].length) {
-    res.writeHead(200, { 'content-type': 'application/json' }); return res.end(hoursBody());
-  }
-  if (u.pathname === '/api/hours' && req.method === 'POST') {
-    let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
-      let j = {}; try { j = JSON.parse(b); } catch (_) {}
+// The fake /api: exactly what the old local server answered, now as a route.
+async function fakeApi(ctx) {
+  await ctx.route('**/api/**', (rt) => {
+    const req = rt.request(); const u = new URL(req.url());
+    const json = (status, body) => rt.fulfill({ status, contentType: 'application/json', body });
+    if (u.pathname === '/api/hours' && req.method() === 'GET' && ![...u.searchParams.keys()].length) return json(200, hoursBody());
+    if (u.pathname === '/api/hours' && req.method() === 'POST') {
+      let j = {}; try { j = JSON.parse(req.postData() || ''); } catch (_) {}
       state.posts.push(j);
       if (j.__cmd === 'set_hours' && state.failPosts > 0) {
-        state.failPosts--; res.writeHead(503, { 'content-type': 'application/json' });
-        return res.end(JSON.stringify({ ok: false, error: 'kv_down' }));
+        state.failPosts--; return json(503, JSON.stringify({ ok: false, error: 'kv_down' }));
       }
       if (j.__cmd === 'set_hours') {
         state.meter = j.meter; state.calAt = new Date().toISOString();
-        res.writeHead(200, { 'content-type': 'application/json' });
-        return res.end(JSON.stringify({ ok: true, meter_hours: j.meter, meter_cal: { meter: j.meter, box: 7.7583, at: state.calAt } }));
+        return json(200, JSON.stringify({ ok: true, meter_hours: j.meter, meter_cal: { meter: j.meter, box: 7.7583, at: state.calAt } }));
       }
-      res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"ok":true}');
-    });
-    return;
-  }
-  if (u.pathname.startsWith('/api/')) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{}'); }
-  const f = path.join(ROOT, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname));
-  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
-  fs.createReadStream(f).pipe(res);
-});
+      return json(200, '{"ok":true}');
+    }
+    return json(404, '{}');
+  });
+  await serveFromDisk(ctx, ROOT);
+}
 
 let pass = 0, fail = 0;
 function check(name, cond, detail) {
@@ -75,10 +67,10 @@ function check(name, cond, detail) {
 }
 
 (async () => {
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}/`;
+  const base = ORIGIN + '/';
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
+  await fakeApi(ctx);
   // This device had drifted ABOVE the meter, the case "only ever move forward" could not fix.
   await ctx.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return;
@@ -89,6 +81,8 @@ function check(name, cond, detail) {
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
+  const loads = [];
+  await watchLoads(page, loads);
   page.on('dialog', (d) => d.accept());
   await page.goto(base);
   await page.waitForTimeout(800);
@@ -151,9 +145,12 @@ function check(name, cond, detail) {
   // This is the test that fails if anyone ever makes the local baseline authoritative again.
   console.log('\n-- a browser with NOTHING in localStorage still shows the meter --');
   const fresh = await browser.newContext({ serviceWorkers: 'block' });
+  await fakeApi(fresh);
   const fp = await fresh.newPage();
   const ferrs = [];
   fp.on('pageerror', (e) => ferrs.push(e.message));
+  const floads = [];
+  await watchLoads(fp, floads);
   fp.on('dialog', (d) => d.accept());
   // 2026-12-10: record the FIRST core write. Reading localStorage 800 ms later raced the app's own
   // first sync, which (correctly) overwrites it with the server meter - a 1-in-3 false FAIL under load.
@@ -183,14 +180,14 @@ function check(name, cond, detail) {
   check('  and the header agrees with the main number', fv.main === fv.hdr, JSON.stringify(fv));
   check('  the stale 5.9 factory default is nowhere on screen',
     fv.main !== '5.9' && fv.main !== '13.7' && fv.main !== '13.66', JSON.stringify(fv));
-  const fours = ferrs.filter((m) => /mowerSync|pushMeterReading|totalMowCount|meter/i.test(m));
+  const fours = ferrs.filter((m) => /mowerSync|pushMeterReading|totalMowCount|meter/i.test(m)).concat(floads);
   check('  no page errors on a fresh device', fours.length === 0, fours.join(' | '));
   await fresh.close();
 
-  const ours = errs.filter((m) => /mowerSync|pushMeterReading|totalMowCount|meter/i.test(m));
+  const ours = errs.filter((m) => /mowerSync|pushMeterReading|totalMowCount|meter/i.test(m)).concat(loads);
   check('no page errors from this code', ours.length === 0, ours.join(' | '));
 
-  await browser.close(); server.close();
+  await browser.close();
   console.log(`\n${pass} passed, ${fail} failed\n`);
   process.exit(fail ? 1 : 0);
-})().catch((e) => { console.error(e); server.close(); process.exit(1); });
+})().catch((e) => { console.error(e); process.exit(1); });

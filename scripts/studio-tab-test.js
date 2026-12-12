@@ -22,6 +22,9 @@
 const path = require('path');
 const os = require('os');
 const { chromium } = require('playwright');
+// 2026-12-12: the live-cards part is served from disk via route.fulfill (no local http server),
+// and every local load that fails is named.
+const { ORIGIN, serveFromDisk, watchLoads } = require('./lib/disk-origin');
 
 const URL = 'file://' + path.join(__dirname, '..', 'index.html');
 const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the repo
@@ -141,7 +144,6 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
   //
   // SELF-SKIPS when Beehive is unreachable or there is no token file on this machine, like the
   // other live gates - a gate that fails because the house is asleep teaches nobody anything.
-  const http = require('http');
   const fs = require('fs');
   const ROOT = path.join(__dirname, '..');
   let live = null;
@@ -157,41 +159,26 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
     console.log('\n-- live HA cards: SKIPPED (Beehive unreachable, or no token on this machine) --');
   } else {
     console.log('\n-- the live HA cards, against ' + live.length + ' REAL house entities --');
-    const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-      '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
-      '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon',
-      '.webmanifest': 'application/manifest+json' };
-    const srv = http.createServer((req, res) => {
-      // NB: this file's own `const URL = 'file://' + ...` shadows the global URL constructor,
-      // so parse the path by hand rather than reaching for new URL().
-      const u = { pathname: req.url.split('?')[0] };
-      if (u.pathname === '/api/ha') {
-        res.writeHead(200, { 'content-type': 'application/json' });
-        return res.end(JSON.stringify(live));
-      }
-      if (u.pathname.startsWith('/api/')) {
-        res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{}');
-      }
-      const f = path.join(ROOT, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname));
-      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) {
-        res.writeHead(404); return res.end();
-      }
-      res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
-      fs.createReadStream(f).pipe(res);
-    });
-    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-
     const hctx = await browser.newContext({
       viewport: { width: 1536, height: 864 }, serviceWorkers: 'block',
     });
     await hctx.addInitScript(() => {
       try { localStorage.setItem('ha_token', 'GATE-FIXTURE-NOT-A-REAL-TOKEN'); } catch (e) {}
     });
+    // /api/ha answers the live payload; any other /api/ is 404 (as the old server did).
+    // NB: this file's `const URL = 'file://...'` shadows the URL constructor - parse by hand.
+    await hctx.route('**/api/**', (rt) => {
+      const pathname = rt.request().url().replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+      if (pathname === '/api/ha') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(live) });
+      return rt.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+    });
+    await serveFromDisk(hctx, ROOT);
     const hp = await hctx.newPage();
     const herrs = [];
     hp.on('pageerror', (e) => herrs.push(e.message));
+    await watchLoads(hp, herrs);
     hp.on('dialog', (d) => d.accept());
-    await hp.goto('http://127.0.0.1:' + srv.address().port + '/');
+    await hp.goto(ORIGIN + '/');
     await hp.waitForTimeout(1500);
     await hp.evaluate(() => { const s = document.getElementById('splashScreen'); if (s) s.style.display = 'none'; });
     await hp.locator('#snav-studio').click();
@@ -241,12 +228,11 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
     ok(!/wx-load/.test(shown.bannerClass), 'the banner left the loading state (class ' + shown.bannerClass + ')');
     ok(shown.doorVisible && /closed|open|Closed|Open|on|off/.test(shown.doorText),
        'the read-only door/motion card renders live state');
-    ok(herrs.length === 0, 'zero page errors while the live cards rendered' +
+    ok(herrs.length === 0, 'zero page errors / failed local loads while the live cards rendered' +
        (herrs.length ? ' — ' + JSON.stringify(herrs.slice(0, 2)) : ''));
 
     await hp.screenshot({ path: path.join(SHOT, 'studio-live-cards.png'), fullPage: true });
     await hctx.close();
-    await new Promise((r) => srv.close(r));
   }
 
   ok(errs.length === 0, 'ZERO uncaught page errors across every tab' +

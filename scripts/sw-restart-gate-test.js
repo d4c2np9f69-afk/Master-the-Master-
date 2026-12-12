@@ -33,6 +33,10 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+// 2026-12-12: keeps its REAL server (a service worker is involved), but every local load that fails
+// or is not 200/304 is now named by URL - before this, a missing file failed nothing here.
+const { watchLoads } = require('./lib/disk-origin');
+const loads = [];
 
 const ROOT = path.join(__dirname, '..');
 const TARGET = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, 'index.html');
@@ -72,6 +76,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applica
   async function boot({ hadController, focusInput }) {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
+    await watchLoads(page, loads);
     await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
     await page.addInitScript(({ hadController }) => {
       window.__sw = { registered: null, updates: 0, handlers: {} };
@@ -180,6 +185,9 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applica
     else fail('after blur expected 1 navigation, got ' + after + ' — ' + (after ? 'loop' : 'the held reload was DROPPED, build stays stale'));
     await ctx.close();
   }
+
+  if (loads.length) loads.forEach((l) => fail('local load failed: ' + l));
+  else pass('every local file the page asked for loaded, across every boot and reload');
 
   await browser.close();
   server.close();

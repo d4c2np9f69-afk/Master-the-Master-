@@ -16,9 +16,11 @@
 //
 // Usage: node scripts/yard-map-test.js
 
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
+// 2026-12-12: no local http server - the app is answered from disk inside the route below, and
+// every local load that fails is named in the page-errors checks.
+const { ORIGIN, fromDisk, watchLoads } = require('./lib/disk-origin');
 
 const SANDBOX_PW = '/opt/node22/lib/node_modules/playwright';
 const SANDBOX_CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
@@ -54,16 +56,7 @@ const hoursBody = (history) => JSON.stringify({
 const MOW_14 = { date: '2026-11-03T20:48:30.000Z', hours_end: 7.5, track: walk(8) };
 const MOW_15 = { date: '2026-11-04T20:48:30.000Z', hours_end: 8, mow_ids: [5], track_pts: 300, track_want: 300, track: walk(100) };
 
-const server = http.createServer((q, r) => {
-  const u = q.url.split('?')[0];
-  fs.readFile(path.join(REPO, u === '/' ? 'index.html' : u), (e, b) => {
-    if (e) { r.writeHead(404); return r.end(); }
-    r.writeHead(200, { 'content-type': u === '/' ? 'text/html' : 'application/octet-stream' });
-    r.end(b);
-  });
-});
-
-async function open(browser, port, { history, tracks, width = 1024, dsf = 1 }) {
+async function open(browser, { history, tracks, width = 1024, dsf = 1 }) {
   const ctx = await browser.newContext({ viewport: { width, height: 1000 }, serviceWorkers: 'block', deviceScaleFactor: dsf });
   const page = await ctx.newPage();
   const errors = [];
@@ -86,15 +79,16 @@ async function open(browser, port, { history, tracks, width = 1024, dsf = 1 }) {
       return rt.fulfill({ status: 200, contentType: 'application/json', body });
     }
     if (u.includes('/api/')) return rt.fulfill({ status: 404, body: '{}' });
-    if (u.startsWith(`http://localhost:${port}`)) return rt.continue();
+    if (u.startsWith(ORIGIN + '/')) return rt.fulfill(fromDisk(REPO, new URL(u).pathname));
     if (/arcgis|nationalmap|usgs/i.test(u)) {
       return rt.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: TILE });
     }
     return rt.abort();
   });
+  await watchLoads(page, errors);   // after the catch-all, so its probe route wins in proof mode
   const isTrack = (r) => r.url().includes('/api/hours') && r.url().includes('track=');
   const firstTrack = page.waitForResponse(isTrack, { timeout: 20000 }).catch(() => null);
-  await page.goto(`http://localhost:${port}/`);
+  await page.goto(ORIGIN + '/');
   await page.waitForTimeout(800);
   await page.evaluate(() => {
     const s = document.getElementById('splashScreen'); if (s) s.style.display = 'none';
@@ -125,15 +119,14 @@ async function open(browser, port, { history, tracks, width = 1024, dsf = 1 }) {
   return { page, ctx, errors, hits, state, syncAfterTrack };
 }
 
-server.listen(0, async () => {
-  const port = server.address().port;
+(async () => {
   const launch = { args: ['--no-sandbox', '--disable-setuid-sandbox'] };
   if (usingSandbox) launch.executablePath = SANDBOX_CHROME;
   const browser = await chromium.launch(launch);
   try {
     console.log('\n-- which track gets drawn --');
     {
-      const a = await open(browser, port, { history: [MOW_14, MOW_15], tracks: { ok: true, mow_ids: [5], tracks: [{ id: 5, pts: walk(300) }] } });
+      const a = await open(browser, { history: [MOW_14, MOW_15], tracks: { ok: true, mow_ids: [5], tracks: [{ id: 5, pts: walk(300) }] } });
       const s = await a.state();
       await a.syncAfterTrack();   // one more sync, strictly after the track arrived - must not re-download
       check('a 1.5.0 mow draws the FULL stored track, not the 100-point sketch', s.track === 300, s.track);
@@ -143,23 +136,23 @@ server.listen(0, async () => {
       check('no page errors', a.errors.length === 0, a.errors.join(' | '));
       await a.ctx.close();
 
-      const b = await open(browser, port, { history: [MOW_14] });
+      const b = await open(browser, { history: [MOW_14] });
       const sb = await b.state();
       check('a 1.4.0 record asks for no full track', b.hits.track === 0, b.hits.track);
       check('and still draws the points it carries', sb.track === 8, sb.track);
       check('no page errors on an old record', b.errors.length === 0, b.errors.join(' | '));
       await b.ctx.close();
 
-      const e = await open(browser, port, { history: [MOW_14, { ...MOW_15, track_pts: 0, track_want: 0, track: [] }] });
+      const e = await open(browser, { history: [MOW_14, { ...MOW_15, track_pts: 0, track_want: 0, track: [] }] });
       check('a mow that recorded no points asks for nothing', e.hits.track === 0, e.hits.track);
       await e.ctx.close();
 
-      const c = await open(browser, port, { history: [MOW_14, MOW_15], tracks: { ok: true, mow_ids: [6], tracks: [{ id: 6, pts: walk(500) }] } });
+      const c = await open(browser, { history: [MOW_14, MOW_15], tracks: { ok: true, mow_ids: [6], tracks: [{ id: 6, pts: walk(500) }] } });
       const sc = await c.state();
       check('a track belonging to a different mow is not drawn as this one', sc.track === 100, sc.track);
       await c.ctx.close();
 
-      const d = await open(browser, port, { history: [MOW_14, MOW_15], tracks: { ok: true, mow_ids: [5], tracks: [] } });
+      const d = await open(browser, { history: [MOW_14, MOW_15], tracks: { ok: true, mow_ids: [5], tracks: [] } });
       const sd = await d.state();
       const again = await d.syncAfterTrack();
       check('with nothing stored yet the sketch stays up', sd.track === 100, sd.track);
@@ -169,7 +162,7 @@ server.listen(0, async () => {
 
     console.log('\n-- drawing --');
     {
-      const a = await open(browser, port, { history: [MOW_14], dsf: 2 });
+      const a = await open(browser, { history: [MOW_14], dsf: 2 });
       const s = await a.state();
       check('the canvas is drawn at the screen\'s real pixels (2x screen, 2x canvas)',
             s.w === s.cw * 2 && s.h === s.ch * 2, JSON.stringify(s));
@@ -197,7 +190,7 @@ server.listen(0, async () => {
       check('no page errors while drawing', a.errors.length === 0, a.errors.join(' | '));
       await a.ctx.close();
 
-      const p = await open(browser, port, { history: [MOW_14], width: 390 });
+      const p = await open(browser, { history: [MOW_14], width: 390 });
       const sp = await p.state();
       check('a phone keeps its 320 px height', sp.ch === 320, sp.ch);
       await p.ctx.close();
@@ -205,7 +198,7 @@ server.listen(0, async () => {
 
     console.log('\n-- what a gap between two points may claim --');
     {
-      const a = await open(browser, port, { history: [MOW_14] });
+      const a = await open(browser, { history: [MOW_14] });
       const legs = await a.page.evaluate(() => {
         const m = (metres) => metres / 111320;
         const run = (gap) => { const r = window._trackLegs([[10, 20], [10 + m(gap), 20]]); return [r.solid.length, r.dashed.length]; };
@@ -222,8 +215,7 @@ server.listen(0, async () => {
     }
   } finally {
     await browser.close();
-    server.close();
   }
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
-});
+})().catch((e) => { console.error(e); process.exit(2); });

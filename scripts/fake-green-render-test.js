@@ -10,9 +10,11 @@
 //     (Jeff 12-10: "somebody has set that to report okay"). Water must say BATTERY, doors ALL CLOSED.
 // Fixture is synthetic (repo is public) but uses the real entity ids / device classes from live HA.
 // Usage: node scripts/fake-green-render-test.js
-const fs = require('fs'), path = require('path'), http = require('http');
+const path = require('path');
 const REPO = path.join(__dirname, '..');
 const { chromium } = require(path.join(REPO, 'node_modules', 'playwright'));
+// 2026-12-12: served from disk via route.fulfill (no local http server); every local load that fails is named.
+const { ORIGIN, serveFromDisk, watchLoads } = require('./lib/disk-origin');
 
 const E = (id, state, attrs) => ({ entity_id: id, state, attributes: attrs || {}, last_changed: '2026-12-10T12:00:00Z', last_updated: '2026-12-10T12:00:00Z' });
 function base(o) {
@@ -51,18 +53,10 @@ function base(o) {
 }
 const vacHistory = [[{ state: 'idle', last_changed: '2026-12-06T19:52:00Z' }, { state: 'unavailable', last_changed: '2026-12-10T19:10:00Z' }]];
 
-const srv = http.createServer((q, r) => {
-  let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
-  const f = path.join(REPO, p);
-  if (!f.startsWith(REPO) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'Content-Type': p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' });
-  fs.createReadStream(f).pipe(r);
-});
-
 let fails = 0;
 function must(name, ok, got) { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '   got: ' + JSON.stringify(got))); if (!ok) fails++; }
 
-async function run(browser, port, states) {
+async function run(browser, states) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1536, height: 864 } });
   await ctx.route('**/api/**', (rt) => {
     const u = new URL(rt.request().url());
@@ -78,10 +72,12 @@ async function run(browser, port, states) {
     if (u.pathname === '/api/hours') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ lastSync: new Date().toISOString(), source: 'heartbeat', engine_running: false, hours: 7.7, hours_seconds: 27720, battery: 13.1, rpm_peak: 0, rpm_avg: 0, dist_total_m: 9541, dist_session_m: 0, fw: '1.4.0', history: [] }) });
     return rt.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
+  await serveFromDisk(ctx, REPO);
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
+  await watchLoads(pg, errs);
   await pg.addInitScript(() => { localStorage.setItem('ha_token', 'test-token'); });
-  await pg.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3000);
   await pg.evaluate(() => { if (typeof haStatesInvalidate === 'function') haStatesInvalidate(); loadGuardian(); loadCar(); loadVacuum(); guardianNightCheck(); if (typeof loadHomeStatus === 'function') loadHomeStatus(); if (typeof loadStudio === 'function') loadStudio(); if (typeof updateDashboard === 'function') { try { updateDashboard(); } catch (e) {} } if (typeof renderReadiness === 'function') { try { renderReadiness(); } catch (e) {} } });
   await pg.waitForTimeout(4000);
@@ -112,12 +108,10 @@ async function run(browser, port, states) {
 }
 
 (async () => {
-  await new Promise((res) => srv.listen(0, '127.0.0.1', res));
-  const port = srv.address().port;
   const browser = await chromium.launch();
   const nc = (b) => (b.match(/Night Check.{0,400}/) || [''])[0];
   try {
-    const d = await run(browser, port, base({ dead: true }));
+    const d = await run(browser, base({ dead: true }));
     must('DEAD water chip: not NORMAL, says NOT REPORTING', !/NORMAL/.test(d.water) && /NOT REPORTING/.test(d.water), d.water);
     must('DEAD doors hero: not ALL CLOSED/SECURE, says NOT REPORTING', !/ALL CLOSED|SECURE/.test(d.doors) && /NOT REPORTING/.test(d.doors), d.doors);
     must('DEAD doors card: the dead contact reads NO DATA', /NO DATA/.test(d.doorsCard), d.doorsCard);
@@ -131,7 +125,7 @@ async function run(browser, port, states) {
     // 2026-12-11 live walk: banner said 'Bench online - 15 reporting' over 3 UNAVAILABLE studio rows.
     must('DEAD studio banner: an unavailable studio entity is not counted as reporting', /not reporting/.test(d.studio) && !/Bench online/.test(d.studio), d.studio);
 
-    const g = await run(browser, port, base({ dead: false, lowBatt: true }));
+    const g = await run(browser, base({ dead: false, lowBatt: true }));
     must('LOWBATT water chip: says BATTERY: Guest Bath Leak, not NORMAL', /BATTERY: Guest Bath Leak/.test(g.water) && !/NORMAL/.test(g.water), g.water);
     must('LOWBATT doors hero: ALL CLOSED (never SECURE)', /ALL CLOSED/.test(g.doors) && !/SECURE/.test(g.doors), g.doors);
     must('LOWBATT night check: "All closed (locks not monitored)", never "All secure" (no house locks exist)',
@@ -154,15 +148,15 @@ async function run(browser, port, states) {
     must('CAR trip/assist cells wired from the car: 3.9 / 1h 21m / 12.6 / 11 mph / 0.31 gal / VIN / 2021', g.carCells[0] === '3.9' && g.carCells[1] === '1h 21m' && g.carCells[2] === '12.6' && g.carCells[3] === '11 mph' && /0\.31 gal/.test(g.carCells[4]) && /^4JGFB/.test(g.carCells[5]) && /^2021/.test(g.carCells[6]), g.carCells);
     must('CAR/Ford: no visible cell is a permanent "--" (no-source rows are hidden, not blank)', g.painted2dash.length === 0, g.painted2dash);
 
-    const l = await run(browser, port, base({ dead: false, lightOn: true }));
+    const l = await run(browser, base({ dead: false, lightOn: true }));
     must('LIGHT ON home status: says 1 on', /Lights\s*1 on/.test(l.home), l.home);
     // 2026-12-11 live walk: light.all_lights is an HA GROUP of two cans already listed; it counted as a 9th device and a 2nd 'on'.
     must('LIGHT ON lights card: a light GROUP is not a device - "1 of 2 on", no "All Lights" row', /1 of 2 on/.test(l.extra.lightsBanner) && !l.extra.lightsRows.includes('All Lights'), [l.extra.lightsBanner, l.extra.lightsRows]);
-    const z = await run(browser, port, base({ dead: false, noise: true }));
+    const z = await run(browser, base({ dead: false, noise: true }));
     must('NOISE home status: a door battery-low flag, doorbell motion and a camera AI sensor are not open doors',
       /Doors\/Covers\s*All closed/.test(z.home) && !/open/.test(z.home), z.home);
     must('LIGHT ON night check: headline never "All closed & off" while a light is on', !/All closed & off/.test(l.body) && /A few things need a look/.test(l.body) && /1 still on/.test(nc(l.body)), nc(l.body));
-  } finally { await browser.close(); srv.close(); }
+  } finally { await browser.close(); }
   console.log(fails ? `\n${fails} RENDER CHECK(S) FAILED` : '\nALL FAKE-GREEN RENDER CHECKS PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

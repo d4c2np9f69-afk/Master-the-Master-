@@ -7,30 +7,15 @@
 // Usage: node scripts/weather-tiles-test.js
 
 const path = require('path');
-const fs = require('fs');
-const http = require('http');
 const { chromium } = require('playwright');
 
-// Served over HTTP, not file://. On a file:// page a relative "/api/..." resolves to
+// Served over an http origin, not file://. On a file:// page a relative "/api/..." resolves to
 // file:///api/... which never reaches Playwright's route interceptor, so every stubbed
 // fetch silently failed and every tile read its fallback. Cost one debug cycle.
+// 2026-12-12: that origin is answered from disk by route.fulfill (no local http server), and
+// every local load that fails is named in the page-errors check.
+const { ORIGIN, serveFromDisk, watchLoads } = require('./lib/disk-origin');
 const ROOT = path.join(__dirname, '..');
-function startServer() {
-  const server = http.createServer((req, res) => {
-    const rel = decodeURIComponent(req.url.split('?')[0]);
-    const file = path.join(ROOT, rel === '/' ? 'index.html' : rel);
-    if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-      res.writeHead(404); res.end('nope'); return;
-    }
-    const ext = path.extname(file);
-    const type = ext === '.html' ? 'text/html' : ext === '.js' ? 'text/javascript'
-      : ext === '.json' ? 'application/json' : ext === '.jpg' ? 'image/jpeg'
-      : ext === '.png' ? 'image/png' : 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': type });
-    fs.createReadStream(file).pipe(res);
-  });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
-}
 
 // Build an hourly series whose CURRENT hour is index 0-ish.
 function hourly(soilMoist, soilMoistSurf) {
@@ -119,13 +104,14 @@ const CASES = [
 ];
 
 async function main() {
-  const server = await startServer();
-  const BASE = 'http://127.0.0.1:' + server.address().port + '/index.html';
+  const BASE = ORIGIN + '/index.html';
   const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
   let fails = 0;
 
   for (const c of CASES) {
-    const page = await browser.newPage();
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    await serveFromDisk(ctx, ROOT);
+    const page = await ctx.newPage();
     // 2026-09-16: WITHOUT A TOKEN THE BLITZORTUNG TIER CANNOT RUN AT ALL.
     // It reads HA through haFetch -> haFetchRaw, which returns haNoTokenResponse()
     // immediately when there is no token - so the `blitz:` route stub below was
@@ -144,6 +130,7 @@ async function main() {
     const errors = [];
     const routed = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    await watchLoads(page, errors);
     page.on('requestfailed', (r) => { if (/\/api\//.test(r.url())) errors.push('requestfailed ' + r.url().slice(-28)); });
 
     await page.route('**/api/**', async (route) => {
@@ -211,11 +198,10 @@ async function main() {
       fails++;
       console.log('    FAIL  page errors: ' + real.join(' | '));
     }
-    await page.close();
+    await ctx.close();
   }
 
   await browser.close();
-  server.close();
   console.log('\n' + (fails ? `${fails} FAILURE(S)\n` : 'all tile checks passed\n'));
   process.exit(fails ? 1 : 0);
 }

@@ -7,9 +7,11 @@
 //   board unavailable                 -> amber, "no reading"
 //   Acer off                          -> black (off), never red
 // Usage: node scripts/lab-board-map-test.js
-const fs = require('fs'), path = require('path'), http = require('http');
+const path = require('path');
 const REPO = path.join(__dirname, '..');
 const { chromium } = require(path.join(REPO, 'node_modules', 'playwright'));
+// 2026-12-12: served from disk via route.fulfill (no local http server); every local load that fails is named.
+const { ORIGIN, serveFromDisk, watchLoads } = require('./lib/disk-origin');
 const now = Date.now(), iso = (ms) => new Date(ms).toISOString();
 const E = (id, state, attrs) => ({ entity_id: id, state, attributes: attrs || {}, last_changed: iso(now), last_updated: iso(now) });
 function states(o) {
@@ -25,45 +27,39 @@ function states(o) {
         checked: iso(now - (o.stale ? 120 : 5) * 60000) }),
   ];
 }
-const srv = http.createServer((q, r) => {
-  let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
-  const f = path.join(REPO, p);
-  if (!f.startsWith(REPO) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'Content-Type': p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' });
-  fs.createReadStream(f).pipe(r);
-});
 let fails = 0;
 const must = (n, ok, got) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '   got: ' + JSON.stringify(got))); if (!ok) fails++; };
-async function judge87(browser, port, st) {
+async function judge87(browser, st) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   await ctx.route('**/api/**', (rt) => {
     const u = new URL(rt.request().url());
     if (u.pathname === '/api/ha') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) });
     return rt.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
+  await serveFromDisk(ctx, REPO);
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
+  await watchLoads(pg, errs);
   await pg.addInitScript(() => { localStorage.setItem('ha_token', 'test-token'); });
-  await pg.goto(`http://127.0.0.1:${port}/docs/house-plan/`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(ORIGIN + '/docs/house-plan/', { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => window.hccLive && window.hccLive.level(87), null, { timeout: 15000 });
   const out = await pg.evaluate(() => ({ lvl: window.hccLive.level(87), text: window.hccLive.detail(87).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }));
   await ctx.close(); out.errs = errs; return out;
 }
 (async () => {
-  await new Promise((res) => srv.listen(0, '127.0.0.1', res));
-  const port = srv.address().port, browser = await chromium.launch();
+  const browser = await chromium.launch();
   try {
-    const ok = await judge87(browser, port, states({}));
+    const ok = await judge87(browser, states({}));
     must('board 11/15, 0 FAIL, fresh -> green with the count', ok.lvl === 'ok' && /Go-live board: 11 of 15 pass, 0 FAIL, 4 waiting/.test(ok.text), ok);
-    const f = await judge87(browser, port, states({ fail: true }));
+    const f = await judge87(browser, states({ fail: true }));
     must('a FAIL on the board -> red, names the row', f.lvl === 'down' && /FAIL: 12 OBS websocket/.test(f.text), f);
-    const s = await judge87(browser, port, states({ stale: true }));
+    const s = await judge87(browser, states({ stale: true }));
     must('board 2 h old -> amber, says when', s.lvl === 'warn' && /Board last checked 2\.0 h ago/.test(s.text), s);
-    const d = await judge87(browser, port, states({ boardDead: true }));
+    const d = await judge87(browser, states({ boardDead: true }));
     must('board unavailable -> amber, "no reading"', d.lvl === 'warn' && /Go-live board: no reading/.test(d.text), d);
-    const a = await judge87(browser, port, states({ acerOff: true, fail: true }));
+    const a = await judge87(browser, states({ acerOff: true, fail: true }));
     must('Acer off -> black (off), never red', a.lvl === 'off', a);
     must('no page errors', [ok, f, s, d, a].every((x) => x.errs.length === 0), [ok, f, s, d, a].map((x) => x.errs));
-  } finally { await browser.close(); srv.close(); }
+  } finally { await browser.close(); }
   console.log(fails ? `\n${fails} LAB BOARD MAP CHECK(S) FAILED` : '\nALL LAB BOARD MAP CHECKS PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

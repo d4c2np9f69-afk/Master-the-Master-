@@ -45,7 +45,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const http = require('http');
+// 2026-12-12: PART B serves from disk via route.fulfill (no local http server); failed local loads are named.
+const { ORIGIN, serveFromDisk, watchLoads } = require('./lib/disk-origin');
 
 const ROOT = path.join(__dirname, '..');
 const TARGET = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, 'index.html');
@@ -181,32 +182,18 @@ async function runtimeCheck() {
     return;
   }
 
-  // Serve over http so localStorage has a normal origin (file:// does not).
+  // A normal http origin so localStorage works (file:// does not) - answered from disk by a route.
   const dir = path.dirname(TARGET);
-  const server = http.createServer((req, res) => {
-    const url = req.url.split('?')[0];
-    const file = url === '/' ? path.basename(TARGET) : url.replace(/^\//, '');
-    const full = path.join(dir, file);
-    if (!full.startsWith(dir) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
-      res.writeHead(404); res.end('no'); return;
-    }
-    const ext = path.extname(full);
-    const type = ext === '.js' ? 'application/javascript'
-      : ext === '.css' ? 'text/css'
-      : ext === '.json' ? 'application/json'
-      : ext === '.html' ? 'text/html' : 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': type });
-    fs.createReadStream(full).pipe(res);
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const port = server.address().port;
 
   const browser = await chromium.launch();
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
+  await serveFromDisk(ctx, dir, path.basename(TARGET));
   const page = await ctx.newPage();
 
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  const loads = [];
+  await watchLoads(page, loads);
 
   // A token must exist BEFORE the page script runs - that is the whole point.
   await ctx.addInitScript(() => {
@@ -231,7 +218,7 @@ async function runtimeCheck() {
     return route.fulfill({ status: 200, contentType: 'application/json', body });
   });
 
-  await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'load' });
+  await page.goto(ORIGIN + '/', { waitUntil: 'load' });
   await page.waitForTimeout(3500);
 
   // Did the script actually finish? If a top-level throw aborted it, the values
@@ -243,7 +230,6 @@ async function runtimeCheck() {
   }));
 
   await browser.close();
-  server.close();
 
   const real = errors.filter((e) => e.indexOf('ServiceWorker') === -1);
   if (real.length) {
@@ -251,6 +237,8 @@ async function runtimeCheck() {
   } else {
     pass('booted with a token present, zero uncaught exceptions');
   }
+  if (loads.length) loads.forEach((l) => fail('LOCAL LOAD FAILED AT BOOT: ' + l));
+  else pass('every local file the page asked for loaded (200)');
 
   if (reachedEnd.haShared === 'undefined') {
     fail('the script did NOT run to completion - `_haShared` is undefined after load, ' +
