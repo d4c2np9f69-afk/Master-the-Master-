@@ -134,6 +134,34 @@ Beast instead (no-VPN baseline 942/371, `docs/network/no_vpn_2026-10-20.md`).
 
 ---
 
+## 🧰 2026-12-12 — BIWEEKLY MAINTENANCE HAD FAILED 5 OF 5 SCHEDULED RUNS, EVERY ONE A FALSE ALARM. FIXED.
+
+`HCC Beehive Maintenance` runs `HCC-Scripts\beehive-maintenance.py` every other Sunday at 08:00. It calls
+`beehive-recovery.py --check` after the reboot. **Every run in `HCC-Scripts\beehive_maintenance.log` ended
+`RESULT: FAIL`, and each one pushed Jeff "verification FAILED":** 10-04, 10-18, 11-01, 11-15, 11-29. The 10-20
+run, the accidental manual one (OPEN_ITEMS_CLOSED), never reached its RESULT line. The failures fell into three classes:
+- **Change-driven meters** (`sensor.gas_ccf`, `water_gallons`, `water_flow`) failed in all 5 runs. They are
+  unavailable until the meter value next changes, and the check judged them 4 min after the reboot.
+  → the check now **waits up to 40 min** for those three and FAILS only on the ones still out after that. They are
+  not exempt. The maintenance subprocess timeout was raised from 600 to 3600 s to allow for the wait.
+- **The core version changed** (10-04, 10-18) because the run itself had just installed that update.
+  → maintenance passes `--deliberate=core,os` for exactly what it installed. The Supervisor self-updates, so its
+  version moving is not a fault either.
+- **User-disabled config entries counted as "not loaded".** `speedtestdotnet` was disabled 12-10 on purpose,
+  so the **12-13 run would have failed on it**. → entries with `disabled_by: user` are excluded, the same as
+  ignored discoveries.
+
+Proof (read-only `--check` against live HA, 12-12 08:3x):
+- `all config entries loaded` now reads PASS (was FAIL on speedtest).
+- `core version` reads FAIL without the flag and PASS with `--deliberate=core`.
+- `wait_for_meters()` returns empty on the live meters, and returns the entity when a mock keeps it unavailable.
+
+Still real, and NOT suppressed: an entity count swing (10-04 had 644 → 591), a Zigbee device going offline
+(11-15, Floating Repeater), and any other entity that is newly unavailable. Originals of both scripts
+were saved to the session scratchpad before editing. HCC-Scripts is not under git.
+
+---
+
 ## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)
 
 🔴 **2026-12-08 7:4x PM — KIDDE UPDATE v2026.12.08.1 IS BLOCKED BY AN HA BUG, NOT BY US.** HACS is now the
