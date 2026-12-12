@@ -93,6 +93,13 @@
     // alarm on smoke/CO; red when it says offline/lost or every entity is gone; amber past the 26 h
     // check-in backstop or on any fault. last_seen is NOT a heartbeat - gaps of ~19 h are normal.
     93: { smoke: 'smoke_and_co2' },
+    // 12-12 live walk: these three said "Not connected to Home Assistant" while HA held live data.
+    // unavOff = unavailable means powered off (black, Jeff's law), never red.
+    7: { e: ['media_player.garagepc'], offOk: true, unavOff: 'The Garage PC is switched off - not a fault.' },
+    95: { e: ['sensor.hp_officejet_4650_series'], unavOff: 'The printer is off or asleep - not a fault.', warnStates: ['stopped'],
+          info: ['sensor.hp_officejet_4650_series_black_ink', 'sensor.hp_officejet_4650_series_tri_color_ink'] },
+    66: { readOnly: ['sensor.electric_smarthub_energy_monthly_usage_4501007001_electric_smarthub_energy_monthly_usage_4501007001'],
+          note: 'The meter itself is not in Home Assistant; this is CEMC SmartHub (cloud), updated when the utility posts it - not a live heartbeat.' },
     // THE LAB (2026-11-14). 81 = the Acer itself: off is BLACK (Jeff's law - a laptop that is off is not broken).
     81: { e: ['binary_sensor.hcc_machines_acer_laptop_online'], offOk: true, say: { on: 'Online (Machine Health, every 5 min)', off: 'Off / asleep' } },
     // 87: the studio driver. Judged on its HEARTBEAT (a timestamp written every run), never on a
@@ -143,6 +150,10 @@
   function judge(n) {
     const m = MAP[n]; if (!m) return null;
     if (m.none) return { lvl: null, lines: [m.none] };
+    // readOnly: real values HA holds for a device it cannot judge (a cloud feed that only changes
+    // when the number changes is NEVER a heartbeat), so: the values, no lamp.
+    if (m.readOnly) { if (!live.states) return { lvl: null, lines: ['Waiting for Home Assistant'] };
+      return { lvl: null, lines: m.readOnly.map(id => live.states[id] ? fname(live.states[id], id) + ': ' + words(id, live.states[id]) : id + ' - not found in Home Assistant').concat(m.note ? [m.note] : []) }; }
     if (m.ha) return live.err ? { lvl: 'unknown', lines: ['Could not reach Home Assistant: ' + live.err] } : !live.states ? { lvl: 'unknown', lines: ['Waiting for Home Assistant'] } : { lvl: 'ok', lines: ['Home Assistant answering (' + Object.keys(live.states || {}).length + ' entities)'] };
     if (m.mower) return judgeMower();
     if (!live.states) return { lvl: 'unknown', lines: ['Waiting for Home Assistant'] };
@@ -155,12 +166,14 @@
     (m.e || []).forEach(id => {
       const st = S[id];
       if (!st) { bump('down'); lines.push(id + ' - not found in Home Assistant'); return; }
+      if (st.state === 'unavailable' && m.unavOff) { bump('off'); lines.push(fname(st, id) + ' - unavailable since ' + ago(Date.now() - Date.parse(st.last_changed)) + '. ' + m.unavOff); return; }
       if (st.state === 'unavailable') { bump('down'); lines.push(fname(st, id) + ' - unavailable since ' + ago(Date.now() - Date.parse(st.last_changed))); return; }
       if (st.state === 'unknown') { bump('warn'); lines.push(fname(st, id) + ' - state unknown'); return; }
       if (many && !m.say) lines.push(fname(st, id) + ': ' + words(id, st));
       else if (!many) lines.push(m.say && m.say[st.state] ? m.say[st.state] : words(id, st));
       if (m.offBad && st.state === 'off') bump('down');
       if (m.offOk && st.state === 'off') bump('off');
+      if (m.warnStates && m.warnStates.indexOf(st.state) >= 0) bump('warn');
       if (m.quietMin) { const t = Date.parse(st.last_reported || st.last_updated); if (Date.now() - t > m.quietMin * 60000) { bump('warn'); lines.push('No new reading for ' + ago(Date.now() - t).replace(' ago', '')); } }
     });
     if (m.say && many && lvl === 'ok') { const on = m.e.filter(id => S[id] && S[id].state === 'on'); lines.push(on.length ? 'Watering now: ' + on.map(id => fname(S[id], id)).join(', ') : m.say.off); }

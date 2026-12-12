@@ -47,6 +47,11 @@ function states(o) {
     E('media_player.all_devices_echo_dot', 'playing'),
     E('device_tracker.gle_350_device_tracker', o.carHome ? 'home' : 'unavailable', o.carHome ? { latitude: 36.5, longitude: -86.6 } : {}),
     E('zone.home', '0', { latitude: 36.5, longitude: -86.6 }),
+    E('media_player.garagepc', o.gpcOn ? 'idle' : 'unavailable', { friendly_name: 'GaragePC' }, 600),
+    E('sensor.hp_officejet_4650_series', o.printer || 'idle', { friendly_name: 'HP OfficeJet 4650 series' }),
+    E('sensor.hp_officejet_4650_series_black_ink', '70', { friendly_name: 'black ink', unit_of_measurement: '%' }),
+    E('sensor.hp_officejet_4650_series_tri_color_ink', '30', { friendly_name: 'tri-color ink', unit_of_measurement: '%' }),
+    E('sensor.electric_smarthub_energy_monthly_usage_4501007001_electric_smarthub_energy_monthly_usage_4501007001', '341.0', { friendly_name: 'Electric SmartHub Energy Monthly Usage', unit_of_measurement: 'kWh' }),
   ]);
 }
 const srv = http.createServer((q, r) => {
@@ -77,7 +82,7 @@ async function load(browser, port, st) {
     const tile = (k) => { const t = [...document.querySelectorAll('#cluster .cl')].find((c) => c.querySelector('.cl-k') && c.querySelector('.cl-k').textContent === k);
       return t ? { v: t.querySelector('.cl-v').textContent, lamp: t.querySelector('.cl-s') ? t.querySelector('.cl-s').className : '' } : null; };
     const life = document.getElementById('L-life'), pools = document.getElementById('L-pools');
-    return { d2: L(2), d82: L(82), d83: L(83), d93: L(93), has93: !!(window.hccPlan && window.hccPlan.devices && window.hccPlan.devices[93]),
+    return { d7: L(7), d95: L(95), d66: L(66), d2: L(2), d82: L(82), d83: L(83), d93: L(93), has93: !!(window.hccPlan && window.hccPlan.devices && window.hccPlan.devices[93]),
       lights: tile('Lights on'), inside: tile('Inside'), outside: tile('Outside'),
       cyan: pools ? pools.querySelectorAll('[fill="url(#pool-cyan)"]').length : -1,
       car: life ? /GLE 350/.test(life.textContent) : null };
@@ -98,6 +103,10 @@ async function load(browser, port, st) {
     must('Inside tile fresh -> green lamp', a.inside && /\bok\b/.test(a.inside.lamp), a.inside);
     must('Echo GROUP playing does not light a room ring', a.cyan === 0, a.cyan);
     must('car tracker unavailable -> no car drawn (no fake "away")', a.car === false, a.car);
+    // 12-12 live walk: these said "Not connected to Home Assistant" while HA held live data.
+    must('Printer (95) idle -> green, shows ink', a.d95.lvl === 'ok' && /70 %/.test(a.d95.text), a.d95);
+    must('Garage PC (7) unavailable = switched off -> black, never red', a.d7.lvl === 'off' && /not a fault/.test(a.d7.text), a.d7);
+    must('Electric meter (66) shows the real SmartHub kWh, no lamp, says it is not a heartbeat', !a.d66.lvl && /341\.0 kWh/.test(a.d66.text) && /not a live heartbeat/.test(a.d66.text), a.d66);
     const b = await load(browser, port, states({ smoke: true }));
     must('Kidde smoke alarm -> ALARM', b.d93.lvl === 'alarm' && /SMOKE/.test(b.d93.text), b.d93);
     const c = await load(browser, port, states({ kiddeOffline: true }));
@@ -111,7 +120,12 @@ async function load(browser, port, st) {
     must('weather station frozen 3 h -> Inside/Outside tiles amber', f.inside && /\bwarn\b/.test(f.inside.lamp) && f.outside && /\bwarn\b/.test(f.outside.lamp), [f.inside, f.outside]);
     const g = await load(browser, port, states({ carHome: true }));
     must('car tracker home -> car drawn', g.car === true, g.car);
-    must('no page errors', [a, b, c, d, e, f, g].every((x) => x.errs.length === 0), [a, b, c, d, e, f, g].map((x) => x.errs));
+    const h = await load(browser, port, states({ printer: 'unavailable', gpcOn: true }));
+    must('Printer unavailable = off/asleep -> black', h.d95.lvl === 'off', h.d95);
+    must('Garage PC on -> green', h.d7.lvl === 'ok', h.d7);
+    const i = await load(browser, port, states({ printer: 'stopped' }));
+    must('Printer stopped (jam/error) -> amber', i.d95.lvl === 'warn', i.d95);
+    must('no page errors', [a, b, c, d, e, f, g, h, i].every((x) => x.errs.length === 0), [a, b, c, d, e, f, g, h, i].map((x) => x.errs));
   } finally { await browser.close(); srv.close(); }
   console.log(fails ? `\n${fails} MAP LIVE CHECK(S) FAILED` : '\nALL MAP LIVE CHECKS PASS');
   process.exit(fails ? 1 : 0);
