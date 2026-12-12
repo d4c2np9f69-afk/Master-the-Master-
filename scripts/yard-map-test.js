@@ -92,6 +92,8 @@ async function open(browser, port, { history, tracks, width = 1024, dsf = 1 }) {
     }
     return rt.abort();
   });
+  const isTrack = (r) => r.url().includes('/api/hours') && r.url().includes('track=');
+  const firstTrack = page.waitForResponse(isTrack, { timeout: 20000 }).catch(() => null);
   await page.goto(`http://localhost:${port}/`);
   await page.waitForTimeout(800);
   await page.evaluate(() => {
@@ -105,7 +107,22 @@ async function open(browser, port, { history, tracks, width = 1024, dsf = 1 }) {
     return { track: (window._lastTrack || []).length, msg: document.getElementById('yardMapMsg').textContent,
       w: c.width, h: c.height, cw: c.clientWidth, ch: c.clientHeight };
   });
-  return { page, ctx, errors, hits, state };
+  // 2026-12-12 FLAKE ROOT CAUSE: "asks again" and "several syncs" used to lean on the two syncs the
+  // app fires by itself - the 1.2 s startup timer and the YARD click ~800 ms after load. Which one
+  // came first, and whether the 2nd landed while the 1st track download was still in flight, was
+  // scheduling luck. In flight, syncMowTrack's busy guard (correctly) skips -> track:1 -> FAIL
+  // ("24 passed, 1 failed" in the 12-12 09:1x gate run; reproduced on demand by delaying the
+  // track reply 600 ms). So the test now DRIVES the next sync itself, strictly after the first
+  // track download has finished, and waits for the event it asserts - not for a clock.
+  const syncAfterTrack = async () => {
+    const r = await firstTrack; if (r) await r.finished();
+    const nextTrack = page.waitForResponse(isTrack, { timeout: 10000 }).catch(() => null);   // a RESPONSE: the route handler has counted it
+    const hoursDone = page.waitForResponse((x) => /\/api\/hours$/.test(x.url()), { timeout: 10000 });
+    await page.evaluate(() => window.mowerSync(false));
+    await (await hoursDone).finished();
+    return nextTrack;
+  };
+  return { page, ctx, errors, hits, state, syncAfterTrack };
 }
 
 server.listen(0, async () => {
@@ -118,6 +135,7 @@ server.listen(0, async () => {
     {
       const a = await open(browser, port, { history: [MOW_14, MOW_15], tracks: { ok: true, mow_ids: [5], tracks: [{ id: 5, pts: walk(300) }] } });
       const s = await a.state();
+      await a.syncAfterTrack();   // one more sync, strictly after the track arrived - must not re-download
       check('a 1.5.0 mow draws the FULL stored track, not the 100-point sketch', s.track === 300, s.track);
       check('and the message counts the real points', /300 GPS points/.test(s.msg), s.msg);
       check('every 60 s sync does not re-download it (several syncs, one fetch)',
@@ -143,8 +161,9 @@ server.listen(0, async () => {
 
       const d = await open(browser, port, { history: [MOW_14, MOW_15], tracks: { ok: true, mow_ids: [5], tracks: [] } });
       const sd = await d.state();
+      const again = await d.syncAfterTrack();
       check('with nothing stored yet the sketch stays up', sd.track === 100, sd.track);
-      check('and it asks again rather than giving up', d.hits.track >= 2, JSON.stringify(d.hits));
+      check('and it asks again on the next sync rather than giving up', !!again && d.hits.track >= 2, JSON.stringify(d.hits));
       await d.ctx.close();
     }
 

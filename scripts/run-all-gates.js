@@ -85,7 +85,14 @@ for (const g of gates) {
   results.push({
     gate: g, code, ms,
     note: code === 0 ? 'pass' : 'FAIL',
-    tail: code === 0 ? '' : String((r.stdout || '') + (r.stderr || '')).trim().split('\n').slice(-6).join('\n')
+    // 2026-12-12: the tail alone hid WHICH check failed (yard-map-test 24/25 - its FAIL line was
+    // mid-output, not in the last 6). Print every FAIL/error line first, then the tail.
+    tail: code === 0 ? '' : (() => {
+      const lines = String((r.stdout || '') + (r.stderr || '')).trim().split('\n');
+      const hits = lines.filter((l) => /\bFAIL\b|\b[A-Z][A-Za-z]*Error\b|Timeout|timed out/.test(l) && !/\d+ passed, \d+ failed/.test(l)).slice(0, 12);
+      const tl = lines.slice(-6).filter((l) => hits.indexOf(l) < 0);
+      return hits.concat(r.status === null ? ['(killed: ' + (r.signal || 'timeout') + ')'] : []).concat(tl).join('\n');
+    })()
   });
 }
 
