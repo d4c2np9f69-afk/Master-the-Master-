@@ -197,6 +197,16 @@ were saved to the session scratchpad before editing. HCC-Scripts is not under gi
 - Hard exclusions, not evaluated: every camera / Blink / AI-scanner / CodeProject entity (incl. `binary_sensor.camera_ai_server_reachable`), meters and utilities, the Alexa group targets, `switch.sharky_do_not_disturb`.
 - The 75 `unknown` are almost all `button.*`, `event.*`, `scene.*`, `notify.*`, the Alexa `next_alarm/timer/reminder` sensors (unknown = nothing set) and Blitzortung azimuth/distance (unknown = no strike). **That is normal, not ghosts.**
 
+**10:2x, same day — the REPAIRS list: 0 issues before, 0 after, so nothing to fix.** WS `repairs/list_issues` returned
+`success: true`, `{"issues":[]}`. That is zero active and zero ignored, so no issue is being hidden by an ignore flag.
+(The 12-03 update pass also recorded "0 repairs".) For the record, Repairs is NOT where HA's live faults show up.
+`system_log/list` at the same moment held 8 ERROR and 9 WARNING lines, and none of them is a Repairs issue.
+Not acted on in this pass:
+- CodeProject/camera lines (excluded; CodeProject is Stopped on purpose).
+- One-off cloud timeouts (bhyve, Mercedes websocket, the weather.com REST, Angela push).
+- One Tuya rejection inside `hcc_house_shutdown_10_pm_*` at 04:00 UTC 12-11.
+- The `rest` binary_sensor "setup taking over 10 s" x704 (that is `camera_ai_server_reachable`, the CodeProject probe).
+
 ---
 
 ## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)
