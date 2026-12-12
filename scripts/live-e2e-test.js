@@ -59,7 +59,21 @@ const check = (name, ok, detail) => {
   // Jeff's real screen is 1280x720 since the 150% scaling change (#163).
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' });
   await ctx.addInitScript((t) => { try { localStorage.setItem('ha_token', t); } catch (e) {} }, TOKEN);
+  // 2026-12-12: THIS GATE WAS WRITING TO THE HOUSE. Loading the app with a token fires service-call
+  // POSTs on page load (memory: feedback_live_walk_must_block_posts), so every `--live` gate run sent
+  // real commands to HA. A test observes; it never commands. Refuse every non-GET except the
+  // read-only /api/template POST the thermostat + station cards render from, and assert it held.
+  const blocked = [];
+  await ctx.route('**/*', (rt) => {
+    const rq = rt.request(), m = rq.method(), u = rq.url();
+    if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return rt.continue();
+    if (m === 'POST' && /\/api\/ha\?path=%2Fapi%2Ftemplate$/.test(u)) return rt.continue();
+    blocked.push(m + ' ' + decodeURIComponent(u).replace(/^https?:\/\/[^/]+/, '').slice(0, 90));
+    return rt.abort('blockedbyclient');
+  });
+  const writesSent = [];
   const page = await ctx.newPage();
+  page.on('requestfinished', r => { if (!/^(GET|HEAD|OPTIONS)$/.test(r.method()) && !/path=%2Fapi%2Ftemplate$/.test(r.url())) writesSent.push(r.method() + ' ' + r.url()); });
 
   const pageErrors = [], reqUrls = [], failedReqs = [];
   page.on('pageerror', e => pageErrors.push(e.message));
@@ -164,7 +178,9 @@ const check = (name, ok, detail) => {
   check('no request URL carries a credential (#186)', leaky.length === 0, leaky.slice(0, 2).join(' | '));
 
   check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
-  const realFails = failedReqs.filter(f => !/favicon|blink|camera_proxy/i.test(f));
+  const realFails = failedReqs.filter(f => !/favicon|blink|camera_proxy|ERR_BLOCKED_BY_CLIENT/i.test(f));
+  console.log('  NOTE  refused ' + blocked.length + ' write(s): ' + [...new Set(blocked)].join(' | ').slice(0, 300));
+  check('read-only run: no write reached the server', writesSent.length === 0, writesSent.join(' | '));
   check('no failed requests (camera/Blink excluded — documented upstream limits)',
     realFails.length === 0, realFails.slice(0, 2).join(' | '));
 
