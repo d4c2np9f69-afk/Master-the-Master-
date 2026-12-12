@@ -38,7 +38,8 @@ $jobs = @(
     @{ n = 'HCC-Mower-Swap';       s = "$U\Documents\HCC-Mower-Swap";         mir = $false; x = @() },
     @{ n = 'claude-memory';        s = "$U\.claude\projects\C--Users-jeffl\memory"; mir = $false; x = @() },
     @{ n = 'HCC-Beehive-Backups';  s = "$U\iCloudDrive\HCC-Beehive-Backups";  mir = $true;  x = @() },
-    @{ n = 'HCC-Backups-Homebox';  s = "$U\HCC-Backups\Homebox";              mir = $true;  x = @() }
+    @{ n = 'HCC-Backups-Homebox';  s = "$U\HCC-Backups\Homebox";              mir = $true;  x = @() },
+    @{ n = 'HCC-Backups-Acer';     s = "$U\HCC-Backups\Acer";                 mir = $true;  x = @() }
 )
 
 function Write-Log($m) { $l = '{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m; Add-Content -Path $log -Value $l; Write-Output $l }
