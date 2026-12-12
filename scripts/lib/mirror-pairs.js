@@ -138,6 +138,24 @@ function pairs() {
       add('openclaw', path.join(OC, r), exists(s) ? s : null);
     });
   }
+  // MISSING COPIES (12-12 17:2x). The walks above only see copies that EXIST, so a memory note
+  // that never reached a copy set was invisible: measured 12-12, the OpenClaw copy lacked 9
+  // notes and the family DOCS copy lacked 16, with this gate green. Every live memory *.md
+  // (not the .bak files) must have a copy in both memory sets; a missing one is added as a
+  // pair whose copy does not exist yet (state 'missing', fails the gate, sync-mirrors creates it).
+  const seen = new Set(out.map((p) => p.copy));
+  const memSets = [];
+  if (fs.existsSync(path.join(OC, 'claude-memory'))) memSets.push(['openclaw', path.join(OC, 'claude-memory'), { 'MEMORY.md': 'MEMORY_index_from_claude.md' }]);
+  if (fs.existsSync(path.join(ARCH, 'DOCS', 'claude-memory'))) memSets.push(['docs', path.join(ARCH, 'DOCS', 'claude-memory'), {}]);
+  if (fs.existsSync(MEM)) {
+    for (const [set, dir, rename] of memSets) {
+      fs.readdirSync(MEM).filter((n) => n.endsWith('.md')).forEach((n) => {
+        const copy = path.join(dir, rename[n] || n);
+        if (!seen.has(copy)) add(set, copy, path.join(MEM, n));
+      });
+    }
+  }
+
   if (fs.existsSync(FAM)) {
     add('family', path.join(FAM, 'FAMILY_RUNBOOK.md'), path.join(ARCH, 'FAMILY_RUNBOOK.md'));
     add('family', path.join(FAM, 'FAMILY_RUNBOOK_PRINT.html'), path.join(REPO, 'docs', 'projects', 'FAMILY_RUNBOOK_PRINT.html'));
@@ -145,12 +163,13 @@ function pairs() {
   return out;
 }
 
-// state: 'same' | 'drift' | 'orphan' | 'excluded' | 'package-only'
+// state: 'same' | 'drift' | 'missing' | 'orphan' | 'excluded' | 'package-only'
 function measure() {
   return pairs().map((p) => {
     if (p.excluded) return { ...p, state: 'excluded' };
     if (p.packageOnly) return { ...p, state: 'package-only' };
     if (!p.source || !exists(p.source)) return { ...p, state: 'orphan' };
+    if (!exists(p.copy)) return { ...p, state: 'missing' };
     const same = fs.readFileSync(p.copy).equals(fs.readFileSync(p.source));
     return { ...p, state: same ? 'same' : 'drift' };
   });

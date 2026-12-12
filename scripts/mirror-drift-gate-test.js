@@ -38,18 +38,20 @@ if (!rows.length) {
 }
 const sets = {};
 for (const r of rows) {
-  const s = (sets[r.set] = sets[r.set] || { same: 0, drift: [], orphan: [], excluded: 0, 'package-only': [] });
+  const s = (sets[r.set] = sets[r.set] || { same: 0, drift: [], missing: [], orphan: [], excluded: 0, 'package-only': [] });
   if (Array.isArray(s[r.state])) s[r.state].push(r); else s[r.state]++;
 }
 let fails = 0;
 console.log('\nmirror-drift-gate-test.js - every copy must match its source, and every copy must have one\n');
 for (const [name, s] of Object.entries(sets)) {
-  const line = `${name}: ${s.same} match, ${s.drift.length} drifted, ${s.orphan.length} orphan, ${s.excluded} excluded, ${s['package-only'].length} package-only`;
-  if (s.drift.length || s.orphan.length) {
+  const line = `${name}: ${s.same} match, ${s.drift.length} drifted, ${s.missing.length} missing, ${s.orphan.length} orphan, ${s.excluded} excluded, ${s['package-only'].length} package-only`;
+  if (s.drift.length || s.orphan.length || s.missing.length) {
     console.log('  FAIL ' + line);
     s.drift.forEach((d) => console.log('       DRIFTED ' + short(d.copy) + '  <-  ' + short(d.source)));
+    // MISSING (12-12 17:2x): a live memory note with no copy in a memory set (see mirror-pairs.js).
+    s.missing.forEach((d) => console.log('       MISSING ' + short(d.copy) + '  <-  ' + short(d.source)));
     s.orphan.forEach((d) => console.log('       ORPHAN  ' + short(d.copy) + '  (no source found)'));
-    fails += s.drift.length + s.orphan.length;
+    fails += s.drift.length + s.orphan.length + s.missing.length;
   } else console.log('  ok   ' + line);
   s['package-only'].forEach((d) => console.log('       package-only, named, not gated: ' + short(d.copy)));
 }

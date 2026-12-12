@@ -10,7 +10,8 @@
 # (fails if any staged file holds an Acer HCC-secrets value) and writes a sha256 manifest. The
 # snapshot comes back by scp; EVERY file is hash-checked against the manifest (and no extras).
 # Any failure = exit 1 (task Last Result != 0); a half-written copy stays <date>.partial.
-# Repo copy != the copy the Acer runs (4 studio scripts, by name) = exit 2, backup still saved.
+# Repo copy != the copy the Acer runs (4 studio scripts, by name), or the Acer's OpenClaw
+# hcc-context != the Beast's = exit 2, backup still saved. Refresh the Acer copy by scp, Beast -> Acer.
 # One dated folder per night under $root, newest $keep kept. The D: mirror (Mirror-BeastToD.ps1)
 # carries $root to the second physical disk. Nothing on the Acer changes except its temp folder.
 #
@@ -95,8 +96,22 @@ try {
         }
         if ($h[0] -ne $h[1]) { $drift += ('{0} (Acer {1} / repo {2})' -f $pair[1], $h[0].Substring(0, [Math]::Min(8, $h[0].Length)), $h[1].Substring(0, [Math]::Min(8, $h[1].Length))) }
     }
-    if ($drift) { Write-Log ("DRIFT: repo copy differs from what the Acer runs: " + ($drift -join '; ')); exit 2 }
-    Write-Log "DRIFT CHECK OK: 4 repo copies = the copies the Acer runs"
+    # The Acer's OpenClaw hcc-context is a COPY of the Beast's OpenClaw-HCC\hcc-context (which the
+    # repo gate mirror-drift-gate-test.js holds equal to the live memory + docs). 12-12 it was 10
+    # files stale + 16 missing since 11-19. Exact bytes, both directions, by name.
+    $ocB = 'C:\Users\jeffl\OpenClaw-HCC\hcc-context'
+    $ocA = Join-Path $dest 'files\OpenClaw-HCC\hcc-context'
+    $ocBad = @()
+    if ((Test-Path $ocB) -and (Test-Path $ocA)) {
+        $relOf = { param($root, $f) $f.FullName.Substring($root.Length + 1) }
+        $b = @{}; Get-ChildItem $ocB -Recurse -File | Where-Object { $_.FullName -notlike "$ocB\_retired\*" } | ForEach-Object { $b[(& $relOf $ocB $_)] = (Get-FileHash $_.FullName -Algorithm SHA256).Hash }
+        $a = @{}; Get-ChildItem $ocA -Recurse -File | Where-Object { $_.FullName -notlike "$ocA\_retired\*" } | ForEach-Object { $a[(& $relOf $ocA $_)] = (Get-FileHash $_.FullName -Algorithm SHA256).Hash }
+        foreach ($k in $b.Keys) { if (-not $a.ContainsKey($k)) { $ocBad += "missing on Acer: $k" } elseif ($a[$k] -ne $b[$k]) { $ocBad += "differs: $k" } }
+        foreach ($k in $a.Keys) { if (-not $b.ContainsKey($k)) { $ocBad += "only on Acer: $k" } }
+        if ($ocBad) { $drift += ('OpenClaw hcc-context {0} file(s): {1}' -f $ocBad.Count, (($ocBad | Sort-Object | Select-Object -First 5) -join ', ')) }
+    } else { $drift += 'OpenClaw hcc-context: folder missing on ' + $(if (Test-Path $ocB) { 'the Acer' } else { 'the Beast' }) }
+    if ($drift) { Write-Log ("DRIFT: copy differs from its source: " + ($drift -join '; ')); exit 2 }
+    Write-Log ("DRIFT CHECK OK: 4 repo copies = the copies the Acer runs; Acer OpenClaw hcc-context = the Beast's, {0} files" -f $b.Count)
     exit 0
 } catch {
     Write-Log ("PULL FAILED: " + $_.Exception.Message)

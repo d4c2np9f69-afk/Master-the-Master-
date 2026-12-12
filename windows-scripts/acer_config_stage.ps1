@@ -24,7 +24,10 @@ $jobs = @(
     @{ n = 'C-HCC-SETUP';  s = 'C:\HCC-SETUP';              e = $true;  xd = @(); xf = @() },
     @{ n = 'Scripts';      s = "$U\Scripts";                e = $true;  xd = @('cookie-backups'); xf = @() },
     @{ n = 'V-SCOPE';      s = "$U\V-SCOPE";                e = $true;  xd = @(); xf = @() },
-    @{ n = 'Homebox-top';  s = "$U\Homebox";                e = $false; xd = @(); xf = @('pepper.txt') }
+    @{ n = 'Homebox-top';  s = "$U\Homebox";                e = $false; xd = @(); xf = @('pepper.txt') },
+    # 12-12 17:3x: the OpenClaw fallback workspace (its AGENTS/MEMORY/dreaming notes exist only here;
+    # hcc-context\ is a COPY of the Beast's, which the Beast compares file by file - see Pull-AcerConfig).
+    @{ n = 'OpenClaw-HCC'; s = "$U\OpenClaw-HCC";           e = $true;  xd = @(); xf = @() }
 )
 foreach ($j in $jobs) {
     if (-not (Test-Path $j.s)) { throw "source missing: $($j.s)" }

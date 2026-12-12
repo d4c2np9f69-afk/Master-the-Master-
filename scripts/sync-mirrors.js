@@ -36,6 +36,14 @@ for (const r of rows.filter((x) => x.state === 'drift')) {
   done++;
 }
 
+// MISSING copies (a live memory note not yet in a memory set): create them. Nothing to
+// compare, so nothing can be overwritten.
+for (const r of rows.filter((x) => x.state === 'missing')) {
+  if (!dry) fs.copyFileSync(r.source, r.copy);
+  console.log((dry ? '  WOULD ADD ' : '  ADDED    ') + short(r.copy) + '  <-  ' + short(r.source));
+  done++;
+}
+
 if (retire) {
   for (const r of rows.filter((x) => x.state === 'orphan')) {
     const root = ROOTS[r.set];
