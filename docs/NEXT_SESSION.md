@@ -142,6 +142,32 @@ Before tonight, ONLY INDIRECTLY:
 
 **The stuck-on-home case gets NO proposed fix.** A staleness term would read stale every night: the keep-alive is gated 06–22, so Jeff's phone may not report overnight. Door opens at 6 AM would then page both phones critically. On top of that, an HA restart zeroes every staleness clock (see this automation's own 09-21 description). An "away guard" switch Jeff flips by hand is the only clean answer, and whether he wants one is his call.
 
+**🔋 Guest-bath leak battery, overnight verdict, 12-13 10:40 CT: NOT DECIDED (but leaning "not the battery"), row stays open.** I only listened (websocket, read-only, 12-12 19:27 → 12-13 10:40). Nothing was changed and nothing was sent to a phone.
+- **Every scheduled guest-bath report arrived: 22:27, 01:26, 04:26, 07:26 and 10:26.** Each one read **75 % at 2800 mV** (LQI 3–80). After the reboot, the replays at 09:05 and 09:08 showed the same values.
+- **The controls:** the kitchen sink and refrigerator sensors read **80 % at 2800 mV** all night. Nothing flags either of them.
+- **The question was never answered.** The 25–30 % readings this was meant to classify (12-11 10:28, 12-11 19:28, 12-12 10:27) did not come back within 15 h. So the voltage behind a low reading is still unmeasured, and the rule (a low at ~2800 mV = not the battery; ≤2600 = replace) could not be applied.
+- **The flag on `binary_sensor.guest_bath_leak_battery_really_low` = on comes from the 7-day minimum** (`sensor.guest_bath_leak_battery_min_7d` = 25, set by the 12-11 19:28 report). It is not a current reading. It can clear only after the 12-11 and 12-12 lows age out of the 7-day window (about 12-18/12-19); its threshold was not read.
+- **Next:** if a low shows up, read the `voltage` field of that same report from the Z2M MQTT payload (HA has no voltage entity for this sensor; the listener is `lkwatch.py`-style, read-only). Swapping the cell is still Jeff's option, but it is not urgent on this evidence.
+
+**🔄 Beehive reboot, 12-13 09:02 CT: ONE planned host reboot, not two restarts, no crash.** Read-only: supervisor log, host journal, logbook.
+- **Sequence:**
+  - **09:00:01–09:01:29:** automatic backup.
+  - **09:01:58:** Jeff's HA user (`context_user_id` = `person.jeff_loewen`'s user) ran `update.install` on **Alexa Media Player**, which is now v5.24.2.
+  - **09:02:09:** the supervisor logged `Initialize host reboot using logind`, followed by an orderly shutdown.
+  - **09:02:22:** HA stopped.
+  - **09:04:49:** HA started.
+  - **09:04:50:** `hcc_mqtt_re_subscribe_after_ha_start` ran.
+- **Who asked for the reboot is not in the log** (the logbook carries no user context for it). That it went with the update is an inference.
+- **The "09:07" event was not a restart.** The Zigbee2MQTT bridge entities went unavailable at 09:07:50 and were back at 09:07:53.
+- **No OOM, no crash, no kernel or watchdog lines.** HA OS is still **18.5.rc1**, the same as the 12-10 21:00 boot. Core 2026.12.2, supervisor 2026.12.3 and Z2M 2.14.4-1 have no updates pending. The pre-reboot core version was not read. `/api/hassio/*/info` returns 401 to this token, but the logs are readable.
+- **Everything came back (`/api/states`, 10:0x):**
+  - all 7 life-safety automations are `on`
+  - `binary_sensor.hcc_machines_beast_nws_warning_job` is `on`
+  - the 3 leak sensors are available and dry
+  - the Z2M bridge is `on`
+  - `notify.alexa_media_everywhere` (the smoke alarm's Echo target) is present, and `media_player.everywhere` is idle. ⚠️ There are **12** `notify.alexa_media*` services now, against "16/16" on 12-03 (BEEHIVE_REFERENCE). `media_player.master_bedroom` (the speaker group, memory `reference_alexa_music_groups`) **no longer exists**. Its last history row is 12-05, so it was not necessarily the 09:01 update. No live automation targets it (only a comment at `automations.yaml:2104`). Not chased further.
+  - 0 smoke / CO / door / moisture / battery entities are unavailable
+
 ## The queue now: every line waits on Jeff, re-measured 12-12 13:1x. ORDERED BY WHAT IT COSTS THE HOUSE.
 🔁 **After editing ANY doc, script or memory note that has a copy outside the repo: `node scripts/sync-mirrors.js`, BEFORE the gate.** `mirror-drift-gate-test.js` fails by name otherwise.
 Every row below has its row in `docs/JEFF_HANDS.md` (the GLE + leak→Angela questions sit in the "GLE" and "Angela phone" rows).
