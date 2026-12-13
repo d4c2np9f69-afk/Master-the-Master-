@@ -501,7 +501,9 @@ Backup: `.storage/marketplace.repositories.bak-20261209-before-unlock`.
 - Same pass: HA core 2026.12.0 (b2 to final, with its automatic backup at 6:36 PM), alexa_media
   5.24.0, mbapi2020 0.45.0. Backup taken before the HACS updates: `Before HACS updates 2026-12-03
   (Claude)`, slug `f8a1f8e5`. After: 77/77 config entries loaded, 0 repairs, 16/16 Alexa notify
-  targets, 12/12 Zigbee online, `HCC-Audit.py` 0 actionable, `Verify-CameraStreams.ps1` 6/6 OK.
+  targets (⚠️ **12 since 12-10 10:26 CT**: the Jeff-authorized speaker-group cleanup deleted master_bedroom,
+  holiday and clean_up (proven by history) plus `_DELETE_GROUP_` (inferred). This is NOT a fault; see NEXT_SESSION 12-13
+  "Alexa notify 16 → 12"), 12/12 Zigbee online, `HCC-Audit.py` 0 actionable, `Verify-CameraStreams.ps1` 6/6 OK.
 
 **2026-11-27 — `custom_components/meross_lan/helpers/entity.py` (meross_lan 6.0.2).** HA core
 2026.12 removed `homeassistant.helpers.entity.UNDEFINED` (the sentinel is now

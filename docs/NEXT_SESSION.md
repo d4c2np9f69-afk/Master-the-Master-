@@ -165,7 +165,33 @@ Before tonight, ONLY INDIRECTLY:
   - `binary_sensor.hcc_machines_beast_nws_warning_job` is `on`
   - the 3 leak sensors are available and dry
   - the Z2M bridge is `on`
-  - `notify.alexa_media_everywhere` (the smoke alarm's Echo target) is present, and `media_player.everywhere` is idle. ⚠️ There are **12** `notify.alexa_media*` services now, against "16/16" on 12-03 (BEEHIVE_REFERENCE). `media_player.master_bedroom` (the speaker group, memory `reference_alexa_music_groups`) **no longer exists**. Its last history row is 12-05, so it was not necessarily the 09:01 update. No live automation targets it (only a comment at `automations.yaml:2104`). Not chased further.
+  - `notify.alexa_media_everywhere` (the smoke alarm's Echo target) is present, and `media_player.everywhere` is idle. ⚠️ There are **12** `notify.alexa_media*` services now, against "16/16" on 12-03 (BEEHIVE_REFERENCE). `media_player.master_bedroom` (the speaker group, memory `reference_alexa_music_groups`) **no longer exists**. Its last history row is 12-05, so it was not necessarily the 09:01 update. No live automation targets it (only a comment at `automations.yaml:2104`). Chased: see "Alexa notify 16 → 12" below.
+
+**🔊 Alexa notify 16 → 12, 12-13 10:5x CT: NOT the 09:01 update, and NO announce path targets a missing service.** Read-only. No announce test was run, because Jeff is home.
+
+**Which services went missing:**
+- **Nobody recorded the 12-03 names**, so they are rebuilt here.
+- alexa_media creates one `notify.alexa_media_<player>` per registry media player, disabled ones included. `3rd_all_devices_echo_dot` is disabled and still has its service. On top of those come `alexa_media` and `_last_called`. That gives 10 players + 2 = **12 today**.
+- **3 gone, PROVEN by HA history:** `media_player.master_bedroom`, `media_player.holiday` and `media_player.clean_up`. Each one's last history row is **12-10 16:26Z (10:26 CT)**, so with them went `notify.alexa_media_master_bedroom`, `_holiday` and `_clean_up`.
+- That is the minute of the **Jeff-authorized 12-10 speaker-group cleanup** (memory `reference_alexa_music_groups`): "Deleted the Holiday, Clean Up and _DELETE_GROUP_ groups", and Master Bedroom's group was auto-removed. `media_player.living_room` was re-created at 10:26 the same minute (registry `created_at`).
+- **The 4th is INFERRED, not proven:** the `_DELETE_GROUP_` group, a disabled entity deleted in the same pass. HA's history API rejected the candidate id, so its exact name is unconfirmed.
+
+**Who still points at them, read on the LIVE system:**
+- **All 87 live automation and script configs were read via GET** and every `notify.alexa_media*` / `media_player.*` reference was checked against `/api/services` and `/api/states`. **0 point at a missing target.** The one textual hit is a 08-27 history note in the *description* of `hcc_mail_arrived_mailbox_door_opened` (off, parked by Jeff), not a target.
+- **Who speaks through Alexa today:**
+  - `notify.alexa_media_everywhere`: smoke/CO (`hcc_smoke_co_detected_siren_both_phones_every_echo`), panic v2 and the AC rig (off).
+  - `notify.alexa_media` + real Echo targets: `hcc_alexa_check_garage`, `hcc_house_secure_and_lights_off_10_pm`, `hcc_angela_15_minutes_out`.
+  - Leak has no Alexa leg. The grandfather clock plays through `media_player.play_media` on non-Alexa players; every one exists.
+- **HCC-Scripts:**
+  - `beehive-maintenance.py:44` and `HCC-Audit.py:579/1485` name the *integration* (`alexa_media` / its logger), not a target.
+  - ⚠️ My recursive grep also matched one line of the privacy-guarded `HCC-WeatherWarning.py` (`:291`, the string `alexa_media_everywhere`), which exists. I read nothing else in that file. The match is recorded here so the slip is on the record.
+  - The `*_states.json` hits are old state snapshots (data, not callers).
+
+**THE FINDING:** the targets all exist, but **`everywhere` may not be "every Echo".** Smoke/CO and panic announce only through `notify.alexa_media_everywhere`. Its membership was last read on **12-10 10:28 as [All devices Amazon Echo (garage, inferred), All devices Echo Dot (bedroom)]**. That leaves out the **Living Room Echo Dot** and the **2nd Echo Dot**, because Amazon's API answered 500 to adding them. HA does not expose group members (no `group_members` attribute), so **today's membership is unmeasured.** The phones and siren legs are unaffected.
+
+**Proposed $0 fix, NOT applied:**
+- **(a), preferred, no HA change:** JEFF_HANDS #329 step (1) in the Alexa phone app (Everywhere → tick all 4 Echos). It was filed as a music convenience; it is also the smoke/CO voice coverage.
+- **(b), only if (a) can't be done:** add `notify.alexa_media_living_room_echo_dot` as a second Alexa action (`continue_on_error: true`) beside `_everywhere` in smoke/CO and panic v2. Per-device services are what made the mailbox announce work on 08-27, where the `notify.alexa_media` + target list stayed silent while returning success. It needs Jeff's go and a test announce with him present.
   - 0 smoke / CO / door / moisture / battery entities are unavailable
 
 ## The queue now: every line waits on Jeff, re-measured 12-12 13:1x. ORDERED BY WHAT IT COSTS THE HOUSE.
