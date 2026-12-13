@@ -77,7 +77,7 @@ Every row below has its row in `docs/JEFF_HANDS.md` (the GLE + leak→Angela que
 | 11 ⏳ | **#308 camera AI** | the video job's `ai.done`, then Jeff `Start-Service` (admin) | service **Stopped**; `ai-progress.log` **22 of 50** (09:15:21, ~7,605 s/piece ⇒ 28 left ≈ 59 h ⇒ **ai.done ≈ 12-14 ~8 PM**, estimate); no `ai.done` | detection POST with a non-camera image. 🛑 Do NOT start it. Cameras frozen |
 | 12 ⏳ | **#283 Beast Verifier** | `ai.done` + Jeff's one word | last WER bugcheck event **11-09 7:03 PM** (33 d crash-free); `verifier /querysettings` flags **0x001209bb** (armed) | `verifier /reset` → reboot → 19 clean days |
 
-**Kidde smoke/CO (re-check due after 18:00 CT, its ~24 h check-in):** 13:1x reading `last_seen` **12-11 17:44**, battery flags off/off, `online` = on. The 18:0x line goes here.
+**Kidde smoke/CO (re-check due after 18:00 CT, its ~24 h check-in):** 13:1x reading `last_seen` **12-11 17:44**, battery flags off/off, `online` = on. **18:05 reading (HA `/api/template`, 12-12 18:05): `last_seen` 12-12 17:44 - it MOVED, exactly 24 h after 12-11 17:44, so the cloud sensor is checking in, not frozen** (reference_frozen_cloud_sensor_blinds_an_alarm). `battery_state` off, `fatal_low_battery_fault` off, `online` on, `smoke_alarm` off, `co_alarm` off. Next check-in expected ~12-13 17:44; a `last_seen` older than ~26 h = the alarm is blind, raise it.
 
 ---
 
