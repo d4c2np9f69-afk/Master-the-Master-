@@ -83,6 +83,31 @@ I checked every claim in `FAMILY_RUNBOOK.md:112-116` against the live configs. T
 
 **The one broken link is her phone, not HA.** Every Angela target exists and every automation is on. Jeff's phone reported 19:35 (0.1 h ago). Angela's 14 `angelas_iphone` entities newest = **12-11 09:29 CT, 34.2 h**. Every ✅ above is therefore "armed in HA"; delivery to her is **unconfirmable** until she opens the app. That fix is Jeff-only and is folded into JEFF_HANDS "Angela phone". The Beast-hosted NWS path and its unread target list are named here; no fix was attempted.
 
+**🌪️ Blind spot 2 followed up, 12-12 20:0x: "if the Beast dies, does anything notice the tornado warnings stopped?"**
+
+Before tonight, ONLY INDIRECTLY:
+- `hcc_grandfather_clock_heartbeat_watchdog` alerts when `chime_listener.py` goes silent for 15 min, and only while `input_boolean.grandfather_clock` is on. Live it is on, and the heartbeat read 19:52.
+- Its condition was red/green-tested on a copy via `/api/template`: live → False, 20 min old → True. Note that `unavailable` → False, which is blind.
+- `binary_sensor.hcc_machines_beast_online` (MQTT, `expire_after` 900, published by the Beast) is a real heartbeat, but `search/related` shows **nothing watches it**.
+- Nothing at all noticed the NWS job ALONE failing. A run where BOTH zone fetches fail still logs `no new actionable warning (active=0)`. Example: 13:54 today.
+
+**Built:**
+- `HCC-Scripts\Publish-MachineHealth.ps1` now publishes **`binary_sensor.hcc_machines_beast_nws_warning_job`**. It is ON only if the job logged within 6 min AND at least one zone fetch succeeded in the last 15 min, and it has `expire_after` 900.
+- Backup: `Publish-MachineHealth.ps1.bak-20261212-before-nws-heartbeat`.
+- Red/green test of the extracted function on scratch logs, 6/6:
+  - stale → OFF
+  - every fetch failed → OFF
+  - missing log → OFF
+  - one 503 blip → ON
+  - normal → ON
+  - real log → ON
+- Live: the 20:01 run logged `nws=ON`, and the HA entity reads `on`.
+- The guarded script was not opened or changed. No restart.
+
+**Staged, NOT live:** `docs/automation/nws_warning_job_watchdog_STAGED_2026-12-12.yaml`.
+- Its condition was red/green-tested via `/api/template`: live → False, missing entity → True, off >10 min → True.
+- The POST to Beehive was **refused by this session's permission layer**. It needs Jeff's word (JEFF_HANDS #283 row). It is not in `beehive-config/automations.yaml` because it is not live.
+
 ## The queue now: every line waits on Jeff, re-measured 12-12 13:1x. ORDERED BY WHAT IT COSTS THE HOUSE.
 🔁 **After editing ANY doc, script or memory note that has a copy outside the repo: `node scripts/sync-mirrors.js`, BEFORE the gate.** `mirror-drift-gate-test.js` fails by name otherwise.
 Every row below has its row in `docs/JEFF_HANDS.md` (the GLE + leak→Angela questions sit in the "GLE" and "Angela phone" rows).
