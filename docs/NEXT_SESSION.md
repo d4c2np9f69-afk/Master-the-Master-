@@ -61,6 +61,28 @@
 
 **"5 GATE(S) ASSERTED NOTHING" is not 5 dead gates.** doors-entity, garage-entity and sensor-liveness need `--states`; sensor-coverage needs `HCC_HA_TOKEN`; live-e2e needs `--live`. Run the full invocation (token + `--live --states=<dump>`) and the runner prints *all gates clean - nothing skipped*. A plain run skipping them is expected, not a pass.
 
+## 🚨 Are the runbook's life-safety paths to Angela ARMED? 12-12 19:4x CT. Read-only: no push, no test fire, no write.
+I checked every claim in `FAMILY_RUNBOOK.md:112-116` against the live configs. The sources were:
+- `/api/config/automation/config/<id>`, which gives each automation's triggers, conditions and every `notify.*` it calls.
+- `/api/services`, to confirm each notify target exists. Two "missing" targets turned out to be text inside a description, not real calls: `notify.mobile_app_` in the panic automation and `notify.jeffs_iphone` in the leak automation.
+- The trigger heartbeats, taken from `/api/states` `last_reported` and the MQTT `debug_info` live (non-retained) messages.
+- For the NWS path, the Beast task and `HCC-Scripts\wx-warning.log`.
+
+**No life-safety path has a quiet-hour gate.** None of the configs has a `time` condition or a `now().hour` test. The only 06–22 gate is the keep-alive, which is correct.
+
+| path | automation (on? / last_triggered) | trigger live? | notify targets (all exist) | armed? | blind spot |
+|---|---|---|---|---|---|
+| Smoke / CO | `hcc_smoke_co_alarm` on / 10-20 12:41 | Kidde `last_seen` 17:44 CT (~2 h); smoke / co / hardwire = off; `online` on | Echo everywhere + **Angela** + Jeff | ✅ HA side | Kidde is a CLOUD sensor. A frozen cloud makes "no smoke" look the same as "blind" (memory `reference_frozen_cloud_sensor_blinds_an_alarm`). The watchdog allows 26 h. |
+| Fire: ask to dispatch | `hcc_fire_dispatch_decision` on / never | same Kidde template | **Angela** + Jeff | ✅ HA side | none beyond Kidde |
+| Fire: somebody answered | `hcc_fire_dispatch_response` on / never | a phone's action button | **Angela** + Jeff | ✅ Jeff only today | Angela's phone cannot answer while it is silent |
+| Panic | `hcc_panic_button_v2` on / never | webhook (POST, `local_only:false`); `binary_sensor.remote_ui` on | Echo everywhere + **Angela** + Jeff (critical) | ✅ HA side | A webhook has no heartbeat, so this is unprovable without firing it. The id stays public until #302 ships. |
+| Severe weather: NWS warnings | **not an automation.** `HCC-WeatherWarning.py`, Beast task `HCC Severe Weather Warning` every 2 min, last 19:40 result 0; log 19:42 "active=0" | NWS fetched every 2 min; 12 fetch errors in the last 720 lines (13:36–14:05, timeout/503), then clean | both phones + clock + Echo, **per the 09-28 record** | ⚠️ unverified leg | The script is privacy-guarded, so its live target list is **NOT read**. It runs on the Beast, so if the Beast is off, NWS warnings stop. Per the record, phones always ring; the clock and Echo only 06–22, except Tornado and Flash Flood. |
+| Severe weather: met.no backup | `hcc_severe_weather_alert_v2` on / 09-11 02:54 | `weather.forecast_home` (met.no) reported 36 min ago | Echo everywhere + **Angela** + Jeff | ✅ HA side | It fires only on a met.no condition (lightning, hail or exceptional). It is not an NWS warning feed. |
+| Door opened while away | `hcc_door_opened_while_away` on / 10-13 19:00 | front / back-deck / garage-man contacts: live MQTT 38–52 min ago | **Angela** + Jeff | ✅ HA side | It requires `person.jeff_loewen` = not_home, so it is silent whenever Jeff reads as home. Her stale tracker makes the Angela half of the condition TRUE now; that errs toward alerting. |
+| Water leak | `hcc_water_leak_alarm` on / never | 3 leak sensors live (the overnight listener) | **Jeff only** | ✅ Jeff only | The runbook says this, and it is JEFF_HANDS "Angela phone" (one-word yes) |
+
+**The one broken link is her phone, not HA.** Every Angela target exists and every automation is on. Jeff's phone reported 19:35 (0.1 h ago). Angela's 14 `angelas_iphone` entities newest = **12-11 09:29 CT, 34.2 h**. Every ✅ above is therefore "armed in HA"; delivery to her is **unconfirmable** until she opens the app. That fix is Jeff-only and is folded into JEFF_HANDS "Angela phone". The Beast-hosted NWS path and its unread target list are named here; no fix was attempted.
+
 ## The queue now: every line waits on Jeff, re-measured 12-12 13:1x. ORDERED BY WHAT IT COSTS THE HOUSE.
 🔁 **After editing ANY doc, script or memory note that has a copy outside the repo: `node scripts/sync-mirrors.js`, BEFORE the gate.** `mirror-drift-gate-test.js` fails by name otherwise.
 Every row below has its row in `docs/JEFF_HANDS.md` (the GLE + leak→Angela questions sit in the "GLE" and "Angela phone" rows).
