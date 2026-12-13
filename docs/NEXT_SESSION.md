@@ -108,6 +108,40 @@ Before tonight, ONLY INDIRECTLY:
 - Its condition was red/green-tested via `/api/template`: live → False, missing entity → True, off >10 min → True.
 - The POST to Beehive was **refused by this session's permission layer**. It needs Jeff's word (JEFF_HANDS #283 row). It is not in `beehive-config/automations.yaml` because it is not live.
 
+**🚪 Blind spot 4 followed up, 12-12 22:3x CT: does door-while-away alert when presence is wrong?** This was read-only, with red/green on COPIES via `/api/template`. Nothing changed.
+
+**What I read:**
+- **Door-triggered automations.** Every live automation config was read via GET. Only TWO trigger on the front / back-deck / garage-man contacts:
+  - `hcc_door_opened_while_away`
+  - `hcc_studio_walk_in_bench` (studio lights, not intrusion)
+- **No other intrusion path exists in HA.** There is no alarm panel of our own, and no "away" or "arm" helper. The Blink cameras are frozen and outside this check.
+- **Presence = ONE GPS tracker per person.** `person.jeff_loewen` ← `device_tracker.jeffs_iphone`; `person.angela_loewen` ← `device_tracker.angelas_iphone` (36.9 h stale).
+- **Zones:**
+  - `zone.work` and `zone.barn` are ACTIVE, so a person inside one reads `Work` / `Barn`, **not** `not_home`.
+  - `zone.almost_home` (16 km) is passive, so it does not change anyone's person state.
+
+| scenario (both phones fresh unless stated) | LIVE condition | proposed condition |
+|---|---|---|
+| both away | alerts | alerts |
+| **Jeff at Barn, Angela away** | **silent** | alerts |
+| **both at Work** | **silent** | alerts |
+| **Jeff `unknown` / `unavailable`, Angela away** | **silent** | alerts |
+| Angela home alone, Jeff away | silent (by design: she is home) | silent |
+| **Jeff's phone stuck on `home`, both away** | **silent** | **still silent**: a Jeff decision |
+| both home | silent | silent |
+
+**Measured, 30 days of history:**
+- Jeff: `home` 710 h, `not_home` 9.7 h, never Work or Barn.
+- Angela: `home` 556 h, `not_home` 161 h, `Work` 3.1 h.
+- **394 door opens, 0 while both were away.** So no alert was actually missed; the gap is in the config.
+
+**Proposed $0 change, NOT applied (a Jeff decision, JEFF_HANDS "Angela phone"):**
+- In `hcc_door_opened_while_away`, change `person.jeff_loewen` state `not_home` to `{{ not is_state('person.jeff_loewen','home') }}`.
+- Change `is_state('person.angela_loewen','not_home')` to `not is_state('person.angela_loewen','home')`.
+- That closes the named-zone and unknown/unavailable holes. The red/green is in the table above.
+
+**The stuck-on-home case gets NO proposed fix.** A staleness term would read stale every night: the keep-alive is gated 06–22, so Jeff's phone may not report overnight. Door opens at 6 AM would then page both phones critically. On top of that, an HA restart zeroes every staleness clock (see this automation's own 09-21 description). An "away guard" switch Jeff flips by hand is the only clean answer, and whether he wants one is his call.
+
 ## The queue now: every line waits on Jeff, re-measured 12-12 13:1x. ORDERED BY WHAT IT COSTS THE HOUSE.
 🔁 **After editing ANY doc, script or memory note that has a copy outside the repo: `node scripts/sync-mirrors.js`, BEFORE the gate.** `mirror-drift-gate-test.js` fails by name otherwise.
 Every row below has its row in `docs/JEFF_HANDS.md` (the GLE + leak→Angela questions sit in the "GLE" and "Angela phone" rows).
