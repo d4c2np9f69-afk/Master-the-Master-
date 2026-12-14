@@ -479,20 +479,37 @@
   requestAnimationFrame(fitHouse);
 
   let drag = null;
+  // PINCH ZOOM (#357, 2026-12-14). Jeff: the map is "almost useless the way the navigation is" -
+  // on a phone there was only one-finger pan and the tiny +/- buttons. Two fingers now zoom about
+  // their midpoint and pan with it, like any map app.
+  const touches = new Map();
+  const pinchState = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   svg.addEventListener('pointerdown', e => {
+    const sp = svgPoint(e); touches.set(e.pointerId, { x: sp.x, y: sp.y });
+    if (touches.size === 2 && !(drag && drag.kind !== 'pan')) { svg.setPointerCapture(e.pointerId); drag = Object.assign({ kind: 'pinch' }, pinchState()); return; }
+    if (touches.size > 2) return;
     const dev = e.target.closest('.dev'), reg = e.target.closest('.reg');
     if (editing && (dev || reg)) { const p = worldPoint(e); drag = { kind: dev ? 'dev' : 'reg', id: dev ? +dev.dataset.n : reg.dataset.id, el: dev || reg, sx: p.x, sy: p.y, moved: false }; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
     if (dev) { select(+dev.dataset.n, false); return; }
     const p = svgPoint(e); drag = { kind: 'pan', sx: p.x, sy: p.y, tx: view.tx, ty: view.ty }; svg.setPointerCapture(e.pointerId);
   });
   svg.addEventListener('pointermove', e => {
+    if (touches.has(e.pointerId)) { const sp = svgPoint(e); touches.set(e.pointerId, { x: sp.x, y: sp.y }); }
     if (!drag) { hover(e); return; }
+    if (drag.kind === 'pinch') {
+      if (touches.size < 2) return;
+      const s = pinchState(); view.tx += s.x - drag.x; view.ty += s.y - drag.y; applyView();
+      zoomAt(s.d / drag.d, s.x, s.y); Object.assign(drag, s); return;
+    }
     if (drag.kind === 'pan') { userMoved = true; const p = svgPoint(e); view.tx = drag.tx + (p.x - drag.sx); view.ty = drag.ty + (p.y - drag.sy); applyView(); return; }
     const p = worldPoint(e); drag.moved = true;
     if (drag.kind === 'dev') { const d = state.devices[drag.id]; d.x = +FX(p.x).toFixed(2); d.y = +FY(p.y).toFixed(2); drag.el.setAttribute('transform', `translate(${X(d.x)} ${Y(d.y)})`); }
     else { state.regs[drag.id] = [+FX(p.x).toFixed(2), +FY(p.y).toFixed(2)]; renderDuct(); }
   });
+  const lift = e => { touches.delete(e.pointerId); if (drag && drag.kind === 'pinch' && touches.size < 2) drag = null; };
+  svg.addEventListener('pointercancel', lift);
   svg.addEventListener('pointerup', e => {
+    const wasPinch = drag && drag.kind === 'pinch'; lift(e); if (wasPinch) return;
     if (!drag) return; const d0 = drag; drag = null;
     if (d0.kind === 'dev') { const d = state.devices[d0.id]; if (d0.moved) { persist(d, `#${d.n} ${d.name} — moved`); renderCans(); } select(d.n, false); }
     else if (d0.kind === 'reg' && d0.moved) persistReg(d0.id);
