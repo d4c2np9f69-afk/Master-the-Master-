@@ -215,6 +215,27 @@ Before tonight, ONLY INDIRECTLY:
    - The staged file's header now says LIVE.
    - Known false-alarm case, from its own description: the Beast is up but not signed in.
 4. **Everywhere group (phone app):** cannot be done from here. Amazon's API answered 500 on 12-10. With item 2 in place it is **optional**; it would only add the 2nd Echo Dot.
+
+**📦 #357 phase 1, Homebox export, 12-14 11:4x CT (peer task, on Jeff's 11:32 "keep all this moving"): `windows-scripts/Export-HomeboxInventory.py`, READ-ONLY (GET only, enforced in `get()`).** Output went to scratchpad only. Nothing was sent to Cloudflare.
+
+**Measured on Homebox 0.27.1, from its own `/swagger/doc.json` plus live GETs:**
+- Items and locations are ONE `entities` table.
+- Per item: `quantity` (int), `purchasePrice` (per unit), parent location, `tags`, manufacturer / model / serial / assetId, description, notes and custom `fields`.
+  - Custom fields are typed text / **number (integer only)** / boolean.
+  - **0 custom fields are in use** (`/entities/fields` = `[]`).
+- **There is NO minimum, reorder or stock-level field.** A min on-hand level can only live in a custom number field, or in loewenhome.com's own store.
+  - Schema only: a custom field was NOT write-tested, because this task is read-only.
+- ⚠️ **36 tags are defined, but 0 items carry one.** Summing `/entities?tags=<id>` over all 36 gives 0, and `/groups/statistics/tags` returns null.
+  - The 12-03 "tagged TimeMaster / Salvage / Briggs 14D9" words are in each item's DESCRIPTION. The memory note is corrected.
+- Item → location: **146 of 223** items sit under a `Bin N[-N]` path. The rest sit in named spots ("Man door corner", etc.).
+
+**Proof:**
+- The run printed `{"ok": true, "items": [223, 223], "locations": [95, 95], "value": [7374.71, 7374.71], "itemsWithoutLocation": 0}` and exited 0. These numbers are equal to `/groups/statistics`, and the script exits 1 if they ever differ.
+- **3 spot checks**, each against Homebox's separate `/entities/{id}/path` endpoint: all MATCH.
+  - "2 in desk grommet": qty 1, $3, Bin 7-2, Garage > Bin 7 Open Shelves > Bin 7-2.
+  - "Antifreeze jug, Prestone…": qty 5 × $10 = $50, Garage > Man door corner.
+  - "Electric leaf blower / vac": qty 1, $60, Garage > Man door corner.
+- Output: 180 KB of JSON (source, version, proof, entityTypes, tags, locations with full path and bin, items). No photos yet.
   - 0 smoke / CO / door / moisture / battery entities are unavailable
 
 ## The queue now: every line waits on Jeff, re-measured 12-12 13:1x. ORDERED BY WHAT IT COSTS THE HOUSE.
