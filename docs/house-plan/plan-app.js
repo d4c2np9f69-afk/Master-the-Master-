@@ -371,7 +371,26 @@
       removed.forEach(d => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<span class="n" style="background:#aaa">${d.n}</span><span class="nm">${esc(d.name)} <button class="lnk" data-restore="${d.n}">restore</button></span>`; grp.appendChild(r); });
       keyEl.appendChild(grp);
     }
+    // #357 12-14: live on the router but with no dot, because nobody has said where they are
+    // (plan-data.js `unplaced`, from the 12-14 router census). Never given a guessed position:
+    // "place it" drops one in the middle of the view for Jeff to drag where it really is.
+    const waiting = unplacedLeft().filter(u => !q || [u.name, u.ip, u.note, u.mac].some(v => (v || '').toLowerCase().includes(q)));
+    if (waiting.length) {
+      const grp = document.createElement('div'); grp.className = 'grp unplaced';
+      grp.innerHTML = `<div class="grp-h"><span class="chip" style="background:#7d8a99"></span>On the network — not on the map yet<span class="cnt">${waiting.length}</span></div>`;
+      waiting.forEach(u => {
+        const r = document.createElement('div'); r.className = 'row'; r.dataset.ip = u.ip;
+        const fixed = /never placed/i.test(u.note || '');
+        r.innerHTML = `<span class="n" style="background:${u.unidentified ? '#d7263d' : '#7d8a99'}">?</span><span class="nm">${u.unidentified ? '<b>UNIDENTIFIED</b> ' : ''}${esc(u.name)}<span class="nt">${esc(u.note || '')}</span><span class="ip">${esc(u.ip)} · ${esc(u.link || '')}</span>${fixed ? '' : ` <button class="lnk" data-place="${esc(u.ip)}">place it</button>`}</span>`;
+        grp.appendChild(r);
+      });
+      keyEl.appendChild(grp);
+    }
     document.getElementById('count').textContent = Object.values(state.devices).filter(d => !d.removed).length;
+  }
+  function unplacedLeft() {
+    const placed = new Set(Object.values(state.devices).filter(d => !d.removed).map(d => String(d.ip || '').split(/[\s·/]/)[0]));
+    return (P.unplaced || []).filter(u => !placed.has(u.ip));
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -405,6 +424,11 @@
   }
   function fmtPos(d) { const inHouse = d.x >= P.G; const hx = inHouse ? d.x - P.G : d.x; return `${hx.toFixed(1)} ft ${inHouse ? 'from the house west wall' : 'from the garage west wall'}, ${d.y.toFixed(1)} ft from the front`; }
 
+  keyEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-place]'); if (!b) return;
+    const u = (P.unplaced || []).find(x => x.ip === b.dataset.place); if (!u) return;
+    addDevice({ name: u.name, cat: catById[u.cat] ? u.cat : 'OTH', ip: `${u.ip} · ${u.link || ''}`.trim(), note: u.note || '' }, `${u.name} placed from the router list — drag it to where it is`);
+  });
   keyEl.addEventListener('click', e => { const b = e.target.closest('[data-restore]'); if (!b) return; const d = state.devices[+b.dataset.restore]; d.removed = false; persist(d, `#${d.n} ${d.name} — restored`); renderDevices(); renderCans(); renderKey(); });
   document.getElementById('search').addEventListener('input', e => { filter = e.target.value; renderKey(); });
 
@@ -571,11 +595,23 @@
       if (canWrite === false) { status.textContent = 'You have view-only access, so you cannot add devices.'; return; }
       editBtn.click();
     }
+    newDevice({}, null);
+  });
+  // Add device and "place it" (router list) both land here: a new numbered dot in the middle of the view.
+  function addDevice(fields, msg) {
+    if (!editing) {
+      if (!store()) { status.textContent = 'Placing a device needs the family login — open the map from the HCC app (loewenhome.com) and log in.'; return; }
+      if (canWrite === false) { status.textContent = 'You have view-only access, so you cannot add devices.'; return; }
+      editBtn.click();
+    }
+    newDevice(fields, msg);
+  }
+  function newDevice(fields, msg) {
     const n = Math.max(...Object.keys(state.devices).map(Number)) + 1;
     const c = { x: FX((VW * PF / 2 - view.tx) / view.k), y: FY((VH * PF / 2 - view.ty) / view.k) };
-    const d = { n, name: 'New device', cat: 'OTH', x: +c.x.toFixed(1), y: +c.y.toFixed(1), note: '', ip: '', removed: false };
-    state.devices[n] = d; persist(d, `#${n} added`); renderDevices(); renderKey(); select(n, false);
-  });
+    const d = Object.assign({ n, name: 'New device', cat: 'OTH', x: +c.x.toFixed(1), y: +c.y.toFixed(1), note: '', ip: '', removed: false }, fields, { n });
+    state.devices[n] = d; persist(d, msg ? `#${n} ${msg}` : `#${n} added`); renderDevices(); renderKey(); select(n, false);
+  }
   async function persist(d, msg) {
     if (api) {
       try { await apiPost({ action: 'device', device: { n: d.n, name: d.name, cat: d.cat, x: d.x, y: d.y, note: d.note || '', ip: d.ip || '', removed: !!d.removed }, msg }); overrides[d.n] = Object.assign({}, d); status.textContent = 'Saved · ' + msg; refresh(); }

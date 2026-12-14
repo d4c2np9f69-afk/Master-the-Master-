@@ -8,6 +8,8 @@
 //   - a failed save says so (never a silent "Saved")
 //   - an edit made on ANOTHER device shows here on the next 30 s poll
 //   - with no family login, Edit explains it needs the login and nothing is sent
+//   - the router-only devices (plan-data.js `unplaced`, census 12-14) are LISTED, never drawn at a guessed
+//     spot; the unidentified one is flagged; phones get no "place it"; "place it" saves a real device
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const REPO = path.join(__dirname, '..');
 const { chromium } = require(path.join(REPO, 'node_modules', 'playwright'));
@@ -128,6 +130,32 @@ async function pickDevice(browser) {
     s.remote.devices[N].name = 'Renamed on the iPad';
     await s.pg.clock.runFor(31000); await s.pg.waitForTimeout(400);
     must('another device\'s edit shows within 30 s', (await devName(s.pg)) === 'Renamed on the iPad', await devName(s.pg));
+    await s.ctx.close();
+
+    // 5. the router-only devices: listed, flagged, placeable
+    const baseIps = new Set(P.devices.map((d) => String(d.ip || '').split(/[\s·/]/)[0]));
+    const expectWaiting = (P.unplaced || []).filter((u) => !baseIps.has(u.ip));
+    s = await open(browser, { token: true });
+    const grpCount = () => s.pg.$eval('.grp.unplaced .cnt', (e) => +e.textContent).catch(() => 0);
+    must('the router-only devices are listed (On the network - not on the map yet)', expectWaiting.length > 0 && (await grpCount()) === expectWaiting.length, { shown: await grpCount(), expect: expectWaiting.length });
+    must('none of them got a dot (no guessed position)', await s.pg.evaluate((ips) => !Object.values(window.hccPlan.devices).some((d) => !d.removed && ips.includes(String(d.ip || '').split(' ')[0])), expectWaiting.map((u) => u.ip)), null);
+    const unk = expectWaiting.find((u) => u.unidentified);
+    if (unk) must('the unidentified device is flagged UNIDENTIFIED', /UNIDENTIFIED/.test(await s.pg.$eval(`.grp.unplaced .row[data-ip="${unk.ip}"]`, (e) => e.textContent)), null);
+    const phone = expectWaiting.find((u) => /never placed/i.test(u.note || ''));
+    if (phone) must('a phone gets no "place it" button', (await s.pg.$$(`.grp.unplaced .row[data-ip="${phone.ip}"] [data-place]`)).length === 0, null);
+    const target = expectWaiting.find((u) => !/never placed/i.test(u.note || '') && u.cat !== 'CAM');
+    await s.pg.evaluate(() => window.hccPanel && window.hccPanel(true)); await s.pg.waitForTimeout(300);   // the panel starts closed; Jeff opens it
+    await s.pg.click(`[data-place="${target.ip}"]`); await s.pg.waitForTimeout(600);
+    const pp = s.posts.find((b) => b.action === 'device' && String(b.device.ip || '').startsWith(target.ip));
+    must('"place it" saves a new device with the router name + address', pp && pp.device.name === target.name && pp.device.n > 0, s.posts.slice(-1));
+    must('"place it" turned editing on so it can be dragged', await s.pg.evaluate(() => document.body.classList.contains('editing')), null);
+    must('the placed device left the list', (await grpCount()) === expectWaiting.length - 1, await grpCount());
+    must('the placed device has a dot now', pp && (await s.pg.$$(`g.dev[data-n="${pp.device.n}"]`)).length === 1, null);
+    await s.ctx.close();
+    s = await open(browser, { token: false });
+    await s.pg.evaluate(() => window.hccPanel && window.hccPanel(true)); await s.pg.waitForTimeout(300);
+    await s.pg.click(`[data-place="${target.ip}"]`); await s.pg.waitForTimeout(300);
+    must('no login: "place it" says it needs the family login and sends nothing', /family login/.test(await status(s.pg)) && s.posts.length === 0, await status(s.pg));
     await s.ctx.close();
 
     // 4. no family login: says why, sends nothing, draws the base plan
