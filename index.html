@@ -340,6 +340,8 @@ html,body{
 #snav-yard.active   {border-bottom-color:var(--a-yard);background:rgba(192,57,43,.05)}
 #snav-guardian.active{border-bottom-color:var(--a-guardian);background:rgba(61,125,216,.05)}
 #snav-car.active{border-bottom-color:var(--a-car);background:rgba(123,138,158,.06)}
+#snav-hmap.active{border-bottom-color:#e39b00;background:rgba(227,155,0,.06)}
+#section-hmap.active{max-width:none;padding:0}
 #snav-studio.active{border-bottom-color:var(--a-studio);background:rgba(168,85,247,.06)}
 
 /* ── SECTIONS ───────────────────────────────────────────────────────────── */
@@ -2336,6 +2338,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 
 <!-- ══ SECTION NAV ═══════════════════════════════════════════════════════════ -->
 <nav class="sec-nav" role="navigation" aria-label="Sections">
+  <button class="snav-btn" id="snav-hmap" onclick="hccSection('hmap',this)">
+    <span class="snav-icon">&#128506;&#65039;</span><span>HMAP / INVENTORY</span>
+  </button>
   <button class="snav-btn active" id="snav-home" onclick="hccSection('home',this)">
     <span class="snav-icon">&#127968;</span><span>HOME</span>
   </button>
@@ -2363,6 +2368,15 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 <!-- ══════════════════════════════════════════════════════════════════════════
      SECTION 1: HOME  (Security + Smart Home + Safety)
      ══════════════════════════════════════════════════════════════════════════ -->
+<!-- ══ SECTION 0: HMAP / INVENTORY (#357, Jeff 12-14 10:43) ═══════════════════════════════
+     The house map + the inventory, as its own tab on loewenhome.com (not the claude.ai artifact).
+     Same-origin iframe of /docs/house-plan/, so it reads this device's ha_token + ctrl_token.
+     src is set on FIRST OPEN only - the map is heavy and the kiosk never shows this tab.
+     Touches inside the frame never reach this page, so panning the map cannot swipe tabs. -->
+<div id="section-hmap" class="hcc-section">
+  <iframe id="hmapFrame" title="House map and inventory" style="display:block;width:100%;height:80vh;border:0;background:#0b1016"></iframe>
+</div>
+
 <div id="section-home" class="hcc-section active">
 
   <div class="content">
@@ -2436,7 +2450,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">What</span><span class="sv">Rooms &bull; 78 devices &bull; ductwork &bull; quantities for quotes</span></li>
         <li><span class="sk">Edit</span><span class="sv">Drag a dot, add a device &mdash; it saves for everyone</span></li>
       </ul>
-      <a href="https://claude.ai/artifact/5PbCGCLjeADgGDuGBLUsHX" target="_blank" rel="noopener" class="btn-full btn-green" style="display:block;text-align:center;text-decoration:none">&#128506; Open the House Plan &#8599;</a>
+      <a href="#" onclick="hccSection('hmap',document.getElementById('snav-hmap'));return false;" class="btn-full btn-green" style="display:block;text-align:center;text-decoration:none">&#128506; Open the House Map &amp; Inventory</a>
     </div>
 
     <!-- THERMOSTAT - 2026-10-26. Meross MTS300 wired to the Tempstar packaged unit, live in HA
@@ -10103,6 +10117,18 @@ function hccScroll(id) {
   catch (e) { el.scrollIntoView(true); }
 }
 
+// HMAP / INVENTORY tab (#357): load the map once, size it to the screen below the tab bar.
+function hmapSize() {
+  var f = document.getElementById('hmapFrame'); if (!f) return;
+  var top = f.getBoundingClientRect().top;
+  f.style.height = Math.max(420, Math.round(window.innerHeight - Math.max(0, top))) + 'px';
+}
+function hmapOpen() {
+  var f = document.getElementById('hmapFrame'); if (!f) return;
+  if (!f.getAttribute('src')) f.setAttribute('src', '/docs/house-plan/?embed=1');
+  window.scrollTo(0, 0); hmapSize();
+  if (!window._hmapSized) { window._hmapSized = true; window.addEventListener('resize', hmapSize); window.addEventListener('orientationchange', function(){ setTimeout(hmapSize, 300); }); }
+}
 function hccSection(id, btn) {
   document.querySelectorAll('.hcc-section').forEach(function(s){s.classList.remove('active')});
   document.querySelectorAll('.snav-btn').forEach(function(b){b.classList.remove('active')});
@@ -10127,6 +10153,7 @@ function hccSection(id, btn) {
   if (id === 'car') { carSwitchVehicle(_activeVehicle); }
   if (id === 'yard') { mowerSync(false); }
   if (id === 'studio') { loadStudio(); }
+  if (id === 'hmap') { hmapOpen(); }
   if (id === 'weather') {
     loadWeather();
     // 2026-09-16: the station card (dew point, rain week/month, last rain, gust,
@@ -10362,8 +10389,8 @@ function hccSection(id, btn) {
 
 /* ===== Swipe navigation ===== */
 (function(){
-  var SECTIONS=['home','weather','irrigation','yard','guardian','car'];
-  var NAV_IDS=['snav-home','snav-weather','snav-irr','snav-yard','snav-guardian','snav-car'];
+  var SECTIONS=['hmap','home','weather','irrigation','yard','guardian','car'];
+  var NAV_IDS=['snav-hmap','snav-home','snav-weather','snav-irr','snav-yard','snav-guardian','snav-car'];
   var startX=0, startY=0, startScrollY=0;
   var THRESHOLD=60, MAX_VERT=80;
   var _hScrollEl=null, _hScrollStart=0;
