@@ -342,6 +342,8 @@ html,body{
 #snav-car.active{border-bottom-color:var(--a-car);background:rgba(123,138,158,.06)}
 #snav-hmap.active{border-bottom-color:#e39b00;background:rgba(227,155,0,.06)}
 #section-hmap.active{max-width:none;padding:0}
+/* the mower-parts cart button floats on every tab; on the map it sat on the scale and read as a 2nd "to order" */
+body.hmap-on .cart-fab{display:none}
 #snav-studio.active{border-bottom-color:var(--a-studio);background:rgba(168,85,247,.06)}
 
 /* ── SECTIONS ───────────────────────────────────────────────────────────── */
@@ -10153,6 +10155,7 @@ function hccSection(id, btn) {
   if (id === 'car') { carSwitchVehicle(_activeVehicle); }
   if (id === 'yard') { mowerSync(false); }
   if (id === 'studio') { loadStudio(); }
+  document.body.classList.toggle('hmap-on', id === 'hmap');
   if (id === 'hmap') { hmapOpen(); }
   if (id === 'weather') {
     loadWeather();

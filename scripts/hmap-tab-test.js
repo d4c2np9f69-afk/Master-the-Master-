@@ -64,9 +64,11 @@ const frameOf = async (pg) => { const h = await pg.$('#hmapFrame'); return h && 
     const fr = await frameOf(pg);
     const inner = fr && await fr.evaluate(() => ({ embedded: document.body.classList.contains('embedded'), back: !!(document.getElementById('back-app') && document.getElementById('back-app').offsetParent), order: !!document.getElementById('inv-order'), rooms: document.querySelectorAll('#L-rooms *').length }));
     ok(inner && inner.embedded && !inner.back, 'inside the app the map is in embedded mode (no "back to app" button)', inner);
+    ok(!(await pg.locator('#cartFab').isVisible()), 'the mower-parts cart button is hidden on the map (it read as a 2nd "to order")');
     ok(inner && inner.order && inner.rooms > 0, 'the map drew its rooms and the To-order button is there', inner);
 
     await pg.click('#snav-home');
+    ok(await pg.locator('#cartFab').isVisible(), 'the cart button is back on HOME');
     await pg.evaluate(() => { const c = document.getElementById('housePlanCard'); if (c) c.scrollIntoView(); });
     const link = pg.locator('#housePlanCard a');
     ok(!/claude\.ai/.test(await link.getAttribute('href') || '') , 'the HOME house-plan card no longer sends Jeff to claude.ai');
