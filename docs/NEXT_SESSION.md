@@ -192,6 +192,29 @@ Before tonight, ONLY INDIRECTLY:
 **Proposed $0 fix, NOT applied:**
 - **(a), preferred, no HA change:** JEFF_HANDS #329 step (1) in the Alexa phone app (Everywhere → tick all 4 Echos). It was filed as a music convenience; it is also the smoke/CO voice coverage.
 - **(b), only if (a) can't be done:** add `notify.alexa_media_living_room_echo_dot` as a second Alexa action (`continue_on_error: true`) beside `_everywhere` in smoke/CO and panic v2. Per-device services are what made the mailbox announce work on 08-27, where the `notify.alexa_media` + target list stayed silent while returning success. It needs Jeff's go and a test announce with him present.
+
+**✅ 12-14 ~10:1x CT, Jeff: "Just do all four just make sure it doesn't mess any thing else up."** Three are applied live. The fourth needs his phone.
+
+**How it was applied:**
+- One script did it all: a dry run first, then backups, then config API POSTs, then a read-back of each.
+- Backups: `HCC-Scripts\automation_<id>.bak-20261214-*-before-jeff-4-yes.json` for door, smoke/CO and panic v2.
+- Every POST returned 200, and each read-back equals what was sent.
+- After the reload: 98 automations, **0 unavailable**, all 4 `on`.
+- `beehive-config/automations.yaml` is updated and **compared field by field against live: identical**, except `panic_button_v2`'s `webhook_id`, which stays REDACTED in the repo (#302).
+  - ⚠️ Regenerating the panic and smoke blocks from live would have **written the real webhook id into the public repo**, and the smoke block's emoji escape would also have changed. So those two got a hand-inserted leg only. Only the door block was regenerated, after proving the generator reproduced the old block byte for byte.
+
+1. **Door fix:** `hcc_door_opened_while_away`.
+   - Jeff's term is now `{{ not is_state('person.jeff_loewen','home') }}`, and Angela's `not_home` is now `not is_state(...,'home')`.
+   - **No added false alarms, measured:** replayed against 30 days of history (11-14 → 12-14, 391 door opens), 0 alerts under the old rule and 0 under the new.
+   - `/api/template` at install: Jeff's term False (he is home).
+2. **Echo fix:** smoke/CO (`hcc_smoke_co_alarm`) and panic v2 now have a second Alexa step right after `_everywhere`: `notify.alexa_media_living_room_echo_dot`, same message, `continue_on_error: true`.
+   - ⚠️ **NOT sound-tested.** My single test announce, which Jeff was told about in chat, was **refused by the permission layer**. I did not route around it. Jeff can test it from HA Developer tools (JEFF_HANDS #329).
+   - If the living-room Dot IS in Everywhere after all, it will say the alarm twice. That is harmless.
+3. **NWS watchdog:** `hcc_nws_warning_job_watchdog` was created from the 12-12 staged file, and the read-back equals it exactly.
+   - Its condition is False at install; both sensors are `on`.
+   - The staged file's header now says LIVE.
+   - Known false-alarm case, from its own description: the Beast is up but not signed in.
+4. **Everywhere group (phone app):** cannot be done from here. Amazon's API answered 500 on 12-10. With item 2 in place it is **optional**; it would only add the 2nd Echo Dot.
   - 0 smoke / CO / door / moisture / battery entities are unavailable
 
 ## The queue now: every line waits on Jeff, re-measured 12-12 13:1x. ORDERED BY WHAT IT COSTS THE HOUSE.

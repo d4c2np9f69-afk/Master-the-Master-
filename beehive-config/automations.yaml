@@ -2721,6 +2721,15 @@
       message: Panic button pressed. Panic button pressed.
       data:
         type: announce
+  - alias: 'ALSO the living-room Echo Dot - added 2026-12-14 on Jeff''s yes (''echo
+      fix''): the Everywhere speaker group last read 12-10 as garage Echo + bedroom
+      Dot only, and Amazon refused (500) adding the rest'
+    continue_on_error: true
+    action: notify.alexa_media_living_room_echo_dot
+    data:
+      message: Panic button pressed. Panic button pressed.
+      data:
+        type: announce
   - alias: Flash every light - kept from the original, it is useful if someone IS
       home
     continue_on_error: true
@@ -2985,7 +2994,11 @@
     again. An HA restart zeroes every absolute now()-last_updated staleness clock.
     The trust test is now the PERMISSION VALUE, which a restart cannot touch. Self-healing:
     the moment her phone reads ''Authorized Always'', that term goes False and her
-    real presence governs again, with no edit needed.'
+    real presence governs again, with no edit needed. CHANGED 2026-12-14 on Jeff''s
+    yes (''door fix''): ''away'' now means NOT home, so Barn / Work / unknown / unavailable
+    count as away (before, only not_home did, which left those silent). Replayed against
+    30 days of history (391 door opens): 0 alerts under the old rule, 0 under the
+    new one.'
   triggers:
   - from: 'off'
     platform: state
@@ -2995,11 +3008,10 @@
     - binary_sensor.back_deck_door_contact
     - binary_sensor.garage_man_door_contact
   conditions:
-  - condition: state
-    entity_id: person.jeff_loewen
-    state: not_home
   - condition: template
-    value_template: '{{ is_state(''person.angela_loewen'',''not_home'') or states(''sensor.angelas_iphone_location_permission'')
+    value_template: '{{ not is_state(''person.jeff_loewen'',''home'') }}'
+  - condition: template
+    value_template: '{{ not is_state(''person.angela_loewen'',''home'') or states(''sensor.angelas_iphone_location_permission'')
       != ''Authorized Always'' or (now() - states.device_tracker.angelas_iphone.last_changed).total_seconds()
       > 86400 }}'
   actions:
@@ -4274,6 +4286,15 @@
       message: '{{ kind }} detected. {{ where }}. {{ kind }} detected.'
       data:
         type: announce
+  - alias: 'ALSO the living-room Echo Dot - added 2026-12-14 on Jeff''s yes (''echo
+      fix''): the Everywhere speaker group last read 12-10 as garage Echo + bedroom
+      Dot only, and Amazon refused (500) adding the rest'
+    continue_on_error: true
+    action: notify.alexa_media_living_room_echo_dot
+    data:
+      message: '{{ kind }} detected. {{ where }}. {{ kind }} detected.'
+      data:
+        type: announce
   - alias: KEEP IT SOUNDING while smoke is still detected - the owner only runs 30
       s per firing
     repeat:
@@ -5154,4 +5175,56 @@
           | int(0) > 0 %}Lab go-live board: {{ a.attributes.fail }} FAIL - {{ (a.attributes.failing
           or []) | join(''; '') | truncate(200) }}{% else %}Lab go-live board has not reported
           for over an hour while the Acer is on (last {{ a.attributes.checked or (a.state ~ '' since '' ~ as_local(a.last_changed).strftime(''%H:%M'')) }}). Acer rebooted with nobody signed in, or task HCC Lab Board is dead.{% endif %}'
+  mode: single
+- id: hcc_nws_warning_job_watchdog
+  alias: HCC - NWS WARNING JOB WATCHDOG (Beast or tornado-warning job silent 10 min
+    -> Jeff)
+  description: '2026-12-12. Tornado/severe NWS warnings reach the phones ONLY through
+    HCC-WeatherWarning.py, a Beast scheduled task (SYSTEM, every 2 min). Before this,
+    nothing outside the Beast noticed if that job, or the Beast itself, stopped; the
+    only indirect cover was the grandfather-clock heartbeat, and only while the clock
+    switch is on. Publish-MachineHealth.ps1 (Beast, every 5 min) publishes binary_sensor.hcc_machines_beast_nws_warning_job:
+    ON = the job logged within 6 min AND at least one NWS zone fetch succeeded in
+    the last 15 min. It reads only wx-warning.log, never the guarded script. Both
+    entities use MQTT expire_after 900, so a dead Beast or a dead publisher reads
+    UNAVAILABLE. Fires when either entity is missing, or off/unavailable for 10+ min.
+    Same routing as the clock watchdog: an HA notification always, a Jeff push 06-22
+    only, at most every 2 h. A false alarm is possible if the Beast is up but not
+    logged in (the publisher needs the jeffl session; the NWS job runs as SYSTEM).'
+  triggers:
+  - trigger: time_pattern
+    minutes: /5
+  conditions:
+  - condition: template
+    value_template: '{% set ns = namespace(bad=[]) %}{% for e in [''binary_sensor.hcc_machines_beast_online'',''binary_sensor.hcc_machines_beast_nws_warning_job'']
+      %}{% set s = states[e] %}{% if s is none or (s.state != ''on'' and (now() -
+      s.last_changed).total_seconds() > 600) %}{% set ns.bad = ns.bad + [e] %}{% endif
+      %}{% endfor %}{{ ns.bad | count > 0 }}'
+  - condition: template
+    value_template: '{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds()
+      > 7200 }}'
+  actions:
+  - action: persistent_notification.create
+    data:
+      title: NWS tornado/severe warnings may NOT be reaching the phones
+      message: 'Beast online: {{ states(''binary_sensor.hcc_machines_beast_online'')
+        }}. NWS warning job: {{ states(''binary_sensor.hcc_machines_beast_nws_warning_job'')
+        }}. Warnings come only from the Beast job HCC-WeatherWarning.py; check the
+        Beast and wx-warning.log.'
+  - if:
+    - condition: time
+      after: 06:00:00
+      before: '22:00:00'
+      alias: HCC quiet hours - no phone push or Echo announce 10 PM to 6 AM
+    then:
+    - action: notify.mobile_app_jeffs_iphone
+      continue_on_error: true
+      data:
+        title: Tornado warnings may be OFFLINE
+        message: The Beast NWS warning job is not reporting (Beast {{ states('binary_sensor.hcc_machines_beast_online')
+          }}, job {{ states('binary_sensor.hcc_machines_beast_nws_warning_job') }}).
+          Severe-weather warnings will not reach the phones until it is back.
+        data:
+          push:
+            interruption-level: time-sensitive
   mode: single

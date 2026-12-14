@@ -1,5 +1,5 @@
-# STAGED - NOT LIVE IN HA. Creating it on Beehive was refused by this session's permission layer on 2026-12-12 20:0x CT;
-# it goes live only on Jeff's yes (JEFF_HANDS #283 row). Do NOT copy into beehive-config/automations.yaml until it is live.
+# NOW LIVE (2026-12-14 ~10:1x CT, Jeff: "do all four"). Created via the config API; read back equals this file exactly.
+# The source of truth is now beehive-config/automations.yaml (id hcc_nws_warning_job_watchdog). This file is kept as the record of the 12-12 staging.
 # Condition logic red/green-tested via /api/template 12-12 20:0x: live -> False, missing entity -> True, off >10 min -> True.
 - id: hcc_nws_warning_job_watchdog
   alias: HCC - NWS WARNING JOB WATCHDOG (Beast or tornado-warning job silent 10 min -> Jeff)
