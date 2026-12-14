@@ -533,10 +533,31 @@
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== 'pane-' + t.dataset.pane); }));
 
   /* ---------- editing + persistence ---------- */
-  let editing = false, db = null, canWrite = null;
+  // #357 (2026-12-14): edits are saved on loewenhome.com (/api/plan, family login) - the claude.ai
+  // artifact database is only the fallback when the page is opened there with no family login.
+  let editing = false, db = null, canWrite = null, api = false;
+  let token = ''; try { token = localStorage.getItem('ctrl_token') || ''; } catch (e) {}
+  const store = () => api || !!db;
+  async function apiPost(body) {
+    const r = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ ctrl_token: token }, body)) });
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.code = r.status === 401 ? 'log in on the app first' : 'HTTP ' + r.status; throw e; }
+    return r.json();
+  }
+  function applyRemote(d) {
+    Object.values(d.devices || {}).forEach(o => { if (o && o.n) overrides[o.n] = o; });
+    Object.values(d.registers || {}).forEach(o => { if (o && o.id) state.regs[o.id] = [o.x, o.y]; });
+    applyOverrides(); if (!drag) { renderDevices(); renderKey(); renderDuct(); }
+    if (state.selected && !editing && state.devices[state.selected]) select(state.selected, false);
+    renderLog(Array.isArray(d.log) ? d.log : []);
+  }
+  async function apiLoad() {
+    const r = await fetch('/api/plan', { headers: { 'X-HCC-Ctrl': token }, cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
   const editBtn = document.getElementById('edit'), status = document.getElementById('status');
   editBtn.addEventListener('click', () => {
-    if (!db) { status.textContent = 'Editing needs the shared database — open this page on claude.ai.'; return; }
+    if (!store()) { status.textContent = 'Editing needs the family login — open the map from the HCC app (loewenhome.com) and log in.'; return; }
     editing = !editing; document.body.classList.toggle('editing', editing); editBtn.textContent = editing ? 'Done editing' : 'Edit';
     if (editing && window.hccPanel) window.hccPanel(true);   // the edit status + inspector live in the panel
     renderDevices(); renderDuct(); if (state.selected) showInspector(state.devices[state.selected]);
@@ -546,7 +567,7 @@
     // 2026-09-25: this used to `return` silently when not editing - Jeff tapped Add and nothing
     // happened. Now Add turns editing on itself (or says why it can't).
     if (!editing) {
-      if (!db) { status.textContent = 'Adding a device needs the shared database - open this page on claude.ai.'; return; }
+      if (!store()) { status.textContent = 'Adding a device needs the family login — open the map from the HCC app (loewenhome.com) and log in.'; return; }
       if (canWrite === false) { status.textContent = 'You have view-only access, so you cannot add devices.'; return; }
       editBtn.click();
     }
@@ -556,12 +577,23 @@
     state.devices[n] = d; persist(d, `#${n} added`); renderDevices(); renderKey(); select(n, false);
   });
   async function persist(d, msg) {
+    if (api) {
+      try { await apiPost({ action: 'device', device: { n: d.n, name: d.name, cat: d.cat, x: d.x, y: d.y, note: d.note || '', ip: d.ip || '', removed: !!d.removed }, msg }); overrides[d.n] = Object.assign({}, d); status.textContent = 'Saved · ' + msg; refresh(); }
+      catch (e) { status.textContent = 'Could not save (' + (e && e.code || 'error') + ').'; }
+      return;
+    }
     if (!db) return;
     try { await db.doc('devices/' + d.n).set({ n: d.n, name: d.name, cat: d.cat, x: d.x, y: d.y, note: d.note || '', ip: d.ip || '', removed: !!d.removed, updatedAt: new Date().toISOString() }); status.textContent = 'Saved · ' + msg; log(msg); }
     catch (e) { status.textContent = 'Could not save (' + (e && e.code || 'error') + ') — you may be view-only.'; }
   }
   async function persistReg(id) {
-    if (!db) return; const r = state.regs[id]; const b = duct.branches.find(x => x.id === id);
+    const r = state.regs[id]; const b = duct.branches.find(x => x.id === id);
+    if (api) {
+      try { await apiPost({ action: 'register', register: { id, x: r[0], y: r[1] }, msg: `${b.room} register moved — run now ${branchGeom(b).len.toFixed(1)} ft` }); status.textContent = `Saved · ${b.room} register moved`; refresh(); }
+      catch (e) { status.textContent = 'Could not save the register (' + (e && e.code || 'error') + ').'; }
+      return;
+    }
+    if (!db) return;
     try { await db.doc('registers/' + id).set({ id, x: r[0], y: r[1], updatedAt: new Date().toISOString() }); status.textContent = `Saved · ${b.room} register moved`; log(`${b.room} register moved — run now ${branchGeom(b).len.toFixed(1)} ft`); }
     catch (e) { status.textContent = 'Could not save the register (' + (e && e.code || 'error') + ').'; }
   }
@@ -574,7 +606,22 @@
     if (!entries.length) { ul.innerHTML = '<li class="dim">No edits yet. Rev 1 as built from Jeff’s 22 Sep 2026 markup.</li>'; return; }
     entries.slice().reverse().forEach(e => { const li = document.createElement('li'); const t = new Date(e.t); li.innerHTML = `<span class="when">${t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} ${t.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span>${esc(e.msg)}`; ul.appendChild(li); });
   }
+  let refreshing = false;
+  async function refresh() {
+    if (!api || refreshing || drag) return; refreshing = true;
+    try { applyRemote(await apiLoad()); } catch (e) { /* keep what is on screen; the next poll retries */ }
+    refreshing = false;
+  }
   async function initDb() {
+    if (token) {
+      try { applyRemote(await apiLoad()); api = true; }
+      catch (e) { status.textContent = 'Could not reach the saved map edits (' + e.message + ') — showing the base plan.'; }
+      if (api) {
+        status.textContent = 'Live · edits save to loewenhome.com and show on every family device.';
+        setInterval(refresh, 30000);   // edits made on another device appear within 30 s
+        return;
+      }
+    }
     if (!window.claude || typeof window.claude.use !== 'function') { editBtn.title = 'Open on claude.ai to edit'; return; }
     try { db = await window.claude.use('db'); } catch (e) { db = null; }
     if (!db) { editBtn.title = 'Editing is not available in this view'; return; }
