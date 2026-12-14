@@ -623,8 +623,8 @@
       // Showcase is a LOOK, not a reading. Say so plainly - a pretty plan that implies the
       // lights are really on would be worse than the dead one it replaces.
       bar.innerHTML = document.body.classList.contains('showcase')
-        ? '<span class="led" style="background:' + COLORS.unknown + '"></span><b>SHOWCASE</b> · how the house is laid out, lit for display — <b>not live readings</b>. Open from the HCC app (Guardian → House map) for real status.'
-        : '<span class="led" style="background:' + COLORS.unknown + '"></span>Live status lights show when this plan is opened from the HCC app (Guardian → House map).';
+        ? '<span class="led" style="background:' + COLORS.unknown + '"></span><b>SHOWCASE</b> · how the house is laid out, lit for display — <b>not live readings</b>. Log in on the HCC app (loewenhome.com, HMAP tab) for real status.'
+        : '<span class="led" style="background:' + COLORS.unknown + '"></span>Live status lights show when this plan is opened while logged in on the HCC app (loewenhome.com, HMAP tab).';
       return;
     }
     if (!live.when) { bar.className = 'live'; bar.innerHTML = '<span class="led pulse" style="background:' + COLORS.unknown + '"></span>Checking every device…'; return; }
