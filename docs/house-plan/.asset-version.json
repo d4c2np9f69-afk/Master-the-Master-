@@ -1,9 +1,10 @@
 {
-  "version": "20261214a",
+  "version": "20261214b",
   "assets": {
     "plan-demo.js": "70323f71bc16568b",
     "plan-data.js": "591f9772c630fba8",
     "plan-live.js": "4a871da00b23a85d",
-    "plan-app.js": "22d6c059ed1280d5"
+    "plan-app.js": "22d6c059ed1280d5",
+    "plan-inv.js": "e647c5b5715c3203"
   }
 }

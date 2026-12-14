@@ -65,6 +65,33 @@
   @media (prefers-reduced-motion:reduce){ aside,#panel-tab{transition:none} }
   .tabs{display:flex;border-bottom:1px solid var(--rule)} .tab{flex:1;padding:9px 4px;text-align:center;font:600 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;cursor:pointer} .tab.on{color:var(--accent-ink);border-bottom-color:var(--accent)}
   .pane{flex:1;overflow:auto;padding:10px 12px 18px;min-height:0}
+  /* INVENTORY (#357, 2026-12-14) - plan-inv.js */
+  #L-inv .inv-room{cursor:pointer}
+  /* five panel tabs no longer fit 360px: they scroll inside the panel instead of widening it off-screen */
+  #side-panel .tabs{overflow-x:auto;scrollbar-width:none} #side-panel .tabs::-webkit-scrollbar{display:none} #side-panel .tab{flex:1 0 auto;min-width:0;padding-left:8px;padding-right:8px}
+  aside .pane{overflow-x:hidden}
+  /* PHONE: the header ate over a third of the screen (#357 - "almost useless the way the navigation is") */
+  @media (max-width:700px){
+    header{padding:6px 10px;gap:6px} header h1{font-size:18px;margin:0} header .sub{display:none}
+    .tools{margin-left:0;gap:6px;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} .tools::-webkit-scrollbar{display:none}
+    .tools > *{flex:0 0 auto} .layers{order:9;flex-wrap:nowrap;gap:8px;font-size:11px} .tools .btn{padding:6px 9px}
+    #add,#print{display:none}
+  }
+  .inv-order.has-low{border-color:#e39b00;color:#e39b00} body.dash .inv-order.has-low{border-color:#e39b00;color:#ffb83d}
+  .inv-top input{flex:1;min-width:0;font:13px var(--body);padding:7px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--panel);color:var(--ink)}
+  .inv-filters{display:flex;gap:10px;align-items:center;margin-bottom:8px;font-size:12px} .inv-filters select{flex:1;min-width:0;font:12px var(--body);padding:6px;border:1px solid var(--rule);border-radius:6px;background:var(--panel);color:var(--ink)}
+  .inv-lowonly{white-space:nowrap;color:var(--ink2)}
+  .inv-orderbar{display:flex;gap:8px;align-items:center;padding:8px 10px;margin-bottom:8px;border:1px solid #e39b00;border-radius:6px;font-size:12.5px} .inv-orderbar b{flex:1}
+  .inv-list{list-style:none;margin:0;padding:0}
+  .inv-row{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--rule2)}
+  .inv-row.low{box-shadow:inset 3px 0 0 #e39b00} .inv-row.out{box-shadow:inset 3px 0 0 #d7263d}
+  .inv-name{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0 0 0 6px;font:600 13px var(--body);color:var(--ink);cursor:pointer}
+  .inv-name span{display:block;font:400 11px var(--body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .inv-qty{display:flex;align-items:center;gap:6px} .inv-qty .btn{min-width:34px;min-height:34px;font-size:16px;padding:0} .inv-qty b{min-width:34px;text-align:center;font-size:14px} .inv-qty small{font-weight:400;color:var(--muted)}
+  .inv-f{display:block;margin:0 0 8px} .inv-f span{display:block;font:600 10.5px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+  .inv-f input,.inv-f select{width:100%;box-sizing:border-box;font:14px var(--body);padding:7px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--panel);color:var(--ink)}
+  .inv-3{display:flex;gap:8px} .inv-3 .inv-f{flex:1;min-width:0}
+  .inv-actions{display:flex;gap:8px;margin-top:6px} .inv-actions .danger{margin-left:auto}
   .pane-top{display:flex;gap:8px;align-items:center;margin-bottom:8px}
   #search{flex:1;padding:7px 9px;border:1px solid var(--rule);border-radius:6px;font:12.5px var(--body);background:var(--panel);color:var(--ink)}
   .grp{margin-bottom:8px} .grp-h{display:flex;align-items:center;gap:7px;font:600 11px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);padding:6px 0 3px;border-bottom:1px solid var(--rule2)} .chip{width:10px;height:10px;border-radius:2px;display:inline-block} .cnt{margin-left:auto;color:var(--muted);font:600 11px var(--body)}
@@ -330,8 +357,8 @@
 </main>
 
 <!-- SHOWCASE ONLY. Never used when an HA token is present - see plan-demo.js header. -->
-<script src="plan-demo.js?v=20261214a"></script>
-<script src="plan-data.js?v=20261214a"></script>
+<script src="plan-demo.js?v=20261214b"></script>
+<script src="plan-data.js?v=20261214b"></script>
 <script>
   (function () { const ol = document.getElementById('scope'); window.PLAN.duct.scope.forEach(s => { const li = document.createElement('li'); li.innerHTML = '<b>' + s[0] + ':</b> ' + s[1]; ol.appendChild(li); });
     const lg = document.getElementById('cat-legend'); window.PLAN.cats.forEach(c => { const d = document.createElement('div'); d.innerHTML = '<i style="background:' + c.color + '"></i> ' + c.name; lg.appendChild(d); }); })();
@@ -364,5 +391,6 @@
     });
   })();
 </script>
-<script src="plan-live.js?v=20261214a"></script>
-<script src="plan-app.js?v=20261214a"></script>
+<script src="plan-live.js?v=20261214b"></script>
+<script src="plan-app.js?v=20261214b"></script>
+<script src="plan-inv.js?v=20261214b"></script>
