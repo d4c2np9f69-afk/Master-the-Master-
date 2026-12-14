@@ -359,7 +359,7 @@ window.PLAN = (function () {
     24: '192.168.1.209',                     // Hot water pump socket - Tuya LAN broadcast gwId eb8308e1... = HA 'Hot Water Circulation Pump', 12 Dec 2026
     39: '192.168.1.122',                     // Meross MTS300 thermostat - MAC match, 11 Dec 2026
     41: '192.168.1.183',                     // SONOFF MINI-D garage relay - MAC 28:05:a5:9e:88:f0 (record, 11-15)
-    42: '192.168.1.187',                     // B-hyve Water Hog - Orbit OUI 44:67:55, joined within 9 s of the cloud record
+    42: '192.168.1.187 · off since 12-09 (winterized)', // B-hyve Water Hog - Orbit OUI 44:67:55, joined within 9 s of the cloud record. BGW320 12-14: MAC 44:67:55:43:3e:52 off, last 12-09 16:21 = the winterizing, not a fault
     43: 'switch.z1_front_right',
     44: 'switch.z2_front_left',
     45: 'switch.z3_back_left',
@@ -369,14 +369,14 @@ window.PLAN = (function () {
     50: '192.168.1.215 · fixed',             // Fire TV Stick, the PiPup target
     51: '192.168.1.104 · wired',             // Apple TV 4K: AirPlay /info on .104 returns deviceID 36:AA:51:C3:90:90 = HA's apple_tv identifier, 11 Dec 2026
     54: '192.168.1.186',                     // Echo Dot - Amazon OUI fc:49:2d
-    56: '192.168.1.68',                      // VIZIOCastAudio4523
+    56: '192.168.1.68 (VIZIOCastAudio4523) · NOT on the router 12-14', // BGW320 12-14: no .68 and no '4523' at all; .68 does not ping. The router has VIZIOCastAudio9927 (a0:6a:44:52:d4:26, LAN-1), off since 10-26 - NOT proven to be this soundbar. Ask Jeff if it is still in use
     62: '192.168.1.231',                     // Sharky - Tuya LAN broadcast gwId eb5e904f... = HA 'Sharky' (BL20 Pro), 12 Dec 2026
     69: '192.168.1.196 · wired AP',          // the office RE200 on Cat6 backhaul - admin at http://192.168.1.196
     79: 'Bluetooth to the Beast (192.168.1.194) · HCC-Scripts\\chime_listener.py',
     67: 'KTNWHITE21 · WU station · console 192.168.1.195',
     80: '192.168.1.232',                     // mower ESP32 - confirmed by 5-min heartbeat timing
     81: '192.168.1.159 USB-Ethernet · Wi-Fi link-local only, .176 unassigned',            // 2026-11-13 MEASURED, supersedes the 10-24 note below: the Acer is DUAL-HOMED. It now answers on .159 via a USB gigabit Ethernet adapter (ASIX VID_0B95 PID_1790); .176 is still assigned to its Wi-Fi but returns 'Destination host unreachable'. SSH to .159 as jeffl returns hostname JeffsLapTop, TTL=128 (Windows). .159 does NOT belong to the Lenovo - the Lenovo holds only .158. Pointing anything at .176 is what left the Deskflow client in SYN-SENT. [10-24, now stale: Ethernet is NOT connected here (0 bps / 169.254); .159 belongs to the LENOVO's Wi-Fi.]
-    82: '192.168.1.158 wired (only address)', // 2026-11-13 MEASURED: `ip -4 -o addr` on the Lenovo lists exactly ONE address, 192.168.1.158 on enp3s0. It does NOT hold .159 any more - that is the Acer now. [10-24: .158 MOVED onto the wired NIC (1000Mb/s full duplex); Wi-Fi was demoted to .159 as a fallback.] Needs arp_ignore=1 / arp_announce=2 or the Wi-Fi NIC answers ARP for .158 and the gigabit run is silently bypassed.
+    82: '192.168.1.158 wired (only address)', // 2026-11-13 MEASURED: `ip -4 -o addr` on the Lenovo lists exactly ONE address, 192.168.1.158 on enp3s0. It does NOT hold .159 any more - that is the Acer now. [10-24: .158 MOVED onto the wired NIC (1000Mb/s full duplex); Wi-Fi was demoted to .159 as a fallback.] Needs arp_ignore=1 / arp_announce=2 or the Wi-Fi NIC answers ARP for .158 and the gigabit run is silently bypassed. [BGW320 12-14: lists its MAC f0:de:f1:f2:77:52 as off / allocation 'pending' since 10-24, yet .158 pings and arp maps it to that MAC - the router's list is wrong about it; cause not checked.]
     83: '192.168.1.192 · fixed',                     // KitchenPC (HP TouchSmart). The comment that used to sit here described a different device entirely - copy-paste error. Link reads 100Mb/s: the far end never advertises gigabit on three separate ports INCLUDING straight into the gateway, so the kitchen cable run or this PC's own jack is the fault.
     91: '192.168.1.241',                     // 32onnRokuTV - router name, matches the record
     94: '192.168.1.184 · wired',             // AirTV3, MAC 88:b6:ee:c7:06:e4 (label e5 = its radio)
@@ -385,6 +385,27 @@ window.PLAN = (function () {
     93: '192.168.1.134',                     // Kidde HomeSafe - MAC match, 11 Dec 2026
   };
   devices.forEach(d => { if (IP[d.n]) d.ip = IP[d.n]; });
+
+  /* ON THE ROUTER, NOT YET ON THE MAP — BGW320 devices.ha, 14 Dec 2026 12:0x, re-read 12:25
+     (docs/network/router_census_2026-12-14.md, section A). Live on the network but with no dot,
+     because NOBODY HAS SAID WHERE THEY ARE. They deliberately carry NO x/y: a position here would be
+     a guess, and this plan is drawn from Jeff's markup and measurements only. When Jeff places one,
+     it becomes a numbered device above. Identities are cited from docs/inventory/NETWORK_MAP.md
+     (12-12 table) - 'probable' / 'likely' means exactly that and is not to be promoted by inference.
+     Cameras are frozen: the two Blink rows are listed from the router page only, never probed. */
+  const unplaced = [
+    { ip: '192.168.1.82', mac: '34:af:b3:e1:e0:c0', router: 'Linux', link: 'Wi-Fi 2.4', cat: 'MED', name: 'Echo Dot (G6G1 or GRA22)', note: 'which Dot is which is unproven; room not known' },
+    { ip: '192.168.1.161', mac: '8c:19:52:9d:ca:1c', router: 'Linux', link: 'Wi-Fi 2.4', cat: 'MED', name: 'Echo Dot (the other of G6G1 / GRA22)', note: 'room not known' },
+    { ip: '192.168.1.166', mac: '00:fc:8b:23:64:87', router: 'Linux (was dp-730602E4)', link: 'Wi-Fi 2.4', cat: 'MED', name: 'Amazon Echo, full size (Echo-2E4)', note: 'its garage spot is unproven' },
+    { ip: '192.168.1.133', mac: 'd8:fc:92:4d:a4:fc', router: 'lwip0', link: 'Wi-Fi 2.4', cat: 'PLG', name: 'House Alarm Tuya plug (#228)', note: 'identified by elimination; where it is plugged in is not in the record' },
+    { ip: '192.168.1.201', mac: '00:6b:9e:ce:51:ae', router: 'Sony BDP', link: 'Wi-Fi 2.4', cat: 'MED', name: 'older Vizio TV', note: 'PROBABLY the master bedroom E600i-B3 (#52) - probable only, so not put on #52' },
+    { ip: '192.168.1.119', mac: 'ac:b4:80:9b:0e:b8', router: 'VC-E-L-2T3HD74', link: 'Ethernet LAN-3', cat: 'MED', name: 'Vizio E-series TV', note: 'now wired on LAN-3 with a new MAC (NETWORK_MAP had it at .251); its Wi-Fi MAC ec:8e:77:98:4f:81 is off since 11-17' },
+    { ip: '192.168.1.204', mac: '48:5f:2d:55:9f:9d', router: 'Linux', link: 'Wi-Fi 2.4', cat: 'CAM', name: 'likely the Blink Sync Module', note: 'not probed - cameras frozen' },
+    { ip: '192.168.1.214', mac: '40:89:c6:19:55:b7', router: 'Blink-Device', link: 'Wi-Fi 2.4', cat: 'CAM', name: 'a Blink camera (one of the 6)', note: 'which camera is not mapped; not probed - cameras frozen' },
+    { ip: '192.168.1.123', mac: 'ee:67:dd:2d:0a:90', router: 'iPhone', link: 'Wi-Fi 5', cat: 'OTH', name: 'iPhone', note: 'a phone, private (randomised) MAC - moves with its owner, never placed' },
+    { ip: '192.168.1.157', mac: 'ca:cc:02:e7:fb:e8', router: 'iPhone', link: 'Wi-Fi 5', cat: 'OTH', name: 'iPhone', note: 'a phone, private (randomised) MAC - moves with its owner, never placed' },
+    { ip: '192.168.1.109', mac: '10:d0:7a:8f:1f:f7', router: 'android-2dc969f4132d9ca', link: 'Wi-Fi 2.4 GUEST network', cat: 'OTH', name: 'UNIDENTIFIED Android device', unidentified: true, note: 'on the guest SSID, isolated from the LAN. NETWORK_MAP only says "an Android device (?)". Do not guess - ask Jeff what it is' },
+  ];
 
   // recessed cans, grouped to their dimmer — counts from the lighting plan: bedroom 9, kitchen/dining 9, living 8, garage 8
   const cans = {
@@ -454,5 +475,5 @@ window.PLAN = (function () {
     scaleNote: 'Shell from the Bosch GLM 20 laser walk of 22 Sep 2026 · rooms from the laser + every photo · 1 ft grid',
   };
 
-  return { G, SB, HW, ED, KJ, KB, H, outline, rooms, dashedWalls, halfWalls, doors, bigDoors, windows, fixtures, yard, cats, devices, cans, duct, exterior, meta };
+  return { G, SB, HW, ED, KJ, KB, H, outline, rooms, dashedWalls, halfWalls, doors, bigDoors, windows, fixtures, yard, cats, devices, unplaced, cans, duct, exterior, meta };
 })();
