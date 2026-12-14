@@ -2340,11 +2340,11 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 
 <!-- ══ SECTION NAV ═══════════════════════════════════════════════════════════ -->
 <nav class="sec-nav" role="navigation" aria-label="Sections">
-  <button class="snav-btn" id="snav-hmap" onclick="hccSection('hmap',this)">
-    <span class="snav-icon">&#128506;&#65039;</span><span>HMAP / INVENTORY</span>
-  </button>
   <button class="snav-btn active" id="snav-home" onclick="hccSection('home',this)">
     <span class="snav-icon">&#127968;</span><span>HOME</span>
+  </button>
+  <button class="snav-btn" id="snav-hmap" onclick="hccSection('hmap',this)">
+    <span class="snav-icon">&#128506;&#65039;</span><span>HMAP / INVENTORY</span>
   </button>
   <button class="snav-btn" id="snav-weather" onclick="hccSection('weather',this)">
     <span class="snav-icon">&#9925;</span><span>WEATHER</span>
@@ -2370,15 +2370,6 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 <!-- ══════════════════════════════════════════════════════════════════════════
      SECTION 1: HOME  (Security + Smart Home + Safety)
      ══════════════════════════════════════════════════════════════════════════ -->
-<!-- ══ SECTION 0: HMAP / INVENTORY (#357, Jeff 12-14 10:43) ═══════════════════════════════
-     The house map + the inventory, as its own tab on loewenhome.com (not the claude.ai artifact).
-     Same-origin iframe of /docs/house-plan/, so it reads this device's ha_token + ctrl_token.
-     src is set on FIRST OPEN only - the map is heavy and the kiosk never shows this tab.
-     Touches inside the frame never reach this page, so panning the map cannot swipe tabs. -->
-<div id="section-hmap" class="hcc-section">
-  <iframe id="hmapFrame" title="House map and inventory" style="display:block;width:100%;height:80vh;border:0;background:#0b1016"></iframe>
-</div>
-
 <div id="section-home" class="hcc-section active">
 
   <div class="content">
@@ -2828,6 +2819,15 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </div>
 
 </div><!-- /section-home -->
+
+<!-- ══ SECTION 1b: HMAP / INVENTORY (#357, Jeff 12-14 10:43; SECOND - Jeff 12:40: "the Guardian/Home tab always needs to be first") ═══════════════════════════════
+     The house map + the inventory, as its own tab on loewenhome.com (not the claude.ai artifact).
+     Same-origin iframe of /docs/house-plan/, so it reads this device's ha_token + ctrl_token.
+     src is set on FIRST OPEN only - the map is heavy and the kiosk never shows this tab.
+     Touches inside the frame never reach this page, so panning the map cannot swipe tabs. -->
+<div id="section-hmap" class="hcc-section">
+  <iframe id="hmapFrame" title="House map and inventory" style="display:block;width:100%;height:80vh;border:0;background:#0b1016"></iframe>
+</div>
 
 <!-- ══════════════════════════════════════════════════════════════════════════
      SECTION 2: WEATHER
@@ -10392,8 +10392,8 @@ function hccSection(id, btn) {
 
 /* ===== Swipe navigation ===== */
 (function(){
-  var SECTIONS=['hmap','home','weather','irrigation','yard','guardian','car'];
-  var NAV_IDS=['snav-hmap','snav-home','snav-weather','snav-irr','snav-yard','snav-guardian','snav-car'];
+  var SECTIONS=['home','hmap','weather','irrigation','yard','guardian','car'];
+  var NAV_IDS=['snav-home','snav-hmap','snav-weather','snav-irr','snav-yard','snav-guardian','snav-car'];
   var startX=0, startY=0, startScrollY=0;
   var THRESHOLD=60, MAX_VERT=80;
   var _hScrollEl=null, _hScrollStart=0;

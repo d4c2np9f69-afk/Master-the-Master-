@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 // hmap-tab-test.js - the HMAP / INVENTORY tab (#357), tested as a FEATURE.
 //
-// Jeff 2026-12-14 10:43: "needs to be named Hmap/Inventory ... order: HMap/Inventory" first, and
+// Jeff 2026-12-14 10:43: "needs to be named Hmap/Inventory"; 12:40: "the Guardian/Home tab always
+// needs to be first" - so HOME first, HMAP second. And
 // "all of this stuff needs to be on Loewenhome.com so that they can be accessed everywhere and
 // easily navigated". Before this the house map lived behind a claude.ai artifact link on HOME.
 //
 // Drives the real index.html (served from disk, every /api/ answered here, every non-GET and every
 // outside host aborted) at Jeff's TV size and as an iPhone, and checks what he would see:
-//   - the tab is FIRST in the bar, visible, labelled HMAP / INVENTORY; HOME is still the landing tab
+//   - HOME is FIRST in the bar and the landing tab; HMAP is SECOND, visible, labelled HMAP / INVENTORY
 //   - the map is NOT loaded until the tab is opened (heavy page; the kiosk never shows it)
 //   - opening it shows the real map (/docs/house-plan/?embed=1) filling the screen under the bar,
 //     in embedded mode (no "back to app" button inside the app), with the inventory button present
 //   - the HOME house-plan card opens this tab instead of the claude.ai artifact
-//   - on a phone, swiping right from HOME lands on HMAP (swipe order matches the bar)
+//   - on a phone, swiping left from HOME lands on HMAP (swipe order matches the bar)
 // Exit 0 = clean. Exit 1 = the tab is broken for Jeff.
 const path = require('path');
 const { chromium, devices } = require('playwright');
@@ -46,8 +47,11 @@ const frameOf = async (pg) => { const h = await pg.$('#hmapFrame'); return h && 
   try {
     // ── TV, 1536x864 ─────────────────────────────────────────────────────────
     let { ctx, pg, errs } = await open(browser, { viewport: { width: 1536, height: 864 } });
-    const first = await pg.$eval('.sec-nav .snav-btn', (b) => b.id);
-    ok(first === 'snav-hmap', 'HMAP / INVENTORY is the FIRST tab in the bar', first);
+    const order = await pg.$$eval('.sec-nav .snav-btn', (bs) => bs.map((b) => b.id));
+    ok(order[0] === 'snav-home', 'HOME (Guardian/Home) is the FIRST tab in the bar - Jeff 12:40', order);
+    ok(order[1] === 'snav-hmap', 'HMAP / INVENTORY is the SECOND tab', order);
+    const secs = await pg.$$eval('.hcc-section', (ss) => ss.map((x) => x.id.replace('section-', '')));
+    ok(secs[0] === 'home' && secs[1] === 'hmap', 'the page sections are in the same order as the bar (swipe uses it)', secs);
     const btn = pg.locator('#snav-hmap');
     ok(await btn.isVisible(), 'the tab is visible at 1536x864');
     ok(/HMAP\s*\/\s*INVENTORY/i.test(await btn.innerText()), 'the tab is labelled HMAP / INVENTORY', await btn.innerText());
@@ -77,16 +81,16 @@ const frameOf = async (pg) => { const h = await pg.$('#hmapFrame'); return h && 
     ok(errs.length === 0, 'no page errors (TV)', errs);
     await ctx.close();
 
-    // ── iPhone: swipe right from HOME lands on HMAP ─────────────────────────
+    // ── iPhone: swipe left from HOME lands on HMAP ──────────────────────────
     ({ ctx, pg, errs } = await open(browser, devices['iPhone 13']));
     ok(await pg.locator('#snav-hmap').isVisible(), 'phone: the HMAP tab is visible in the bar');
     const cdp = await ctx.newCDPSession(pg);
     const tp = (x, y) => [{ x, y, id: 1 }];
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp(80, 500) });
-    for (let x = 110; x <= 320; x += 30) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp(x, 502) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp(320, 500) });
+    for (let x = 290; x >= 80; x -= 30) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp(x, 502) });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await pg.waitForTimeout(500);
-    ok(await pg.locator('#section-hmap').isVisible(), 'phone: swiping right from HOME opens HMAP (swipe order matches the bar)');
+    ok(await pg.locator('#section-hmap').isVisible(), 'phone: swiping left from HOME opens HMAP (swipe order matches the bar)');
     ok(errs.length === 0, 'no page errors (phone)', errs);
     await ctx.close();
   } finally { await browser.close(); }
