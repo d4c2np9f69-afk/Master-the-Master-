@@ -93,7 +93,7 @@ All the other map addresses (26 of them) are `on` at the router **with the name 
 | 26 | Back deck door contact | Back Deck Door | EndDevice · zbeacon DS01 | online | none set |
 | 27 | Garage man door contact | Garage Man Door | EndDevice · zbeacon DS01 | online | none set |
 | 28 | Garage door down contact | Garage Door Down | EndDevice · zbeacon DS01 | online | none set |
-| 29 | Mailbox contact | **not in Z2M's device list** | — | stale retained `online` (see below) | — |
+| 29 | Mailbox contact | **not in Z2M's device list** | — | parked by Jeff — re-pair planned (see 2) | — |
 | 30 | Spare contact 1 | Spare Contact 1 | EndDevice · zbeacon DS01 | online | none set |
 | 31 | Guest bath leak sensor | Guest Bath Leak | EndDevice · HOBEIAN ZG-222Z | online | none set |
 | 32 | Kitchen sink leak sensor | Kitchen Sink Leak | EndDevice · HOBEIAN ZG-222Z | online | none set |
@@ -110,6 +110,6 @@ All 11 live devices: interview SUCCESSFUL, `leave_count` 0, `network_address_cha
 
 **Mismatches / questions for Jeff:**
 1. **No HA area is set on any of the 11 Zigbee devices**, so the map's rooms can't be cross-checked against HA. Assigning areas in HA is Jeff's call; nothing was written.
-2. **Mailbox (#29):** removed from Z2M (the map already says "removed 24 Sep"), but MQTT still holds a **retained `zigbee2mqtt/Mailbox/availability = online`**. Anything that reads that topic sees a false "online". `automation.hcc_mail_arrived_mailbox_door_opened` still exists but its trigger entity `binary_sensor.mailbox_contact` is gone, so it can never fire. Left as-is (clearing a retained topic is a write).
+2. ~~Mailbox (#29)~~ — **not a finding: PARKED BY JEFF** (OPEN_ITEMS ⏸️ #262/#196, *"when I get the mesh extender we can redo the mailbox"*). Checked 12-15 12:0x: `automation.hcc_mail_arrived_mailbox_door_opened` is already **`off`** (since 2026-12-13 15:04 UTC). The retained `zigbee2mqtt/Mailbox/availability` topic is deliberately **left alone** because a re-pair is planned. Nothing was written to HA or MQTT.
 3. **Hardware names differ from the 08-27 doc:** Z2M 2.14.4 now matches the contacts to **zbeacon DS01** (08-27 doc: SONOFF SNZB-04) and the repeaters to **ECODO ECD-ZB-REPEATER** (08-27: Tuya TS0501B). This is Z2M's definition match, which can change between Z2M versions; the physical parts were not re-examined. Map text does not name these models, so nothing on the map is wrong.
 4. **#9 second Bluetooth dongle** — does it still exist, and what is it paired to? The Beast has only one adapter.
