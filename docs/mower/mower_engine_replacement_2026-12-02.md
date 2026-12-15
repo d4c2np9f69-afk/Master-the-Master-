@@ -24,8 +24,14 @@ and `PROJECT_REFERENCE.md:231` has a rule about two Claudes writing the same fil
 > browser, HTTP 200, page headed 14D932-0110-F1) and Jack's `.../14d932-0110-f1` (HTTP 200, names the
 > model). Proof: `scripts/mower-engine-record-test.js`, red 5 on the old page, green on the new.
 > **Not shown by the label:** that it has run. `MOWER_OUT_OF_SERVICE` stays until the first run.
-> Still unverified: the parts list (`var PARTS`) OEM numbers were chosen for the 14D935; none was
-> re-checked against the 14D932.
+> 📌 **12-15 ~5 PM, PARTS LIST CHECKED** against all 12 PartsTree diagram pages for 14D932-0110-F1 (real Edge).
+> The two engines share every serviceable part; they differ only in flywheel guard + blower housing.
+> Kept (same number): fuel filter 691035, carburetor 590944 (PartsTree: superseded to 84006242), rewind
+> starter 796497. Replaced: 593260/139-0720/RJ19LM/590750/691859/690970/692236 were on NEITHER engine's list
+> -> air filter **795066** (+ pre-cleaner 796254), armature **595959**, plug **692051** (now Champion RC12YC;
+> PartsTree names BR8ES), starter rope **697316**, governor spring **796926**, rocker cover gasket **796480**,
+> head gasket **799275**. Unverifiable cross-refs dropped (Oregon 30-094, Stens 165-064, Rotary 13921/6831).
+> New Amazon/eBay/Home Depot links opened live; Walmart shows a bot wall to automation, so it is unverified (old links too).
 
 ---
 

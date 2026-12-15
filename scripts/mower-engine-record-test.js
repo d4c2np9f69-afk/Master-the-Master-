@@ -50,5 +50,21 @@ ok(/14D935-0111-F1[^<]{0,80}replaced|replaced[^<]{0,80}14D935-0111-F1/i.test(htm
 // 5. deck serial unchanged
 ok(/<div class="spec-label">Serial<\/div><div class="spec-val">401338948<\/div>/.test(html), 'deck serial 401338948 is unchanged');
 
+// 6. #306 part 2 (12-15 ~5 PM): the PARTS list's ENGINE entries carry 14D932-0110-F1 numbers.
+//    Source: the 12 PartsTree diagram pages for 14d932-0110-f1, read in real Edge 12-15. The old list's
+//    593260 / 139-0720 / RJ19LM / 590750 / 691859 / 690970 / 692236 were on NEITHER engine's list.
+//    Same on both engines and kept: 691035 fuel filter, 590944 carburetor, 796497 rewind starter.
+const partsBlock = (html.match(/var PARTS = \[([\s\S]*?)\n\];/) || [])[1] || '';
+const entry = (name) => (partsBlock.match(new RegExp("\\{name:'" + name + "[^\\n]*")) || [''])[0];
+const want = {
+  'Spark Plug': '692051', 'Air Filter': '795066', 'Ignition Coil': '595959', 'Fuel Filter': '691035',
+  'Carburetor': '590944', 'WOTIAN 796497': '796497', 'Pull Cord': '697316', 'Engine Governor Spring': '796926',
+  'Valve Cover Gasket': '796480', 'Head Gasket': '799275',
+};
+const wrongParts = Object.keys(want).filter((n) => !entry(n).includes(want[n]));
+ok(partsBlock && wrongParts.length === 0, 'every engine part in PARTS carries its 14D932-0110-F1 PartsTree number', wrongParts.map((n) => n + ' -> ' + want[n]));
+const deadNums = ['593260', '139-0720', 'RJ19LM', '590750', '691859', '690970', '692236', '14D935'].filter((n) => partsBlock.includes(n));
+ok(partsBlock && deadNums.length === 0, 'no PARTS entry still names a number that is not on the 14D932 list (or 14D935)', deadNums);
+
 if (fails) { console.log('\n' + fails + ' MOWER-ENGINE-RECORD CHECK(S) FAILED'); process.exit(1); }
 console.log('\nmower-engine-record-test.js: clean - the record names the replacement engine');
