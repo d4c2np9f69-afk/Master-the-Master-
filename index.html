@@ -586,17 +586,19 @@ body.hmap-on .cart-fab{display:none}
   font-size:clamp(6.2px,1.35vw,17px);font-weight:700;letter-spacing:.4px;text-transform:uppercase;
   color:rgba(247,229,196,.7);text-shadow:0 1px 6px rgba(0,0,0,.75);line-height:1.15;
 }
+/* 12-15: the colour rules below carry .grd-hero-readout so they out-rank html.light .hs-* (0,3,0 > 0,2,1);
+   without it the light theme painted DEVICES near-black and WATER/LEAK dark onto this photo. */
 /* fixed light-on-dark status colours — this sits on a permanently dark photo,
    so the theme-relative tokens the card version uses would go dark-on-dark in light mode */
 .grd-hero-cell .hs-val{
   font-size:clamp(8px,1.75vw,23px);font-weight:700;line-height:1.15;margin:0;
   text-shadow:0 1px 6px rgba(0,0,0,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
 }
-.grd-hero-cell .hs-dim{color:rgba(247,241,231,.6)}
-.grd-hero-cell .hs-ok{color:#86efac}
-.grd-hero-cell .hs-warn{color:#ffd88a}
-.grd-hero-cell .hs-red,.grd-hero-cell .hs-bad{color:#ffa8a8}
-.grd-hero-cell .hs-neutral{color:rgba(247,241,231,.85)}
+.grd-hero-readout .grd-hero-cell .hs-dim{color:rgba(247,241,231,.6)}
+.grd-hero-readout .grd-hero-cell .hs-ok{color:#86efac}
+.grd-hero-readout .grd-hero-cell .hs-warn{color:#ffd88a}
+.grd-hero-readout .grd-hero-cell .hs-red,.grd-hero-readout .grd-hero-cell .hs-bad{color:#ffa8a8}
+.grd-hero-readout .grd-hero-cell .hs-neutral{color:rgba(247,241,231,.85)}
 /* ── Live mower readout inlaid on the Yard photo ──────────────────────────── */
 .yard-hero-readout{
   margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);

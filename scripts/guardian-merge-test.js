@@ -137,7 +137,24 @@ async function layoutChecks(pg, errs, dev) {
     // live walk 12-15: on the landing tab Mailbox/Vacuum/Clock stayed hidden until the 60 s tick,
     // because only opening the old GUARDIAN tab loaded them. beehiveOnline must load them once at boot.
     const boot = await pg.evaluate(() => { const f = String(window.beehiveOnline || ''); return ['loadLights', 'loadGarage', 'loadMail', 'loadVacuum', 'loadClock'].filter((n) => !new RegExp(n + '\\(\\)').test(f)); });
-    ok(boot.length === 0, 'when Beehive comes online at boot, the Lights/Garage/Mail/Vacuum/Clock cards load at once (not after 60 s)', boot);
+    // live walk 12-15 (peer's TV screenshot): the hero is a permanently DARK photo, but in the light
+    // theme `html.light .hs-neutral/.hs-warn/.hs-red` (0,2,1) out-ranked the hero's own colours
+    // (0,2,0) and painted DEVICES near-black and WATER dark amber onto it. Every status class must
+    // stay light on the hero in BOTH themes. (Light text = relative luminance well above the photo.)
+    const heroDark = await pg.evaluate(() => {
+      const lum = (rgb) => { const v = rgb.match(/\d+/g).slice(0, 3).map((n) => { n /= 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const el = document.getElementById('grd-devices'), keep = el.className, root = document.documentElement, theme = root.className, bad = [];
+      for (const t of ['light', '']) {
+        root.className = t;
+        for (const c of ['hs-dim', 'hs-ok', 'hs-warn', 'hs-red', 'hs-bad', 'hs-neutral']) {
+          el.className = 'hs-val ' + c; const col = getComputedStyle(el).color;
+          if (lum(col) < 0.35) bad.push((t || 'dark') + ':' + c + '=' + col);
+        }
+      }
+      el.className = keep; root.className = theme; return bad;
+    });
+    ok(heroDark.length === 0, 'every hero status colour stays LIGHT on the dark Guardian photo, light theme included', heroDark);
+    ok(boot.length === 0,'when Beehive comes online at boot, the Lights/Garage/Mail/Vacuum/Clock cards load at once (not after 60 s)', boot);
     ok(errs.length === 0, 'TV: no page errors after walking the tabs', errs);
     await ctx.close();
 
