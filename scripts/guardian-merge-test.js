@@ -134,6 +134,10 @@ async function layoutChecks(pg, errs, dev) {
     ok(jumped === 'clicked' && st.sec === 'home' && gTop !== null && gTop < 864 && gTop > -400, 'the garage "OPEN / CLOSE ON GUARDIAN" button lands on the garage card', { jumped, st, gTop });
     const kiosk = await pg.evaluate(() => /KIOSK_SECTIONS = \[[^\]]*guardian/.test(document.documentElement.innerHTML));
     ok(!kiosk, 'the kiosk rotation no longer lists a guardian stop');
+    // live walk 12-15: on the landing tab Mailbox/Vacuum/Clock stayed hidden until the 60 s tick,
+    // because only opening the old GUARDIAN tab loaded them. beehiveOnline must load them once at boot.
+    const boot = await pg.evaluate(() => { const f = String(window.beehiveOnline || ''); return ['loadLights', 'loadGarage', 'loadMail', 'loadVacuum', 'loadClock'].filter((n) => !new RegExp(n + '\\(\\)').test(f)); });
+    ok(boot.length === 0, 'when Beehive comes online at boot, the Lights/Garage/Mail/Vacuum/Clock cards load at once (not after 60 s)', boot);
     ok(errs.length === 0, 'TV: no page errors after walking the tabs', errs);
     await ctx.close();
 

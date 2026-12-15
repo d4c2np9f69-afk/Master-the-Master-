@@ -11364,6 +11364,10 @@ function beehiveOnline(base, d) {
     loadHomeStatus();
     loadUtilities();
     loadGuardian();
+    // #357 phase 2 (12-15): the Guardian cards now sit on the LANDING tab, which no tab-open ever
+    // loads, so Mailbox / Vacuum / Clock stayed hidden until the first 60 s tick (seen on the live
+    // walk). Load them ONCE here; after that hccTick owns them (no double polling, #183).
+    if (!window._grdCardsBooted) { window._grdCardsBooted = true; loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock(); }
   } else {
     var prompt = document.getElementById('haTokenPrompt');
     if (prompt) prompt.style.display = 'block';
