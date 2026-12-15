@@ -119,8 +119,9 @@ async function run(browser, states) {
     must('DEAD car banner: not an all-clear', !/No warnings from the car|Everything in Control/.test(d.car), d.car);
     must('DEAD night check: doors + lights say not reporting, no "All closed"/"All off"',
       /Doors \/ windows[^]*not reporting/.test(d.body) && /Lights[^]*not reporting/.test(d.body) && !/All closed \(locks not monitored\)/.test(d.body) && !/All off/.test(d.body), nc(d.body));
-    must('DEAD home status: dead light + dead door say not reporting, never "All off"/"All closed"',
-      /Lights\s*1 not reporting/.test(d.home) && /Doors\/Covers\s*1 not reporting/.test(d.home) && !/All off|All closed/.test(d.home), d.home);
+    // #357 phase 2 (12-15): the Home Status card was dropped (its rows duplicated the hero, Night Check and the cards).
+    // Its fake-green rules live on in the Night Check / doors / lights checks in this file.
+    must('Home Status card is gone (merged tab) - nothing renders a second, stale copy', d.home === '(missing)', d.home);
     must('DEAD: no page errors', d.errs.length === 0, d.errs);
     // 2026-12-11 live walk: banner said 'Bench online - 15 reporting' over 3 UNAVAILABLE studio rows.
     must('DEAD studio banner: an unavailable studio entity is not counted as reporting', /not reporting/.test(d.studio) && !/Bench online/.test(d.studio), d.studio);
@@ -134,8 +135,7 @@ async function run(browser, states) {
     must('LOWBATT vacuum: Docked, and NOT "charging" (HA reports no charging status)', /Docked/.test(g.vac) && !/charging/i.test(g.vac), g.vac);
     must('LOWBATT doors card footer: closed, never "secure"', /closed \(locks not monitored\)/.test(g.doorsCard) && !/secure/i.test(g.doorsCard), g.doorsCard);
     must('LOWBATT night check: an on repeater is not a light left on', /Lights[^]{0,40}All off/.test(g.body) && !/still on/.test(nc(g.body)), nc(g.body));
-    must('LOWBATT home status: repeater not a light on; car lock (unlocked on purpose) never a red CHECK',
-      /Lights\s*All off/.test(g.home) && !/CHECK/.test(g.home) && /No door locks monitored/.test(g.home) && /Doors\/Covers\s*All closed/.test(g.home), g.home);
+    must('LOWBATT: the car lock (unlocked on purpose) is never a red CHECK anywhere on the page', !/Locks[^]{0,20}CHECK/.test(g.body), nc(g.body));
     must('MOWER: engine down (#306) - Condition never a % and readiness never "health excellent"',
       /DOWN/.test(g.cond) && !/health excellent/.test(g.ready), { cond: g.cond, ready: g.ready });
     must('LOWBATT: no page errors', g.errs.length === 0, g.errs);
@@ -149,12 +149,12 @@ async function run(browser, states) {
     must('CAR/Ford: no visible cell is a permanent "--" (no-source rows are hidden, not blank)', g.painted2dash.length === 0, g.painted2dash);
 
     const l = await run(browser, base({ dead: false, lightOn: true }));
-    must('LIGHT ON home status: says 1 on', /Lights\s*1 on/.test(l.home), l.home);
+
     // 2026-12-11 live walk: light.all_lights is an HA GROUP of two cans already listed; it counted as a 9th device and a 2nd 'on'.
     must('LIGHT ON lights card: a light GROUP is not a device - "1 of 2 on", no "All Lights" row', /1 of 2 on/.test(l.extra.lightsBanner) && !l.extra.lightsRows.includes('All Lights'), [l.extra.lightsBanner, l.extra.lightsRows]);
     const z = await run(browser, base({ dead: false, noise: true }));
-    must('NOISE home status: a door battery-low flag, doorbell motion and a camera AI sensor are not open doors',
-      /Doors\/Covers\s*All closed/.test(z.home) && !/open/.test(z.home), z.home);
+    must('NOISE doors hero: a door battery-low flag, doorbell motion and a camera AI sensor are not open doors',
+      /ALL CLOSED/.test(z.doors) && !/OPEN/.test(z.doors), z.doors);
     must('LIGHT ON night check: headline never "All closed & off" while a light is on', !/All closed & off/.test(l.body) && /A few things need a look/.test(l.body) && /1 still on/.test(nc(l.body)), nc(l.body));
   } finally { await browser.close(); }
   console.log(fails ? `\n${fails} RENDER CHECK(S) FAILED` : '\nALL FAKE-GREEN RENDER CHECKS PASS');

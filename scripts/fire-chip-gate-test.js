@@ -212,7 +212,9 @@ async function main() {
     /Monitoring/i.test(quiet.note), quiet.note);
   check('all-clear card shows its list', quiet.shown);
   check('rows name the function, not the raw entity (Jeff 2026-10-19)',
-    /Carbon monoxide/.test(quiet.rows) && /Smoke/.test(quiet.rows), quiet.rows.slice(0, 90));
+    // #357 phase 2: the card now sits on the VISIBLE landing tab, so innerText carries the .sk label's
+    // CSS uppercase (it always rendered that way; the hidden GUARDIAN section used to mask it).
+    /Carbon monoxide/i.test(quiet.rows) && /Smoke/i.test(quiet.rows) && !/binary_sensor|sensor\./.test(quiet.rows), quiet.rows.slice(0, 90));
 
   // ── LIVENESS. Two real failures, and one FALSE alarm that cost a morning. ──
   //

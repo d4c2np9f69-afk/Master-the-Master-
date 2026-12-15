@@ -44,7 +44,7 @@ async function main() {
   const results = {};
 
   results.navSections = await page.evaluate(() => {
-    var ids = ['home', 'weather', 'irr', 'yard', 'guardian', 'car'];
+    var ids = ['home', 'weather', 'irr', 'yard', 'car'];   // #357 phase 2: GUARDIAN is inside HOME
     return ids.map((id) => {
       try {
         document.getElementById({ irr: 'pick-water', yard: 'pick-mower' }[id] || ('snav-' + id)).click();   // #357: WATERING/MOWER = YARD picker
@@ -70,7 +70,7 @@ async function main() {
   });
 
   results.guardianChips = await page.evaluate(() => {
-    document.getElementById('snav-guardian').click();
+    document.getElementById('snav-home').click();   // #357 phase 2: the chips live on the merged HOME/GUARDIAN tab
     return Array.from(document.querySelectorAll('.hive-chip')).map((c) => {
       try { c.click(); return 'ok'; } catch (e) { return 'ERR:' + e.message; }
     });

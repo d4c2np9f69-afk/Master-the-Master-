@@ -192,7 +192,7 @@ const check = (name, ok, detail) => {
     realFails.length === 0, realFails.slice(0, 2).join(' | '));
 
   // #357 phase 3: IRRIGATION is the WATERING side of the YARD tab (picker), not a tab of its own.
-  const map = { home: ['home'], weather: ['weather'], yard: ['yard', 'pick-mower'], irrigation: ['yard', 'pick-water'], guardian: ['guardian'], car: ['car'] };
+  const map = { home: ['home'], weather: ['weather'], yard: ['yard', 'pick-mower'], irrigation: ['yard', 'pick-water'], car: ['car'] };   // #357 phase 2: GUARDIAN is inside HOME
   for (const id of Object.keys(map)) {
     if (map[id][1]) await yardSide(map[id][1]); else await page.click('#snav-' + map[id][0]);
     await page.waitForTimeout(700);

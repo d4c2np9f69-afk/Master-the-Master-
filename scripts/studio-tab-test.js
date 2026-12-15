@@ -98,7 +98,7 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
   // ── 6. REGRESSION — every OTHER section must still open ──────────────────────
   // #357 phase 3: MOWER / WATERING are the two sides of the YARD tab's picker.
   for (const [id, nav, pick] of [['home', 'snav-home'], ['weather', 'snav-weather'], ['yard', 'snav-yard', 'pick-mower'],
-                           ['irrigation', 'snav-yard', 'pick-water'], ['guardian', 'snav-guardian'], ['car', 'snav-car']]) {
+                           ['irrigation', 'snav-yard', 'pick-water'], ['car', 'snav-car']]) {
     await page.locator('#' + nav).click();
     if (pick) await page.locator('#' + pick).click();
     await page.waitForTimeout(350);

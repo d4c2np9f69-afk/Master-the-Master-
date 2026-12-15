@@ -2158,7 +2158,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 </div>
 
 <!-- ══ SECTION HEROES (above nav per Jeff's 07-14 layout redesign) ═══════ -->
-<div class="hero-slot active" id="hero-home">
+<div class="hero-slot" id="hero-home">
   <div class="house-hero">
     <img src="./images/hero-home-dusk.jpg" alt="Loewen Home">
     <div class="house-hero-overlay"></div>
@@ -2281,7 +2281,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div>
   </div>
 </div>
-<div class="hero-slot" id="hero-guardian">
+<div class="hero-slot active" id="hero-guardian">
   <div class="sec-hero sec-hero-guardian">
     <img src="./images/hero-guardian.jpg" alt="Home Guardian — Protect · Monitor · Automate" loading="lazy" onerror="this.style.display='none'">
     <div class="sec-hero-overlay">
@@ -2345,7 +2345,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 <!-- ══ SECTION NAV ═══════════════════════════════════════════════════════════ -->
 <nav class="sec-nav" role="navigation" aria-label="Sections">
   <button class="snav-btn active" id="snav-home" onclick="hccSection('home',this)">
-    <span class="snav-icon">&#127968;</span><span>HOME</span>
+    <span class="snav-icon">&#128737;&#65039;</span><span>301 GUARDIAN</span>
   </button>
   <button class="snav-btn" id="snav-hmap" onclick="hccSection('hmap',this)">
     <span class="snav-icon">&#128506;&#65039;</span><span>HMAP / INVENTORY</span>
@@ -2356,9 +2356,6 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </button>
   <button class="snav-btn" id="snav-yard" onclick="hccSection(window._yardView||'yard',this)">
     <span class="snav-icon">&#127807;</span><span>YARD</span>
-  </button>
-  <button class="snav-btn" id="snav-guardian" onclick="hccSection('guardian',this)">
-    <span class="snav-icon">&#128737;&#65039;</span><span>GUARDIAN</span>
   </button>
   <button class="snav-btn" id="snav-car" onclick="hccSection('car',this)">
     <span class="snav-icon">&#128663;</span><span>CAR</span>
@@ -2371,7 +2368,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 <!-- ══════════════════════════════════════════════════════════════════════════
      SECTION 1: HOME  (Security + Smart Home + Safety)
      ══════════════════════════════════════════════════════════════════════════ -->
-<div id="section-home" class="hcc-section active">
+<div id="section-home" class="hcc-section active"><!-- #357 phase 2 (Jeff 12-15 13:33 "Yes build it and make it live"): HOME + GUARDIAN = ONE tab, "301 GUARDIAN". Order per docs/app/phase2_guardian_merge_overlap.md. -->
 
   <div class="content">
 
@@ -2398,6 +2395,67 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <span style="font-size:22px;flex-shrink:0">🚨</span>
       <div class="home-alert-strip-text" id="homeAlertText">NWS Alert active — tap to view</div>
       <span style="font-size:16px;color:rgba(252,165,165,.6)">&#8250;</span>
+    </div>
+
+    <!-- GUARDIAN STATUS CARD -->
+    <div class="card" id="guardianCard">
+      <div class="card-title">&#128737;&#65039; Home Guardian <span id="guardianConn" class="irr-conn"></span></div>
+      <div id="guardianBanner" class="wx-banner wx-banner-lg wx-load">&#128737;&#65039; Checking the house&hellip;</div>
+
+      <!-- The 8 live house checks moved onto the Guardian photo at the top of
+           this section (08-06). Deliberately not duplicated here — the grd-*
+           ids must stay unique or loadGuardian() writes to a hidden copy. -->
+      <div class="grd-checks" id="guardianChecks"></div>
+
+      <div class="grd-actions">
+        <button class="btn-full btn-gray" onclick="guardianNightCheck()">&#127765; NIGHT CHECK</button>
+        <button class="btn-full btn-gray" onclick="guardianAwayMode()">&#128663; AWAY MODE</button>
+        <button class="btn-full btn-gray" onclick="guardianDetails()">&#128203; SYSTEM DETAILS</button>
+        <button class="btn-full btn-gray" onclick="guardianTestAlerts()">&#128276; TEST ALERTS</button>
+      </div>
+
+      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadGuardian()">&#128260; Refresh</button>
+      <div class="wx-note">Live from Beehive &middot; auto-refreshes every minute</div>
+    </div>
+
+    <!-- SMOKE & CO — Jeff, 2026-10-18: "This is the smoke/carbon monoxide detector I went with.
+         I want to integrate this into HA and the app loewenhome.com. I also want it to trigger
+         the siren if it goes off and it shows up in the Guardian page."
+         Kidde 20SAR-W (smoke) / 30CUAR-W (smoke + CO), via the Kidde-HomeSafe HACS integration.
+         The siren half is automation `hcc_smoke_co_alarm`, which fires the `hcc_siren` EVENT
+         rather than touching switch.house_alarm directly -- the same single-owner rule the panic
+         button follows, which also buys the grandfather-clock announcement for free.
+         Like Doors & Contacts below, this card exists because the hero chip can only show one
+         word, and in a fire Jeff needs to know WHICH alarm. -->
+    <div class="card cat-safety" id="smokeCard" style="display:none">
+      <div class="card-title">&#128680; Smoke &amp; CO <span id="smokeConn" class="irr-conn"></span></div>
+      <div id="smokeBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
+      <ul class="spec-list" id="smokeList" style="display:none"></ul>
+      <!-- 2026-10-19, Jeff: "I want it reporting everything it can report to the app" / "All those
+           sensor readings need to show in the app". The Kidde integration exposes 28 device
+           entities, not the 3 alarms. Every measurable one goes in smokeDetail; the 8 fault
+           sensors collapse into smokeFaults so a healthy unit shows ONE green line instead of
+           eight rows of "off" that nobody would ever read -- and any fault that IS set gets its
+           own loud red row naming it.
+           DELIBERATELY NOT ADDED: the hush, test and identify controls. Those SOUND THE ALARM, and
+           Jeff's standing rule (2026-10-13, after a night-mode test turned on five things he had
+           off) is never to set off a house device unannounced. A stray tap in a family app is
+           exactly that. This card REPORTS; it does not actuate. -->
+      <ul class="spec-list" id="smokeDetail" style="display:none"></ul>
+      <div id="smokeFaults" class="wx-banner" style="display:none"></div>
+      <div class="wx-note" id="smokeNote">Live from Beehive</div>
+    </div>
+
+    <!-- DOORS & CONTACTS — Jeff, 2026-08-26: "there is no where in the Guardian section that
+         shows the door sensors, that needs to be added". The hero cell only ever showed a COUNT
+         ("SECURE" / "2 OPEN"), so there was no way to see WHICH door, how its battery was doing,
+         or how long it had been standing open. Every row here is a real contact -- see
+         hccDoorSensors() for what is deliberately excluded and why. -->
+    <div class="card cat-safety" id="doorsCard" style="display:none">
+      <div class="card-title">&#128682; Doors &amp; Contacts <span id="doorsConn" class="irr-conn"></span></div>
+      <div id="doorsBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
+      <ul class="spec-list" id="doorsList" style="display:none"></ul>
+      <div class="wx-note" id="doorsNote">Live from Beehive</div>
     </div>
 
     <!-- Security / Cameras -->
@@ -2431,20 +2489,6 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
           <span class="hcc-badge-next">OFFLINE</span>
         </div>
       </div>
-    </div>
-
-    <!-- HOUSE PLAN — 2026-09-22. The living plan of the house (rooms to the laser walk, all 78
-         numbered devices, the Rev D ductwork, quantities for quotes) is a claude.ai artifact.
-         Real <a target="_blank"> on purpose: window.open is dead in the installed iOS PWA.
-         Editing on that page needs the device signed in to Claude; viewing the link does too
-         until Jeff shares it. Source: docs/house-plan/. OPEN_ITEMS #198. -->
-    <div class="card" id="housePlanCard">
-      <div class="card-title">&#127968; House Plan</div>
-      <ul class="spec-list">
-        <li><span class="sk">What</span><span class="sv">Rooms &bull; 78 devices &bull; ductwork &bull; quantities for quotes</span></li>
-        <li><span class="sk">Edit</span><span class="sv">Drag a dot, add a device &mdash; it saves for everyone</span></li>
-      </ul>
-      <a href="#" onclick="hccSection('hmap',document.getElementById('snav-hmap'));return false;" class="btn-full btn-green" style="display:block;text-align:center;text-decoration:none">&#128506; Open the House Map &amp; Inventory</a>
     </div>
 
     <!-- THERMOSTAT - 2026-10-26. Meross MTS300 wired to the Tempstar packaged unit, live in HA
@@ -2725,21 +2769,305 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div>
 
 
+    <!-- LIGHTS & PLUGS — controls HA light.* + switch.* (SYLVANIA WiFi plugs);
+         irrigation switches are excluded so this never fires the sprinklers. -->
+    <div class="card" id="lightsCard">
+      <div class="card-title">&#128161; Lights &amp; Plugs <span id="lightsConn" class="irr-conn"></span></div>
+      <div id="lightsBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
+      <div id="lightsMaster" style="display:none">
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <button class="btn-full btn-green" onclick="lightsAll(true)">&#128161; ALL ON</button>
+          <button class="btn-full btn-gray" onclick="lightsAll(false)">&#9788; ALL OFF</button>
+        </div>
+        <div id="lightsBrightRow" style="display:none;gap:8px;margin-bottom:4px">
+          <button class="btn-full btn-gray" onclick="lightsBrightness(100)">100%</button>
+          <button class="btn-full btn-gray" onclick="lightsBrightness(50)">50%</button>
+          <button class="btn-full btn-gray" onclick="lightsBrightness(25)">25%</button>
+        </div>
+        <div id="lightsList"></div>
+      </div>
+      <div id="lightsHint" style="display:none;font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0 2px">No lights or plugs in Beehive yet. Add a smart plug (Smart Life &rarr; then the HA <b>Tuya</b> integration) and it shows up here automatically to control &amp; automate.</div>
+      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadLights()">&#128260; Refresh</button>
+      <div class="wx-note">Live from Beehive</div>
+    </div>
+
+    <!-- GARAGE DOOR — myQ via Beehive; shows when a cover/switch.*garage* entity exists.
+         Two independent entity shapes, per the SONOFF MINI DRY plan (docs/beehive/garage_door_sonoff_mini_dry_setup_2026-08-06.md):
+         a plain `switch.*` momentary relay (Matter, no position) and -- once the Zigbee
+         contact sensor is added later -- a separate `binary_sensor.*` for real open/closed
+         state. cover.* (ratgdo, if ever adopted instead) still renders the original way. -->
+    <div class="card" id="garageCard" style="display:none">
+      <div class="card-title">&#128663; Garage Door <span id="garageConn" class="irr-conn"></span></div>
+      <div id="garageBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
+      <div id="garageControls" style="display:none">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+          <div id="garageIcon" style="font-size:36px;line-height:1">&#128663;</div>
+          <div style="flex:1">
+            <div id="garageState" style="font-size:18px;font-weight:800;letter-spacing:.5px;color:var(--text)">--</div>
+            <div id="garageChanged" style="font-size:11px;color:var(--muted)"></div>
+          </div>
+        </div>
+        <div id="garageCoverBtns" style="display:flex;gap:8px;margin-bottom:8px">
+          <button class="btn-full btn-green" id="garageOpenBtn" onclick="garageToggle('open')">&#9650; OPEN</button>
+          <button class="btn-full btn-gray" id="garageCloseBtn" onclick="garageToggle('close')">&#9660; CLOSE</button>
+        </div>
+        <div id="garageSwitchBtns" style="display:none;margin-bottom:8px">
+          <button class="btn-full btn-green" id="garageTriggerBtn" onclick="garageToggle('trigger')">&#128663; TRIGGER DOOR</button>
+        </div>
+        <ul class="spec-list" id="garageSpecs">
+          <li><span class="sk">Name</span><span class="sv">Garage Door</span></li>
+          <li><span class="sk">Position</span><span class="sv">--</span></li>
+          <li><span class="sk">Connection</span><span class="sv">--</span></li>
+        </ul>
+      </div>
+      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadGarage()">&#128260; Refresh</button>
+      <div class="wx-note" id="garageNote">Live from Beehive</div>
+    </div>
+
+    <!-- MAILBOX -- built 2026-08-27 the evening the mailbox sensor came back to life.
+         It had been ORPHANED and silent since 08-23 at LQI 0; a re-pair put it at 76.
+         Everything here is fed by automation.hcc_mail_arrived_mailbox_door_opened, which
+         writes the helpers below. If this card ever reads "--", check that automation first,
+         not this code. -->
+    <style>
+      @keyframes mailGlow {
+        0%,100% { box-shadow:0 0 0 0 rgba(34,197,94,.55); }
+        50%     { box-shadow:0 0 18px 5px rgba(34,197,94,.30); }
+      }
+      @keyframes mailNudge {
+        0%,88%,100% { transform:translateY(0) rotate(0deg); }
+        92%         { transform:translateY(-4px) rotate(-7deg); }
+        96%         { transform:translateY(-2px) rotate(5deg); }
+      }
+      #mailHero { display:flex; align-items:center; gap:14px; padding:14px; border-radius:14px;
+                  border:1px solid var(--line,rgba(255,255,255,.12)); margin-bottom:10px; }
+      #mailHero.is-here { border-color:var(--ok); animation:mailGlow 2.4s ease-in-out infinite; }
+      #mailHero.is-here #mailIcon { animation:mailNudge 3.2s ease-in-out infinite; }
+      #mailIcon { font-size:40px; line-height:1; }
+      #mailHeadline { font-size:19px; font-weight:900; letter-spacing:.6px; }
+      #mailSub { font-size:12px; color:var(--muted); margin-top:2px; }
+      .mail-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0 4px; }
+      .mail-stat { text-align:center; padding:9px 4px; border-radius:11px;
+                   border:1px solid var(--line,rgba(255,255,255,.10)); }
+      .mail-stat b { display:block; font-size:16px; font-weight:900; }
+      .mail-stat span { font-size:10px; letter-spacing:.7px; color:var(--muted); text-transform:uppercase; }
+      #mailRecent { font-size:11px; color:var(--muted); margin-top:8px; line-height:1.7; word-break:break-word; }
+      /* "You've got mail" -- Jeff's picture, 2026-08-27. Hidden unless mail is actually in.
+         It fires ONCE on arrival (mailPop) then settles into a slow breathe, so a card left
+         open on the wall iPad all afternoon is not strobing at anybody. */
+      @keyframes mailPop {
+        0%   { opacity:0; transform:scale(.55) rotate(-9deg); }
+        55%  { opacity:1; transform:scale(1.12) rotate(3deg); }
+        75%  { transform:scale(.97) rotate(-2deg); }
+        100% { opacity:1; transform:scale(1) rotate(0deg); }
+      }
+      @keyframes mailBreathe {
+        0%,100% { transform:scale(1);    filter:drop-shadow(0 0 4px rgba(34,197,94,.35)); }
+        50%     { transform:scale(1.035); filter:drop-shadow(0 0 14px rgba(34,197,94,.60)); }
+      }
+      #mailGotWrap { display:none; text-align:center; margin:2px 0 12px; }
+      /* margin:auto is what actually centres this, NOT the text-align:center above.
+         Measured 2026-09-09 with a Playwright harness against live HA data: the img
+         computes to display:block, and text-align only centres INLINE content, so the
+         picture sat hard left with leftGap 43px vs rightGap 1283px on Jeff's 1536px
+         screen. The text-align rule is kept because it centres correctly if this ever
+         becomes inline again. */
+      #mailGotImg  { width:100%; max-width:210px; height:auto; border-radius:12px;
+                     margin-left:auto; margin-right:auto;
+                     animation:mailPop .85s cubic-bezier(.2,1.5,.4,1) both,
+                               mailBreathe 3.4s ease-in-out 1s infinite; }
+      /* margin:auto, not text-align -- same block-element trap fixed above 2026-09-09. */
+      #mailEvidenceWrap { margin:6px 0 10px; }
+      #mailEvidenceCap  { font-size:12px; color:var(--muted); margin-bottom:4px; text-align:center; }
+      #mailEvidenceImg  { display:block; width:100%; max-width:420px; height:auto;
+                          margin-left:auto; margin-right:auto;
+                          border-radius:10px; border:1px solid var(--border); }
+    </style>
+    <div class="card" id="mailCard" style="display:none">
+      <div class="card-title">&#128235; Mailbox <span id="mailConn" class="irr-conn"></span></div>
+      <div id="mailBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
+      <div id="mailBody" style="display:none">
+        <div id="mailGotWrap"><img id="mailGotImg" src="./images/youve-got-mail.jpg" alt="You&#39;ve got mail" loading="lazy"></div>
+        <div id="mailHero">
+          <div id="mailIcon">&#128235;</div>
+          <div style="flex:1">
+            <div id="mailHeadline">--</div>
+            <div id="mailSub"></div>
+          </div>
+        </div>
+        <button class="btn-full btn-green" id="mailGotBtn" style="display:none;margin-bottom:4px" onclick="mailCollected()">&#128233; GOT THE MAIL</button>
+        <!-- WHO OPENED THE BOX -- 2026-09-09. Jeff: the 09-09 09:28 "delivery" was HIM taking
+             the trash out. The 08-27 rule ("only the FIRST open of the day counts") cannot tell
+             the carrier from Jeff when Jeff opens it first, and doors were TESTED as a
+             discriminator that day and FAILED (all 4 recorded events had a door open in the
+             preceding 45 min). So this does not guess -- automation.hcc_mail_evidence_capture
+             photographs the driveway on every box-open and this shows Jeff the picture. -->
+        <div id="mailEvidenceWrap" style="display:none">
+          <div id="mailEvidenceCap"></div>
+          <img id="mailEvidenceImg" alt="Driveway at the moment the mailbox opened" loading="lazy">
+        </div>
+        <div class="mail-stats">
+          <div class="mail-stat"><b id="mailAvg">--</b><span>Average</span></div>
+          <div class="mail-stat"><b id="mailEarliest">--</b><span>Earliest</span></div>
+          <div class="mail-stat"><b id="mailLatest">--</b><span>Latest</span></div>
+        </div>
+        <div id="mailRecent"></div>
+      </div>
+      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadMail()">&#128260; Refresh</button>
+      <div class="wx-note" id="mailNote">Live from Beehive</div>
+    </div>
+
+    <!-- ROBOT VACUUM — its own card; only shows when a vacuum.* entity exists -->
+    <div class="card" id="vacuumCard" style="display:none">
+      <div class="card-title">&#129302; <span id="vacName">Robot Vacuum</span> <span id="vacConn" class="irr-conn"></span></div>
+      <div id="vacBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
+      <div class="grd-actions">
+        <button class="btn-full btn-green" onclick="vacDo('start')">&#9654; Clean</button>
+        <button class="btn-full btn-gray" onclick="vacDo('pause')">&#9208;&#65039; Pause</button>
+        <button class="btn-full btn-gray" onclick="vacDo('return_to_base')">&#127968; Dock</button>
+        <button class="btn-full btn-gray" onclick="vacDo('locate')">&#128269; Find</button>
+      </div>
+      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadVacuum()">&#128260; Refresh</button>
+      <div class="wx-note">Live from Beehive</div>
+    </div>
+
+    <!-- GRANDFATHER CLOCK — 2026-09-24. Jeff: "Can you put controls to run everything in the
+         guardian section." HA is the clock (automation.hcc_grandfather_clock, :00/:15/:30/:45,
+         quiet 22:01-06:00); the Beast is the amplifier (HCC-Scripts\chime_listener.py plays
+         event hcc_chime on the Bluetooth speaker ONLY, never the TV). Test buttons fire that
+         same event, so they prove the whole chain, not just this button. -->
+    <div class="card" id="clockCard" style="display:none">
+      <div class="card-title">&#128368;&#65039; Grandfather Clock <span id="clockConn" class="irr-conn"></span></div>
+      <div id="clockBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
+      <div class="grd-actions">
+        <button type="button" class="btn-full btn-gray" id="clockBtn" onclick="clockToggle('input_boolean.grandfather_clock')" disabled>Clock&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_quarter_chimes" data-label="Quarter chimes (:15/:45)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Quarter chimes&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_morning_weather" data-label="7 AM weather" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>7 AM weather&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_anthem" data-label="7 AM anthem" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Anthem&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_holidays" data-label="Holidays (7 AM)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Holidays&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_noon_temperatures" data-label="Noon temperatures" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Noon temps&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_house_status" data-label="House status (9/3/9)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>House status&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_night_forecast" data-label="10 PM forecast + moon" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>10 PM forecast&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_speak_warnings" data-label="Spoken warnings" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Warnings&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_angela_arriving" data-label="Angela 15 min out" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Angela&hellip;</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin:6px 0 0">Each switch shows what is set NOW &mdash; green = on. Tap it to flip.</div>
+      <div style="font-size:10px;font-weight:700;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;margin:10px 0 6px">Test a chime</div>
+      <div class="grd-actions">
+        <button type="button" class="btn-full btn-gray" onclick="clockTest('quarter')">&#128276; :15</button>
+        <button type="button" class="btn-full btn-gray" onclick="clockTest('half')">&#128276; :30</button>
+        <button type="button" class="btn-full btn-gray" onclick="clockTest('threequarter')">&#128276; :45</button>
+        <button type="button" class="btn-full btn-gray" onclick="clockTest('hour')">&#128368;&#65039; Hour</button>
+        <button type="button" class="btn-full btn-gray" onclick="clockWeatherTest()">&#128483;&#65039; Weather</button>
+        <button type="button" class="btn-full btn-gray" onclick="clockAnthemTest()">&#127930; Anthem</button>
+        <button type="button" class="btn-full btn-gray" onclick="clockWeatherTest(CLOCK_NIGHT_AUTO)">&#127769; 10 PM</button>
+      </div>
+      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadClock()">&#128260; Refresh</button>
+      <div class="wx-note" id="clockNote">Silent 10:10 PM &ndash; 8 AM (the 10 PM strike still plays; alarms always play) &bull; plays on the QFX speaker by the clock, never the TV</div>
+    </div>
+
+    <!-- QUICK ACTIONS — moved here from the HOME "Hart of the Hive" photo overlay per Jeff 07-31;
+         same actions, no more picture, just a clean icon grid. -->
+    <div class="card cat-safety">
+      <div class="card-title">&#9889; Quick Actions</div>
+      <div class="hive-chips">
+        <div class="hive-chip hc-light" onclick="toggleTheme()" id="hiveTheme" title="Switch light / dark">
+          <span class="hive-chip-icon" id="hiveThemeIcon">&#9728;&#65039;</span>
+          <span class="hive-chip-lbl" id="hiveThemeLbl">LIGHT</span>
+        </div>
+        <div class="hive-chip hc-alexa" onclick="openAlexaApp()" title="Open Alexa app">
+          <span class="hive-chip-icon">&#127908;</span>
+          <span class="hive-chip-lbl">ALEXA</span>
+        </div>
+        <div class="hive-chip hc-cast" onclick="castOpen()" title="Cast to TV">
+          <span class="hive-chip-icon">&#128250;</span>
+          <span class="hive-chip-lbl">CAST</span>
+        </div>
+        <div class="hive-chip hc-accounts" onclick="hiveShowAccounts()" title="Connected accounts">
+          <span class="hive-chip-icon">&#128273;</span>
+          <span class="hive-chip-lbl">ACCOUNTS</span>
+        </div>
+        <div class="hive-chip hc-voice" onclick="hiveShowVoice()" title="Alexa voice skills">
+          <span class="hive-chip-icon">&#128266;</span>
+          <span class="hive-chip-lbl">VOICE</span>
+        </div>
+        <div class="hive-chip hc-watch" onclick="fireTvOpen()" title="Fire TV Remote">
+          <span class="hive-chip-icon">&#128250;</span>
+          <span class="hive-chip-lbl">WATCH</span>
+          <span class="hive-dot" id="fireTvDot" style="background:#444;top:3px;right:3px"></span>
+        </div>
+        <div class="hive-chip hc-appletv" onclick="appleTvOpen()" title="Apple TV remote + open any app on the TV">
+          <span class="hive-chip-icon">&#63743;</span>
+          <span class="hive-chip-lbl">APPLE TV</span>
+        </div>
+        <div class="hive-chip hc-sling" onclick="appleTvApp('Sling')" title="Open Sling on the Apple TV (the 60&quot; Vizio)">
+          <span class="hive-chip-icon">&#9654;&#65039;</span>
+          <span class="hive-chip-lbl">SLING TV</span>
+        </div>
+        <!-- SLING HERE - watch on THIS device. Added 2026-08-27 at Jeff's request: "have the Sling
+             app to where I can open it and watch it from the app on the kitchen iPad".
+             The chip above is a REMOTE - it tells the Apple TV to open Sling on the big screen.
+             This one plays Sling on the device you are holding.
+             WHY IT IS AN <a> AND NOT AN onclick: the wall iPad runs this app as an INSTALLED PWA,
+             where window.open() is a silent no-op (07-31: ~20 dead buttons). A real anchor with
+             target=_blank hands off to Safari and works. Do NOT "tidy" this into an onclick.
+             The old code comment nearby says the iPad "can no longer install apps" and concludes
+             you must watch on the TV instead. That conclusion is STALE: Jeff photo-confirmed
+             watch.sling.com playing live TV in that iPad's Safari on 2026-08-05. You cannot
+             install the APP; the WEB PLAYER is fine. -->
+        <a class="hive-chip hc-slingweb" href="https://watch.sling.com" target="_blank" rel="noopener" title="Watch Sling right here on this device (works on the kitchen iPad)">
+          <span class="hive-chip-icon">&#128241;</span>
+          <span class="hive-chip-lbl">SLING HERE</span>
+        </a>
+        <div class="hive-chip hc-braves" onclick="appleTvApp('MLB')" title="Open MLB on the Apple TV (the 60&quot; Vizio)">
+          <span class="hive-chip-icon">&#9918;</span>
+          <span class="hive-chip-lbl">BRAVES TV</span>
+        </div>
+        <!-- ⛔ BRAVES HERE — REMOVED 2026-08-29. DO NOT ADD IT BACK. READ THIS FIRST.
+             Jeff, 08-29 07:59: "I pay for Braves Vision that comes through MLB. When I login
+             and try and watch the Braves game it wants me to download the app."
+             He said the same thing on 2026-08-14: "the brave button now ask me to download
+             the app from mlb."
+
+             🔴 THE 2026-08-27 RESTORE NOTE THAT USED TO SIT HERE WAS WRONG. It claimed
+             "braves.tv is a WEB player, never an app install" and restored the chip on that
+             basis. Both halves are false, verified 08-29:
+               1. braves.tv is not a player at all — it 301s to
+                  mlb.com/live-stream-games/subscribe/braves, a SUBSCRIBE landing page.
+                  Identical 1,191,829-byte response to an iPad UA and a desktop UA, so
+                  "Request Desktop Website" does not change it either.
+               2. MLB DELIBERATELY BLOCKS BROWSER PLAYBACK ON iOS/iPadOS and redirects to
+                  the app. That is their platform policy, not a bug and not a login state.
+                  There is no official workaround.
+             And this iPad (Air 2, iPadOS 15) cannot install the MLB app. So the web route is
+             closed at both ends: MLB will not play in Safari, and the app will not install.
+
+             ✅ WHAT DOES WORK, AND IS STILL HERE: the BRAVES TV chip above, which tells the
+             Apple TV to open MLB on the big screen. Verified 08-29 — the Apple TV's source
+             list contains "MLB" and "Sling" exactly as those chips send them, and it was
+             playing Sling at the time of checking.
+             ⚠️ SLING HERE is NOT affected and must stay: watch.sling.com returns 200 with no
+             redirect and Jeff photo-confirmed it playing on that same iPad on 2026-08-05.
+             Sling's web player works on iPadOS; MLB's does not. They are not the same case. -->
+      </div>
+    </div>
+
+    <!-- HOUSE PLAN — 2026-09-22. The living plan of the house (rooms to the laser walk, all 78
+         numbered devices, the Rev D ductwork, quantities for quotes) is a claude.ai artifact.
+         Real <a target="_blank"> on purpose: window.open is dead in the installed iOS PWA.
+         Editing on that page needs the device signed in to Claude; viewing the link does too
+         until Jeff shares it. Source: docs/house-plan/. OPEN_ITEMS #198. -->
+    <div class="card" id="housePlanCard">
+      <div class="card-title">&#127968; House Plan</div>
+      <ul class="spec-list">
+        <li><span class="sk">What</span><span class="sv">Rooms &bull; every device &bull; ductwork &bull; quantities for quotes</span></li>
+        <li><span class="sk">Edit</span><span class="sv">Drag a dot, add a device &mdash; it saves for everyone</span></li>
+      </ul>
+      <a href="#" onclick="hccSection('hmap',document.getElementById('snav-hmap'));return false;" class="btn-full btn-green" style="display:block;text-align:center;text-decoration:none">&#128506; Open the House Map &amp; Inventory</a>
+    </div>
+
     <!-- Connected Accounts — now rendered into grdModal via hiveShowAccounts() -->
     <div id="connAcctCard" style="display:none">
-      <div class="acct-row" onclick="acctToggle('acct-ha')">
-        <span class="acct-icon">&#127968;</span>
-        <div class="acct-info"><div class="acct-name">Beehive &bull; Home Assistant</div><div class="acct-desc" id="acct-ha-desc">Long-Lived Access Token</div></div>
-        <span class="acct-badge acct-badge-no" id="acct-ha-badge">NOT SET</span>
-      </div>
-      <div class="acct-form" id="acct-ha">
-        <input id="acct-ha-token" type="password" placeholder="Paste HA Long-Lived Token&hellip;" autocomplete="off" class="acct-input">
-        <div style="display:flex;gap:8px;margin-top:0">
-          <button onclick="acctSaveHa()" style="flex:1;padding:9px;background:linear-gradient(135deg,#1a3a5f,#0d2040);border:1px solid rgba(74,158,255,.4);border-radius:8px;color:#7dbaff;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:.5px">&#128275; SAVE TOKEN</button>
-          <button onclick="acctClear('ha')" title="Remove saved token" class="acct-clear" style="padding:9px 14px;background:rgba(255,0,0,.08);border:1px solid rgba(255,0,0,.2);border-radius:8px;font-size:13px;font-weight:800;cursor:pointer">&#10005;</button>
-        </div>
-        <div id="acct-ha-msg" style="font-size:11px;text-align:center;margin-top:7px;min-height:14px"></div>
-      </div>
       <div class="acct-row" onclick="acctToggle('acct-lux')">
         <span class="acct-icon">&#127777;&#65039;</span>
         <div class="acct-info"><div class="acct-name">LUX Thermostat</div><div class="acct-desc" id="acct-lux-desc">LUX Connected Home account</div></div>
@@ -2779,13 +3107,6 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
           <div id="beehiveVersion" style="font-size:10px;color:var(--muted);margin-top:1px">Home Assistant</div>
         </div>
         <button onclick="checkBeehive(true)" class="icon-btn">&#128260;</button>
-      </div>
-      <div id="beehiveTokenInline" style="display:none;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.25);border-radius:10px;padding:12px;margin-bottom:10px">
-        <div style="font-size:11px;font-weight:800;color:var(--gold);margin-bottom:6px">&#128273; Paste Your Token to Connect</div>
-        <div style="font-size:10px;color:var(--muted);margin-bottom:8px;line-height:1.5">In Beehive: tap your name (bottom left) &rarr; Security &rarr; Long-Lived Access Tokens &rarr; Create Token &rarr; copy &rarr; paste below</div>
-        <input id="haTokenInline" type="password" placeholder="Paste token here&hellip;" class="minput" style="width:100%;box-sizing:border-box;border:1px solid rgba(212,175,55,.3);border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:8px;font-family:inherit">
-        <button onclick="saveHaTokenInline()" style="width:100%;padding:10px;background:linear-gradient(135deg,#5a3e00,#3a2800);border:1px solid rgba(212,175,55,.4);border-radius:8px;color:rgba(212,175,55,.95);font-size:12px;font-weight:800;letter-spacing:.5px;cursor:pointer">&#128275; CONNECT TO BEEHIVE</button>
-        <div id="haTokenInlineStatus" style="font-size:11px;text-align:center;margin-top:8px;min-height:16px"></div>
       </div>
       <button onclick="openBeehive()" class="btn-beehive" id="openBeehiveBtn">OPEN BEEHIVE &#8599;</button>
 
@@ -3715,419 +4036,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 <!-- ══════════════════════════════════════════════════════════════════════════
      SECTION 5: HOME GUARDIAN  (whole-home safety + security + HVAC)
      ══════════════════════════════════════════════════════════════════════════ -->
-<div id="section-guardian" class="hcc-section">
-
-  <div class="content">
-
-    <!-- GUARDIAN STATUS CARD -->
-    <div class="card" id="guardianCard">
-      <div class="card-title">&#128737;&#65039; Home Guardian <span id="guardianConn" class="irr-conn"></span></div>
-      <div id="guardianBanner" class="wx-banner wx-banner-lg wx-load">&#128737;&#65039; Checking the house&hellip;</div>
-
-      <!-- The 8 live house checks moved onto the Guardian photo at the top of
-           this section (08-06). Deliberately not duplicated here — the grd-*
-           ids must stay unique or loadGuardian() writes to a hidden copy. -->
-      <div class="grd-checks" id="guardianChecks"></div>
-
-      <div class="grd-actions">
-        <button class="btn-full btn-gray" onclick="guardianNightCheck()">&#127765; NIGHT CHECK</button>
-        <button class="btn-full btn-gray" onclick="guardianAwayMode()">&#128663; AWAY MODE</button>
-        <button class="btn-full btn-gray" onclick="guardianDetails()">&#128203; SYSTEM DETAILS</button>
-        <button class="btn-full btn-gray" onclick="guardianTestAlerts()">&#128276; TEST ALERTS</button>
-      </div>
-
-      <!-- HOUSE MAP, LIVE (2026-09-25, Jeff: "made the map live ... lights that show status").
-           The floor plan at /docs/house-plan/ reads this device's ha_token and paints a status
-           light on every device. Same-origin link, same tab: the plan has a "<- HCC app" button
-           to come back (an installed iOS PWA has no back button). -->
-      <a class="btn-full btn-gray" href="/docs/house-plan/" style="display:block;text-align:center;text-decoration:none;margin-top:8px;box-sizing:border-box">&#127968; HOUSE MAP &middot; LIVE DEVICE STATUS</a>
-
-      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadGuardian()">&#128260; Refresh</button>
-      <div class="wx-note">Live from Beehive &middot; auto-refreshes every minute</div>
-    </div>
-
-    <!-- SMOKE & CO — Jeff, 2026-10-18: "This is the smoke/carbon monoxide detector I went with.
-         I want to integrate this into HA and the app loewenhome.com. I also want it to trigger
-         the siren if it goes off and it shows up in the Guardian page."
-         Kidde 20SAR-W (smoke) / 30CUAR-W (smoke + CO), via the Kidde-HomeSafe HACS integration.
-         The siren half is automation `hcc_smoke_co_alarm`, which fires the `hcc_siren` EVENT
-         rather than touching switch.house_alarm directly -- the same single-owner rule the panic
-         button follows, which also buys the grandfather-clock announcement for free.
-         Like Doors & Contacts below, this card exists because the hero chip can only show one
-         word, and in a fire Jeff needs to know WHICH alarm. -->
-    <div class="card cat-safety" id="smokeCard" style="display:none">
-      <div class="card-title">&#128680; Smoke &amp; CO <span id="smokeConn" class="irr-conn"></span></div>
-      <div id="smokeBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
-      <ul class="spec-list" id="smokeList" style="display:none"></ul>
-      <!-- 2026-10-19, Jeff: "I want it reporting everything it can report to the app" / "All those
-           sensor readings need to show in the app". The Kidde integration exposes 28 device
-           entities, not the 3 alarms. Every measurable one goes in smokeDetail; the 8 fault
-           sensors collapse into smokeFaults so a healthy unit shows ONE green line instead of
-           eight rows of "off" that nobody would ever read -- and any fault that IS set gets its
-           own loud red row naming it.
-           DELIBERATELY NOT ADDED: the hush, test and identify controls. Those SOUND THE ALARM, and
-           Jeff's standing rule (2026-10-13, after a night-mode test turned on five things he had
-           off) is never to set off a house device unannounced. A stray tap in a family app is
-           exactly that. This card REPORTS; it does not actuate. -->
-      <ul class="spec-list" id="smokeDetail" style="display:none"></ul>
-      <div id="smokeFaults" class="wx-banner" style="display:none"></div>
-      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadGuardian()">&#128260; Refresh</button>
-      <div class="wx-note" id="smokeNote">Live from Beehive</div>
-    </div>
-
-    <!-- DOORS & CONTACTS — Jeff, 2026-08-26: "there is no where in the Guardian section that
-         shows the door sensors, that needs to be added". The hero cell only ever showed a COUNT
-         ("SECURE" / "2 OPEN"), so there was no way to see WHICH door, how its battery was doing,
-         or how long it had been standing open. Every row here is a real contact -- see
-         hccDoorSensors() for what is deliberately excluded and why. -->
-    <div class="card cat-safety" id="doorsCard" style="display:none">
-      <div class="card-title">&#128682; Doors &amp; Contacts <span id="doorsConn" class="irr-conn"></span></div>
-      <div id="doorsBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
-      <ul class="spec-list" id="doorsList" style="display:none"></ul>
-      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadGuardian()">&#128260; Refresh</button>
-      <div class="wx-note" id="doorsNote">Live from Beehive</div>
-    </div>
-
-    <!-- QUICK ACTIONS — moved here from the HOME "Hart of the Hive" photo overlay per Jeff 07-31;
-         same actions, no more picture, just a clean icon grid. -->
-    <div class="card cat-safety">
-      <div class="card-title">&#9889; Quick Actions</div>
-      <div class="hive-chips">
-        <div class="hive-chip hc-light" onclick="toggleTheme()" id="hiveTheme" title="Switch light / dark">
-          <span class="hive-chip-icon" id="hiveThemeIcon">&#9728;&#65039;</span>
-          <span class="hive-chip-lbl" id="hiveThemeLbl">LIGHT</span>
-        </div>
-        <div class="hive-chip hc-alexa" onclick="openAlexaApp()" title="Open Alexa app">
-          <span class="hive-chip-icon">&#127908;</span>
-          <span class="hive-chip-lbl">ALEXA</span>
-        </div>
-        <div class="hive-chip hc-cast" onclick="castOpen()" title="Cast to TV">
-          <span class="hive-chip-icon">&#128250;</span>
-          <span class="hive-chip-lbl">CAST</span>
-        </div>
-        <div class="hive-chip hc-hive" onclick="openBeehive()" id="hiveBeehive" title="Beehive status">
-          <span class="hive-dot" id="hiveDot" style="background:#444"></span>
-          <span class="hive-chip-icon">&#129303;</span>
-          <span class="hive-chip-lbl">HIVE</span>
-        </div>
-        <div class="hive-chip hc-accounts" onclick="hiveShowAccounts()" title="Connected accounts">
-          <span class="hive-chip-icon">&#128273;</span>
-          <span class="hive-chip-lbl">ACCOUNTS</span>
-        </div>
-        <div class="hive-chip hc-voice" onclick="hiveShowVoice()" title="Alexa voice skills">
-          <span class="hive-chip-icon">&#128266;</span>
-          <span class="hive-chip-lbl">VOICE</span>
-        </div>
-        <div class="hive-chip hc-watch" onclick="fireTvOpen()" title="Fire TV Remote">
-          <span class="hive-chip-icon">&#128250;</span>
-          <span class="hive-chip-lbl">WATCH</span>
-          <span class="hive-dot" id="fireTvDot" style="background:#444;top:3px;right:3px"></span>
-        </div>
-        <div class="hive-chip hc-appletv" onclick="appleTvOpen()" title="Apple TV remote + open any app on the TV">
-          <span class="hive-chip-icon">&#63743;</span>
-          <span class="hive-chip-lbl">APPLE TV</span>
-        </div>
-        <div class="hive-chip hc-sling" onclick="appleTvApp('Sling')" title="Open Sling on the Apple TV (the 60&quot; Vizio)">
-          <span class="hive-chip-icon">&#9654;&#65039;</span>
-          <span class="hive-chip-lbl">SLING TV</span>
-        </div>
-        <!-- SLING HERE - watch on THIS device. Added 2026-08-27 at Jeff's request: "have the Sling
-             app to where I can open it and watch it from the app on the kitchen iPad".
-             The chip above is a REMOTE - it tells the Apple TV to open Sling on the big screen.
-             This one plays Sling on the device you are holding.
-             WHY IT IS AN <a> AND NOT AN onclick: the wall iPad runs this app as an INSTALLED PWA,
-             where window.open() is a silent no-op (07-31: ~20 dead buttons). A real anchor with
-             target=_blank hands off to Safari and works. Do NOT "tidy" this into an onclick.
-             The old code comment nearby says the iPad "can no longer install apps" and concludes
-             you must watch on the TV instead. That conclusion is STALE: Jeff photo-confirmed
-             watch.sling.com playing live TV in that iPad's Safari on 2026-08-05. You cannot
-             install the APP; the WEB PLAYER is fine. -->
-        <a class="hive-chip hc-slingweb" href="https://watch.sling.com" target="_blank" rel="noopener" title="Watch Sling right here on this device (works on the kitchen iPad)">
-          <span class="hive-chip-icon">&#128241;</span>
-          <span class="hive-chip-lbl">SLING HERE</span>
-        </a>
-        <div class="hive-chip hc-braves" onclick="appleTvApp('MLB')" title="Open MLB on the Apple TV (the 60&quot; Vizio)">
-          <span class="hive-chip-icon">&#9918;</span>
-          <span class="hive-chip-lbl">BRAVES TV</span>
-        </div>
-        <!-- ⛔ BRAVES HERE — REMOVED 2026-08-29. DO NOT ADD IT BACK. READ THIS FIRST.
-             Jeff, 08-29 07:59: "I pay for Braves Vision that comes through MLB. When I login
-             and try and watch the Braves game it wants me to download the app."
-             He said the same thing on 2026-08-14: "the brave button now ask me to download
-             the app from mlb."
-
-             🔴 THE 2026-08-27 RESTORE NOTE THAT USED TO SIT HERE WAS WRONG. It claimed
-             "braves.tv is a WEB player, never an app install" and restored the chip on that
-             basis. Both halves are false, verified 08-29:
-               1. braves.tv is not a player at all — it 301s to
-                  mlb.com/live-stream-games/subscribe/braves, a SUBSCRIBE landing page.
-                  Identical 1,191,829-byte response to an iPad UA and a desktop UA, so
-                  "Request Desktop Website" does not change it either.
-               2. MLB DELIBERATELY BLOCKS BROWSER PLAYBACK ON iOS/iPadOS and redirects to
-                  the app. That is their platform policy, not a bug and not a login state.
-                  There is no official workaround.
-             And this iPad (Air 2, iPadOS 15) cannot install the MLB app. So the web route is
-             closed at both ends: MLB will not play in Safari, and the app will not install.
-
-             ✅ WHAT DOES WORK, AND IS STILL HERE: the BRAVES TV chip above, which tells the
-             Apple TV to open MLB on the big screen. Verified 08-29 — the Apple TV's source
-             list contains "MLB" and "Sling" exactly as those chips send them, and it was
-             playing Sling at the time of checking.
-             ⚠️ SLING HERE is NOT affected and must stay: watch.sling.com returns 200 with no
-             redirect and Jeff photo-confirmed it playing on that same iPad on 2026-08-05.
-             Sling's web player works on iPadOS; MLB's does not. They are not the same case. -->
-        <div class="hive-chip hc-beehive" onclick="openBeehive()" id="hiveBeehiveBtn" title="Open Beehive dashboard">
-          <span class="hive-dot" id="hiveDot2" style="background:#444"></span>
-          <span class="hive-chip-icon">&#127793;</span>
-          <span class="hive-chip-lbl">OPEN BEEHIVE</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Home Status — populated when HA token available -->
-    <div id="homeStatusCard" style="display:none" class="card cat-status">
-      <div class="card-title">&#127968; Home Status</div>
-      <div id="homeStatusRows"></div>
-      <div style="margin-top:8px">
-        <button onclick="loadHomeStatus()" class="btn-full btn-gray" style="font-size:11px">&#128260; Refresh Status</button>
-      </div>
-    </div>
-
-    <!-- LIGHTS & PLUGS — controls HA light.* + switch.* (SYLVANIA WiFi plugs);
-         irrigation switches are excluded so this never fires the sprinklers. -->
-    <div class="card" id="lightsCard">
-      <div class="card-title">&#128161; Lights &amp; Plugs <span id="lightsConn" class="irr-conn"></span></div>
-      <div id="lightsBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
-      <div id="lightsMaster" style="display:none">
-        <div style="display:flex;gap:8px;margin-bottom:8px">
-          <button class="btn-full btn-green" onclick="lightsAll(true)">&#128161; ALL ON</button>
-          <button class="btn-full btn-gray" onclick="lightsAll(false)">&#9788; ALL OFF</button>
-        </div>
-        <div id="lightsBrightRow" style="display:none;gap:8px;margin-bottom:4px">
-          <button class="btn-full btn-gray" onclick="lightsBrightness(100)">100%</button>
-          <button class="btn-full btn-gray" onclick="lightsBrightness(50)">50%</button>
-          <button class="btn-full btn-gray" onclick="lightsBrightness(25)">25%</button>
-        </div>
-        <div id="lightsList"></div>
-      </div>
-      <div id="lightsHint" style="display:none;font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0 2px">No lights or plugs in Beehive yet. Add a smart plug (Smart Life &rarr; then the HA <b>Tuya</b> integration) and it shows up here automatically to control &amp; automate.</div>
-      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadLights()">&#128260; Refresh</button>
-      <div class="wx-note">Live from Beehive</div>
-    </div>
-
-    <!-- GARAGE DOOR — myQ via Beehive; shows when a cover/switch.*garage* entity exists.
-         Two independent entity shapes, per the SONOFF MINI DRY plan (docs/beehive/garage_door_sonoff_mini_dry_setup_2026-08-06.md):
-         a plain `switch.*` momentary relay (Matter, no position) and -- once the Zigbee
-         contact sensor is added later -- a separate `binary_sensor.*` for real open/closed
-         state. cover.* (ratgdo, if ever adopted instead) still renders the original way. -->
-    <div class="card" id="garageCard" style="display:none">
-      <div class="card-title">&#128663; Garage Door <span id="garageConn" class="irr-conn"></span></div>
-      <div id="garageBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
-      <div id="garageControls" style="display:none">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
-          <div id="garageIcon" style="font-size:36px;line-height:1">&#128663;</div>
-          <div style="flex:1">
-            <div id="garageState" style="font-size:18px;font-weight:800;letter-spacing:.5px;color:var(--text)">--</div>
-            <div id="garageChanged" style="font-size:11px;color:var(--muted)"></div>
-          </div>
-        </div>
-        <div id="garageCoverBtns" style="display:flex;gap:8px;margin-bottom:8px">
-          <button class="btn-full btn-green" id="garageOpenBtn" onclick="garageToggle('open')">&#9650; OPEN</button>
-          <button class="btn-full btn-gray" id="garageCloseBtn" onclick="garageToggle('close')">&#9660; CLOSE</button>
-        </div>
-        <div id="garageSwitchBtns" style="display:none;margin-bottom:8px">
-          <button class="btn-full btn-green" id="garageTriggerBtn" onclick="garageToggle('trigger')">&#128663; TRIGGER DOOR</button>
-        </div>
-        <ul class="spec-list" id="garageSpecs">
-          <li><span class="sk">Name</span><span class="sv">Garage Door</span></li>
-          <li><span class="sk">Position</span><span class="sv">--</span></li>
-          <li><span class="sk">Connection</span><span class="sv">--</span></li>
-        </ul>
-      </div>
-      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadGarage()">&#128260; Refresh</button>
-      <div class="wx-note" id="garageNote">Live from Beehive</div>
-    </div>
-
-    <!-- MAILBOX -- built 2026-08-27 the evening the mailbox sensor came back to life.
-         It had been ORPHANED and silent since 08-23 at LQI 0; a re-pair put it at 76.
-         Everything here is fed by automation.hcc_mail_arrived_mailbox_door_opened, which
-         writes the helpers below. If this card ever reads "--", check that automation first,
-         not this code. -->
-    <style>
-      @keyframes mailGlow {
-        0%,100% { box-shadow:0 0 0 0 rgba(34,197,94,.55); }
-        50%     { box-shadow:0 0 18px 5px rgba(34,197,94,.30); }
-      }
-      @keyframes mailNudge {
-        0%,88%,100% { transform:translateY(0) rotate(0deg); }
-        92%         { transform:translateY(-4px) rotate(-7deg); }
-        96%         { transform:translateY(-2px) rotate(5deg); }
-      }
-      #mailHero { display:flex; align-items:center; gap:14px; padding:14px; border-radius:14px;
-                  border:1px solid var(--line,rgba(255,255,255,.12)); margin-bottom:10px; }
-      #mailHero.is-here { border-color:var(--ok); animation:mailGlow 2.4s ease-in-out infinite; }
-      #mailHero.is-here #mailIcon { animation:mailNudge 3.2s ease-in-out infinite; }
-      #mailIcon { font-size:40px; line-height:1; }
-      #mailHeadline { font-size:19px; font-weight:900; letter-spacing:.6px; }
-      #mailSub { font-size:12px; color:var(--muted); margin-top:2px; }
-      .mail-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0 4px; }
-      .mail-stat { text-align:center; padding:9px 4px; border-radius:11px;
-                   border:1px solid var(--line,rgba(255,255,255,.10)); }
-      .mail-stat b { display:block; font-size:16px; font-weight:900; }
-      .mail-stat span { font-size:10px; letter-spacing:.7px; color:var(--muted); text-transform:uppercase; }
-      #mailRecent { font-size:11px; color:var(--muted); margin-top:8px; line-height:1.7; word-break:break-word; }
-      /* "You've got mail" -- Jeff's picture, 2026-08-27. Hidden unless mail is actually in.
-         It fires ONCE on arrival (mailPop) then settles into a slow breathe, so a card left
-         open on the wall iPad all afternoon is not strobing at anybody. */
-      @keyframes mailPop {
-        0%   { opacity:0; transform:scale(.55) rotate(-9deg); }
-        55%  { opacity:1; transform:scale(1.12) rotate(3deg); }
-        75%  { transform:scale(.97) rotate(-2deg); }
-        100% { opacity:1; transform:scale(1) rotate(0deg); }
-      }
-      @keyframes mailBreathe {
-        0%,100% { transform:scale(1);    filter:drop-shadow(0 0 4px rgba(34,197,94,.35)); }
-        50%     { transform:scale(1.035); filter:drop-shadow(0 0 14px rgba(34,197,94,.60)); }
-      }
-      #mailGotWrap { display:none; text-align:center; margin:2px 0 12px; }
-      /* margin:auto is what actually centres this, NOT the text-align:center above.
-         Measured 2026-09-09 with a Playwright harness against live HA data: the img
-         computes to display:block, and text-align only centres INLINE content, so the
-         picture sat hard left with leftGap 43px vs rightGap 1283px on Jeff's 1536px
-         screen. The text-align rule is kept because it centres correctly if this ever
-         becomes inline again. */
-      #mailGotImg  { width:100%; max-width:210px; height:auto; border-radius:12px;
-                     margin-left:auto; margin-right:auto;
-                     animation:mailPop .85s cubic-bezier(.2,1.5,.4,1) both,
-                               mailBreathe 3.4s ease-in-out 1s infinite; }
-      /* margin:auto, not text-align -- same block-element trap fixed above 2026-09-09. */
-      #mailEvidenceWrap { margin:6px 0 10px; }
-      #mailEvidenceCap  { font-size:12px; color:var(--muted); margin-bottom:4px; text-align:center; }
-      #mailEvidenceImg  { display:block; width:100%; max-width:420px; height:auto;
-                          margin-left:auto; margin-right:auto;
-                          border-radius:10px; border:1px solid var(--border); }
-    </style>
-    <div class="card" id="mailCard" style="display:none">
-      <div class="card-title">&#128235; Mailbox <span id="mailConn" class="irr-conn"></span></div>
-      <div id="mailBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
-      <div id="mailBody" style="display:none">
-        <div id="mailGotWrap"><img id="mailGotImg" src="./images/youve-got-mail.jpg" alt="You&#39;ve got mail" loading="lazy"></div>
-        <div id="mailHero">
-          <div id="mailIcon">&#128235;</div>
-          <div style="flex:1">
-            <div id="mailHeadline">--</div>
-            <div id="mailSub"></div>
-          </div>
-        </div>
-        <button class="btn-full btn-green" id="mailGotBtn" style="display:none;margin-bottom:4px" onclick="mailCollected()">&#128233; GOT THE MAIL</button>
-        <!-- WHO OPENED THE BOX -- 2026-09-09. Jeff: the 09-09 09:28 "delivery" was HIM taking
-             the trash out. The 08-27 rule ("only the FIRST open of the day counts") cannot tell
-             the carrier from Jeff when Jeff opens it first, and doors were TESTED as a
-             discriminator that day and FAILED (all 4 recorded events had a door open in the
-             preceding 45 min). So this does not guess -- automation.hcc_mail_evidence_capture
-             photographs the driveway on every box-open and this shows Jeff the picture. -->
-        <div id="mailEvidenceWrap" style="display:none">
-          <div id="mailEvidenceCap"></div>
-          <img id="mailEvidenceImg" alt="Driveway at the moment the mailbox opened" loading="lazy">
-        </div>
-        <div class="mail-stats">
-          <div class="mail-stat"><b id="mailAvg">--</b><span>Average</span></div>
-          <div class="mail-stat"><b id="mailEarliest">--</b><span>Earliest</span></div>
-          <div class="mail-stat"><b id="mailLatest">--</b><span>Latest</span></div>
-        </div>
-        <div id="mailRecent"></div>
-      </div>
-      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadMail()">&#128260; Refresh</button>
-      <div class="wx-note" id="mailNote">Live from Beehive</div>
-    </div>
-
-    <!-- ROBOT VACUUM — its own card; only shows when a vacuum.* entity exists -->
-    <div class="card" id="vacuumCard" style="display:none">
-      <div class="card-title">&#129302; <span id="vacName">Robot Vacuum</span> <span id="vacConn" class="irr-conn"></span></div>
-      <div id="vacBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
-      <div class="grd-actions">
-        <button class="btn-full btn-green" onclick="vacDo('start')">&#9654; Clean</button>
-        <button class="btn-full btn-gray" onclick="vacDo('pause')">&#9208;&#65039; Pause</button>
-        <button class="btn-full btn-gray" onclick="vacDo('return_to_base')">&#127968; Dock</button>
-        <button class="btn-full btn-gray" onclick="vacDo('locate')">&#128269; Find</button>
-      </div>
-      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadVacuum()">&#128260; Refresh</button>
-      <div class="wx-note">Live from Beehive</div>
-    </div>
-
-    <!-- GRANDFATHER CLOCK — 2026-09-24. Jeff: "Can you put controls to run everything in the
-         guardian section." HA is the clock (automation.hcc_grandfather_clock, :00/:15/:30/:45,
-         quiet 22:01-06:00); the Beast is the amplifier (HCC-Scripts\chime_listener.py plays
-         event hcc_chime on the Bluetooth speaker ONLY, never the TV). Test buttons fire that
-         same event, so they prove the whole chain, not just this button. -->
-    <div class="card" id="clockCard" style="display:none">
-      <div class="card-title">&#128368;&#65039; Grandfather Clock <span id="clockConn" class="irr-conn"></span></div>
-      <div id="clockBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
-      <div class="grd-actions">
-        <button type="button" class="btn-full btn-gray" id="clockBtn" onclick="clockToggle('input_boolean.grandfather_clock')" disabled>Clock&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_quarter_chimes" data-label="Quarter chimes (:15/:45)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Quarter chimes&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_morning_weather" data-label="7 AM weather" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>7 AM weather&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_anthem" data-label="7 AM anthem" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Anthem&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_holidays" data-label="Holidays (7 AM)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Holidays&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_noon_temperatures" data-label="Noon temperatures" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Noon temps&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_house_status" data-label="House status (9/3/9)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>House status&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_night_forecast" data-label="10 PM forecast + moon" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>10 PM forecast&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_speak_warnings" data-label="Spoken warnings" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Warnings&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_angela_arriving" data-label="Angela 15 min out" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Angela&hellip;</button>
-      </div>
-      <div style="font-size:11px;color:var(--muted);margin:6px 0 0">Each switch shows what is set NOW &mdash; green = on. Tap it to flip.</div>
-      <div style="font-size:10px;font-weight:700;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;margin:10px 0 6px">Test a chime</div>
-      <div class="grd-actions">
-        <button type="button" class="btn-full btn-gray" onclick="clockTest('quarter')">&#128276; :15</button>
-        <button type="button" class="btn-full btn-gray" onclick="clockTest('half')">&#128276; :30</button>
-        <button type="button" class="btn-full btn-gray" onclick="clockTest('threequarter')">&#128276; :45</button>
-        <button type="button" class="btn-full btn-gray" onclick="clockTest('hour')">&#128368;&#65039; Hour</button>
-        <button type="button" class="btn-full btn-gray" onclick="clockWeatherTest()">&#128483;&#65039; Weather</button>
-        <button type="button" class="btn-full btn-gray" onclick="clockAnthemTest()">&#127930; Anthem</button>
-        <button type="button" class="btn-full btn-gray" onclick="clockWeatherTest(CLOCK_NIGHT_AUTO)">&#127769; 10 PM</button>
-      </div>
-      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadClock()">&#128260; Refresh</button>
-      <div class="wx-note" id="clockNote">Silent 10:10 PM &ndash; 8 AM (the 10 PM strike still plays; alarms always play) &bull; plays on the QFX speaker by the clock, never the TV</div>
-    </div>
-
-    <!-- Safety & Emergency (moved from HOME 07-14) -->
-    <div class="sec-hdr" style="margin-top:16px">
-      <span class="sec-hdr-icon">&#128737;&#65039;</span>
-      <span class="sec-hdr-label">Safety &bull; Emergency</span>
-    </div>
-
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:12px;padding:9px 12px;background:rgba(224,28,28,.06);border:1px solid rgba(224,28,28,.2);border-radius:10px">
-      &#128680; <b style="color:var(--text)">Panic</b> &mdash; tap the red <b style="color:var(--text)">911 EMERGENCY</b> hotspot on the White House Dispatch card (HOME) to sound the alarm sirens + lights and alert Jeff, Angela &amp; Braxton. (Call 911 yourself if needed.)
-    </div>
-
-    <div style="font-size:10px;font-weight:700;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px">SAFETY MODULES</div>
-    <div class="hcc-module-list">
-      <div class="hcc-module-row hcc-module-future">
-        <span class="hcc-module-icon">&#128737;&#65039;</span>
-        <div class="hcc-module-info">
-          <div class="hcc-module-name">DIY Zigbee Alarm &amp; Safety Layer</div>
-          <div class="hcc-module-desc">Siren + smoke/CO/gas/leak/freeze sensors + water-main shutoff, all into Beehive. Panic fires from the Dispatch card.</div>
-        </div>
-        <span class="hcc-badge-future">PLANNED</span>
-      </div>
-      <div class="hcc-module-row hcc-module-future" id="garageModulePlanned" style="display:none">
-        <span class="hcc-module-icon">&#128663;</span>
-        <div class="hcc-module-info">
-          <div class="hcc-module-name">Garage Door (SONOFF MINI DRY &rarr; Beehive)</div>
-          <div class="hcc-module-desc">Wire + pair the SONOFF MINI DRY relay (Matter) and adopt it in Beehive. A trigger button appears here automatically &mdash; add a Zigbee door sensor later for real open/closed status.</div>
-        </div>
-        <span class="hcc-badge-future">SETUP</span>
-      </div>
-    </div>
-
-    <!-- SETUP HINT (shown until Beehive token is set) -->
-    <div class="card" id="guardianSetupCard" style="display:none">
-      <div class="card-title">&#128737;&#65039; Connect Beehive</div>
-      <div style="font-size:12px;color:var(--muted);line-height:1.6">Home Guardian watches your people, utilities, HVAC, garage, doors and devices through Beehive (Home Assistant). Go to the <b>HOME</b> tab and connect your Beehive token, then these checks go live. Rows marked <i>&ldquo;Sensor pending&rdquo;</i> light up as you add each sensor.</div>
-    </div>
-
-  </div>
-</div><!-- /section-guardian -->
+<!-- #357 phase 2: the GUARDIAN section was merged into #section-home (12-15). Dropped there: Home Status card, Safety/Emergency note + PLANNED module list, the "go to HOME" setup hint. -->
 
 <!-- ══════════════════════════════════════════════════════════════════════════
      SECTION 6: VEHICLES  (Mercedes GLE 350 + Ford F-250 Super Duty)
@@ -4606,7 +4515,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   <div class="card" id="studioDoorCard" style="display:none">
     <div class="card-title">&#128682; Garage Door &amp; Motion <span style="font-size:10px;color:var(--muted);font-weight:600">READ-ONLY</span></div>
     <div id="studioDoorRows"></div>
-    <button class="btn-full btn-gray" style="margin-top:10px" onclick="hccSection('guardian',document.getElementById('snav-guardian'));setTimeout(function(){hccScroll('garageCard')},60)">&#128737;&#65039; OPEN / CLOSE ON GUARDIAN &#8594;</button>
+    <button class="btn-full btn-gray" style="margin-top:10px" onclick="hccSection('home',document.getElementById('snav-home'));setTimeout(function(){hccScroll('garageCard')},60)">&#128737;&#65039; OPEN / CLOSE ON GUARDIAN &#8594;</button>
     <div style="font-size:11px;color:var(--muted);margin-top:8px">
       Open in the afternoon heat is <b>correct</b> and is never flagged. Still open after
       <b>10 PM</b> is a real finding &mdash; that push is wanted.
@@ -10150,6 +10059,9 @@ function hmapOpen() {
   if (!window._hmapSized) { window._hmapSized = true; window.addEventListener('resize', hmapSize); window.addEventListener('orientationchange', function(){ setTimeout(hmapSize, 300); }); }
 }
 function hccSection(id, btn) {
+  // #357 phase 2 (12-15): GUARDIAN is merged into HOME ("301 GUARDIAN"). Old callers that ask for
+  // 'guardian' (kiosk, jump buttons, swipe) land on the one tab.
+  if (id === 'guardian') id = 'home';
   document.querySelectorAll('.hcc-section').forEach(function(s){s.classList.remove('active')});
   document.querySelectorAll('.snav-btn').forEach(function(b){b.classList.remove('active')});
   document.querySelectorAll('.hero-slot').forEach(function(h){h.classList.remove('active')});
@@ -10168,7 +10080,7 @@ function hccSection(id, btn) {
     if (pm) pm.classList.toggle('active', id === 'yard');
     if (pw) pw.classList.toggle('active', id === 'irrigation');
   }
-  var hero = document.getElementById('hero-' + id);
+  var hero = document.getElementById('hero-' + (id === 'home' ? 'guardian' : id));
   if (hero) hero.classList.add('active');
   // 🔴 2026-09-05: the `!window._irrLoaded` guard meant this fetched ONCE, ever. Opening
   // the IRRIGATION tab again showed the same frozen snapshot. Zones start and stop on
@@ -10179,9 +10091,9 @@ function hccSection(id, btn) {
     if (!window._droughtLoaded) { window._droughtLoaded = true; loadDrought(); } }
   if (id === 'home') {
     if (!window._beehiveChecked) { window._beehiveChecked = true; checkBeehive(false); }
-    loadUtilities(); loadCameras(); loadHomeStatus(); loadThermostat(); loadStation();
+    loadUtilities(); loadCameras(); loadThermostat(); loadStation();
+    loadGuardian(); loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock();
   }
-  if (id === 'guardian') { loadGuardian(); loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock(); }
   if (id === 'car') { carSwitchVehicle(_activeVehicle); }
   if (id === 'yard') { mowerSync(false); }
   if (id === 'studio') { loadStudio(); }
@@ -10246,8 +10158,8 @@ function hccSection(id, btn) {
               the belt to its braces, and it is deliberately tiny.
    ═══════════════════════════════════════════════════════════════════════════════════ */
 (function(){
-  var KIOSK_SECTIONS = ['home','weather','irrigation','yard','guardian','car'];
-  var KIOSK_NAV      = ['snav-home','snav-weather','pick-water','pick-mower','snav-guardian','snav-car'];   // #357: WATERING/MOWER are the YARD picker now
+  var KIOSK_SECTIONS = ['home','weather','irrigation','yard','car'];   // #357 phase 2: guardian is inside home
+  var KIOSK_NAV      = ['snav-home','snav-weather','pick-water','pick-mower','snav-car'];   // #357: WATERING/MOWER are the YARD picker now
   var DRIFT_PX = 6;        // max pixels of anti-burn-in drift, each direction
 
   function kioskWanted(){
@@ -10424,7 +10336,7 @@ function hccSection(id, btn) {
 (function(){
   // #357 phase 3: swipe walks the TABS in bar order (STUDIO included - it was missing). MOWER and
   // WATERING are one YARD tab; swiping onto YARD opens the side last picked.
-  var TABS=['home','hmap','weather','yard','guardian','car','studio'];
+  var TABS=['home','hmap','weather','yard','car','studio'];
   var startX=0, startY=0, startScrollY=0;
   var THRESHOLD=60, MAX_VERT=80;
   var _hScrollEl=null, _hScrollStart=0;
@@ -10516,7 +10428,7 @@ var FIRE_TV_ENTITY = 'media_player.fire_tv_viewing_room';
 
 function fireTvOpen() {
   if (!getHaToken()) {
-    grdShow('&#128250; Fire TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Connect Beehive on the <b>HOME</b> tab first to control the Fire TV.</div>');
+    grdShow('&#128250; Fire TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Connect Beehive on the <b>301 GUARDIAN</b> tab first to control the Fire TV.</div>');
     return;
   }
   grdShow('&#128250; Fire TV', '<div style="color:var(--muted);text-align:center;padding:20px 0">Loading Fire TV&hellip;</div>');
@@ -10623,7 +10535,7 @@ var ATV_APPS = [
 
 function appleTvOpen() {
   if (!getHaToken()) {
-    grdShow('&#63743; Apple TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Connect Beehive on the <b>HOME</b> tab first to control the Apple TV.</div>');
+    grdShow('&#63743; Apple TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Connect Beehive on the <b>301 GUARDIAN</b> tab first to control the Apple TV.</div>');
     return;
   }
   grdShow('&#63743; Apple TV', '<div style="color:var(--muted);text-align:center;padding:20px 0">Loading Apple TV&hellip;</div>');
@@ -10840,7 +10752,7 @@ function carCmdFail(title, r, e) {
   } else if (r.status === 404) {
     hint = 'Service mbapi2020.' + r.service + ' not registered. Is mbapi2020 installed + loaded in Beehive via HACS?';
   } else if (r.status === 401) {
-    hint = 'HA token rejected. Re-login on the HOME tab.';
+    hint = 'HA token rejected. Re-login on the 301 GUARDIAN tab.';
   } else if (r.status === 502) {
     hint = 'Beehive unreachable via Nabu Casa. Check that Nabu Casa / HA Cloud is enabled in Beehive.';
   } else {
@@ -10849,14 +10761,14 @@ function carCmdFail(title, r, e) {
   grdShow(title, 'Failed (HTTP ' + r.status + ')' + (detail ? ': ' + detail : '') + '<br><br><span style="font-size:11px;color:var(--muted)">' + hint + '</span>');
 }
 function carRemoteStart() {
-  if (!getHaToken()) { grdShow('Remote Start', 'Connect Beehive first (HOME tab).'); return; }
+  if (!getHaToken()) { grdShow('Remote Start', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
   carMbSvc('engine_start').then(function(r){
     if (r.ok) { grdShow('&#128273; Remote Start', 'Command sent to Mercedes. Engine should start within 30 seconds &mdash; runs for about 10 minutes.<br><span style="font-size:11px;color:var(--muted)">If nothing happens, open CAR > Settings > Entity Scan to check connection status.</span>'); setTimeout(loadCar, 8000); }
     else carCmdFail('&#128273; Remote Start', r);
   }).catch(function(e){ carCmdFail('&#128273; Remote Start', null, e); });
 }
 function carRemoteStop() {
-  if (!getHaToken()) { grdShow('Remote Stop', 'Connect Beehive first (HOME tab).'); return; }
+  if (!getHaToken()) { grdShow('Remote Stop', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
   carMbSvc('engine_stop').then(function(r){
     if (r.ok) { grdShow('&#128277; Engine Off', 'Stop command sent to Mercedes.'); setTimeout(loadCar, 5000); }
     else carCmdFail('&#128277; Engine Off', r);
@@ -10866,7 +10778,7 @@ function carRemoteStop() {
 function carScanEntities() {
   var el = document.getElementById('carEntityScan');
   if (!el) return;
-  if (!getHaToken()) { el.innerHTML = '<div style="color:var(--warn);font-size:12px">Connect Beehive first (HOME tab).</div>'; return; }
+  if (!getHaToken()) { el.innerHTML = '<div style="color:var(--warn);font-size:12px">Connect Beehive first (301 GUARDIAN tab).</div>'; return; }
   el.innerHTML = '<div style="color:var(--muted);font-size:12px">Scanning entities + services...</div>';
   Promise.all([
     haFetch('/api/states', { signal: AbortSignal.timeout(25000) }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
@@ -11197,7 +11109,7 @@ function loadCar() {
 }
 
 function carLockCmd(action) {
-  if (!getHaToken()) { grdShow('Lock', 'Connect Beehive first (HOME tab).'); return; }
+  if (!getHaToken()) { grdShow('Lock', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
   var svc = action === 'lock' ? 'doors_lock' : 'doors_unlock';
   var title = action === 'lock' ? '&#128274; Lock' : '&#128275; Unlock';
   function doLock() {
@@ -11210,7 +11122,7 @@ function carLockCmd(action) {
 }
 
 function carFlashLights() {
-  if (!getHaToken()) { grdShow('Flash Lights', 'Connect Beehive first (HOME tab).'); return; }
+  if (!getHaToken()) { grdShow('Flash Lights', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
   carMbSvc('sigpos_start').then(function(r){
     if (r.ok) grdShow('&#128261; Flash Lights', 'Flash command sent &mdash; look for your GLE!');
     else carCmdFail('&#128261; Flash Lights', r);
@@ -11220,7 +11132,7 @@ function carFlashLights() {
 function carRemoteClimate() { carRemoteStart(); }
 
 function carMaxCool() {
-  if (!getHaToken()) { grdShow('MAX COOL', 'Connect Beehive first (HOME tab).'); return; }
+  if (!getHaToken()) { grdShow('MAX COOL', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
   function doCool() {
     var ok = function(r){ return r && r.ok; };
     var safe = function(p){ return p.catch(function(){ return {ok:false, status:0, service:'?'}; }); };
@@ -11241,7 +11153,7 @@ function carMaxCool() {
 }
 
 function carMaxHeat() {
-  if (!getHaToken()) { grdShow('MAX HEAT', 'Connect Beehive first (HOME tab).'); return; }
+  if (!getHaToken()) { grdShow('MAX HEAT', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
   function doHeat() {
     var ok = function(r){ return r && r.ok; };
     var safe = function(p){ return p.catch(function(){ return {ok:false, status:0, service:'?'}; }); };
@@ -12357,7 +12269,8 @@ function loadHomeStatus() {
   if (!token || !base) return;
   var card = document.getElementById('homeStatusCard');
   var rows = document.getElementById('homeStatusRows');
-  if (card) card.style.display = 'block';
+  if (!card || !rows) return;   // #357 phase 2: card dropped 12-15 (its rows duplicated the hero + cards)
+  card.style.display = 'block';
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r) { return r.json(); })
   .then(function(states) {
@@ -12425,7 +12338,7 @@ function grdBanner(cls, html){
   if (b){ b.className = 'wx-banner wx-banner-lg ' + cls; b.innerHTML = html; }
 }
 function grdPlaceholder(){
-  grdBanner('wx-load', '&#128737;&#65039; Connect Beehive on HOME to activate');
+  grdBanner('wx-load', '&#128737;&#65039; Connect Beehive (key box below) to activate');
   grdConn('', '');
   grdSet('grd-people', '—', 'hs-dim');
   grdSet('grd-water', 'Sensor pending', 'hs-dim');
@@ -13087,7 +13000,7 @@ function loadGuardian(){
     grdConn('● LIVE', '#22c55e');
   })
   .catch(function(){
-    grdBanner('wx-load', '&#128737;&#65039; Beehive unreachable — check your token on HOME');
+    grdBanner('wx-load', '&#128737;&#65039; Beehive unreachable — check your token on 301 GUARDIAN');
     grdConn('● OFFLINE', '#ff6262');
   });
 }
@@ -13108,7 +13021,7 @@ function grdRow(ok, label, detail){
 }
 
 function guardianNightCheck(){
-  if (!getHaToken()) { grdShow('&#127765; Night Check', 'Connect Beehive on the <b>HOME</b> tab first — then Night Check verifies your doors, garage, locks and lights before bed.'); return; }
+  if (!getHaToken()) { grdShow('&#127765; Night Check', 'Connect Beehive on the <b>301 GUARDIAN</b> tab first — then Night Check verifies your doors, garage, locks and lights before bed.'); return; }
   grdShow('&#127765; Night Check', '<div style="color:var(--muted)">Checking the house…</div>');
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ return r.json(); })
@@ -13151,7 +13064,7 @@ function guardianNightCheck(){
 }
 
 function guardianAwayMode(){
-  if (!getHaToken()) { grdShow('&#128663; Away Mode', 'Connect Beehive on the <b>HOME</b> tab first.'); return; }
+  if (!getHaToken()) { grdShow('&#128663; Away Mode', 'Connect Beehive on the <b>301 GUARDIAN</b> tab first.'); return; }
   if (!confirm('Turn on Away Mode? This runs your "Away" scene in Beehive (thermostat setback, lights off, sensors armed).')) return;
   grdShow('&#128663; Away Mode', '<div style="color:var(--muted)">Activating…</div>');
   haFetch('/api/states', { signal: AbortSignal.timeout(20000) })
@@ -13170,7 +13083,7 @@ function guardianAwayMode(){
 
 function guardianDetails(){
   var states = window._grdStates;
-  if (!states){ grdShow('&#128203; System Details', getHaToken() ? 'Loading… open this again in a moment.' : 'Connect Beehive on the <b>HOME</b> tab to see system details.'); loadGuardian(); return; }
+  if (!states){ grdShow('&#128203; System Details', getHaToken() ? 'Loading… open this again in a moment.' : 'Connect Beehive (key box on this tab) to see system details.'); loadGuardian(); return; }
   var counts = {}; states.forEach(function(s){ var d = s.entity_id.split('.')[0]; counts[d] = (counts[d] || 0) + 1; });
   var order = Object.keys(counts).sort(function(a,b){ return counts[b] - counts[a]; });
   var rows = ''; order.forEach(function(d){ rows += '<div class="hs-row"><span class="hs-label">' + d + '</span><span class="hs-val hs-neutral">' + counts[d] + '</span></div>'; });
@@ -13179,10 +13092,10 @@ function guardianDetails(){
 }
 
 function guardianTestAlerts(){
-  if (!getHaToken()) { grdShow('&#128276; Test Alerts', 'Connect Beehive on the <b>HOME</b> tab first.'); return; }
+  if (!getHaToken()) { grdShow('&#128276; Test Alerts', 'Connect Beehive on the <b>301 GUARDIAN</b> tab first.'); return; }
   grdShow('&#128276; Test Alerts', '<div style="color:var(--muted)">Sending a test alert to Beehive…</div>');
   haFetch('/api/services/persistent_notification/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'HCC Home Guardian', message: '✅ Test alert from the HCC app — your alert path is working.' }) })
-  .then(function(r){ grdShow('&#128276; Test Alerts', r.ok ? '&#9989; Test alert sent — it will show in Beehive notifications (and on any phone running the Home Assistant app).' : 'Couldn\'t send — check your token on HOME.'); })
+  .then(function(r){ grdShow('&#128276; Test Alerts', r.ok ? '&#9989; Test alert sent — it will show in Beehive notifications (and on any phone running the Home Assistant app).' : 'Couldn\'t send — check your token on 301 GUARDIAN.'); })
   .catch(function(){ grdShow('&#128276; Test Alerts', 'Couldn\'t reach Beehive — try on home WiFi.'); });
 }
 
@@ -13241,7 +13154,7 @@ function loadLights(){
   var brow   = document.getElementById('lightsBrightRow');
   function set(cls, html){ if (banner){ banner.className = 'wx-banner ' + cls; banner.innerHTML = html; } }
   if (!getHaToken()){
-    set('wx-load', '&#128161; Connect Beehive on HOME to control your lights &amp; plugs');
+    set('wx-load', '&#128161; Connect Beehive on 301 GUARDIAN to control your lights &amp; plugs');
     if (master) master.style.display = 'none';
     if (hint) hint.style.display = 'none';
     if (conn) conn.textContent = '';
@@ -13337,7 +13250,7 @@ function loadLights(){
     hccLiveBadge(conn, devs);
   })
   .catch(function(){
-    set('wx-load', '&#128161; Beehive unreachable — check your token on HOME');
+    set('wx-load', '&#128161; Beehive unreachable — check your token on 301 GUARDIAN');
     if (conn){ conn.textContent = '● OFFLINE'; conn.style.color = 'var(--bad)'; }
   });
 }
@@ -13487,7 +13400,7 @@ function loadStudio(){
   var dCard  = document.getElementById('studioDoorCard');
   function set(cls, html){ if (banner){ banner.className = 'wx-banner ' + cls; banner.innerHTML = html; } }
   if (!getHaToken()){
-    set('wx-load', '&#128161; Connect Beehive on HOME to control the bench lights and plugs');
+    set('wx-load', '&#128161; Connect Beehive on 301 GUARDIAN to control the bench lights and plugs');
     if (pCard) pCard.style.display = 'none';
     if (dCard) dCard.style.display = 'none';
     if (conn) conn.textContent = '';
@@ -13780,7 +13693,7 @@ function loadVacuum(){
     hccLiveBadge(conn, [vac]);
   })
   .catch(function(){
-    if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#129302; Beehive unreachable — check your token on HOME'; }
+    if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#129302; Beehive unreachable — check your token on 301 GUARDIAN'; }
     if (conn){ conn.textContent = '● OFFLINE'; conn.style.color = 'var(--bad)'; }
   });
 }
@@ -13832,7 +13745,7 @@ function loadClock(){
     }
     hccLiveBadge(conn, [clock]);
   }).catch(function(){
-    if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#128368;&#65039; Beehive unreachable &mdash; check your token on HOME'; }
+    if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#128368;&#65039; Beehive unreachable &mdash; check your token on 301 GUARDIAN'; }
     if (conn){ conn.textContent = '● OFFLINE'; conn.style.color = 'var(--bad)'; }
   });
 }

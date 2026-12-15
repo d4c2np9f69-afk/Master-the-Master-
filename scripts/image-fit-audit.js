@@ -51,7 +51,7 @@ const DEVICES = [
   { name: 'TV / monitor 4K', w: 3840, h: 2160, dpr: 1 },
 ];
 
-const SECTIONS = ['home', 'weather', 'irr', 'yard', 'guardian', 'car'];
+const SECTIONS = ['home', 'weather', 'irr', 'yard', 'car'];   // #357 phase 2: GUARDIAN is inside HOME (its hero now shows there)
 
 // Source images with a known protected region near an edge.
 // frac = how far into the image the protected content begins.

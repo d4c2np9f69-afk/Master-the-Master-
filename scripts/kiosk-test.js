@@ -101,7 +101,7 @@ async function newPage(browser, url, viewport) {
     check('pill says it is rotating', r0.pill, 'AUTO-ROTATING');
 
     // Watch it walk the whole loop, including the wrap back to home.
-    const order = ['weather', 'irrigation', 'yard', 'guardian', 'car', 'home'];
+    const order = ['weather', 'irrigation', 'yard', 'car', 'home'];   // #357 phase 2: guardian is inside home
     const seen = [];
     for (let i = 0; i < order.length; i++) { await sleep(2100); seen.push(await activeSection(page)); }
     check('rotates through every section and wraps', seen, order);

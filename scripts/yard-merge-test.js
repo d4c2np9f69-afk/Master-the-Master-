@@ -7,7 +7,7 @@
 //
 // Drives the real index.html (served from disk, every /api/ answered here, every non-GET and every
 // outside host aborted) at Jeff's TV size and as an iPhone, and checks what he would see:
-//   - the bar is HOME, HMAP / INVENTORY, WEATHER, YARD, GUARDIAN, CAR, STUDIO - no IRRIGATION tab
+//   - the bar is 301 GUARDIAN (HOME+GUARDIAN, phase 2), HMAP / INVENTORY, WEATHER, YARD, CAR, STUDIO - no IRRIGATION tab
 //   - YARD opens with a MOWER / WATERING picker at the top; MOWER is the mower page, WATERING the
 //     irrigation page, YARD stays lit in the bar for both, and the picker shows on no other tab
 //   - leaving YARD and coming back lands on the side last picked (the CAR picker does the same)
@@ -22,7 +22,7 @@ const REPO = path.join(__dirname, '..');
 
 let fails = 0;
 const ok = (c, label, got) => { console.log((c ? '  PASS  ' : '  FAIL  ') + label + (c || got === undefined ? '' : '   got: ' + JSON.stringify(got))); if (!c) fails++; };
-const BAR = ['snav-home', 'snav-hmap', 'snav-weather', 'snav-yard', 'snav-guardian', 'snav-car', 'snav-studio'];
+const BAR = ['snav-home', 'snav-hmap', 'snav-weather', 'snav-yard', 'snav-car', 'snav-studio'];   // #357 phase 2: GUARDIAN merged into HOME
 
 async function open(browser, opts) {
   const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block' }, opts));
@@ -78,7 +78,7 @@ const goSection = (pg, id) => pg.evaluate((id) => hccSection(id, document.getEle
     await goSection(pg, 'home'); await pg.waitForTimeout(300);
 
     const order = await pg.$$eval('.sec-nav .snav-btn', (bs) => bs.map((b) => b.id));
-    ok(JSON.stringify(order) === JSON.stringify(BAR), 'the bar is HOME, HMAP, WEATHER, YARD, GUARDIAN, CAR, STUDIO (7 tabs, no IRRIGATION)', order);
+    ok(JSON.stringify(order) === JSON.stringify(BAR), 'the bar is 301 GUARDIAN, HMAP, WEATHER, YARD, CAR, STUDIO (6 tabs, no IRRIGATION, no separate GUARDIAN)', order);
     ok(!/IRRIGATION/i.test(await pg.locator('.sec-nav').innerText()), 'no IRRIGATION button left in the bar');
     let s = await state(pg);
     ok(!s.picker, 'the MOWER / WATERING picker is hidden on HOME', s);
@@ -146,11 +146,11 @@ const goSection = (pg, id) => pg.evaluate((id) => hccSection(id, document.getEle
     };
     await goSection(pg, 'weather'); await pg.waitForTimeout(300);
     const walk = [];
-    for (let i = 0; i < 4; i++) walk.push(await swipe('left'));
-    ok(walk.join() === 'snav-yard,snav-guardian,snav-car,snav-studio', 'phone: swiping left from WEATHER walks YARD, GUARDIAN, CAR, STUDIO (bar order, STUDIO reachable)', walk);
+    for (let i = 0; i < 3; i++) walk.push(await swipe('left'));
+    ok(walk.join() === 'snav-yard,snav-car,snav-studio', 'phone: swiping left from WEATHER walks YARD, CAR, STUDIO (bar order, STUDIO reachable)', walk);
     ok((await swipe('right')) === 'snav-car', 'phone: swiping right from STUDIO goes back to CAR');
     await goSection(pg, 'irrigation'); await pg.waitForTimeout(300);
-    ok((await swipe('left')) === 'snav-guardian', 'phone: swiping left from WATERING goes to GUARDIAN (one YARD tab, not two)');
+    ok((await swipe('left')) === 'snav-car', 'phone: swiping left from WATERING goes to CAR (one YARD tab, not two)');
     let back = await swipe('right');
     ok(back === 'snav-yard' && (await state(pg)).sec === 'irrigation', 'phone: swiping back right returns to YARD on the WATERING side', [back, (await state(pg)).sec]);
     ok((await swipe('right')) === 'snav-weather', 'phone: swiping right from YARD goes to WEATHER');
