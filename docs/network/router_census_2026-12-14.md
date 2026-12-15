@@ -16,7 +16,7 @@ Extra checks this session: `ping` of every map address the router did not show a
 | .166 | 00:fc:8b:23:64:87 | Linux (was dp-730602E4) | Wi-Fi 2.4 | **full-size Amazon Echo** "Echo-2E4". NETWORK_MAP 12-12; its garage spot is unproven |
 | .133 | d8:fc:92:4d:a4:fc | lwip0 | Wi-Fi 2.4 | **House Alarm Tuya plug** (#228), by elimination. NETWORK_MAP 12-12; where it is plugged in is not in the record |
 | .201 | 00:6b:9e:ce:51:ae | Sony BDP | Wi-Fi 2.4 | older **Vizio TV**, *probably* the Beast's E600i-B3 (map #52). NETWORK_MAP 12-12: probable only |
-| .119 | ac:b4:80:9b:0e:b8 | VC-E-L-2T3HD74 | **Ethernet LAN-3** | **Vizio E-series TV** (NETWORK_MAP lists the name at .251). 🆕 Now wired on LAN-3 with a new MAC; its Wi-Fi MAC ec:8e:77:98:4f:81 is off since 11-17 |
+| .119 | ac:b4:80:9b:0e:b8 | VC-E-L-2T3HD74 | **Ethernet LAN-3** | ~~Vizio E-series TV~~ ⚠️ **Corrected 12-15: a Dell Windows PC.** MAC `ac:b4:80` = Dell (Wireshark OUI registry), ping TTL 128, gigabit on LAN-3; the "Vizio" label came from NETWORK_MAP's name match and was never checked against the MAC. Owner not checked |
 | .204 | 48:5f:2d:55:9f:9d | Linux | Wi-Fi 2.4 | **likely the Blink Sync Module** (NETWORK_MAP: not probed, cameras frozen). Not probed today either |
 | .214 | 40:89:c6:19:55:b7 | Blink-Device | Wi-Fi 2.4 | one of the 6 Blink cameras (NETWORK_MAP). Camera dots are read-only; listed, not touched |
 | .123 | ee:67:dd:2d:0a:90 | iPhone | Wi-Fi 5 | a phone; private (randomised) MAC. Not a map device |

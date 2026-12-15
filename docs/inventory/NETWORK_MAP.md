@@ -42,7 +42,7 @@ plus project knowledge. **(?) = needs Jeff to confirm.**
 | — | Zmodo fleet | ✅ ALL DARK 08-13: .104 was a stale lease (already dead); the live .207 was found ON THE BACK DECK plugged in with the covered TV — unplugged by Jeff, factory-reset pending, eBay pile. Braxton-room units long gone. Privacy issue closed |
 
 ## Entertainment / family
-Vizio TV ×2 + VIZIOCastAudio4523 (.68 = the soundbar) + VC-E-L-2T3HD74 (.251, Vizio E-series) ·
+Vizio TV ×2 + VIZIOCastAudio4523 (.68 = the soundbar) + VC-E-L-2T3HD74 (.251; ⚠️ 2026-12-15: NOT a Vizio — Dell MAC, TTL 128 = a Windows PC, now .119 on LAN-3) ·
 32onnRokuTV (.241) · PS5 · XBOX · HP printer (.208) · Angelas-iPhone (.172) · Jeff's iPhone (.223) ·
 Braxtons-MacBook-Air ·  DellMasterBed (= B570 w/ inherited name) · OfficeMain (?) · Apple Watches (several
 rotating private MACs) · assorted iPhones/UUID names = iOS private WiFi addresses (normal)
@@ -80,7 +80,7 @@ cams) will re-register as they wake — that's correct behavior.
 | .222 | NETGEAR NTV300 (Eth LAN-1) | old NeoTV streamer — WIRED; still used? |
 | .68 | VIZIOCastAudio4523 (Eth LAN-1) | Vizio soundbar |
 | .164 | WS-SD00PJBA (Eth LAN-1) | ✅ **Angela's work computer** (Lenovo/LCFC-built, corporate hostname) — wired at her office jack. ⚠️ Both of Angela's work machines run corporate VPN + firewall — they take a LAN address but tunnel all traffic and won't answer local probes; silence is NORMAL, never troubleshoot it. Her client Dell (2nd work machine, office) is likewise mostly invisible on the LAN |
-| .251 | VC-E-L-2T3HD74 | Vizio E-series TV |
+| .251 | VC-E-L-2T3HD74 | ~~Vizio E-series TV~~ **a Dell Windows PC** (corrected 2026-12-15: MAC `ac:b4:80` = Dell, ping TTL 128; now .119, Ethernet LAN-3; `2T3HD74` has the form of a Dell service tag; owner not checked) |
 | .241 | 32onnRokuTV | onn 32" Roku TV |
 | .208 | HP444BD6 | HP printer |
 | .197 | MyQ-E31 | ⚠️ MyQ hub — UNPLUG + reset for eBay |
