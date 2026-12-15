@@ -96,9 +96,11 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
   await page.screenshot({ path: path.join(SHOT, 'studio-1536.png'), fullPage: true });
 
   // ── 6. REGRESSION — every OTHER section must still open ──────────────────────
-  for (const [id, nav] of [['home', 'snav-home'], ['weather', 'snav-weather'], ['irrigation', 'snav-irr'],
-                           ['yard', 'snav-yard'], ['guardian', 'snav-guardian'], ['car', 'snav-car']]) {
+  // #357 phase 3: MOWER / WATERING are the two sides of the YARD tab's picker.
+  for (const [id, nav, pick] of [['home', 'snav-home'], ['weather', 'snav-weather'], ['yard', 'snav-yard', 'pick-mower'],
+                           ['irrigation', 'snav-yard', 'pick-water'], ['guardian', 'snav-guardian'], ['car', 'snav-car']]) {
     await page.locator('#' + nav).click();
+    if (pick) await page.locator('#' + pick).click();
     await page.waitForTimeout(350);
     ok(await page.locator('#section-' + id).isVisible(), 'REGRESSION: ' + id.toUpperCase() + ' still opens');
   }

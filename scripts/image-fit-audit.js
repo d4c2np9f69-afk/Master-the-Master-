@@ -156,7 +156,7 @@ async function main() {
 
     for (const sec of SECTIONS) {
       await page.evaluate(function (s) {
-        const b = document.getElementById('snav-' + s);
+        const b = document.getElementById({ irr: 'pick-water', yard: 'pick-mower' }[s] || ('snav-' + s));   // #357: WATERING/MOWER = YARD picker
         if (b) b.click();
       }, sec);
       await page.waitForTimeout(300);

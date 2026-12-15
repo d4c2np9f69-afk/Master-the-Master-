@@ -73,7 +73,7 @@ async function run(page, { climate, irrigation }) {
   await page.waitForTimeout(700);
   await page.evaluate(() => { const s = document.getElementById('splashScreen'); if (s) s.style.display = 'none'; });
   await page.evaluate(() => { if (typeof loadClimate === 'function') loadClimate(); });
-  await page.evaluate(() => { document.getElementById('snav-irr').click(); });
+  await page.evaluate(() => { document.getElementById('pick-water').click(); });
   await page.evaluate(() => { if (typeof loadIrrigationDirect === 'function') loadIrrigationDirect(); });
   await page.waitForTimeout(900);
 

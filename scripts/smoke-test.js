@@ -47,7 +47,7 @@ async function main() {
     var ids = ['home', 'weather', 'irr', 'yard', 'guardian', 'car'];
     return ids.map((id) => {
       try {
-        document.getElementById('snav-' + id).click();
+        document.getElementById({ irr: 'pick-water', yard: 'pick-mower' }[id] || ('snav-' + id)).click();   // #357: WATERING/MOWER = YARD picker
         return 'ok';
       } catch (e) {
         return 'ERR:' + e.message;

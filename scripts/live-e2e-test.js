@@ -165,7 +165,14 @@ const check = (name, ok, detail) => {
   }
   check('station barometric pressure on the hero', /inHg/.test(await txt('wxPressure')),          await txt('wxPressure'));
 
-  await page.click('#snav-irr'); await page.waitForTimeout(6000);
+  // #357 phase 3: WATERING is a side of the YARD tab. This test drives the DEPLOYED site, which runs one push
+  // behind the repo, so it accepts the old IRRIGATION tab only while the live page has no picker yet.
+  // Neither present = fail (the click times out).
+  const yardSide = async (pick) => {
+    if (await page.$('#' + pick)) { await page.click('#snav-yard'); await page.click('#' + pick); }
+    else { console.log('  NOTE  live site has no YARD picker yet (deploy pending) - using the old tab'); await page.click(pick === 'pick-water' ? '#snav-irr' : '#snav-yard'); }
+  };
+  await yardSide('pick-water'); await page.waitForTimeout(6000);
   const irr = await page.evaluate(() => {
     const sec = document.getElementById('section-irrigation');
     const t = sec ? sec.innerText : '';
@@ -184,13 +191,15 @@ const check = (name, ok, detail) => {
   check('no failed requests (camera/Blink excluded — documented upstream limits)',
     realFails.length === 0, realFails.slice(0, 2).join(' | '));
 
-  const map = { home: 'home', weather: 'weather', irr: 'irrigation', yard: 'yard', guardian: 'guardian', car: 'car' };
+  // #357 phase 3: IRRIGATION is the WATERING side of the YARD tab (picker), not a tab of its own.
+  const map = { home: ['home'], weather: ['weather'], yard: ['yard', 'pick-mower'], irrigation: ['yard', 'pick-water'], guardian: ['guardian'], car: ['car'] };
   for (const id of Object.keys(map)) {
-    await page.click('#snav-' + id); await page.waitForTimeout(700);
+    if (map[id][1]) await yardSide(map[id][1]); else await page.click('#snav-' + map[id][0]);
+    await page.waitForTimeout(700);
     const vis = await page.evaluate(s => {
       const el = document.getElementById('section-' + s);
       return !!el && getComputedStyle(el).display !== 'none';
-    }, map[id]);
+    }, id);
     check('section opens: ' + id, vis);
   }
 

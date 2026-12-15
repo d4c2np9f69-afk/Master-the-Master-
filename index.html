@@ -336,7 +336,11 @@ html,body{
 .snav-btn.active{color:rgba(240,220,175,.95);border-bottom-color:var(--a-home);background:rgba(212,175,55,.05)}
 #snav-home.active   {border-bottom-color:var(--a-home);background:rgba(212,175,55,.05)}
 #snav-weather.active{border-bottom-color:var(--a-wx);background:rgba(56,189,248,.04)}
-#snav-irr.active    {border-bottom-color:var(--a-irr);background:rgba(34,197,94,.04)}
+/* #357 phase 3: IRRIGATION is the WATERING side of YARD now - no tab of its own. */
+#yardPicker{display:none}
+body.yard-on #yardPicker{display:flex}
+.car-pick.yard-pick.active{border-color:var(--a-yard);background:rgba(192,57,43,.08)}
+.car-pick.yard-pick#pick-water.active{border-color:var(--a-irr);background:rgba(34,197,94,.08)}
 #snav-yard.active   {border-bottom-color:var(--a-yard);background:rgba(192,57,43,.05)}
 #snav-guardian.active{border-bottom-color:var(--a-guardian);background:rgba(61,125,216,.05)}
 #snav-car.active{border-bottom-color:var(--a-car);background:rgba(123,138,158,.06)}
@@ -2350,10 +2354,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <span class="snav-icon">&#9925;</span><span>WEATHER</span>
     <span class="wx-alert-dot" id="wxAlertDot"></span>
   </button>
-  <button class="snav-btn" id="snav-irr" onclick="hccSection('irrigation',this)">
-    <span class="snav-icon">&#128688;</span><span>IRRIGATION</span>
-  </button>
-  <button class="snav-btn" id="snav-yard" onclick="hccSection('yard',this)">
+  <button class="snav-btn" id="snav-yard" onclick="hccSection(window._yardView||'yard',this)">
     <span class="snav-icon">&#127807;</span><span>YARD</span>
   </button>
   <button class="snav-btn" id="snav-guardian" onclick="hccSection('guardian',this)">
@@ -3112,6 +3113,23 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
      SECTION 3: IRRIGATION
      Hero only appears when this section is active
      ══════════════════════════════════════════════════════════════════════════ -->
+<!-- #357 phase 3 (Jeff 2026-12-14): YARD + IRRIGATION are ONE tab. This MOWER / WATERING switch
+     is the CAR tab's vehicle-picker pattern. It sits outside both sections so neither page moves:
+     MOWER = #section-yard (mower sensor code untouched), WATERING = #section-irrigation. Shown only
+     while YARD is open (body.yard-on, set in hccSection). Each side keeps its own hero photo, same
+     size and crop as before - Jeff is in both. -->
+<div class="car-picker" id="yardPicker">
+  <button class="car-pick yard-pick" id="pick-mower" onclick="hccSection('yard',document.getElementById('snav-yard'))">
+    <span class="car-pick-icon">&#127807;</span>
+    <span class="car-pick-name">MOWER</span>
+    <span class="car-pick-sub">Toro TimeMaster</span>
+  </button>
+  <button class="car-pick yard-pick" id="pick-water" onclick="hccSection('irrigation',document.getElementById('snav-yard'))">
+    <span class="car-pick-icon">&#128688;</span>
+    <span class="car-pick-name">WATERING</span>
+    <span class="car-pick-sub">B-Hyve &middot; 6 zones</span>
+  </button>
+</div>
 <div id="section-irrigation" class="hcc-section">
 
   <div class="content">
@@ -3253,7 +3271,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   <!-- Quick jumps to related sections -->
   <div class="sec-jump-bar">
     <button class="sec-jump-btn sec-jump-wx" onclick="hccSection('weather',document.getElementById('snav-weather'));setTimeout(function(){hccScroll('wxConditionsCard')},50)">&#9925; WEATHER</button>
-    <button class="sec-jump-btn sec-jump-irr" onclick="hccSection('irrigation',document.getElementById('snav-irr'));setTimeout(function(){hccScroll('irrigationCard')},50)">&#128688; IRRIGATION</button>
+    <button class="sec-jump-btn sec-jump-irr" onclick="hccSection('irrigation',document.getElementById('snav-yard'));setTimeout(function(){hccScroll('irrigationCard')},50)">&#128688; IRRIGATION</button>
   </div>
 
   <!-- Mower tabs -->
@@ -10137,7 +10155,19 @@ function hccSection(id, btn) {
   document.querySelectorAll('.hero-slot').forEach(function(h){h.classList.remove('active')});
   var sec = document.getElementById('section-' + id);
   if (sec) sec.classList.add('active');
-  if (btn) btn.classList.add('active');
+  // #357 phase 3: IRRIGATION is the WATERING side of the YARD tab, so YARD lights for both. The bar
+  // button is found from the id, not trusted from `btn` (old callers pass the gone #snav-irr = null).
+  var tab = (id === 'irrigation') ? 'yard' : id;
+  var nav = document.getElementById('snav-' + tab) || btn;
+  if (nav) nav.classList.add('active');
+  var yardOn = (tab === 'yard');
+  document.body.classList.toggle('yard-on', yardOn);
+  if (yardOn) {
+    window._yardView = id;   // YARD reopens on the side last picked, like the CAR picker
+    var pm = document.getElementById('pick-mower'), pw = document.getElementById('pick-water');
+    if (pm) pm.classList.toggle('active', id === 'yard');
+    if (pw) pw.classList.toggle('active', id === 'irrigation');
+  }
   var hero = document.getElementById('hero-' + id);
   if (hero) hero.classList.add('active');
   // 🔴 2026-09-05: the `!window._irrLoaded` guard meant this fetched ONCE, ever. Opening
@@ -10217,7 +10247,7 @@ function hccSection(id, btn) {
    ═══════════════════════════════════════════════════════════════════════════════════ */
 (function(){
   var KIOSK_SECTIONS = ['home','weather','irrigation','yard','guardian','car'];
-  var KIOSK_NAV      = ['snav-home','snav-weather','snav-irr','snav-yard','snav-guardian','snav-car'];
+  var KIOSK_NAV      = ['snav-home','snav-weather','pick-water','pick-mower','snav-guardian','snav-car'];   // #357: WATERING/MOWER are the YARD picker now
   var DRIFT_PX = 6;        // max pixels of anti-burn-in drift, each direction
 
   function kioskWanted(){
@@ -10392,8 +10422,9 @@ function hccSection(id, btn) {
 
 /* ===== Swipe navigation ===== */
 (function(){
-  var SECTIONS=['home','hmap','weather','irrigation','yard','guardian','car'];
-  var NAV_IDS=['snav-home','snav-hmap','snav-weather','snav-irr','snav-yard','snav-guardian','snav-car'];
+  // #357 phase 3: swipe walks the TABS in bar order (STUDIO included - it was missing). MOWER and
+  // WATERING are one YARD tab; swiping onto YARD opens the side last picked.
+  var TABS=['home','hmap','weather','yard','guardian','car','studio'];
   var startX=0, startY=0, startScrollY=0;
   var THRESHOLD=60, MAX_VERT=80;
   var _hScrollEl=null, _hScrollStart=0;
@@ -10421,13 +10452,13 @@ function hccSection(id, btn) {
     // If the swipe was consumed by an inner horizontal scroll container, don't navigate
     if(_hScrollEl&&Math.abs(_hScrollEl.scrollLeft-_hScrollStart)>4) return;
     // Find current active section index
-    var cur=0;
-    document.querySelectorAll('.hcc-section').forEach(function(s,i){
-      if(s.classList.contains('active')) cur=i;
-    });
-    var next= dx<0 ? Math.min(cur+1,SECTIONS.length-1) : Math.max(cur-1,0);
+    var act=document.querySelector('.hcc-section.active');
+    var aid=act ? act.id.replace('section-','') : 'home';
+    var cur=TABS.indexOf(aid==='irrigation' ? 'yard' : aid); if(cur<0) cur=0;
+    var next= dx<0 ? Math.min(cur+1,TABS.length-1) : Math.max(cur-1,0);
     if(next===cur) return;
-    hccSection(SECTIONS[next], document.getElementById(NAV_IDS[next]));
+    var t=TABS[next];
+    hccSection(t==='yard' ? (window._yardView||'yard') : t, document.getElementById('snav-'+t));
   },{passive:true});
 })();
 

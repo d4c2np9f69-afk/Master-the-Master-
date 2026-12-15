@@ -47,7 +47,7 @@ async function run(label, token) {
   await page.waitForTimeout(4000);
 
   // exercise the paths a viewer actually reaches
-  for (const id of ['snav-home', 'snav-guardian', 'snav-car', 'snav-irr']) {
+  for (const id of ['snav-home', 'snav-guardian', 'snav-car', 'snav-yard', 'pick-water']) {   // #357: WATERING is the YARD picker
     const el = await page.$('#' + id);
     if (el) { await el.click().catch(() => {}); await page.waitForTimeout(600); }
   }
