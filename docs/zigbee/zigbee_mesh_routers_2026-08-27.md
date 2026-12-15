@@ -15,6 +15,8 @@ Z2M dashboard, its network scan, or HA's `sensor.*_linkquality` entities — non
 | Contact sensors ×6 | **SNZB-04** | **SONOFF** | ⚠️ the 08-13 buildout doc guessed Excellux / Coolo / Tuya. **Wrong — they are SONOFF.** |
 | Leak sensors ×3 | **ZG-222Z** | **HOBEIAN** | ⚠️ same correction |
 
+> 🔎 **2026-12-15 read of Z2M 2.14.4 (`bridge/devices`):** the contacts now match the definition **zbeacon DS01** and the repeaters **ECODO ECD-ZB-REPEATER**; the leaks are still HOBEIAN ZG-222Z and the siren still Tuya TS0224. That is Z2M's definition match, which can change between versions. The parts were not re-examined. → `docs/network/router_census_2026-12-14.md` §D
+
 🔴 **The repeaters enumerate as a Tuya "Zigbee light" (TS0501B).** They create `light.*` entities
 in HA. That is normal for this class of device — the repeater firmware is built on a light module.
 **Neither auto-exposed to Alexa** (checked: only `conversation: True`, no `cloud.alexa`).
