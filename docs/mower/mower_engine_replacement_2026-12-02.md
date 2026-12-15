@@ -14,6 +14,18 @@ and `PROJECT_REFERENCE.md:231` has a rule about two Claudes writing the same fil
 > **14D932-0110-F1** came from Arlington: ordered 12-02 5:06 PM, $265.71 total, received 12-11.
 > Jeff is installing it. **#306 IS on `docs/OPEN_ITEMS.md` now** and links here.
 > Its install guide is `Documents\HCC-Mower-Swap\TimeMaster-Engine-Swap-Guide.pdf`.
+>
+> 📌 **12-15 4:3x PM CT, THE NEW ENGINE'S LABEL (Jeff's photo, 4:28 PM, read in-session):**
+> Briggs & Stratton **M/N 14D9320110F1** (= 14D932-0110-F1) · **S/N 2610087044219** · model year 2026 ·
+> DOM October 2026 · 223 cc · 80142900 · Exh family TBSXS.2231VA · Evp family TBSXPNHEQNV7 · ECS EM, CN ·
+> EPA emission compliance period 250 hrs. The app's TimeMaster record now names it (spec strip, Engine
+> card with S/N + build date, both parts-diagram cards); the 14D935-0111-F1 stays on the Engine card as
+> "Previous Engine, replaced 12-2026". New links opened live first: PartsTree `14d932-0110-f1` (real
+> browser, HTTP 200, page headed 14D932-0110-F1) and Jack's `.../14d932-0110-f1` (HTTP 200, names the
+> model). Proof: `scripts/mower-engine-record-test.js`, red 5 on the old page, green on the new.
+> **Not shown by the label:** that it has run. `MOWER_OUT_OF_SERVICE` stays until the first run.
+> Still unverified: the parts list (`var PARTS`) OEM numbers were chosen for the 14D935; none was
+> re-checked against the 14D932.
 
 ---
 
