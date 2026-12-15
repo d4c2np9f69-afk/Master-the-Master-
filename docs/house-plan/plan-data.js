@@ -264,8 +264,8 @@ window.PLAN = (function () {
     D(52, 'Master bedroom TV (Vizio)', 'MED', H(18.3), 4.3),
     D(53, 'Garage TV (24in Toshiba)', 'MED', 5.8, 33.6, 'above the workbench · studio screen on the Acer HDMI (reads TSB / TOSHIBA-TV, 11-14)'),
     D(54, 'Living room Echo Dot', 'MED', H(16.2), 22.8, 'on the half wall'),
-    D(55, 'Master bedroom Echo', 'MED', H(1.4), 1.6),
-    D(56, 'Vizio sound bar', 'MED', H(18.3), 7.1),
+    D(55, 'Master bedroom Echo Dot', 'MED', H(1.4), 1.6, 'Alexa serial G6G1 (media_player.all_devices_echo_dot). Jeff 15 Dec 2026 10:08: heard the test announcement for this Dot in the master bedroom. Its address (.82 or .161) is not yet proven.'),
+    D(56, 'Vizio sound bar', 'MED', H(18.3), 7.1, 'Jeff 15 Dec 2026: in use, master bedroom. Not on the router 12-14.'),
     D(57, 'Washer', 'APP', H(9.2), 20.5),
     D(58, 'Dryer', 'APP', H(5.25), 20.5),
     D(59, 'Stove / range', 'APP', H(1.3), 30.3),
@@ -323,6 +323,8 @@ window.PLAN = (function () {
     // 94-96 added 11 Dec 2026 from the BGW320 census + the record (docs/inventory/NETWORK_MAP.md). Spots provisional - drag them.
     D(94, 'AirTV Anywhere (antenna DVR)', 'MED', H(19.9), 2.2, 'AirTV3 at 192.168.1.184, wired through the 10-port switch on gateway LAN-1 (NETWORK_MAP 10-20). 4 tuners, 1 TB built in. Exact spot provisional - drag it.'),
     D(95, 'HP OfficeJet 4650 printer', 'OTH', H(34.5), 20.2, 'HP444BD6 at 192.168.1.208, a client of the office RE200 (NETWORK_MAP 09-03). Exact spot provisional - drag it.'),
+    D(97, 'Amazon Echo, full size (Echo-2E4)', 'MED', 11.8, 33.4, 'Alexa serial 90F0...02E4 (media_player.all_devices_amazon_echo). Jeff 15 Dec 2026: in the lab / workshop. He gave the room, not the spot - exact spot provisional, drag it.'),
+    D(98, 'House Alarm plug (Tuya)', 'PLG', H(26.0), 14.4, 'the #228 House Alarm plug. Jeff 15 Dec 2026: in the hallway. He gave the room, not the outlet - exact spot provisional, drag it.'),
     D(96, 'Sylvania Wi-Fi lamp plugs (x3 online)', 'PLG', H(24.0), 21.0, '192.168.1.200 / .202 / .205 (Tuya OUI 10:d5:61). The living-room Sylvania SMART+ plugs - vendor-locked, cannot join HA (settled 13 Aug). No lamp: nothing reports them.'),
     D(86, 'Bluetooth dongle (clock link)', 'NET', 43.5, 12.0, 'QGOO Class 1 BT 5.3, Actions ATS2851, on a USB extension in the hallway - 15 ft line-of-sight to the QFX by the clock. Range is measured from HERE, not from the Beast.'),
   ];
@@ -369,7 +371,7 @@ window.PLAN = (function () {
     50: '192.168.1.215 · fixed',             // Fire TV Stick, the PiPup target
     51: '192.168.1.104 · wired',             // Apple TV 4K: AirPlay /info on .104 returns deviceID 36:AA:51:C3:90:90 = HA's apple_tv identifier, 11 Dec 2026
     54: '192.168.1.186',                     // Echo Dot - Amazon OUI fc:49:2d
-    56: '192.168.1.68 (VIZIOCastAudio4523) · NOT on the router 12-14', // BGW320 12-14: no .68 and no '4523' at all; .68 does not ping. The router has VIZIOCastAudio9927 (a0:6a:44:52:d4:26, LAN-1), off since 10-26 - NOT proven to be this soundbar. Ask Jeff if it is still in use
+    56: 'not on the network (was .68, VIZIOCastAudio4523)', // BGW320 12-14: no .68 and no '4523' at all; .68 does not ping. The router has VIZIOCastAudio9927 (a0:6a:44:52:d4:26, LAN-1), off since 10-26 - NOT proven to be this soundbar. Jeff 15 Dec 2026: still in use, master bedroom
     62: '192.168.1.231',                     // Sharky - Tuya LAN broadcast gwId eb5e904f... = HA 'Sharky' (BL20 Pro), 12 Dec 2026
     69: '192.168.1.196 · wired AP',          // the office RE200 on Cat6 backhaul - admin at http://192.168.1.196
     79: 'Bluetooth to the Beast (192.168.1.194) · HCC-Scripts\\chime_listener.py',
@@ -382,6 +384,8 @@ window.PLAN = (function () {
     94: '192.168.1.184 · wired',             // AirTV3, MAC 88:b6:ee:c7:06:e4 (label e5 = its radio)
     95: '192.168.1.208',                     // HP OfficeJet 4650, MAC 30:e1:71:44:4b:d6
     96: '192.168.1.200 / .202 / .205',       // Sylvania SMART+ plugs, Tuya port 6668 (NETWORK_MAP 08-13)
+    97: '192.168.1.166',                     // full-size Echo, MAC 00:fc:8b:23:64:87, hostname was dp-730602E4 (= its Alexa serial)
+    98: '192.168.1.133',                     // House Alarm Tuya plug (#228), MAC d8:fc:92:4d:a4:fc, router name lwip0
     93: '192.168.1.134',                     // Kidde HomeSafe - MAC match, 11 Dec 2026
   };
   devices.forEach(d => { if (IP[d.n]) d.ip = IP[d.n]; });
@@ -394,10 +398,8 @@ window.PLAN = (function () {
      (12-12 table) - 'probable' / 'likely' means exactly that and is not to be promoted by inference.
      Cameras are frozen: the two Blink rows are listed from the router page only, never probed. */
   const unplaced = [
-    { ip: '192.168.1.82', mac: '34:af:b3:e1:e0:c0', router: 'Linux', link: 'Wi-Fi 2.4', cat: 'MED', name: 'Echo Dot (G6G1 or GRA22)', note: 'which Dot is which is unproven; room not known' },
-    { ip: '192.168.1.161', mac: '8c:19:52:9d:ca:1c', router: 'Linux', link: 'Wi-Fi 2.4', cat: 'MED', name: 'Echo Dot (the other of G6G1 / GRA22)', note: 'room not known' },
-    { ip: '192.168.1.166', mac: '00:fc:8b:23:64:87', router: 'Linux (was dp-730602E4)', link: 'Wi-Fi 2.4', cat: 'MED', name: 'Amazon Echo, full size (Echo-2E4)', note: 'its garage spot is unproven' },
-    { ip: '192.168.1.133', mac: 'd8:fc:92:4d:a4:fc', router: 'lwip0', link: 'Wi-Fi 2.4', cat: 'PLG', name: 'House Alarm Tuya plug (#228)', note: 'identified by elimination; where it is plugged in is not in the record' },
+    { ip: '192.168.1.82', mac: '34:af:b3:e1:e0:c0', router: 'Linux', link: 'Wi-Fi 2.4', cat: 'MED', name: 'Echo Dot (G6G1 or GRA22)', note: 'one of these two is the master bedroom Dot (#55, G6G1, Jeff 15 Dec); which address is which is unproven' },
+    { ip: '192.168.1.161', mac: '8c:19:52:9d:ca:1c', router: 'Linux', link: 'Wi-Fi 2.4', cat: 'MED', name: 'Echo Dot (the other of G6G1 / GRA22)', note: 'GRA22: the 15 Dec test announcement was not heard (likely low volume); room not known' },
     { ip: '192.168.1.201', mac: '00:6b:9e:ce:51:ae', router: 'Sony BDP', link: 'Wi-Fi 2.4', cat: 'MED', name: 'older Vizio TV', note: 'PROBABLY the master bedroom E600i-B3 (#52) - probable only, so not put on #52' },
     { ip: '192.168.1.119', mac: 'ac:b4:80:9b:0e:b8', router: 'VC-E-L-2T3HD74', link: 'Ethernet LAN-3', cat: 'MED', name: 'Vizio E-series TV', note: 'now wired on LAN-3 with a new MAC (NETWORK_MAP had it at .251); its Wi-Fi MAC ec:8e:77:98:4f:81 is off since 11-17' },
     { ip: '192.168.1.204', mac: '48:5f:2d:55:9f:9d', router: 'Linux', link: 'Wi-Fi 2.4', cat: 'CAM', name: 'likely the Blink Sync Module', note: 'not probed - cameras frozen' },
