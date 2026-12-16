@@ -26,7 +26,7 @@ const SHOTS = process.env.GUARDIAN_MERGE_SHOTS || '';
 
 let fails = 0;
 const ok = (c, label, got) => { console.log((c ? '  PASS  ' : '  FAIL  ') + label + (c || got === undefined ? '' : '   got: ' + JSON.stringify(got))); if (!c) fails++; };
-const BAR = ['snav-home', 'snav-hmap', 'snav-weather', 'snav-yard', 'snav-car', 'snav-studio'];
+const BAR = ['snav-home', 'snav-hmap', 'snav-inv', 'snav-weather', 'snav-yard', 'snav-car', 'snav-studio'];
 // the merged tab, top to bottom (overlap doc "Proposed order"; heroes sit above the bar)
 const ORDER = ['dispatch', 'guardianCard', 'smokeCard', 'doorsCard', 'blinkCamerasGrid', 'tstatCard', 'utilitiesList',
   'lightsCard', 'garageCard', 'mailCard', 'vacuumCard', 'clockCard', 'quickActions', 'housePlanCard', 'beehiveCard'];
@@ -73,7 +73,7 @@ async function layoutChecks(pg, errs, dev) {
     // ── TV, 1536x864 (Jeff's 60in Vizio at 125%) ────────────────────────────
     let { ctx, pg, errs } = await open(browser, { viewport: { width: 1536, height: 864 } });
     const order = await pg.$$eval('.sec-nav .snav-btn', (bs) => bs.map((b) => b.id));
-    ok(JSON.stringify(order) === JSON.stringify(BAR), 'the bar is 301 GUARDIAN, HMAP, WEATHER, YARD, CAR, STUDIO (6 tabs)', order);
+    ok(JSON.stringify(order) === JSON.stringify(BAR), 'the bar is 301 GUARDIAN, HMAP, INVENTORY, WEATHER, YARD, CAR, STUDIO (INVENTORY split off the map 12-16)', order);
     const lab = await pg.evaluate(() => { const b = document.getElementById('snav-home'); return b ? b.innerText.replace(/\s+/g, ' ').trim() : ''; });
     ok(/301 GUARDIAN/.test(lab), 'tab 1 is labelled 301 GUARDIAN', lab);
     ok(await pg.evaluate(() => !document.getElementById('snav-guardian') && !document.getElementById('section-guardian')), 'there is no separate GUARDIAN tab or section left');

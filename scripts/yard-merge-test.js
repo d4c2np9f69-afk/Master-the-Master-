@@ -22,7 +22,7 @@ const REPO = path.join(__dirname, '..');
 
 let fails = 0;
 const ok = (c, label, got) => { console.log((c ? '  PASS  ' : '  FAIL  ') + label + (c || got === undefined ? '' : '   got: ' + JSON.stringify(got))); if (!c) fails++; };
-const BAR = ['snav-home', 'snav-hmap', 'snav-weather', 'snav-yard', 'snav-car', 'snav-studio'];   // #357 phase 2: GUARDIAN merged into HOME
+const BAR = ['snav-home', 'snav-hmap', 'snav-inv', 'snav-weather', 'snav-yard', 'snav-car', 'snav-studio'];   // #357 phase 2: GUARDIAN merged into HOME
 
 async function open(browser, opts) {
   const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block' }, opts));
@@ -78,7 +78,7 @@ const goSection = (pg, id) => pg.evaluate((id) => hccSection(id, document.getEle
     await goSection(pg, 'home'); await pg.waitForTimeout(300);
 
     const order = await pg.$$eval('.sec-nav .snav-btn', (bs) => bs.map((b) => b.id));
-    ok(JSON.stringify(order) === JSON.stringify(BAR), 'the bar is 301 GUARDIAN, HMAP, WEATHER, YARD, CAR, STUDIO (6 tabs, no IRRIGATION, no separate GUARDIAN)', order);
+    ok(JSON.stringify(order) === JSON.stringify(BAR), 'the bar is 301 GUARDIAN, HMAP, INVENTORY, WEATHER, YARD, CAR, STUDIO (7 tabs since INVENTORY split off 12-16; no IRRIGATION, no separate GUARDIAN)', order);
     ok(!/IRRIGATION/i.test(await pg.locator('.sec-nav').innerText()), 'no IRRIGATION button left in the bar');
     let s = await state(pg);
     ok(!s.picker, 'the MOWER / WATERING picker is hidden on HOME', s);

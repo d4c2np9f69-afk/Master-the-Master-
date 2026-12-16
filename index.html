@@ -60,6 +60,7 @@ button{font-family:inherit;cursor:pointer}
   --a-guardian:#3d7dd8;
   --a-car:#7b8a9e;
   --a-studio:#a855f7;
+  --a-inv:#14b8a6;
   /* ── SEMANTIC STATUS TOKENS — single source of truth for good/caution/bad/info.
      Use these (or statusColor()/.s-* classes) everywhere; never hardcode the hexes. */
   --ok:#22c55e;
@@ -147,6 +148,7 @@ html.light{
   --a-guardian:#2563eb;
   --a-car:#5a6577;
   --a-studio:#7e22ce;
+  --a-inv:#0f766e;
   /* card-category title colors used around the app */
   --c-sensor:#1d4ed8;
   --c-status:#15803d;
@@ -349,6 +351,15 @@ body.yard-on #yardPicker{display:flex}
 /* the mower-parts cart button floats on every tab; on the map it sat on the scale and read as a 2nd "to order" */
 body.hmap-on .cart-fab{display:none}
 #snav-studio.active{border-bottom-color:var(--a-studio);background:rgba(168,85,247,.06)}
+/* INVENTORY tab (#357, Jeff 12-16): Homebox at home, the saved copy away */
+#snav-inv.active{border-bottom-color:var(--a-inv);background:rgba(20,184,166,.06)}
+.inv-where{font-size:14px;line-height:1.45;margin:0 0 12px;color:var(--text)}
+.inv-find{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);margin:12px 0 10px}
+.inv-sum{font-size:12px;color:var(--muted);margin:0 0 8px}
+.inv-room-h{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--a-inv);margin:14px 0 4px}
+.inv-it{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--border);font-size:14px;color:var(--text)}
+.inv-it .n{flex:1;min-width:0}.inv-it .n a{color:var(--text)}.inv-it .n small{display:block;color:var(--muted);font-size:12px}
+.inv-it .q{color:var(--muted);white-space:nowrap}
 
 /* ── SECTIONS ───────────────────────────────────────────────────────────── */
 .hero-slot{display:none}
@@ -2350,7 +2361,10 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <span class="snav-icon">&#128737;&#65039;</span><span>301 GUARDIAN</span>
   </button>
   <button class="snav-btn" id="snav-hmap" onclick="hccSection('hmap',this)">
-    <span class="snav-icon">&#128506;&#65039;</span><span>HMAP / INVENTORY</span>
+    <span class="snav-icon">&#128506;&#65039;</span><span>HMAP</span>
+  </button>
+  <button class="snav-btn" id="snav-inv" onclick="hccSection('inv',this);invAutoOpen()">
+    <span class="snav-icon">&#128230;</span><span>INVENTORY</span>
   </button>
   <button class="snav-btn" id="snav-weather" onclick="hccSection('weather',this)">
     <span class="snav-icon">&#9925;</span><span>WEATHER</span>
@@ -3065,7 +3079,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">What</span><span class="sv">Rooms &bull; every device &bull; ductwork &bull; quantities for quotes</span></li>
         <li><span class="sk">Edit</span><span class="sv">Drag a dot, add a device &mdash; it saves for everyone</span></li>
       </ul>
-      <a href="#" onclick="hccSection('hmap',document.getElementById('snav-hmap'));return false;" class="btn-full btn-green" style="display:block;text-align:center;text-decoration:none">&#128506; Open the House Map &amp; Inventory</a>
+      <a href="#" onclick="hccSection('hmap',document.getElementById('snav-hmap'));return false;" class="btn-full btn-green" style="display:block;text-align:center;text-decoration:none">&#128506; Open the House Map</a>
     </div>
 
     <!-- Connected Accounts — now rendered into grdModal via hiveShowAccounts() -->
@@ -3150,7 +3164,24 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
      src is set on FIRST OPEN only - the map is heavy and the kiosk never shows this tab.
      Touches inside the frame never reach this page, so panning the map cannot swipe tabs. -->
 <div id="section-hmap" class="hcc-section">
-  <iframe id="hmapFrame" title="House map and inventory" style="display:block;width:100%;height:80vh;border:0;background:#0b1016"></iframe>
+  <iframe id="hmapFrame" title="House map" style="display:block;width:100%;height:80vh;border:0;background:#0b1016"></iframe>
+</div>
+
+<!-- ══ SECTION 1c: INVENTORY (#357, Jeff 2026-12-16 8:38 AM: "I want the inventory to be separate from
+     the house map ... I want to be able to pull it up and be in the homebox app automatically"; 8:41
+     "Yes that will be fine" to: at home it opens Homebox, away it shows the copy saved here).
+     Homebox is http on the Acer (LAN only): an https page can neither frame nor probe it, so
+     /api/athome says whether this device is home (the house's IP, reported by the Beast's beacon).
+     TAPPING the tab at home opens Homebox; SWIPING onto it only shows it, so a swipe never leaves the app. -->
+<div id="section-inv" class="hcc-section">
+  <div class="card" id="invCard">
+    <div class="card-title">&#128230; Inventory</div>
+    <p class="inv-where" id="invWhere">Checking whether this device is at home&hellip;</p>
+    <a href="http://192.168.1.159/" id="invOpenHb" class="btn-full btn-green" style="display:block;text-align:center;text-decoration:none">&#128230; Open Homebox</a>
+    <input class="inv-find" id="invFind" type="search" placeholder="Find an item, a bin, a room&hellip;" oninput="invRender()" aria-label="Find in the saved inventory">
+    <p class="inv-sum" id="invSum"></p>
+    <div id="invList"></div>
+  </div>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════════════════════
@@ -10065,6 +10096,62 @@ function hmapOpen() {
   window.scrollTo(0, 0); hmapSize();
   if (!window._hmapSized) { window._hmapSized = true; window.addEventListener('resize', hmapSize); window.addEventListener('orientationchange', function(){ setTimeout(hmapSize, 300); }); }
 }
+// INVENTORY tab (#357, Jeff 12-16): at home -> Homebox itself; away -> the copy saved on loewenhome.com.
+var HOMEBOX_URL = 'http://192.168.1.159/';
+window._invItems = null; window._invHome = null;
+function invWhere() {   // -> Promise<{home, known}>, cached 2 min
+  var c = window._invWhereC; if (c && Date.now() - c.t < 120000) return Promise.resolve(c.v);
+  return fetch('/api/athome', { cache: 'no-store' }).then(function(r){ return r.json(); })
+    .then(function(d){ var v = { home: !!(d && d.home), known: !!(d && d.known) }; window._invWhereC = { t: Date.now(), v: v }; return v; })
+    .catch(function(){ return { home: false, known: false }; });
+}
+function invAutoOpen() {   // the tab was TAPPED: at home, go straight into Homebox
+  invWhere().then(function(w){ var sec = document.getElementById('section-inv'); if (w.home && sec && sec.classList.contains('active')) location.assign(HOMEBOX_URL); });
+}
+function invOpen() {
+  window.scrollTo(0, 0);
+  var where = document.getElementById('invWhere');
+  invWhere().then(function(w){
+    window._invHome = w.home;
+    where.textContent = w.home ? 'You are home — opening Homebox. The button opens it again.'
+      : w.known ? 'Away from home: live Homebox only opens on the home Wi-Fi. Below is the copy saved on loewenhome.com.'
+      : 'Could not tell whether this device is home. The button opens Homebox if you are; below is the copy saved on loewenhome.com.';
+    invRender();
+  });
+  if (window._invItems) { invRender(); return; }
+  var tok = getCtrlToken();
+  if (!tok) { document.getElementById('invSum').textContent = 'Log in to the app on this device to see the saved copy.'; return; }
+  document.getElementById('invSum').textContent = 'Loading the saved copy…';
+  fetch('/api/inventory', { headers: { 'X-HCC-Ctrl': tok }, cache: 'no-store' })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(d){
+      var it = d && d.items; it = Array.isArray(it) ? it : Object.keys(it || {}).map(function(k){ var o = it[k]; if (o && !o.id) o.id = k; return o; });
+      window._invItems = it.filter(function(o){ return o && !o.archived; });
+      window._invUpdated = (d && d.updated) || null; invRender();
+    })
+    .catch(function(e){ document.getElementById('invSum').textContent = 'Could not load the saved copy (' + e.message + ').'; });
+}
+function invRender() {
+  var items = window._invItems; if (!items) return;
+  var q = (document.getElementById('invFind').value || '').trim().toLowerCase();
+  var hit = items.filter(function(o){ return !q || [o.name, o.room, o.spot, o.cat, o.note].join(' ').toLowerCase().indexOf(q) >= 0; });
+  var total = 0; hit.forEach(function(o){ total += (Number(o.value) || 0) * (o.qty == null ? 1 : Number(o.qty) || 0); });
+  var upd = window._invUpdated ? new Date(window._invUpdated) : null;
+  document.getElementById('invSum').textContent = hit.length + ' of ' + items.length + ' items' + (total ? ' · $' + total.toFixed(2) : '') +
+    (upd && !isNaN(upd) ? ' · saved copy updated ' + upd.toLocaleDateString() : '');
+  var by = {}; hit.forEach(function(o){ var r = o.room || 'No room'; (by[r] = by[r] || []).push(o); });
+  var h = ''; Object.keys(by).sort().forEach(function(r){
+    h += '<div class="inv-room-h">' + escHtml(r) + ' (' + by[r].length + ')</div>';
+    by[r].sort(function(a, b){ return String(a.spot || '').localeCompare(String(b.spot || '')) || String(a.name).localeCompare(String(b.name)); })
+      .forEach(function(o){
+        var nm = escHtml(o.name);
+        if (window._invHome && o.hb) nm = '<a href="' + HOMEBOX_URL + 'item/' + encodeURIComponent(o.hb) + '">' + nm + '</a>';
+        h += '<div class="inv-it"><span class="n">' + nm + (o.spot ? '<small>' + escHtml(o.spot) + '</small>' : '') + '</span><span class="q">' +
+          (o.qty != null ? escHtml(String(o.qty)) + (o.unit ? ' ' + escHtml(o.unit) : '') : '') + '</span></div>';
+      });
+  });
+  document.getElementById('invList').innerHTML = h || '<p class="inv-sum">Nothing matches.</p>';
+}
 function hccSection(id, btn) {
   // #357 phase 2 (12-15): GUARDIAN is merged into HOME ("301 GUARDIAN"). Old callers that ask for
   // 'guardian' (kiosk, jump buttons, swipe) land on the one tab.
@@ -10106,6 +10193,7 @@ function hccSection(id, btn) {
   if (id === 'studio') { loadStudio(); }
   document.body.classList.toggle('hmap-on', id === 'hmap');
   if (id === 'hmap') { hmapOpen(); }
+  if (id === 'inv') { invOpen(); }
   if (id === 'weather') {
     loadWeather();
     // 2026-09-16: the station card (dew point, rain week/month, last rain, gust,
@@ -10343,7 +10431,7 @@ function hccSection(id, btn) {
 (function(){
   // #357 phase 3: swipe walks the TABS in bar order (STUDIO included - it was missing). MOWER and
   // WATERING are one YARD tab; swiping onto YARD opens the side last picked.
-  var TABS=['home','hmap','weather','yard','car','studio'];
+  var TABS=['home','hmap','inv','weather','yard','car','studio'];
   var startX=0, startY=0, startScrollY=0;
   var THRESHOLD=60, MAX_VERT=80;
   var _hScrollEl=null, _hScrollStart=0;

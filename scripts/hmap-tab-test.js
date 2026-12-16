@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// hmap-tab-test.js - the HMAP / INVENTORY tab (#357), tested as a FEATURE.
+// hmap-tab-test.js - the HMAP tab (#357), tested as a FEATURE.
+// 2026-12-16 Jeff 8:38 AM: "I want the inventory to be separate from the house map" - the tab is HMAP
+// again and the map carries NO inventory (no To order button); INVENTORY is its own tab (inventory-tab-test.js).
 //
 // Jeff 2026-12-14 10:43: "needs to be named Hmap/Inventory"; 12:40: "the Guardian/Home tab always
 // needs to be first" - so HOME first, HMAP second. And
@@ -8,10 +10,10 @@
 //
 // Drives the real index.html (served from disk, every /api/ answered here, every non-GET and every
 // outside host aborted) at Jeff's TV size and as an iPhone, and checks what he would see:
-//   - HOME is FIRST in the bar and the landing tab; HMAP is SECOND, visible, labelled HMAP / INVENTORY
+//   - HOME is FIRST in the bar and the landing tab; HMAP is SECOND, visible, labelled HMAP (no INVENTORY)
 //   - the map is NOT loaded until the tab is opened (heavy page; the kiosk never shows it)
 //   - opening it shows the real map (/docs/house-plan/?embed=1) filling the screen under the bar,
-//     in embedded mode (no "back to app" button inside the app), with the inventory button present
+//     in embedded mode (no "back to app" button inside the app), with NO inventory To-order button
 //   - the HOME house-plan card opens this tab instead of the claude.ai artifact
 //   - on a phone, swiping left from HOME lands on HMAP (swipe order matches the bar)
 // Exit 0 = clean. Exit 1 = the tab is broken for Jeff.
@@ -49,17 +51,17 @@ const frameOf = async (pg) => { const h = await pg.$('#hmapFrame'); return h && 
     let { ctx, pg, errs } = await open(browser, { viewport: { width: 1536, height: 864 } });
     const order = await pg.$$eval('.sec-nav .snav-btn', (bs) => bs.map((b) => b.id));
     ok(order[0] === 'snav-home', 'HOME (Guardian/Home) is the FIRST tab in the bar - Jeff 12:40', order);
-    ok(order[1] === 'snav-hmap', 'HMAP / INVENTORY is the SECOND tab', order);
+    ok(order[1] === 'snav-hmap', 'HMAP is the SECOND tab', order);
     const secs = await pg.$$eval('.hcc-section', (ss) => ss.map((x) => x.id.replace('section-', '')));
     ok(secs[0] === 'home' && secs[1] === 'hmap', 'the page sections are in the same order as the bar (swipe uses it)', secs);
     const btn = pg.locator('#snav-hmap');
     ok(await btn.isVisible(), 'the tab is visible at 1536x864');
-    ok(/HMAP\s*\/\s*INVENTORY/i.test(await btn.innerText()), 'the tab is labelled HMAP / INVENTORY', await btn.innerText());
+    ok(/HMAP/.test(await btn.innerText()) && !/INVENTORY/i.test(await btn.innerText()), 'the tab is labelled HMAP, without INVENTORY (Jeff 12-16)', await btn.innerText());
     ok(await pg.locator('#section-home').isVisible() && !(await pg.locator('#section-hmap').isVisible()), 'HOME is still the landing tab; HMAP starts hidden');
     ok(!(await pg.getAttribute('#hmapFrame', 'src')), 'the map is NOT loaded before the tab is opened');
 
     await btn.click();
-    await pg.waitForFunction(() => { const f = document.getElementById('hmapFrame'); try { return f.contentWindow.hccInv && f.contentWindow.hccPlan; } catch (e) { return false; } }, null, { timeout: 20000 }).catch(() => {});
+    await pg.waitForFunction(() => { const f = document.getElementById('hmapFrame'); try { return f.contentWindow.hccPlan && f.contentDocument.querySelectorAll('#L-rooms *').length > 0; } catch (e) { return false; } }, null, { timeout: 20000 }).catch(() => {});
     await pg.waitForTimeout(500);
     ok(await pg.locator('#section-hmap').isVisible() && !(await pg.locator('#section-home').isVisible()), 'clicking it shows HMAP and hides HOME');
     ok((await pg.getAttribute('#hmapFrame', 'src')) === '/docs/house-plan/?embed=1', 'the frame loads /docs/house-plan/?embed=1', await pg.getAttribute('#hmapFrame', 'src'));
@@ -69,7 +71,7 @@ const frameOf = async (pg) => { const h = await pg.$('#hmapFrame'); return h && 
     const inner = fr && await fr.evaluate(() => ({ embedded: document.body.classList.contains('embedded'), back: !!(document.getElementById('back-app') && document.getElementById('back-app').offsetParent), order: !!document.getElementById('inv-order'), rooms: document.querySelectorAll('#L-rooms *').length }));
     ok(inner && inner.embedded && !inner.back, 'inside the app the map is in embedded mode (no "back to app" button)', inner);
     ok(!(await pg.locator('#cartFab').isVisible()), 'the mower-parts cart button is hidden on the map (it read as a 2nd "to order")');
-    ok(inner && inner.order && inner.rooms > 0, 'the map drew its rooms and the To-order button is there', inner);
+    ok(inner && !inner.order && inner.rooms > 0, 'the map drew its rooms and has NO inventory To-order button (inventory is its own tab)', inner);
 
     await pg.click('#snav-home');
     ok(await pg.locator('#cartFab').isVisible(), 'the cart button is back on HOME');
