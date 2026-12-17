@@ -11,6 +11,37 @@
 
 ---
 
+# 🔴 2026-12-17 THURSDAY 1:3x PM — HANDOFF BEFORE JEFF'S BEAST REBOOT (newest block, START HERE)
+
+**Written by session 5b8f82ba (claude.ai/code/session_01SN9ojanrCgdoAYmYk4VVuj) just before Jeff rebooted the Beast. Every line was measured this session; the proof is on the line.**
+
+## Done this session (12-16 → 12-17)
+| commit | what | proof |
+|---|---|---|
+| 6f30bfd + 59a98c6 (12-16) | **INVENTORY tab** (#357, Jeff 12-16 8:38/8:41): its own tab after HMAP; at home it opens real Homebox, away it shows the saved copy | inventory-tab-test 24/24; gate 55/55; live walk TV/iPad/iPhone; `/api/athome` = home:true; rollback tag `backup/live-before-inventory-tab-2026-12-16` |
+| 09b14a0 (12-16) | #306 mower: old flywheel + starter moved onto the new engine (Jeff's photos) | torque given: flywheel nut 60 ft-lb (bar + scale; his wrench is 20–200 in-lb), coil gap 0.010–0.014, starter 90 in-lb |
+| e4c59a1 + fe3f3bf (12-17) | **#308 CLOSED.** Video job + 4K grade FINISHED; camera AI back ON (Jeff 1:02 PM "Turn it back on !!!") | `D:\Fun files\z\FunFile347.4K60.STUDIO.mp4` 5.53 GB 3840x2160 60 fps 499.47 s; `Start-Service` → Running/Automatic; detection POST success:true, 87 ms on GPU (19:04:43Z) |
+
+## ▶ FIRST, AFTER THE REBOOT (read-only checks, in this order)
+1. `Get-Service 'CodeProject.AI Server'` = Running (StartType Automatic, so it starts itself), then a detection POST to `127.0.0.1:32168/v1/vision/detection` with a NON-camera image → `success:true`.
+2. `.\windows-scripts\Verify-CameraStreams.ps1` — the documented health check (cameras FROZEN: check only, change nothing).
+3. Beast task **HCC Home IP Beacon** Last Result 0 after its first run (every 10 min), then `GET https://loewenhome.com/api/athome` from the house → `home:true`.
+4. git: branch `claude/time-master-project-liq1jw` clean, head = origin. `panic-env-var-302` must stay UNPUSHED.
+5. **#283 Driver Verifier:** if Jeff said yes to `verifier /reset` before this reboot, prove `verifier /querysettings` = no settings and start the 19 clean days; if not, it is still armed (Special pool + Force IRQL) and still waits on his word.
+
+## 🟠 OPEN — Jeff asked 1:13 PM "was there an error in the Acer" — NOT ANSWERED YET
+- Measured 1:1x–1:2x over ssh `.159`: **no crash/app errors** in System/Application in 24 h (only routine SCM/firewall/TPM/Volsnap ones in 2 days). Acer up since 12-15 4:04 PM.
+- **REAL PROBLEM FOUND: the Acer's CPU is pegged 100 %**: an Edge renderer (started 12-17 8:09 AM) ~58 % + Edge GPU process ~58 % + dwm ~44 % (5 s sample, 4 cores). Edge was launched 12-16 3:06 PM from `go.microsoft.com/fwlink/?linkid=2262409`. **Which tab = unknown** (ssh cannot see window titles; a one-shot interactive screenshot task did not produce a file and was deleted, nothing left behind).
+- Effect: **Homebox is starved.** `homebox.exe` direct `:7746/api/v1/status` = health true, but a plain 401 took 16.6 s; through the front door `/api/v1/entities?q=drill` and `/groups/statistics` TIME OUT (30 s); `open-door.log` 10:05 AM re-login = "socket hang up" (the 6-hourly login). Not closed: the Edge window is Jeff's; asked him what error he saw + to close that tab.
+- ▶ Next: get Jeff's description/photo of the error; once Edge is closed re-time `http://192.168.1.159/api/v1/entities?q=drill` (< 2 s) and check the next open-door login (16:05 CT) says "signed in as House".
+
+## Standing state
+- Coworker **jeffl-04** (transcript 416d5f69) idle since 12-16 01:36; unreachable after the 12-16 reboot. One builder at a time.
+- The OVERNIGHT SAFETY CHECK + supervision crons were SESSION crons — **they die with the reboot.** Re-create the hourly overnight check (prompt text in this session's transcript) only if Jeff wants it.
+- Source clip `FunFile347.mp4` + rife/COMPARE/old 4K60 files are in the D: Recycle Bin (Jeff's own deletes) — left alone.
+
+---
+
 # 🟢 2026-12-12 SATURDAY 13:1x — CURRENT STATE + THE QUEUE AS IT REALLY IS (newest block)
 
 **Written 09:1x CT and brought current 13:1x CT by session 416d5f69. Every queue line was re-measured at 13:1x; the proof is on the line.**
