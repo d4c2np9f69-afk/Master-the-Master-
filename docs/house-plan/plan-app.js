@@ -682,5 +682,15 @@
     // geometry for plan-live.js's "alive" layer (room light, TVs, doors, sprinklers, air flow)
     X, Y, PF, P, devices: state.devices, branchGeom,
   };
+  /* ---------- hold still when nobody is touching it (2026-12-18, see index.html "HOLD STILL") ----------
+     The Acer showing this on the cast screen ran at 100 % CPU, 111 % of it this page. Decorative
+     motion freezes 60 s after the last touch/move/wheel/key; alert motion keeps running (CSS). */
+  (function idleStill() {
+    const IDLE_MS = 60000; let t = 0;
+    const rest = () => document.body.classList.add('still');
+    const wake = () => { document.body.classList.remove('still'); clearTimeout(t); t = setTimeout(rest, IDLE_MS); };
+    ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, wake, { passive: true }));
+    wake();
+  })();
   initDb();
 })();
