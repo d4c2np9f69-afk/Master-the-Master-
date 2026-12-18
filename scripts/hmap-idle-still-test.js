@@ -7,6 +7,7 @@
 // lamp's BLURRED halo breathing, fans, TV flicker, pools - on a 2-core i3 under the dash brightness filter.
 // Fix: 60 s after the last touch / move / wheel / key, decorative motion pauses; alert motion
 // (amber/red/alarm lamps, the down ring, amber/red status chips, an open door) keeps running.
+// 12-18 8:5x: the SVG <animateMotion> mesh packets are paused too (svg.pauseAnimations) - CSS cannot.
 // Fails on the pre-fix page (decoration never stops) and on a fix that also froze the alerts.
 // Usage: node scripts/hmap-idle-still-test.js
 const fs = require('fs'), path = require('path');
@@ -35,12 +36,12 @@ let fails = 0;
 const must = (n, ok, got) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '   got: ' + JSON.stringify(got))); if (!ok) fails++; };
 const COUNT = () => {
   const ALERT = '.down-ring,.cl-s.warn,.cl-s.bad,.door-open,.live.bad .led,.live.alarm .led,.live.warn .led';
-  const r = { smooth: 0, decoRun: 0, decoAll: 0, alertRun: 0, alertAll: 0, still: document.body.classList.contains('still') };
+  const svg = document.getElementById('plan');
+  const r = { smil: svg.querySelectorAll('animate,animateMotion,animateTransform').length, smilPaused: svg.animationsPaused(), decoRun: 0, decoAll: 0, alertRun: 0, alertAll: 0, still: document.body.classList.contains('still') };
   document.getAnimations().forEach((a) => {
     const t = a.effect && a.effect.target; if (!t || !t.closest) return;
     const alert = !!t.closest('.lamp.lv-warn,.lamp.lv-down,.lamp.lv-alarm') || t.matches(ALERT);
     const run = a.playState === 'running';
-    if (run && !String(getComputedStyle(t).animationTimingFunction).startsWith('steps')) r.smooth++;
     if (alert) { r.alertAll++; if (run) r.alertRun++; } else { r.decoAll++; if (run) r.decoRun++; }
   });
   return r;
@@ -70,10 +71,13 @@ const COUNT = () => {
     must('61 s untouched: page is marked still', b.still, b);
     must('61 s untouched: NO decorative animation is running (this is the CPU fix)', b.decoAll > 0 && b.decoRun === 0, b);
     must('61 s untouched: the DOWN lamp still blinks (alerts never freeze)', b.alertRun > 0 && b.alertRun === b.alertAll, b);
-    must('61 s untouched: every animation left is a stepped BLINK, none redraws every frame (12-18: smooth alert pulses kept the Acer tab at 59 %)', b.smooth === 0, b);
+    must('fresh page: the SVG mesh packets are running (SMIL <animateMotion>)', a.smil > 0 && !a.smilPaused, a);
+    const svgT = () => pg.evaluate(() => document.getElementById('plan').getCurrentTime());
+    const t1 = await svgT(); await pg.waitForTimeout(400); const t2 = await svgT();
+    must('61 s untouched: the SVG clock is STOPPED - CSS cannot pause SMIL; with it running the Acer tab sat at 59 % (12-18 8:5x)', b.smilPaused && t2 === t1, { smilPaused: b.smilPaused, t1, t2 });
     await pg.mouse.move(700, 450); await pg.mouse.move(720, 470);
     const c = await pg.evaluate(COUNT);
-    must('a mouse move wakes it: decoration moving again', !c.still && c.decoRun > 0, c);
+    must('a mouse move wakes it: decoration AND the SVG packets moving again', !c.still && c.decoRun > 0 && !c.smilPaused, c);
     await pg.clock.runFor(59000);
     const d = await pg.evaluate(COUNT);
     must('59 s after the move: still moving (timer restarts on each touch)', !d.still && d.decoRun > 0, d);

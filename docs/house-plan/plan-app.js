@@ -684,11 +684,16 @@
   };
   /* ---------- hold still when nobody is touching it (2026-12-18, see index.html "HOLD STILL") ----------
      The Acer showing this on the cast screen ran at 100 % CPU, 111 % of it this page. Decorative
-     motion freezes 60 s after the last touch/move/wheel/key; alert motion keeps running (CSS). */
+     motion freezes 60 s after the last touch/move/wheel/key; alert motion keeps running (CSS).
+     The SVG half (12-18 8:5x): the mesh packets and the duct puffs are SMIL <animateMotion>, which
+     CSS cannot pause and getAnimations() cannot see. With every CSS animation paused the page still
+     re-laid-out ~30x a second (589 layouts / 20 s) and the Acer tab sat at 59 % of a core. The
+     SVG's own clock is stopped with it. None of the SMIL motion is an alert. */
   (function idleStill() {
     const IDLE_MS = 60000; let t = 0;
-    const rest = () => document.body.classList.add('still');
-    const wake = () => { document.body.classList.remove('still'); clearTimeout(t); t = setTimeout(rest, IDLE_MS); };
+    const svg = () => document.getElementById('plan');
+    const rest = () => { document.body.classList.add('still'); const s = svg(); if (s && s.pauseAnimations) s.pauseAnimations(); };
+    const wake = () => { document.body.classList.remove('still'); const s = svg(); if (s && s.unpauseAnimations && s.animationsPaused()) s.unpauseAnimations(); clearTimeout(t); t = setTimeout(rest, IDLE_MS); };
     ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, wake, { passive: true }));
     wake();
   })();

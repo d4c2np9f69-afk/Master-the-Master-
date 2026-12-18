@@ -222,13 +222,6 @@
   body.still .lamp.lv-warn *,body.still .lamp.lv-down *,body.still .lamp.lv-alarm *,body.still .down-ring,
   body.still .cl-s.warn,body.still .cl-s.bad,body.still .door-open,
   body.still .live.bad .led,body.still .live.alarm .led,body.still .live.warn .led{animation-play-state:running!important}
-  /* ...but as a hard BLINK, not a smooth pulse: a smooth pulse redraws the whole filtered map ~60x a second
-     forever; a stepped blink changes the picture twice per cycle. Measured 12-18 8:3x with the house's real
-     /api/states: idle = 5 animations left (1 down lamp + its chip + the live pill), and the Acer tab still
-     sat at 59 % of a core. Same loudness, a fraction of the drawing. */
-  body.still .lamp.lv-warn *,body.still .lamp.lv-down *,body.still .lamp.lv-alarm *,body.still .down-ring,
-  body.still .cl-s.warn,body.still .cl-s.bad,body.still .door-open,
-  body.still .live .led{animation-timing-function:steps(2,jump-none)!important}
   @media (max-width:700px){ .cl{min-width:104px;padding:7px 10px 9px} .cl-v{font-size:22px} .cl-v.sm{font-size:16px} }
 
   /* In dash mode the whole chrome goes dark, so the header, the gauges and the dimmed plan read as
@@ -361,8 +354,8 @@
 </main>
 
 <!-- SHOWCASE ONLY. Never used when an HA token is present - see plan-demo.js header. -->
-<script src="plan-demo.js?v=20261218b"></script>
-<script src="plan-data.js?v=20261218b"></script>
+<script src="plan-demo.js?v=20261218c"></script>
+<script src="plan-data.js?v=20261218c"></script>
 <script>
   (function () { const ol = document.getElementById('scope'); window.PLAN.duct.scope.forEach(s => { const li = document.createElement('li'); li.innerHTML = '<b>' + s[0] + ':</b> ' + s[1]; ol.appendChild(li); });
     const lg = document.getElementById('cat-legend'); window.PLAN.cats.forEach(c => { const d = document.createElement('div'); d.innerHTML = '<i style="background:' + c.color + '"></i> ' + c.name; lg.appendChild(d); }); })();
@@ -395,5 +388,5 @@
     });
   })();
 </script>
-<script src="plan-live.js?v=20261218b"></script>
-<script src="plan-app.js?v=20261218b"></script>
+<script src="plan-live.js?v=20261218c"></script>
+<script src="plan-app.js?v=20261218c"></script>
