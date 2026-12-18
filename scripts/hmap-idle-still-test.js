@@ -35,11 +35,12 @@ let fails = 0;
 const must = (n, ok, got) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '   got: ' + JSON.stringify(got))); if (!ok) fails++; };
 const COUNT = () => {
   const ALERT = '.down-ring,.cl-s.warn,.cl-s.bad,.door-open,.live.bad .led,.live.alarm .led,.live.warn .led';
-  const r = { decoRun: 0, decoAll: 0, alertRun: 0, alertAll: 0, still: document.body.classList.contains('still') };
+  const r = { smooth: 0, decoRun: 0, decoAll: 0, alertRun: 0, alertAll: 0, still: document.body.classList.contains('still') };
   document.getAnimations().forEach((a) => {
     const t = a.effect && a.effect.target; if (!t || !t.closest) return;
     const alert = !!t.closest('.lamp.lv-warn,.lamp.lv-down,.lamp.lv-alarm') || t.matches(ALERT);
     const run = a.playState === 'running';
+    if (run && !String(getComputedStyle(t).animationTimingFunction).startsWith('steps')) r.smooth++;
     if (alert) { r.alertAll++; if (run) r.alertRun++; } else { r.decoAll++; if (run) r.decoRun++; }
   });
   return r;
@@ -69,6 +70,7 @@ const COUNT = () => {
     must('61 s untouched: page is marked still', b.still, b);
     must('61 s untouched: NO decorative animation is running (this is the CPU fix)', b.decoAll > 0 && b.decoRun === 0, b);
     must('61 s untouched: the DOWN lamp still blinks (alerts never freeze)', b.alertRun > 0 && b.alertRun === b.alertAll, b);
+    must('61 s untouched: every animation left is a stepped BLINK, none redraws every frame (12-18: smooth alert pulses kept the Acer tab at 59 %)', b.smooth === 0, b);
     await pg.mouse.move(700, 450); await pg.mouse.move(720, 470);
     const c = await pg.evaluate(COUNT);
     must('a mouse move wakes it: decoration moving again', !c.still && c.decoRun > 0, c);
