@@ -1,0 +1,7 @@
+{
+  "_note": "Hero photo boxes measured on aa66acf (before the YARD/IRRIGATION merge) by `YARD_HERO_RECORD=1 node scripts/yard-merge-test.js`. Jeff is in both photos - the merge must not change these.",
+  "tvYard":  { "w": 1536, "h": 680 },
+  "tvIrr":   { "w": 1536, "h": 1005 },
+  "phYard":  { "w": 390,  "h": 251 },
+  "phIrr":   { "w": 390,  "h": 255 }
+}
