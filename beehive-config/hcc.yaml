@@ -819,3 +819,8 @@ sensor:
 
   # 2026-12-10 BATTERY TRUTH: the sensor.*_battery_min_7d sources are UI statistics helpers
   # (value_min, max_age 7 d) - YAML statistics cannot be reloaded without an HA restart.
+  # 2026-12-20 9 PM: all 8 helpers now have keep_last_sample: true (set via the options flow).
+  # Why: door sensors report battery only when it CHANGES; the last report (12-13 15:08Z) aged
+  # out exactly 7 d later -> 5 min_7d + 5 really_low went unavailable (10 audit FAILs). After a
+  # helper reload it stays unavailable until the source reports; homeassistant.update_entity on
+  # the source battery sensor feeds it one sample (proven 12-20: all 8 numeric, audit 0 entity FAILs).
