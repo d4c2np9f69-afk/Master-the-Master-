@@ -27,11 +27,16 @@ if (-not (Test-Path $gen)) { throw "Generator not found at $gen" }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $stamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
 
-try {
-    $result = & $py $gen 2>&1 | Out-String
-    Add-Content -Path $log -Value "[$stamp] OK`n$result" -Encoding utf8
-    Write-Output $result
-} catch {
-    Add-Content -Path $log -Value "[$stamp] FAILED: $_" -Encoding utf8
-    throw
+# 2026-12-21: with 'Stop' in force, PowerShell 5.1 turned the FIRST stderr line into a terminating
+# error, so the log kept only "Traceback (most recent call last):" and lost the real cause.
+# Capture ALL output (stdout + stderr) and judge success by Python's exit code instead.
+$ErrorActionPreference = 'Continue'
+$result = & $py $gen 2>&1 | ForEach-Object { "$_" } | Out-String
+$code = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($code -ne 0) {
+    Add-Content -Path $log -Value "[$stamp] FAILED (exit $code):`n$result" -Encoding utf8
+    throw "hcc_master_record.py exited $code - full output in $log"
 }
+Add-Content -Path $log -Value "[$stamp] OK`n$result" -Encoding utf8
+Write-Output $result

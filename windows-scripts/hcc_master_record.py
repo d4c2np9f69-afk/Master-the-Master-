@@ -9,7 +9,16 @@ Reads all Claude Code session transcripts on this PC and writes, to iCloud:
 
 Re-runnable: safe to run any time, always rebuilds from source of truth.
 """
-import json, os, re, glob, datetime, io, hashlib
+import json, os, re, glob, datetime, io, hashlib, sys
+
+# 2026-12-21: under the scheduled task stdout is a pipe, so Python uses cp1252. Jeff's '💯'
+# (12-18) in the "most recent 6" print raised UnicodeEncodeError -> exit 1 on 12-19 and 12-20.
+# Never let a console print kill the run: unencodable characters are escaped, not fatal.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(errors="backslashreplace")
+    except Exception:
+        pass
 
 from zoneinfo import ZoneInfo
 def _to_ct(ts):
