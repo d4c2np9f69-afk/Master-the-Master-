@@ -272,10 +272,17 @@
   mode: single
 - id: hcc_idle_flow_leak_alert
   alias: HCC — Possible Water Leak (Idle Flow)
-  description: 'Fast-reacting leak check: alerts if water is flowing while the house
+  description: "Fast-reacting leak check: alerts if water is flowing while the house
     should be idle (everyone away, or 1-5am) and no known irrigation zone is running.
-    Complements the Water-Monitor integration''s slower session-based detectors --
-    built 08-01 after confirming the water meter/pit radio are healthy, not faulty.'
+    Complements the Water-Monitor integration's slower session-based detectors --
+    built 08-01 after confirming the water meter/pit radio are healthy, not faulty.\n
+    \ [2026-12-21, Jeff approved 10:08] FALSE ALARM 08:31 CT: sensor.water_flow is
+    a YAML derivative (packages/hcc.yaml) that only recalculates when water_gallons
+    CHANGES, so after an 08:01 draw it sat at 0.094 gal/min for 2+ h while the meter
+    (last_seen every ~80 s) read the same 300359. New first condition suppresses ONLY
+    when the meter IS reporting (last_seen < 10 min) AND the reading has not moved
+    for 10 min. If the meter is late or silent the alert still fires (Jeff: the meter
+    reporting is sometimes delayed - the leak sensors are the primary alarm)."
   triggers:
   - trigger: numeric_state
     entity_id: sensor.water_flow
@@ -283,6 +290,10 @@
     for:
       minutes: 30
   conditions:
+  - condition: template
+    value_template: '{% set ls = as_datetime(states(''sensor.water_meter_last_seen''),
+      none) %}{{ ls is none or (now() - ls).total_seconds() >= 600 or (now() - states.sensor.water_gallons.last_changed).total_seconds()
+      < 600 }}'
   - condition: or
     conditions:
     - condition: and
@@ -3811,20 +3822,23 @@
     target:
       entity_id: automation.hcc_night_mode_lights
   - alias: '#309 retry: Tuya cloud can reject a command (-9999999 sign invalid); re-send
-      ONLY to sockets still on, max 3 tries, 20 s apart. Nothing is sent when all are
-      off. Placed after the re-enable so it can never delay it.'
+      ONLY to sockets still on, max 3 tries, 20 s apart. Nothing is sent when all
+      are off. Placed after the re-enable so it can never delay it.'
     repeat:
       while:
       - condition: template
-        value_template: "{{ repeat.index <= 3 and (['switch.masterbath_cans','switch.bed_lamp_socket_1','switch.smart_socket_2_socket_1'] | select('is_state','on') | list | count) > 0 }}"
+        value_template: '{{ repeat.index <= 3 and ([''switch.masterbath_cans'',''switch.bed_lamp_socket_1'',''switch.smart_socket_2_socket_1'']
+          | select(''is_state'',''on'') | list | count) > 0 }}'
       sequence:
       - delay:
           seconds: 20
       - condition: template
-        value_template: "{{ (['switch.masterbath_cans','switch.bed_lamp_socket_1','switch.smart_socket_2_socket_1'] | select('is_state','on') | list | count) > 0 }}"
+        value_template: '{{ ([''switch.masterbath_cans'',''switch.bed_lamp_socket_1'',''switch.smart_socket_2_socket_1'']
+          | select(''is_state'',''on'') | list | count) > 0 }}'
       - action: switch.turn_off
         target:
-          entity_id: "{{ ['switch.masterbath_cans','switch.bed_lamp_socket_1','switch.smart_socket_2_socket_1'] | select('is_state','on') | list }}"
+          entity_id: '{{ [''switch.masterbath_cans'',''switch.bed_lamp_socket_1'',''switch.smart_socket_2_socket_1'']
+            | select(''is_state'',''on'') | list }}'
         continue_on_error: true
     continue_on_error: true
   mode: single
@@ -5129,21 +5143,29 @@
   mode: single
 - id: hcc_lab_board_alert
   alias: HCC Lab - Go-live board FAIL or silent (#300)
-  description: '#300 (2026-12-10): plan item 18 - ''if something dies he hears about it''. Fires
-    when sensor.hcc_studio_lab_ready (Test-LabGoLive.ps1 on the Acer, every 15 min) shows any
-    FAIL for 30 min, or stops reporting for 60 min while the Acer is online. 12-11: an UNAVAILABLE
-    board now counts as silent (it has no checked attr, so the 02:37 update reboot never fired this). WAIT rows are Jeff''s
-    list, never alerted. Acer off = not a fault. Persistent notification always; phone push
-    only 06:00-22:00 (house quiet rule); a 06:05 re-check catches an overnight fault. Map half:
-    plan-live.js device 87 (scripts/lab-board-map-test.js).'
+  description: '#300 (2026-12-10): plan item 18 - ''if something dies he hears about
+    it''. Fires when sensor.hcc_studio_lab_ready (Test-LabGoLive.ps1 on the Acer,
+    every 15 min) shows any FAIL for 30 min, or stops reporting for 60 min while the
+    Acer is online. 12-11: an UNAVAILABLE board now counts as silent (it has no checked
+    attr, so the 02:37 update reboot never fired this). WAIT rows are Jeff''s list,
+    never alerted. Acer off = not a fault. 12-21 (Jeff: laptop travels, ''seamless''):
+    silent also waits until the Acer has been back online 20 min, so its first 15-min
+    board refresh after a trip is not called dead. Persistent notification always;
+    phone push only 06:00-22:00 (house quiet rule); a 06:05 re-check catches an overnight
+    fault. Map half: plan-live.js device 87 (scripts/lab-board-map-test.js).'
   triggers:
   - trigger: template
-    value_template: '{{ state_attr(''sensor.hcc_studio_lab_ready'',''fail'') | int(0) > 0 }}'
+    value_template: '{{ state_attr(''sensor.hcc_studio_lab_ready'',''fail'') | int(0)
+      > 0 }}'
     for:
       minutes: 30
     id: fail
   - trigger: template
-    value_template: '{% set s = states.sensor.hcc_studio_lab_ready %}{% set c = state_attr(''sensor.hcc_studio_lab_ready'',''checked'') %}{{ (is_state(''binary_sensor.hcc_machines_acer_laptop_online'',''on'') and s is not none and ((now() - ((c | as_datetime(s.last_changed)) if c else s.last_changed)).total_seconds() > 3600)) }}'
+    value_template: '{% set s = states.sensor.hcc_studio_lab_ready %}{% set c = state_attr(''sensor.hcc_studio_lab_ready'',''checked'')
+      %}{{ (is_state(''binary_sensor.hcc_machines_acer_laptop_online'',''on'') and
+      (now() - states.binary_sensor.hcc_machines_acer_laptop_online.last_changed).total_seconds()
+      > 1200 and s is not none and ((now() - ((c | as_datetime(s.last_changed)) if
+      c else s.last_changed)).total_seconds() > 3600)) }}'
     for:
       minutes: 5
     id: silent
@@ -5152,7 +5174,12 @@
     id: morning
   conditions:
   - condition: template
-    value_template: '{% set s = states.sensor.hcc_studio_lab_ready %}{% set c = state_attr(''sensor.hcc_studio_lab_ready'',''checked'') %}{{ (state_attr(''sensor.hcc_studio_lab_ready'',''fail'') | int(0) > 0) or (is_state(''binary_sensor.hcc_machines_acer_laptop_online'',''on'') and s is not none and ((now() - ((c | as_datetime(s.last_changed)) if c else s.last_changed)).total_seconds() > 3600)) }}'
+    value_template: '{% set s = states.sensor.hcc_studio_lab_ready %}{% set c = state_attr(''sensor.hcc_studio_lab_ready'',''checked'')
+      %}{{ (state_attr(''sensor.hcc_studio_lab_ready'',''fail'') | int(0) > 0) or
+      (is_state(''binary_sensor.hcc_machines_acer_laptop_online'',''on'') and (now()
+      - states.binary_sensor.hcc_machines_acer_laptop_online.last_changed).total_seconds()
+      > 1200 and s is not none and ((now() - ((c | as_datetime(s.last_changed)) if
+      c else s.last_changed)).total_seconds() > 3600)) }}'
   actions:
   - action: persistent_notification.create
     data:
@@ -5160,8 +5187,11 @@
       title: HCC Lab not ready
       message: '{% set a = states.sensor.hcc_studio_lab_ready %}{% if state_attr(''sensor.hcc_studio_lab_ready'',''fail'')
         | int(0) > 0 %}Lab go-live board: {{ a.attributes.fail }} FAIL - {{ (a.attributes.failing
-        or []) | join(''; '') | truncate(200) }}{% else %}Lab go-live board has not reported
-        for over an hour while the Acer is on (last {{ a.attributes.checked or (a.state ~ '' since '' ~ as_local(a.last_changed).strftime(''%H:%M'')) }}). Acer rebooted with nobody signed in, or task HCC Lab Board is dead.{% endif %}'
+        or []) | join(''; '') | truncate(200) }}{% else %}Lab go-live board has not
+        reported for over an hour while the Acer is on (last {{ a.attributes.checked
+        or (a.state ~ '' since '' ~ as_local(a.last_changed).strftime(''%H:%M''))
+        }}). Acer rebooted with nobody signed in, or task HCC Lab Board is dead.{%
+        endif %}'
   - if:
     - condition: time
       after: 06:00:00
@@ -5173,8 +5203,11 @@
         title: HCC Lab not ready
         message: '{% set a = states.sensor.hcc_studio_lab_ready %}{% if state_attr(''sensor.hcc_studio_lab_ready'',''fail'')
           | int(0) > 0 %}Lab go-live board: {{ a.attributes.fail }} FAIL - {{ (a.attributes.failing
-          or []) | join(''; '') | truncate(200) }}{% else %}Lab go-live board has not reported
-          for over an hour while the Acer is on (last {{ a.attributes.checked or (a.state ~ '' since '' ~ as_local(a.last_changed).strftime(''%H:%M'')) }}). Acer rebooted with nobody signed in, or task HCC Lab Board is dead.{% endif %}'
+          or []) | join(''; '') | truncate(200) }}{% else %}Lab go-live board has
+          not reported for over an hour while the Acer is on (last {{ a.attributes.checked
+          or (a.state ~ '' since '' ~ as_local(a.last_changed).strftime(''%H:%M''))
+          }}). Acer rebooted with nobody signed in, or task HCC Lab Board is dead.{%
+          endif %}'
   mode: single
 - id: hcc_nws_warning_job_watchdog
   alias: HCC - NWS WARNING JOB WATCHDOG (Beast or tornado-warning job silent 10 min
@@ -5227,4 +5260,129 @@
         data:
           push:
             interruption-level: time-sensitive
+  mode: single
+- id: hcc_leak_alarm_repeat
+  alias: HCC - LEAK ALARM REPEAT (clock every 5 min until dry or silenced)
+  description: 'Jeff 2026-12-21: the Fri 12-18 disposal leak spoke ONCE on the clock
+    (chime.log 10:13:44) while the sink stayed wet 68 min, and he heard only the sensor''s
+    own beeper - ''it would have been nice if the clock would have told me in an announcement
+    that repeated every 5 min till we stopped it.'' Leak sensors are the primary alarm
+    (meter reports can be delayed). The first announcement stays in hcc_water_leak_alarm;
+    this repeats it every 5 min while ANY leak sensor is wet. Stops when every sensor
+    is dry or input_boolean.silence_leak_alarm is turned on (HA app). A new leak re-arms
+    it. Plays any hour (leak prelude is life-safety, never quiet-gated). Add new leak
+    sensors to BOTH automations.'
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.guest_bath_leak_water_leak
+    - binary_sensor.kitchen_refrigerator_leak_water_leak
+    - binary_sensor.kitchen_sink_leak_water_leak
+    to: 'on'
+  conditions: []
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.silence_leak_alarm
+  - repeat:
+      while:
+      - condition: template
+        value_template: '{{ expand([''binary_sensor.guest_bath_leak_water_leak'',
+          ''binary_sensor.kitchen_refrigerator_leak_water_leak'', ''binary_sensor.kitchen_sink_leak_water_leak''])
+          | selectattr(''state'',''eq'',''on'') | list | count > 0 }}'
+      - condition: state
+        entity_id: input_boolean.silence_leak_alarm
+        state: 'off'
+      sequence:
+      - wait_for_trigger:
+        - trigger: state
+          entity_id: input_boolean.silence_leak_alarm
+          to: 'on'
+        - trigger: template
+          value_template: '{{ expand([''binary_sensor.guest_bath_leak_water_leak'',
+            ''binary_sensor.kitchen_refrigerator_leak_water_leak'', ''binary_sensor.kitchen_sink_leak_water_leak''])
+            | selectattr(''state'',''eq'',''on'') | list | count == 0 }}'
+        timeout: 00:05:00
+        continue_on_timeout: true
+      - if:
+        - condition: template
+          value_template: '{{ wait.trigger is none }}'
+        - condition: template
+          value_template: '{{ expand([''binary_sensor.guest_bath_leak_water_leak'',
+            ''binary_sensor.kitchen_refrigerator_leak_water_leak'', ''binary_sensor.kitchen_sink_leak_water_leak''])
+            | selectattr(''state'',''eq'',''on'') | list | count > 0 }}'
+        - condition: state
+          entity_id: input_boolean.silence_leak_alarm
+          state: 'off'
+        then:
+        - event: hcc_speak
+          event_data:
+            prelude: leak_alarm.wav
+            text: Attention. Water leak still detected, {{ expand(['binary_sensor.guest_bath_leak_water_leak',
+              'binary_sensor.kitchen_refrigerator_leak_water_leak', 'binary_sensor.kitchen_sink_leak_water_leak'])
+              | selectattr('state','eq','on') | map(attribute='name') | map('replace','
+              Leak Moisture','') | map('replace',' Moisture','') | map('replace','
+              Water leak','') | map('replace',' Leak','') | map('lower') | join('
+              and ') }}. Go look now. To stop this, turn on Silence leak alarm in
+              the Home Assistant app.
+  mode: single
+  max_exceeded: silent
+- id: hcc_house_too_cold
+  alias: HCC - HOUSE TOO COLD (heat not keeping up - freeze risk)
+  description: 2026-12-21, built when Jeff asked that the house be ready for an empty
+    house. Nothing watched the INSIDE temperature before. Fires when EVERY available
+    reading (thermostat current_temperature AND the master-bedroom weather station
+    it is trimmed against) is under 55 F for 30 min - one glitching sensor cannot
+    fire it alone; one dead sensor leaves the other on watch. Heat setpoint is 67,
+    so 55 = clearly failing, not a normal setback. Persistent notification always;
+    phone push to Jeff only 06:00-22:00 (house quiet rule), and a 06:05 re-check catches
+    an overnight drop. Never touches the thermostat - its mode is Jeff's.
+  triggers:
+  - trigger: template
+    value_template: '{% set r = [state_attr(''climate.hcc_thermostat'',''current_temperature''),
+      states(''sensor.my_weather_station_inside_temperature'')] | map(''float'', none)
+      | reject(''none'') | list %}{{ r | count > 0 and (r | max) < 55 }}'
+    for:
+      minutes: 30
+    id: cold
+  - trigger: time
+    at: 06:05:00
+    id: morning
+  conditions:
+  - condition: template
+    value_template: '{% set r = [state_attr(''climate.hcc_thermostat'',''current_temperature''),
+      states(''sensor.my_weather_station_inside_temperature'')] | map(''float'', none)
+      | reject(''none'') | list %}{{ r | count > 0 and (r | max) < 55 }}'
+  actions:
+  - action: persistent_notification.create
+    data:
+      title: HOUSE TOO COLD
+      message: '{% set r = [state_attr(''climate.hcc_thermostat'',''current_temperature''),
+        states(''sensor.my_weather_station_inside_temperature'')] | map(''float'',
+        none) | reject(''none'') | list %}House is {{ r | max | round(0) }} F inside
+        (thermostat {{ state_attr(''climate.hcc_thermostat'',''current_temperature'')
+        }} F, bedroom station {{ states(''sensor.my_weather_station_inside_temperature'')
+        }} F; heat set to {{ state_attr(''climate.hcc_thermostat'',''target_temp_low'')
+        or state_attr(''climate.hcc_thermostat'',''temperature'') }} F, mode {{ states(''climate.hcc_thermostat'')
+        }}). Both readings under 55 F for 30 min - the heat is not keeping up. Pipes
+        are at risk if this continues.'
+      notification_id: hcc_house_too_cold
+  - if:
+    - condition: time
+      after: 06:00:00
+      before: '22:00:00'
+    then:
+    - action: notify.mobile_app_jeffs_iphone
+      continue_on_error: true
+      data:
+        title: House too cold
+        message: '{% set r = [state_attr(''climate.hcc_thermostat'',''current_temperature''),
+          states(''sensor.my_weather_station_inside_temperature'')] | map(''float'',
+          none) | reject(''none'') | list %}House is {{ r | max | round(0) }} F inside
+          (thermostat {{ state_attr(''climate.hcc_thermostat'',''current_temperature'')
+          }} F, bedroom station {{ states(''sensor.my_weather_station_inside_temperature'')
+          }} F; heat set to {{ state_attr(''climate.hcc_thermostat'',''target_temp_low'')
+          or state_attr(''climate.hcc_thermostat'',''temperature'') }} F, mode {{
+          states(''climate.hcc_thermostat'') }}). Both readings under 55 F for 30
+          min - the heat is not keeping up. Pipes are at risk if this continues.'
   mode: single
