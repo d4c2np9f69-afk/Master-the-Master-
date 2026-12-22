@@ -3,6 +3,14 @@
 **Fri 2026-09-18.** Jeff: *"get crazy and creative I want some cool ideas and automations combined
 with cool outcomes."* The first list was all chores. This one is not.
 
+> 🟢 **STATUS 2026-12-22 (what happened to these):**
+> **#20 BUILT** (`hcc_weather_firsts`: first freeze, first 90, first snow, from his own station).
+> **#8 PART BUILT:** the pump now pauses when nobody is home (`hcc_recirc_pump_pause_away`); a schedule for when they ARE home changes his hot water, so it is offered, not built.
+> **#11 EXISTS, AND THE ALERT HALF WAS KILLED BY JEFF 08-21:** the task "HCC UPS Guard" logs every outage to `C:\ProgramData\HCC\ups-guard.log` (24 so far). *"Do not re-pitch outage notifications."*
+> **#12 BUILT:** Mowing Season card in the app's HISTORY tab, one row a year.
+> **#9 covered** by `hcc_idle_flow_leak_alert`.
+> **Not built, they change lights or sound in the house, so Jeff hears about them first:** #1, #3, #4, #5, #13, #14, #15, #16, #17, #18, #19.
+
 > 🔴 **Sourcing, honestly:** **thespruce.com and reddit.com both hard-block Anthropic's crawler**
 > (HTTP 400/403 — not a search failure), and **Pinterest serves a JavaScript shell** that returns
 > nothing to a fetch. I got Pinterest idea-page titles from search snippets only. The Chrome

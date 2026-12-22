@@ -13,6 +13,11 @@ Hackaday, ESPHome docs, hearth trade forums, Reddit.
 > listing. Nothing here is a recommendation to buy until I price it for real. The $0 items are
 > $0 because they use hardware you already own — those are safe to act on.
 
+> 🟢 **STATUS 2026-12-22, the ten-item shortlist:** **#2 BUILT** (ink on the app's Guardian page + `hcc_printer_ink_low` at 20 %).
+> **#8:** barometer trend BUILT (`hcc_storm_signs`, plus the app's Weather Station card); **windows-open-before-rain REJECTED:** `sensor.gle_350_window_status_front_right` reads 0 = "part open" on every update for 10 days, so it would cry wolf every rain. Lux lighting not built (changes lights).
+> **#9 BUILT** as pause-while-away (`hcc_recirc_pump_pause_away`). The line "off 98 hours, nothing drives it" is out of date: it was switched on 12-09 and ran nonstop.
+> **#10 exists** (`*_battery_really_low`, 7-day lowest). **#5** is the probe sensor's job. **#1, #3, #4, #6** need his hands. **#7 `ws_core`** is a third-party install that needs a Home Assistant restart: not done.
+
 ---
 
 # PART 1 — WHAT YOU ALREADY HAVE AND AREN'T USING

@@ -27,7 +27,7 @@ const HISTORY = [
   { date: '2026-09-24T20:53:41.813Z', hours_end: 6.65, hours_mow: 1.075 },
   { date: '2026-10-23T21:58:25.482Z', hours_end: 7.0833, hours_mow: 0.4333 },
   { date: '2026-11-03T19:55:21.535Z', hours_end: 7.1583, hours_mow: 0.075 },
-  { date: '2026-11-03T21:17:07.143Z', hours_end: 7.7583, hours_mow: 0.6, segments: 2 },
+  { date: '2026-11-03T21:17:07.143Z', hours_end: 7.7583, hours_mow: 0.6, segments: 2, dist_total_m: 9541 },
 ];
 
 const state = { meter: 15.5, calAt: CAL_AT, posts: [], failPosts: 0 };
@@ -101,6 +101,22 @@ function check(name, cond, detail) {
   // A fresh device: the 2 pre-app mows + the built-in Mow #3 (05-31) + the box's 09-24, 10-23, 11-03.
   // 08-12 (3 min, garage calibration) and 11-03 1:55 PM (4.5 min start) are not mows. The old page said 3.
   check('Total Mows counts the box\'s mows on a device that never typed one (2 + 1 + 3)', v.mows === '6', `shows ${v.mows}`);
+
+  console.log('\n-- Mowing Season, one row a year --');
+  const season = await page.evaluate(() => ({ on: document.getElementById('mowSeasonCard').style.display !== 'none', rows: [...document.querySelectorAll('#mowSeasonBody tr')].map((r) => [...r.cells].map((c) => c.textContent)) }));
+  check('2026: 3 mows, 7.8 hrs, 5.9 mi, Sep 24 to Nov 3, longest 1.1 hrs', season.on && season.rows.length === 1 && season.rows[0].join('|') === '2026|3|7.8|5.9|Sep 24Nov 3|1.1 hrs', JSON.stringify(season));
+  const two = await page.evaluate((h) => [
+    mowSeasons(h.concat([{ date: '2027-04-10T18:00:00Z', hours_end: 8.7583, hours_mow: 1, dist_total_m: 11150 }])),   // same box: only the difference
+    mowSeasons(h.concat([{ date: '2027-04-10T18:00:00Z', hours_end: 0.9, hours_mow: 0.9, dist_total_m: 1200, dist_mow_m: 1200 }])),   // new box starts at 0
+    mowSeasons([]), mowSeasons(null)], HISTORY);
+  check('next year shows only its own hours and distance', two[0].length === 2 && two[0][1].mows === 1 && Math.abs(two[0][1].hours - 1) < 1e-6 && two[0][1].distM === 1609, JSON.stringify(two[0]));
+  check('a new or reset box is never a negative season', Math.abs(two[1][1].hours - 0.9) < 1e-6 && two[1][1].distM === 1200, JSON.stringify(two[1]));
+  check('no history gives no rows', two[2].length === 0 && two[3].length === 0);
+  if (process.argv[2]) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => { document.querySelectorAll('.hcc-section').forEach((s) => s.classList.toggle('active', !!s.querySelector('#mowSeasonCard'))); const p = document.getElementById('mowSeasonCard').parentElement; p.classList.add('active'); p.style.display = 'block'; });
+    await page.locator('#mowSeasonCard').screenshot({ path: path.join(process.argv[2], 'season.png') });
+  }
 
   console.log('\n-- a reading typed in goes to the server --');
   await page.evaluate(() => { showModal('hours'); document.getElementById('mi-newhrs').value = '15.7'; saveHours(); });

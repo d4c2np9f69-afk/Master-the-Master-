@@ -5390,3 +5390,378 @@
           states(''climate.hcc_thermostat'') }}). Both readings under 55 F for 30
           min - the heat is not keeping up. Pipes are at risk if this continues.'
   mode: single
+- id: hcc_weather_firsts
+  alias: HCC - Weather firsts (first freeze, first 90, first snow)
+  description: '2026-12-22, COOL_AUTOMATIONS #20. One note per season from Jeff''s
+    own station. Dates live in input_datetime.weather_first_*; freeze and snow seasons
+    start Jul 1, 90 F is per calendar year. Seeded from hourly history: first freeze
+    2026-11-08 (31.6 F). 2026-09-16 is only the earliest 90 on record this year (station
+    history starts 09-15). Plausibility guard is REQUIRED: in Oct 2026 the station
+    read -40 and 140 F for hours. A freeze at night saves silently and the phone hears
+    at 8:05 AM. No sound, no lights.'
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.my_weather_station_temperature
+    below: 32.1
+    for:
+      minutes: 15
+    id: freeze
+  - trigger: numeric_state
+    entity_id: sensor.my_weather_station_temperature
+    above: 89.9
+    for:
+      minutes: 15
+    id: hot
+  - trigger: state
+    entity_id: weather.forecast_home
+    to:
+    - snowy
+    - snowy-rainy
+    for:
+      minutes: 15
+    id: snow
+  - trigger: time
+    at: 08:05:00
+    id: morning
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: freeze
+      - condition: template
+        value_template: '{% set t=states(''sensor.my_weather_station_temperature'')|float(none)
+          %}{% set f=state_attr(''weather.forecast_home'',''temperature'')|float(none)
+          %}{{ t is not none and f is not none and -10 < t < 110 and (t-f)|abs <=
+          20 }}'
+      - condition: template
+        value_template: '{{ states(''input_datetime.weather_first_freeze'') < (now().year
+          if now().month>=7 else now().year-1)|string ~ ''-07-01'' }}'
+      sequence:
+      - variables:
+          msg: 'First freeze: {{ states(''sensor.my_weather_station_temperature'')
+            }} F at {{ now().strftime(''%-I:%M %p %a %b %-d'') }}, from your own station.'
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.weather_first_freeze
+        data:
+          date: '{{ now().strftime(''%Y-%m-%d'') }}'
+      - action: persistent_notification.create
+        data:
+          title: First freeze of the season
+          message: '{{ msg }}'
+          notification_id: hcc_weather_first_freeze
+      - if:
+        - condition: time
+          after: 06:00:00
+          before: '22:00:00'
+          alias: HCC quiet hours - no phone push or Echo announce 10 PM to 6 AM
+        then:
+        - action: notify.mobile_app_jeffs_iphone
+          continue_on_error: true
+          data:
+            title: First freeze of the season
+            message: '{{ msg }}'
+    - conditions:
+      - condition: trigger
+        id: hot
+      - condition: template
+        value_template: '{% set t=states(''sensor.my_weather_station_temperature'')|float(none)
+          %}{% set f=state_attr(''weather.forecast_home'',''temperature'')|float(none)
+          %}{{ t is not none and f is not none and -10 < t < 110 and (t-f)|abs <=
+          20 }}'
+      - condition: template
+        value_template: '{{ states(''input_datetime.weather_first_90'')[:4] < now().year|string
+          }}'
+      sequence:
+      - variables:
+          msg: 'First 90: {{ states(''sensor.my_weather_station_temperature'') }}
+            F at {{ now().strftime(''%-I:%M %p %a %b %-d'') }}, from your own station.'
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.weather_first_90
+        data:
+          date: '{{ now().strftime(''%Y-%m-%d'') }}'
+      - action: persistent_notification.create
+        data:
+          title: First 90 of the year
+          message: '{{ msg }}'
+          notification_id: hcc_weather_first_90
+      - if:
+        - condition: time
+          after: 06:00:00
+          before: '22:00:00'
+          alias: HCC quiet hours - no phone push or Echo announce 10 PM to 6 AM
+        then:
+        - action: notify.mobile_app_jeffs_iphone
+          continue_on_error: true
+          data:
+            title: First 90 of the year
+            message: '{{ msg }}'
+    - conditions:
+      - condition: trigger
+        id: snow
+      - condition: template
+        value_template: '{% set t=states(''sensor.my_weather_station_temperature'')|float(none)
+          %}{% set f=state_attr(''weather.forecast_home'',''temperature'')|float(none)
+          %}{{ t is not none and f is not none and -10 < t < 110 and (t-f)|abs <=
+          20 }}'
+      - condition: template
+        value_template: '{{ states(''input_datetime.weather_first_snow'') < (now().year
+          if now().month>=7 else now().year-1)|string ~ ''-07-01'' and states(''sensor.my_weather_station_temperature'')|float(99)
+          <= 38 }}'
+      sequence:
+      - variables:
+          msg: 'First snow: the forecast service reports snow here and your station
+            reads {{ states(''sensor.my_weather_station_temperature'') }} F at {{
+            now().strftime(''%-I:%M %p %a %b %-d'') }}.'
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.weather_first_snow
+        data:
+          date: '{{ now().strftime(''%Y-%m-%d'') }}'
+      - action: persistent_notification.create
+        data:
+          title: First snow of the season
+          message: '{{ msg }}'
+          notification_id: hcc_weather_first_snow
+      - if:
+        - condition: time
+          after: 06:00:00
+          before: '22:00:00'
+          alias: HCC quiet hours - no phone push or Echo announce 10 PM to 6 AM
+        then:
+        - action: notify.mobile_app_jeffs_iphone
+          continue_on_error: true
+          data:
+            title: First snow of the season
+            message: '{{ msg }}'
+    - conditions:
+      - condition: trigger
+        id: morning
+      - condition: template
+        value_template: '{{ (states(''input_datetime.weather_first_freeze'') in [now().strftime(''%Y-%m-%d''),(now()-timedelta(days=1)).strftime(''%Y-%m-%d'')]
+          and today_at(''06:00'')-timedelta(hours=8) <= states.input_datetime.weather_first_freeze.last_changed
+          < today_at(''06:00'')) or (states(''input_datetime.weather_first_snow'')
+          in [now().strftime(''%Y-%m-%d''),(now()-timedelta(days=1)).strftime(''%Y-%m-%d'')]
+          and today_at(''06:00'')-timedelta(hours=8) <= states.input_datetime.weather_first_snow.last_changed
+          < today_at(''06:00'')) }}'
+      sequence:
+      - action: notify.mobile_app_jeffs_iphone
+        continue_on_error: true
+        data:
+          title: Weather first
+          message: '{% if (states(''input_datetime.weather_first_freeze'') in [now().strftime(''%Y-%m-%d''),(now()-timedelta(days=1)).strftime(''%Y-%m-%d'')]
+            and today_at(''06:00'')-timedelta(hours=8) <= states.input_datetime.weather_first_freeze.last_changed
+            < today_at(''06:00'')) %}First freeze of the season came overnight. {%
+            endif %}{% if (states(''input_datetime.weather_first_snow'') in [now().strftime(''%Y-%m-%d''),(now()-timedelta(days=1)).strftime(''%Y-%m-%d'')]
+            and today_at(''06:00'')-timedelta(hours=8) <= states.input_datetime.weather_first_snow.last_changed
+            < today_at(''06:00'')) %}First snow of the season came overnight.{% endif
+            %}'
+  mode: queued
+  max: 4
+- id: hcc_storm_signs
+  alias: HCC - Storm signs (barometer falling fast or strong gust)
+  description: '2026-12-22, IDEAS_FROM_WHAT_WE_OWN #8 (barometric trend) + wind gust.
+    Limits were replayed on 14 weeks of station history: a fall of 0.12 in or more
+    in 3 h happened 5 times, a gust over 30 mph never (top 18.3). Note in HA always;
+    phone only 6 AM-10 PM, only if Jeff or Angela is home, at most once in 12 h. This
+    is NOT the severe weather alert (that one is separate and untouched). Guards:
+    pressure 28.5-31.2 and fall under 0.30, because the station has sent garbage before
+    (Oct 2026).'
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.my_weather_station_barometer_change_3h
+    below: -0.119
+    for:
+      minutes: 30
+    id: drop
+  - trigger: numeric_state
+    entity_id: sensor.my_weather_station_wind_gust
+    above: 29.9
+    id: gust
+  conditions:
+  - condition: template
+    value_template: '{{ as_timestamp(now()) - as_timestamp(this.attributes.last_triggered,
+      0) > 43200 }}'
+  - condition: template
+    value_template: '{% set r=states(''sensor.my_weather_station_relative_pressure'')|float(0)
+      %}{% set c=states(''sensor.my_weather_station_barometer_change_3h'')|float(-9)
+      %}{% set w=states(''sensor.my_weather_station_wind_gust'')|float(0) %}{{ (28.5
+      < r < 31.2 and c > -0.30) if trigger.id==''drop'' else w < 120 }}'
+  actions:
+  - variables:
+      msg: '{% if trigger.id == ''drop'' %}The barometer fell {{ (states(''sensor.my_weather_station_barometer_change_3h'')|float(0))|abs
+        }} inches in 3 hours (now {{ states(''sensor.my_weather_station_relative_pressure'')
+        }}). A front is close.{% else %}Gust of {{ states(''sensor.my_weather_station_wind_gust'')
+        }} mph on your station.{% endif %} Worth bringing in or tying down anything
+        loose outside.'
+  - action: persistent_notification.create
+    data:
+      title: Storm signs
+      message: '{{ now().strftime(''%-I:%M %p %a %b %-d'') }}: {{ msg }}'
+      notification_id: hcc_storm_signs
+  - if:
+    - condition: time
+      after: 06:00:00
+      before: '22:00:00'
+      alias: HCC quiet hours - no phone push or Echo announce 10 PM to 6 AM
+    - condition: template
+      value_template: '{{ is_state(''person.jeff_loewen'',''home'') or is_state(''person.angela_loewen'',''home'')
+        }}'
+    then:
+    - action: notify.mobile_app_jeffs_iphone
+      continue_on_error: true
+      data:
+        title: Storm signs
+        message: '{{ msg }}'
+  mode: single
+- id: hcc_printer_ink_low
+  alias: HCC - Printer ink low (HP OfficeJet 4650)
+  description: '2026-12-22, IDEAS_FROM_WHAT_WE_OWN #2. The printer already reports
+    ink. 09-17: black 80, color 40. 12-22: black 70, color 30. One note at 20 percent
+    or less, at most once in 14 days, phone only 6 AM-10 PM.'
+  triggers:
+  - trigger: numeric_state
+    entity_id:
+    - sensor.hp_officejet_4650_series_black_ink
+    - sensor.hp_officejet_4650_series_tri_color_ink
+    below: 20.5
+    for:
+      minutes: 10
+  conditions:
+  - condition: template
+    value_template: '{{ as_timestamp(now()) - as_timestamp(this.attributes.last_triggered,
+      0) > 1209600 }}'
+  actions:
+  - variables:
+      msg: 'Printer ink: black {{ states(''sensor.hp_officejet_4650_series_black_ink'')
+        }}%, color {{ states(''sensor.hp_officejet_4650_series_tri_color_ink'') }}%.'
+  - action: persistent_notification.create
+    data:
+      title: Printer ink low
+      message: '{{ msg }}'
+      notification_id: hcc_printer_ink
+  - if:
+    - condition: time
+      after: 06:00:00
+      before: '22:00:00'
+      alias: HCC quiet hours - no phone push or Echo announce 10 PM to 6 AM
+    then:
+    - action: notify.mobile_app_jeffs_iphone
+      continue_on_error: true
+      data:
+        title: Printer ink low
+        message: '{{ msg }}'
+  mode: single
+- id: hcc_recirc_pump_pause_away
+  alias: HCC - Hot water pump pauses while nobody is home
+  description: '2026-12-22, IDEAS_FROM_WHAT_WE_OWN #9 / COOL_AUTOMATIONS #8. The recirculation
+    pump was switched on 12-09 8:13 AM and ran nonstop; since that morning the meter
+    has not had one hour without gas (water heater reheating the loop, about 0.8 CCF
+    a day against 0.23 in summer). This only pauses a pump that is ON, after both
+    phones have been away 2 h, and puts it back when either one is home or almost
+    home. Stays on (or comes back on) at 25 F or colder. A pump switched off by hand
+    stays off; one switched on by hand during a pause stays on. No sound, no notification.'
+  triggers:
+  - trigger: state
+    entity_id:
+    - person.jeff_loewen
+    - person.angela_loewen
+  - trigger: time_pattern
+    minutes: /5
+  conditions:
+  - condition: template
+    value_template: '{{ states(''switch.hot_water_heater_socket_1'') in [''on'',''off'']
+      }}'
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: input_boolean.recirc_pump_paused_while_away
+        state: 'on'
+      - condition: or
+        conditions:
+        - condition: template
+          value_template: '{% set p=[states(''person.jeff_loewen''),states(''person.angela_loewen'')]
+            %}{{ p|select(''search'',''(?i)home$'')|reject(''eq'',''not_home'')|list|length
+            > 0 }}'
+        - condition: template
+          value_template: '{% set t=states(''sensor.my_weather_station_temperature'')|float(none)
+            %}{% set f=state_attr(''weather.forecast_home'',''temperature'')|float(none)
+            %}{% set v=[t,f]|select(''number'')|select(''gt'',-20)|list %}{{ v|length
+            == 0 or v|min <= 25 }}'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.hot_water_heater_socket_1
+      - wait_template: '{{ is_state(''switch.hot_water_heater_socket_1'',''on'') }}'
+        timeout: 00:00:30
+        continue_on_timeout: false
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.recirc_pump_paused_while_away
+    - conditions:
+      - condition: state
+        entity_id: input_boolean.recirc_pump_paused_while_away
+        state: 'off'
+      - condition: state
+        entity_id: switch.hot_water_heater_socket_1
+        state: 'on'
+      - condition: template
+        value_template: '{% set p=[states(''person.jeff_loewen''),states(''person.angela_loewen'')]
+          %}{{ p|select(''in'',[''unknown'',''unavailable'',''home''])|list|length
+          == 0 and p|select(''search'',''(?i)almost'')|list|length == 0 }}'
+      - condition: template
+        value_template: '{{ [as_timestamp(states.person.jeff_loewen.last_changed),
+          as_timestamp(states.person.angela_loewen.last_changed)]|max < as_timestamp(now())
+          - 7200 }}'
+      - condition: template
+        value_template: '{% set x %}{% set t=states(''sensor.my_weather_station_temperature'')|float(none)
+          %}{% set f=state_attr(''weather.forecast_home'',''temperature'')|float(none)
+          %}{% set v=[t,f]|select(''number'')|select(''gt'',-20)|list %}{{ v|length
+          == 0 or v|min <= 28 }}{% endset %}{{ x|trim == ''False'' }}'
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.recirc_pump_paused_while_away
+      - action: switch.turn_off
+        target:
+          entity_id: switch.hot_water_heater_socket_1
+  mode: single
+  max_exceeded: silent
+- id: hcc_gas_use_too_high
+  alias: HCC - Gas use higher than this house has ever used
+  description: '2026-12-22. Meter history 08-01 to 12-22 (3,449 hours): the most gas
+    ever used in one hour is 0.48 CCF. This fires above 0.80 in an hour, held 5 min,
+    at most once in 6 h. It is a FAST-use alarm only: it does NOT see a small leak.
+    Pushes at any hour because it is a safety alert; no siren, no speaker.'
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.gas_used_last_hour
+    above: 0.8
+    for:
+      minutes: 5
+  conditions:
+  - condition: template
+    value_template: '{{ as_timestamp(now()) - as_timestamp(this.attributes.last_triggered,
+      0) > 21600 }}'
+  - condition: template
+    value_template: '{{ states(''sensor.gas_used_last_hour'')|float(0) < 50 }}'
+  actions:
+  - variables:
+      msg: The gas meter counted {{ states('sensor.gas_used_last_hour') }} CCF in
+        the last hour. The most this house had ever used in one hour was 0.48. If
+        you smell gas, leave and call the gas company from outside. The furnace and
+        the water heater are the only things that burn gas.
+  - action: persistent_notification.create
+    data:
+      title: Gas use is unusually high
+      message: '{{ now().strftime(''%-I:%M %p %a %b %-d'') }}: {{ msg }}'
+      notification_id: hcc_gas_high
+  - action: notify.mobile_app_jeffs_iphone
+    continue_on_error: true
+    data:
+      title: Gas use is unusually high
+      message: '{{ msg }}'
+  mode: single

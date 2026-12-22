@@ -2947,6 +2947,16 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="wx-note">Live from Beehive</div>
     </div>
 
+    <!-- PRINTER INK — 2026-12-22 (IDEAS_FROM_WHAT_WE_OWN #2). HA has read it all along; only shows when HA reports it. -->
+    <div class="card" id="inkCard" style="display:none">
+      <div class="card-title">&#128424;&#65039; Printer Ink</div>
+      <ul class="spec-list">
+        <li><span class="sk">Black</span><span class="sv" id="inkBlack">No data</span></li>
+        <li><span class="sk">Color</span><span class="sv" id="inkColor">No data</span></li>
+      </ul>
+      <div class="wx-note" id="inkNote">HP OfficeJet 4650 &bull; live from Beehive</div>
+    </div>
+
     <!-- GRANDFATHER CLOCK — 2026-09-24. Jeff: "Can you put controls to run everything in the
          guardian section." HA is the clock (automation.hcc_grandfather_clock, :00/:15/:30/:45,
          quiet 22:01-06:00); the Beast is the amplifier (HCC-Scripts\chime_listener.py plays
@@ -3439,6 +3449,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">Location</span><span class="sv">White House, TN</span></li>
         <li><span class="sk">Hardware</span><span class="sv">Ambient Weather WS-2902</span></li>
         <li><span class="sk">Software</span><span class="sv">AMBWeatherV3.0.0</span></li>
+        <li id="stBaroRow" style="display:none"><span class="sk">Barometer, last 3 hours</span><span class="sv" id="stBaro3h">No data</span></li>
+        <li id="stFreezeRow" style="display:none"><span class="sk">First freeze this season</span><span class="sv" id="stFirstFreeze">No data</span></li>
       </ul>
       <div class="wu-badge">
         <div class="wu-badge-medal">&#127894;</div>
@@ -3874,6 +3886,16 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <table class="hist-table">
       <thead><tr><th>Date</th><th>Service / Repair</th><th>Part #</th><th>Cost</th><th>Notes</th></tr></thead>
       <tbody id="histBody"></tbody>
+    </table>
+    </div>
+  </div>
+  <div class="card cat-history" id="mowSeasonCard" style="display:none">
+    <div class="card-title">&#127942; Mowing Season &bull; Year by Year</div>
+    <div style="font-size:10px;color:var(--muted);margin-bottom:9px">Added up from the sensor box (its own count, not the hour meter). A run under 6 minutes is a start or a test, not a mow. The box saved its first run on Aug 11, 2026, so earlier 2026 mows are in the hours and miles but not in the count.</div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+    <table class="hist-table">
+      <thead><tr><th>Season</th><th>Mows</th><th>Hours</th><th>Miles</th><th>First / Last</th><th>Longest</th></tr></thead>
+      <tbody id="mowSeasonBody"></tbody>
     </table>
     </div>
   </div>
@@ -5476,6 +5498,39 @@ function renderMowSensorHistory(history){
       +'</tr>';
   });
   tb.innerHTML=rows.join('');
+}
+
+// MOWING SEASON — one row a year (2026-12-22, COOL_AUTOMATIONS #12). Hours and distance are the
+// box's own running totals, this year's last minus last year's last, so a mow the server missed
+// still counts. A total that went DOWN means a new or reset box: add up the saved mows instead.
+function mowSeasons(history){
+  var by={}, list=(Array.isArray(history)?history:[]).filter(function(e){ return e && isFinite(Date.parse(e.date)); })
+    .sort(function(a,b){ return Date.parse(a.date)-Date.parse(b.date); });
+  list.forEach(function(e){ var y=new Date(e.date).getFullYear(); (by[y]=by[y]||[]).push(e); });
+  var prevH=0, prevD=0;
+  return Object.keys(by).sort().map(function(y){
+    var es=by[y], mows=es.filter(function(e){ return typeof e.hours_mow==='number' && e.hours_mow>=0.1; });
+    function lastNum(k){ for(var i=es.length-1;i>=0;i--) if(typeof es[i][k]==='number') return es[i][k]; return null; }
+    function sum(f){ return es.reduce(function(a,e){ return a+(f(e)||0); },0); }
+    var h=lastNum('hours_end'), d=lastNum('dist_total_m');
+    var out={ year:+y, mows:mows.length,
+      hours:(h!=null && h>=prevH) ? h-prevH : sum(function(e){ return e.hours_mow; }),
+      distM:(d!=null && d>=prevD) ? d-prevD : sum(mowDistM),
+      first:mows.length?mows[0].date:null, last:mows.length?mows[mows.length-1].date:null,
+      longest:mows.reduce(function(a,e){ return Math.max(a,e.hours_mow); },0) };
+    if(h!=null) prevH=h; if(d!=null) prevD=d;
+    return out;
+  });
+}
+function renderMowSeasons(history){
+  var card=document.getElementById('mowSeasonCard'), tb=document.getElementById('mowSeasonBody'); if(!card||!tb) return;
+  var rows=mowSeasons(history); card.style.display=rows.length?'':'none';
+  var day=function(s){ return s ? new Date(s).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '—'; };
+  tb.innerHTML=rows.reverse().map(function(r){
+    return '<tr><td class="td-date">'+r.year+'</td><td>'+r.mows+'</td><td>'+r.hours.toFixed(1)+'</td><td>'
+      +(r.distM>0?(r.distM/1609.344).toFixed(1):'—')+'</td><td>'+day(r.first)+'<br>'+day(r.last)+'</td><td>'
+      +(r.longest>0?r.longest.toFixed(1)+' hrs':'—')+'</td></tr>';
+  }).join('');
 }
 
 // FULL SENSOR LOG — every single reading (live + heartbeat) the box has ever
@@ -8588,7 +8643,7 @@ function splashLogin(){
         if(msg){msg.style.color='#22c55e';msg.textContent='Welcome home!';}
         setTimeout(function(){
           dismissSplash();
-          checkBeehive(false);loadCameras();loadHomeStatus();loadUtilities();loadGuardian();loadLights();loadGarage();loadMail();loadVacuum();loadClock();loadCar();acctRefreshStatus();
+          checkBeehive(false);loadCameras();loadHomeStatus();loadUtilities();loadGuardian();loadLights();loadGarage();loadMail();loadVacuum();loadClock();loadHouseExtras();loadCar();acctRefreshStatus();
         },600);
       } else {
         if(msg){msg.style.color='#ff6262';msg.textContent=res.data.error==='not_setup'?'Login not set up yet':'Wrong password';}
@@ -8991,6 +9046,7 @@ setInterval(loadAlerts, 5*60*1000);
         if(Array.isArray(d.history)){
           window._serverMowCount=d.history.length;
           if(typeof renderMowSensorHistory==='function') renderMowSensorHistory(d.history);
+          if(typeof renderMowSeasons==='function') renderMowSeasons(d.history);
         }
         if(manual && typeof toast==='function') toast(changed ? '\u2713 Hours updated from sensor' : '\u2713 Sensor read \u2014 no change');
       })
@@ -10186,7 +10242,7 @@ function hccSection(id, btn) {
   if (id === 'home') {
     if (!window._beehiveChecked) { window._beehiveChecked = true; checkBeehive(false); }
     loadUtilities(); loadCameras(); loadThermostat(); loadStation();
-    loadGuardian(); loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock();
+    loadGuardian(); loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock(); loadHouseExtras();
   }
   if (id === 'car') { carSwitchVehicle(_activeVehicle); }
   if (id === 'yard') { mowerSync(false); }
@@ -11462,7 +11518,7 @@ function beehiveOnline(base, d) {
     // #357 phase 2 (12-15): the Guardian cards now sit on the LANDING tab, which no tab-open ever
     // loads, so Mailbox / Vacuum / Clock stayed hidden until the first 60 s tick (seen on the live
     // walk). Load them ONCE here; after that hccTick owns them (no double polling, #183).
-    if (!window._grdCardsBooted) { window._grdCardsBooted = true; loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock(); }
+    if (!window._grdCardsBooted) { window._grdCardsBooted = true; loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock(); loadHouseExtras(); }
   } else {
     var prompt = document.getElementById('haTokenPrompt');
     if (prompt) prompt.style.display = 'block';
@@ -11551,7 +11607,7 @@ function hccTick(){
   _hccLastTick = Date.now();
   if (Date.now() - _mowerLastSync >= MOWER_SYNC_MS) { _mowerLastSync = Date.now(); mowerSync(false); }
   loadThermostat(); loadStation();
-  if (getHaToken()) { checkBeehive(false); loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock(); loadCar(); }
+  if (getHaToken()) { checkBeehive(false); loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock(); loadHouseExtras(); loadCar(); }
 }
 setInterval(hccTick, HCC_TICK_MS);
 document.addEventListener('visibilitychange', function(){
@@ -13795,6 +13851,50 @@ function loadVacuum(){
     if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#129302; Beehive unreachable — check your token on 301 GUARDIAN'; }
     if (conn){ conn.textContent = '● OFFLINE'; conn.style.color = 'var(--bad)'; }
   });
+}
+
+// ── PRINTER INK + STATION EXTRAS — 2026-12-22 ─────────────────────────────
+// Read-only. A missing or unavailable entity hides its row; it never shows an old number as live.
+function loadHouseExtras(){
+  function show(id, on){ var e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; }
+  function hideAll(){ show('inkCard', false); show('stBaroRow', false); show('stFreezeRow', false); }
+  if (!getHaToken()){ hideAll(); return; }
+  haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
+  .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(function(states){
+    if (!Array.isArray(states)) throw new Error('bad');
+    function val(id){
+      var s = states.filter(function(x){ return x.entity_id === id; })[0];
+      return hccNoData(s) ? null : s.state;
+    }
+    function ink(id, raw){
+      var e = document.getElementById(id), n = parseFloat(raw);
+      if (!e) return;
+      if (raw == null || isNaN(n)){ e.className = 'sv'; e.textContent = 'No data'; return; }
+      e.className = 'sv ' + (n <= 10 ? 's-bad' : n <= 20 ? 's-warn' : 's-ok');
+      e.textContent = Math.round(n) + '%' + (n <= 20 ? ' — low' : '');
+    }
+    var bk = val('sensor.hp_officejet_4650_series_black_ink'), co = val('sensor.hp_officejet_4650_series_tri_color_ink');
+    show('inkCard', bk != null || co != null);
+    ink('inkBlack', bk); ink('inkColor', co);
+
+    var ch = parseFloat(val('sensor.my_weather_station_barometer_change_3h'));
+    show('stBaroRow', !isNaN(ch));
+    if (!isNaN(ch)){
+      var b = document.getElementById('stBaro3h');
+      if (b) b.textContent = (Math.abs(ch) < 0.02 ? 'Steady' : ch < 0 ? 'Falling' : 'Rising') + ' (' + (ch > 0 ? '+' : ch < 0 ? '−' : '') + Math.abs(ch).toFixed(2) + ' inHg)';
+    }
+    // The date helper keeps last season's freeze until a new one happens; a season starts Jul 1.
+    var fz = String(val('input_datetime.weather_first_freeze') || ''), now = new Date();
+    var season = (now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1) + '-07-01';
+    var ok = /^\d{4}-\d{2}-\d{2}$/.test(fz) && fz >= season;
+    show('stFreezeRow', ok);
+    if (ok){
+      var f = document.getElementById('stFirstFreeze');
+      if (f) f.textContent = new Date(fz + 'T12:00:00').toLocaleDateString([], { month:'short', day:'numeric', year:'numeric' });
+    }
+  })
+  .catch(hideAll);
 }
 
 // ── GRANDFATHER CLOCK (Guardian) — 2026-09-24 ─────────────────────────────

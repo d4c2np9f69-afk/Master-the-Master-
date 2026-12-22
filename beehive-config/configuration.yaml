@@ -7,15 +7,15 @@ zone:
   [
     {
       name: "Barn",
-      latitude: 36.716949,
-      longitude: -86.65295,
+      latitude: REDACTED-in-repo,
+      longitude: REDACTED-in-repo,
       radius: 150,
       icon: "mdi:barn",
     },
     {
       name: "Work",
-      latitude: 36.1624877,
-      longitude: -86.7776215,
+      latitude: REDACTED-in-repo,
+      longitude: REDACTED-in-repo,
       radius: 100,
       icon: "mdi:parking",
     },
