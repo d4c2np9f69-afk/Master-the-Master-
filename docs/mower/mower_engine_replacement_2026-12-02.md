@@ -249,5 +249,8 @@ parked → hydrolock on start, or gasoline-diluted oil. **Two cheap tests, neith
 > | Battery | The box has been back on 13.1–14.4 V since 12-10. The cause is not observed (see the battery 📌 above). |
 > | Leaves | Not tracked in #306. |
 >
-> **The live item is #306.** Jeff installs, then Claude does the sensor-box re-mount check and the
+> **12-22 update:** the replacement went on 12-19, is defective and never ran. Arlington sent the claim to
+> Briggs's warranty process through Dickens in Hendersonville (12-21). Details: #306.
+>
+> **The live item is #306.** Once an engine runs, Claude does the sensor-box re-mount check and the
 > first-run hours check.

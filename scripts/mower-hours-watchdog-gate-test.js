@@ -124,6 +124,37 @@ if (!fs.existsSync(LOG)) {
     'the CURRENT version produced a malformed alert. Lines: ' + bad.slice(0, 3).join(' | '));
 }
 
+// ---- 5b. ONE push per outage, and none 22:00-06:00 ----------------------------------------
+// 2026-12-22: the BOX SILENT finding pushed on every hourly run - 277 pushes in all, 34 in a row
+// straight through the night of 12-21, against Jeff's 10 PM - 6 AM rule. Run for real in a scratch
+// folder with -NoPush: STALE_HOURS=0 makes the box "silent" whatever it is really doing.
+if (!/HCC_MOWER_TEST_DIR/.test(src) || !/Send-Episode/.test(src)) {
+  check('an ongoing outage pushes once, never hourly, never overnight', false,
+    'the script has no episode memory, so a silent box pushes his phone every hour of the day and night.');
+} else {
+  const os = require('os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mowgate-'));
+  const run = (hour) => execFileSync('powershell',
+    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT, '-NoPush'],
+    { encoding: 'utf8', env: { ...process.env, HCC_MOWER_TEST_DIR: dir, HCC_MOWER_TEST_HOUR: String(hour), HCC_MOWER_STALE_HOURS: '0.0001' },
+      stdio: ['ignore', 'pipe', 'ignore'] });
+  const tryRun = (h) => { try { return run(h); } catch (e) { return String(e.stdout || ''); } };  // exit 1 = finding, expected
+  try {
+    const arm = tryRun(12);
+    if (!/box hours=/.test(arm)) skip('no answer from /api/hours - the push-once check could not run');
+    else {
+      const day = tryRun(12), night = tryRun(3);
+      const live = JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command',
+        "(Invoke-RestMethod https://toro1-5rz.pages.dev/api/hours -TimeoutSec 45 | Select-Object lastSync | ConvertTo-Json -Compress)"], { encoding: 'utf8' }));
+      fs.writeFileSync(path.join(dir, 'episode.json'), JSON.stringify({ silent: live.lastSync }));
+      const again = tryRun(12);
+      check('a new outage in the daytime does push', (day.match(/would have sent: Mower sensor problem/g) || []).length === 1, day);
+      check('the same outage at 3 AM pushes nothing', !/would have sent/.test(night) && /quiet hours/.test(night), night);
+      check('the same outage an hour later pushes nothing', !/would have sent/.test(again) && /already told him/.test(again), again);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
 // ---- 6. LIVE: the thing has to actually be scheduled -------------------------------------
 // A watchdog nobody runs is a note. #237's whole defect was that it needed a human to remember.
 let taskState = null;

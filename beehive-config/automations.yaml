@@ -223,14 +223,16 @@
       entry_id: 01KY0MYHR8VN4646FQDSXA7VDC
   mode: single
 - id: hcc_angela_arrived_at_barn
-  alias: HCC — Angela Arrived at Barn
-  description: Separate from Angela Almost Home (which is for her coming back to the
-    house) — this is specifically for barn arrivals, using the Mercedes GLE's GPS
-    since her phone doesn't reliably report location. Zone real coordinates captured
-    live 08-01 as she actually arrived.
+  alias: HCC - Angela Arrived at Barn
+  description: '2026-12-22: trigger moved from the car GPS (dead since the free Mercedes
+    services lapsed 10-17) to person.angela_loewen (her iPhone), which reports this
+    zone. Still pushes ONLY to Jeff, only 06:00-22:00. Before: Separate from Angela
+    Almost Home (which is for her coming back to the house) — this is specifically
+    for barn arrivals, using the Mercedes GLE''s GPS since her phone doesn''t reliably
+    report location. Zone real coordinates captured live 08-01 as she actually arrived.'
   triggers:
   - trigger: zone
-    entity_id: device_tracker.gle_350_device_tracker
+    entity_id: person.angela_loewen
     zone: zone.barn
     event: enter
   conditions: []
@@ -243,18 +245,20 @@
     then:
     - action: notify.mobile_app_jeffs_iphone
       data:
-        title: HCC — Angela
+        title: HCC - Angela
         message: Angela made it safe to the barn
   mode: single
 - id: hcc_angela_arrived_at_work
-  alias: HCC — Angela Arrived at Work
-  description: 'Separate from the barn-arrival automation — Angela doesn''t always
-    drive to the barn, sometimes it''s to her Nashville office instead. Uses the Mercedes
-    GLE''s GPS since her phone doesn''t reliably report location. Work address: 150
-    4th Avenue North Suite 1700, Nashville, TN 37219.'
+  alias: HCC - Angela Arrived at Work
+  description: '2026-12-22: trigger moved from the car GPS (dead since the free Mercedes
+    services lapsed 10-17) to person.angela_loewen (her iPhone), which reports this
+    zone. Still pushes ONLY to Jeff, only 06:00-22:00. Before: Separate from the barn-arrival
+    automation — Angela doesn''t always drive to the barn, sometimes it''s to her
+    office instead. Uses the Mercedes GLE''s GPS since her phone doesn''t reliably
+    report location.'
   triggers:
   - trigger: zone
-    entity_id: device_tracker.gle_350_device_tracker
+    entity_id: person.angela_loewen
     zone: zone.work
     event: enter
   conditions: []
@@ -267,7 +271,7 @@
     then:
     - action: notify.mobile_app_jeffs_iphone
       data:
-        title: HCC — Angela
+        title: HCC - Angela
         message: Angela made it to work
   mode: single
 - id: hcc_idle_flow_leak_alert
