@@ -11,7 +11,34 @@
 
 ---
 
-# 🔴 2026-12-17 THURSDAY 1:3x PM — HANDOFF BEFORE JEFF'S BEAST REBOOT (newest block, START HERE)
+# 🟢 2026-12-22 TUESDAY EVENING — CURRENT STATE (newest block, START HERE)
+
+**Written by session 5b8f82ba (claude.ai/code/session_01SN9ojanrCgdoAYmYk4VVuj). Full text and proof: `OPEN_ITEMS_CLOSED.md`, the 2026-12-22 sections. Jeff's own list: `JEFF_HANDS.md`.**
+
+## JOB 1 — Morning check: the backup in both places, and the gas meter
+1. HA `backup/info`: the newest automatic backup (5:23 AM) lists **both** `hassio.local` and `cloud.cloud`. `HCC-Audit.py` checks the cloud copy every hour (`cloud-backup` line).
+2. `HCC-Scripts\backup_sync.log` after 6:33 AM: `SAVED`, taken from `hassio.local`.
+3. Gas: since 12-09 no hour has been at zero; the hot water pump had run nonstop since that morning. It was switched off 12-22 5:40 PM. **Zero-gas hours after that = the pump was the cause** → write it in `UTILITIES_REFERENCE.md`. No zero hours = it was not; say so.
+
+## JOB 2 — #358, on 12-28
+The Windows task `HCC Leak Battery Window 7d (once 12-28)` sets both statistics helpers back to 7 days at 10:00 AM. Read its log, read both `_min_7d` sensors, close the row.
+
+## Done 12-22, each with its proof in OPEN_ITEMS_CLOSED
+- `d940c8d`: ink card, Mowing Season card, barometer + first-freeze rows, five quiet automations, energy costs. Gates 57/57, `hcc-v171` live.
+- House backup also in the Home Assistant cloud, opened with the real key and refused with a wrong one.
+- Leak alarm pushes both phones (read back; not fired).
+- `Sync-HABackup.ps1` asks for the local copy by name; the audit watches the cloud copy.
+- App walked tab by tab on the TV, iPad and phone. Watering, rain total and cart button fixed (`hcc-v173`); HOME laid out in two columns on the TV, honest HVAC / gas / electric tiles, burn card can no longer show green when the Weather Service is unreachable (`hcc-v174`). What is still open from the walk: `CHANGELOG_ARCHIVE.md`, 12-22 app walk.
+
+## Waiting, and on what
+- **#302 panic v2:** built and rehearsed on a local branch, NOT pushed. Goes live in daylight, Jeff pressing it himself. Order: `docs/beehive/PANIC_302_DEPLOY.md` on that branch.
+- **Keys + history to the second disk:** refused twice by Claude Code's permission check. Jeff's to allow.
+- **HA core 2026.12.3:** Jeff decides when. **#283:** the Verifier reset waits on his word. **#306:** the dealer. **#300:** the Acer.
+
+
+---
+
+# 🔴 2026-12-17 THURSDAY 1:3x PM — HANDOFF BEFORE JEFF'S BEAST REBOOT (older)
 
 **Written by session 5b8f82ba (claude.ai/code/session_01SN9ojanrCgdoAYmYk4VVuj) just before Jeff rebooted the Beast. Every line was measured this session; the proof is on the line.**
 
@@ -42,7 +69,7 @@
 
 ---
 
-# 🟢 2026-12-12 SATURDAY 13:1x — CURRENT STATE + THE QUEUE AS IT REALLY IS (newest block)
+# 🟢 2026-12-12 SATURDAY 13:1x — CURRENT STATE + THE QUEUE AS IT REALLY IS (older)
 
 **Written 09:1x CT and brought current 13:1x CT by session 416d5f69. Every queue line was re-measured at 13:1x; the proof is on the line.**
 
@@ -373,7 +400,7 @@ something up with his laziness.”* He was right. What that session actually lef
 makes a 45-day-old brief announce itself as "written 0d ago" and silently drops the
 "confirm it is still the plan" warning. So if you touch this file, re-date THIS block too.
 
-**JOB 1 and JOB 2 further down are still the plan** — both are PHYSICAL tasks waiting on Jeff
+~~JOB 1 and JOB 2 further down are still the plan~~ (retired 2026-12-22, see the top block) — both are PHYSICAL tasks waiting on Jeff
 (sensor mounting, and the MINI-D step he wants announced first). Nothing was dropped.
 
 ## What this session proved, with the command that proved it
@@ -1362,7 +1389,9 @@ finds first and show a wrong door state. **CLAUDE's to fix before it misreports.
 
 ---
 
-## JOB 1 — Mount the remaining Zigbee sensors
+## (old, 08-23 — no longer the plan) Mount the remaining Zigbee sensors
+
+> Retired from the briefing 2026-12-22: three doors, the garage door and three leak spots all report live; one spare contact is paired.
 
 **6 of 12 are already mounted and reporting** (3 door/window, 3 leak) — corrected 08-23 by live
 count. Roughly **4 door/window + 2 leak** remain. Count what is physically left before planning.
@@ -1379,7 +1408,7 @@ count. Roughly **4 door/window + 2 leak** remain. Count what is physically left 
 - ✋ **`back_deck_door_contact` reads OPEN and JEFF ALREADY KNOWS** (*"it will be fixed when we fix
   the sensors"*). Part of this job. **Do not raise it again.**
 
-## JOB 2 — SONOFF MINI-D garage door opener
+## (old, DONE in August, #71 + #72 closed) SONOFF MINI-D garage door opener
 
 🔴 **BLOCKED — READ #64 FIRST.** The 08-06 plan ends in *"Matter-commission"*, but **Matter is not
 set up in HA at all**: no `matter` domain, 0 Matter entities, **no Matter Server add-on

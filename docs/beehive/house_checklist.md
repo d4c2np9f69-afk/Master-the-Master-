@@ -1,9 +1,8 @@
-# House ready for an empty house — checklist, first run 2026-12-21
+# Whole-house check: every safety system, read live
 
-**Jeff, 12-21:** make sure the house is ready for us to be gone. Re-run this list before
-any trip. Every row was read live 12-21 12:50–13:10 CT (`/api/states`, automation config API, Beast tasks).
+Re-run the list any time. Each row names the reading that proves it (`/api/states`, automation config API, Beast tasks).
 
-| Check | Reading 12-21 | Verdict |
+| Check | Example reading | Verdict |
 |---|---|---|
 | Doors: front / back deck / garage man / garage down contacts | all `off` (closed) | ✅ |
 | Garage door `cover.garage_door` | `closed` | ✅ · `hcc_garage_secure_at_10_pm` on |
@@ -16,12 +15,11 @@ any trip. Every row was read live 12-21 12:50–13:10 CT (`/api/states`, automat
 | **Freeze** — forecast lows down to **25 °F** in the next 5 days | heat `67`, inside 67 °F (thermostat) / 67.5 °F (bedroom station) | ⚠️ **NOTHING watched inside temp → BUILT `hcc_house_too_cold`** (below) |
 | Thermostat | `heat`, low setpoint 67 | Jeff's — not touched, never changed by an automation |
 | Beast (runs HA's AI, clock, audit, UPS guard) | up 130 h; UPS 100 %; UPS Guard heartbeat 08:45 (every 6 h), mains on; Whole-Stack Audit rc 0 at 12:10 | ✅ |
-| HA core update 2026.12.2 → 2026.12.3 | pending | Jeff decides — **do not update right before a trip** (09-03 update broke Blink + Alexa) |
-| Acer leaving | see `docs/network/acer_travels_2026-12-21.md` | ✅ silent, state-based |
+| HA core update 2026.12.2 → 2026.12.3 | pending | Jeff decides (the 09-03 update broke Blink + Alexa) |
 | Disabled automations | panic v1 (v2 is on, #302), severe-weather (retired, closed), A/C relay set, mail alerts, Zigbee pairing | all off on purpose per the record |
 | Cameras | not touched (frozen) | — |
 
-## `hcc_house_too_cold` — built 12-21
+## `hcc_house_too_cold`
 
 - Fires when **every** available reading — `climate.hcc_thermostat` `current_temperature` **and**
   `sensor.my_weather_station_inside_temperature` (master bedroom, the station the thermostat is trimmed to) — is
