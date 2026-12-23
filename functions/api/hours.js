@@ -746,6 +746,9 @@ export async function onRequestGet({ env, request }) {
   try { q = new URL(request.url).searchParams; } catch (_) {}
   const param = (k) => (q ? q.get(k) : null);
 
+  // Storage that cannot be read answers 503, never an empty list: until 12-23 the app was told "0 readings",
+  // "nothing covered" or "no path" and drew it as fact.
+  const unread = () => Response.json({ ok: false, error: kv ? 'kv_read' : 'no_kv' }, { status: 503 });
   if (param('log') === '1') {
     if (kv) {
       try {
@@ -753,7 +756,7 @@ export async function onRequestGet({ env, request }) {
         return Response.json({ log: redact(logRaw ? JSON.parse(logRaw) : []) });
       } catch (_) {}
     }
-    return Response.json({ log: [] });
+    return unread();
   }
 
   // ?coverage=1 — the cumulative yard map. Sent on demand rather than on every
@@ -778,7 +781,7 @@ export async function onRequestGet({ env, request }) {
         });
       } catch (_) {}
     }
-    return Response.json({ coverage: {}, coverage_n: 0, paused: false });
+    return unread();
   }
 
   // ?track=latest or ?track=<mow id> -- a mow's full-resolution path, one array per engine
@@ -806,7 +809,7 @@ export async function onRequestGet({ env, request }) {
         return Response.json({ ok: true, mow_ids: ids, tracks });
       } catch (_) {}
     }
-    return Response.json({ ok: true, mow_ids: [], tracks: [] });
+    return unread();
   }
 
   if (kv) {

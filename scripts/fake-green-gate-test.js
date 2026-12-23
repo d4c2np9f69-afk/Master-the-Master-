@@ -49,7 +49,10 @@ must('app: mower Condition not padded by constant scores', !/\+98\+98\)/.test(ap
 
 // 4. Weather-station LIVE needs fresh reports, not just any reply.
 must('app: station template fetches the outdoor report time', /'out_reported'/.test(app));
-must('app: station LIVE badge is conditional (STALE branch exists)', /STALE: ' \+ stale\.join/.test(app));
+// Until 2026-12-23 this looked for the text of a badge whose element had been deleted in September, so it passed on
+// code nobody could see. It now needs the element to exist and "live" to come only after both age checks.
+must('app: the station note is on the page', /id="wxStationNote"/.test(app));
+must('app: the station says live only when both radios were heard lately', /inOld \? 'NOT LIVE: [\s\S]{0,400}?outOld \? '[\s\S]{0,200}?: 'live from the console/.test(app) && (app.match(/'live from the console/g) || []).length === 1);
 
 // 5. Mower sensor card: a payload older than 30 min can never paint chips green or say connected.
 must('mower: sensor card computes payload age (boxStale)', /var boxStale = !isStub && !\(boxAgeMin <= 30\)/.test(app));

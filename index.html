@@ -1743,6 +1743,7 @@ a.hive-chip{text-decoration:none;color:inherit}
 .hs-red{color:#ef4444}
 .hs-neutral{color:var(--text)}
 .hs-dim{color:var(--dim);font-weight:700}
+.is-stale .spec-list,.is-stale .wx-banner.wx-go,#garageCard.is-stale #garageState,#garageCard.is-stale #garageIcon{opacity:.45;filter:grayscale(1)}
 /* Home Guardian action buttons */
 .grd-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 6px}
 .grd-actions .btn-full{margin:0;padding:13px 8px}
@@ -1945,12 +1946,6 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 #splashScreen{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;background:#04040a;transition:opacity .5s ease,visibility .5s ease}
 #splashScreen.hide{opacity:0;visibility:hidden;pointer-events:none}
 .splash-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center}
-.splash-bg.portrait{display:block}
-.splash-bg.landscape{display:none}
-@media(min-width:768px){
-.splash-bg.portrait{display:none}
-.splash-bg.landscape{display:block}
-}
 .splash-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,4,10,.45) 0%,rgba(4,4,10,.10) 25%,rgba(4,4,10,.05) 40%,rgba(4,4,10,.35) 70%,rgba(4,4,10,.90) 100%);z-index:1}
 .splash-content{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:0;pointer-events:none}
 .splash-top{display:flex;flex-direction:column;align-items:center;padding-top:max(8vh, 40px);padding-top:max(calc(8vh + env(safe-area-inset-top,0px)), 40px)}
@@ -2210,8 +2205,11 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 
 <!-- ══ SPLASH / LANDING SCREEN ══════════════════════════════════════════════ -->
 <div id="splashScreen" style="cursor:pointer">
-  <img src="images/splash-portrait.jpg" alt="Loewen Home at dusk" class="splash-bg portrait">
-  <img src="images/splash-landscape.jpg" alt="Loewen Home at dusk" class="splash-bg landscape">
+  <!-- one picture per screen: two <img> with one hidden made every phone download both (663 KB) -->
+  <picture>
+    <source media="(min-width:768px)" srcset="images/splash-landscape.jpg">
+    <img src="images/splash-portrait.jpg" alt="Loewen Home at dusk" class="splash-bg">
+  </picture>
   <div class="splash-overlay"></div>
   <div class="splash-content">
     <div class="splash-top">
@@ -2466,6 +2464,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <span class="snav-icon">&#127909;</span><span>STUDIO</span>
   </button>
 </nav>
+<div id="houseTzNote" hidden style="padding:6px 14px;font-size:12px;text-align:center;color:var(--muted)">&#128336; All times shown are house time (Central).</div>
 
 <!-- ══════════════════════════════════════════════════════════════════════════
      SECTION 1: HOME  (Security + Smart Home + Safety)
@@ -2520,7 +2519,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
 
       <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadGuardian()">&#128260; Refresh</button>
-      <div class="wx-note">Live from Beehive &middot; auto-refreshes every minute</div>
+      <div class="wx-note">Read from Beehive every minute</div>
     </div>
 
     </div><div class="tv-col">
@@ -2900,7 +2899,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
       <div id="lightsHint" style="display:none;font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0 2px">No lights or plugs in Beehive yet. Add a smart plug (Smart Life &rarr; then the HA <b>Tuya</b> integration) and it shows up here automatically to control &amp; automate.</div>
       <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadLights()">&#128260; Refresh</button>
-      <div class="wx-note">Live from Beehive</div>
+      <div class="wx-note">Read from Beehive</div>
     </div>
     </div></div>
 
@@ -3042,7 +3041,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <button class="btn-full btn-gray" onclick="vacDo('locate')">&#128269; Find</button>
       </div>
       <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadVacuum()">&#128260; Refresh</button>
-      <div class="wx-note">Live from Beehive</div>
+      <div class="wx-note">Read from Beehive</div>
     </div>
 
     <!-- PRINTER INK — 2026-12-22 (IDEAS_FROM_WHAT_WE_OWN #2). HA has read it all along; only shows when HA reports it. -->
@@ -4180,7 +4179,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   <!-- BACKUP -->
   <div class="card cat-specs">
     <p class="spec-section-hdr">Data Backup &amp; Restore</p>
-    <div style="font-size:11px;color:var(--muted);margin:6px 0 10px;line-height:1.6">Logs, hours &amp; miles are saved on this device only. Export a backup to keep them safe or move to a new phone.</div>
+    <div style="font-size:11px;color:var(--muted);margin:6px 0 10px;line-height:1.6">Logs, hours, miles and service photos are saved on this device only. Export a backup to keep them safe or move to a new phone. The photos are in the file.</div>
     <div style="display:flex;flex-direction:column;gap:7px">
       <button class="btn-full btn-green" onclick="exportData()">&#11015; Export Backup File</button>
       <button class="btn-full btn-gray" onclick="document.getElementById('importFile').click()">&#11014; Import Backup File</button>
@@ -4907,7 +4906,7 @@ function save(){
   try { localStorage.setItem('toro21200', JSON.stringify(S)); }
   catch(e){
     ok=false;
-    if(typeof toast==='function'){ toast('\u26A0 Storage full \u2014 export a backup &amp; delete some photos'); }
+    if(typeof toast==='function'){ toast('\u26A0 Storage full \u2014 export a backup, then delete old log entries that have photos','bad'); }
   }
   // Mirror the few numbers that must never be lost into their own tiny key.
   // The main blob is big (log, services, photos) and a quota failure there used
@@ -4920,6 +4919,14 @@ function save(){
     }));
   } catch(e){}
   return ok;
+}
+// For a form: when the save fails, put everything back. The entry used to stay in the list on screen, so
+// pressing Save again logged the same mow twice and counted its miles twice. `was` = S before the change.
+function saveOrUndo(was){
+  if(save()) return true;
+  S=JSON.parse(was); save(); renderAll();
+  toast('\u26A0 NOT saved: this device is out of storage. What you typed is still here.','bad');
+  return false;
 }
 // ---- SERVICE PHOTOS: stored in their OWN localStorage keys, never inside the
 // main `toro21200` blob. A shrunk photo is still ~80-200KB of base64, and S.log
@@ -4936,10 +4943,7 @@ function setPhotoFor(entry, dataUrl){
   if(!entry||!dataUrl) return false;
   var pid=entry.id||uid();
   try { localStorage.setItem(PHOTO_PREFIX+pid, dataUrl); }
-  catch(e){
-    if(typeof toast==='function') toast('\u26A0 Photo too large to save \u2014 the log entry was kept');
-    return false;
-  }
+  catch(e){ return false; }                        // the caller says so: a message from here was painted over by the next one
   entry.photoId=pid; delete entry.photo;
   return true;
 }
@@ -4961,15 +4965,44 @@ function dropPhotoFor(entry){
 function safeSetItem(key,val){
   try { localStorage.setItem(key,val); return true; }
   catch(e){
-    if(typeof toast==='function'){ toast('\u26A0 Storage full \u2014 export a backup &amp; delete some photos'); }
+    if(typeof toast==='function'){ toast('\u26A0 Storage full \u2014 export a backup, then delete old log entries that have photos','bad'); }
     return false;
   }
+}
+
+// The photos live in storage keys of their own, so S alone does not hold them: the backup had none until 12-23.
+// All of them have to fit in this browser's storage (about 5 MB), so the file stays small enough for a phone.
+function backupPhotos(){
+  var r={photos:{}, saved:0, missing:0};
+  (S.log||[]).forEach(function(x){
+    if(!x||!x.photoId) return;
+    var p=photoOf(x);
+    if(p){ r.photos[x.photoId]=p; r.saved++; } else r.missing++;
+  });
+  return r;
+}
+// Puts them back. Only photos a log entry names, and only real image data: it is drawn straight into the page.
+function restorePhotos(list){
+  var r={saved:0, full:0, missing:0};
+  (S.log||[]).forEach(function(x){
+    if(!x||!x.photoId) return;
+    var p=list&&list[x.photoId];
+    if(typeof p==='string' && /^data:image\/[\w.+-]+;base64,[A-Za-z0-9+\/=]+$/.test(p)){
+      try { localStorage.setItem(PHOTO_PREFIX+x.photoId, p); r.saved++; } catch(e){ r.full++; }
+    } else if(!photoOf(x)) r.missing++;
+  });
+  return r;
+}
+function backupCount(entries, photos){
+  return entries+' log entr'+(entries===1?'y':'ies')+(photos?', '+photos+' photo'+(photos===1?'':'s'):'');
 }
 
 function exportData(){
   var m=document.getElementById('backupMsg');
   try {
-    var payload = { app:'Toro TimeMaster 21200', version:1, exported:new Date().toISOString(), data:S, vehicleLog:vlogAll() };
+    var ph = backupPhotos();
+    var what = backupCount((S.log||[]).length, ph.saved)+(ph.missing?'. '+ph.missing+' photo'+(ph.missing===1?'':'s')+' could not be read, so not in it':'');
+    var payload = { app:'Toro TimeMaster 21200', version:2, exported:new Date().toISOString(), data:S, vehicleLog:vlogAll(), photos:ph.photos };
     var json = JSON.stringify(payload,null,2);
     var fname = 'toro21200-backup-'+localDay()+'.json';
 
@@ -4979,24 +5012,24 @@ function exportData(){
         var file = new File([json], fname, {type:'application/json'});
         if(navigator.canShare({files:[file]})){
           navigator.share({files:[file], title:'Toro Backup', text:'Toro TimeMaster 21200 backup'})
-            .then(function(){ if(m){ m.style.color='var(--ok)'; m.textContent='\u2713 Backup shared \u2014 choose Save to Files'; } })
+            .then(function(){ if(m){ m.style.color='var(--ok)'; m.textContent='\u2713 Backup shared ('+what+')'; } })
             .catch(function(err){
               // user cancelled or share failed -> fall back to download
-              if(err && err.name==='AbortError'){ if(m){ m.style.color='#aaa'; m.textContent='Share cancelled'; } return; }
-              downloadBackup(json, fname, m);
+              if(err && err.name==='AbortError'){ if(m){ m.style.color='var(--muted)'; m.textContent='Share cancelled. No backup was saved.'; } return; }
+              downloadBackup(json, fname, m, what);
             });
           return;
         }
       } catch(shareErr){ /* fall through to download */ }
     }
     // Fallback: standard browser download
-    downloadBackup(json, fname, m);
+    downloadBackup(json, fname, m, what);
   } catch(e){
     if(m){ m.style.color='var(--bad)'; m.textContent='Export failed: '+e.message; }
   }
 }
 
-function downloadBackup(json, fname, m){
+function downloadBackup(json, fname, m, what){
   var blob = new Blob([json], {type:'application/json'});
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -5004,7 +5037,8 @@ function downloadBackup(json, fname, m){
   document.body.appendChild(a);
   a.click();
   setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 100);
-  if(m){ m.style.color='var(--ok)'; m.textContent='\u2713 Backup saved to your downloads'; }
+  // a page is never told whether a download was kept, so no tick here
+  if(m){ m.style.color='var(--text)'; m.textContent='Backup sent to your downloads ('+what+'). Check that '+fname+' is there.'; }
 }
 
 function importData(input){
@@ -5018,6 +5052,7 @@ function importData(input){
       var d = parsed && parsed.data ? parsed.data : parsed;   // accept wrapped or raw
       if(!d || typeof d.hours!=='number' || isNaN(d.hours)){ throw new Error('Not a valid Toro backup'); }
       if(!confirm('This will REPLACE all current data with the backup. Continue?')){ input.value=''; return; }
+      var old = S;
       S = d;
       // re-apply migration guards
       if(!S.done) S.done={blade:0,oil:0,air:0,deck:0,spark:0,belt:0,fuel:0,trans:0,carb:0,wheel:0,cable:0,premow:0,batt25:0,coilgap:0,airrepl:0,storage:0,postmow:0,clearcoat:0};
@@ -5026,9 +5061,19 @@ function importData(input){
       if(typeof S.miles!=='number') S.miles=0;
 if(typeof S.sensorMiles!=='number') S.sensorMiles=0;
 if(typeof S.sensorSpeedMph!=='number') S.sensorSpeedMph=0;
-      if(parsed.vehicleLog){ safeSetItem('hcc_vehicle_log', JSON.stringify(parsed.vehicleLog)); vlogRender(); }
-      save(); renderAll();
-      if(msg){ msg.style.color='var(--ok)'; msg.textContent='\u2713 Backup restored ('+(S.log?S.log.length:0)+' log entries)'; }
+      if(!save()){ S = old; save(); renderAll(); throw new Error('this device is out of storage. Nothing was changed.'); }
+      var carsKept = true;
+      if(parsed.vehicleLog){ carsKept = safeSetItem('hcc_vehicle_log', JSON.stringify(parsed.vehicleLog)); vlogRender(); }
+      var ph = restorePhotos(parsed.photos), lost = [];
+      if(!carsKept) lost.push('the vehicle log');
+      if(ph.full) lost.push(ph.full+' photo'+(ph.full===1?'':'s'));
+      renderAll();
+      if(msg){
+        msg.style.color = lost.length ? 'var(--bad)' : ph.missing ? 'var(--warn)' : 'var(--ok)';
+        msg.textContent = (lost.length ? '\u26A0 Restored ' : '\u2713 Backup restored: ')+backupCount(S.log.length, ph.saved)
+          +(lost.length ? '. NOT restored: '+lost.join(' and ')+'. This device is out of storage.' : '')
+          +(ph.missing ? '. '+ph.missing+' photo'+(ph.missing===1?' was':'s were')+' not in this backup.' : '');
+      }
     } catch(e){
       if(msg){ msg.style.color='var(--bad)'; msg.textContent='Import failed: '+e.message; }
     }
@@ -5242,10 +5287,36 @@ function hc(v){ return v>=90?'var(--ok)':v>=75?'var(--warn)':'var(--bad)'; }
 function isMowRun(hrs){ return typeof hrs==='number' && hrs>=0.1; }
 // Today (or any moment) as YYYY-MM-DD on the clock on the wall. 2026-12-22: five places took the day
 // from toISOString(), which is UTC, so anything saved after 6 PM in winter (7 PM in summer) was dated tomorrow.
-function localDay(d){ d=d||new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function localDay(d){ var p=houseParts(d); return p.y+'-'+('0'+(p.m+1)).slice(-2)+'-'+('0'+p.d).slice(-2); }
+// HOUSE TIME (2026-12-23). The phone can be in Ohio; the house is not. Read an hour ahead, "electric today",
+// the peak hour and the billing cycles were counted from the phone's midnight, and a 10 PM chime said 11 PM.
+// So: never getHours()/getDate()/new Date(y,m,d) for the house. Ask these. m is 0-11, like getMonth().
+function houseParts(t){
+  var n=t==null?Date.now():+new Date(t), o={};
+  if(!isFinite(n)) return {y:NaN,m:NaN,d:NaN,h:NaN,min:NaN,s:NaN};
+  houseParts.f=houseParts.f||new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
+  houseParts.f.formatToParts(n).forEach(function(p){ o[p.type]=+p.value; });
+  return {y:o.year,m:o.month-1,d:o.day,h:o.hour,min:o.minute,s:o.second};
+}
+// The moment the clock on the wall at home shows this. Two passes, for the days the clocks change.
+function houseAt(y,m,d,h,min,s){
+  var want=Date.UTC(y,m,d,h||0,min||0,s||0), t=want;
+  for(var i=0;i<2;i++){ var p=houseParts(t); t+=want-Date.UTC(p.y,p.m,p.d,p.h,p.min,p.s); }
+  return new Date(t);
+}
+// Only a phone whose clock differs from the house's gets the line under the menu.
+function houseTzNote(){
+  var el=document.getElementById('houseTzNote'), d=new Date(), p=houseParts(d);
+  if(el) el.hidden=p.h===d.getHours()&&p.min===d.getMinutes();   // phone-clock
+}
+// A date written without a zone is house time ("2026-12-23T02:00", from the forecast); a bare date is its noon.
+function houseTime(v){
+  var m=/^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d))?(?:\.\d+)?)?$/.exec(String(v));
+  return m ? houseAt(+m[1],m[2]-1,+m[3],m[4]==null?12:+m[4],+(m[5]||0),+(m[6]||0)) : new Date(v||NaN);
+}
 // Calendar days since a moment: yesterday evening is 1 this morning, not 0 because 24 hours have not passed.
-function daysAgo(t){ return Math.round((mowDay(localDay())-mowDay(localDay(new Date(t))))/86400000); }
-function mowDay(d){ var s=String(d||''); return new Date(s.length===10 ? s+'T12:00:00' : s); }   // a bare date is UTC midnight, the day before here
+function daysAgo(t){ return Math.round((mowDay(localDay())-mowDay(localDay(houseTime(t))))/86400000); }
+function mowDay(d){ return houseTime(d); }   // a bare date read by new Date() is UTC midnight, the day before here
 function boxMows(){
   return (Array.isArray(S.sensorMowHist) ? S.sensorMowHist : []).filter(function(e){ return e && isMowRun(e.run) && isFinite(Date.parse(e.date)); });
 }
@@ -5272,7 +5343,7 @@ function updateDashboard(){
   if(el){
     if(S.hoursCalibratedAt){
       var cd=new Date(S.hoursCalibratedAt);
-      el.style.display=''; el.textContent='set '+cd.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+      el.style.display=''; el.textContent='set '+cd.toLocaleDateString(undefined,{timeZone:'America/Chicago', month:'short',day:'numeric'});
     } else { el.style.display='none'; }
   }
   el=document.getElementById('hdrCond');   if(el){ el.textContent=MOWER_OUT_OF_SERVICE?'DOWN':h.overall+'%'; el.style.color=MOWER_OUT_OF_SERVICE?'var(--bad)':hc(h.overall); if(MOWER_OUT_OF_SERVICE) el.title=MOWER_OUT_OF_SERVICE; }
@@ -5519,7 +5590,7 @@ function renderMowSensorHistory(history){
     var hrsThisMow=typeof entry.hours_mow==='number' ? entry.hours_mow
       : (prevEntry && typeof prevEntry.hours_end==='number' && typeof entry.hours_end==='number')
       ? Math.max(0, Math.round((entry.hours_end-prevEntry.hours_end)*100)/100) : null;
-    var dt=entry.date ? new Date(entry.date).toLocaleDateString() : '—';
+    var dt=entry.date ? new Date(entry.date).toLocaleDateString([],{timeZone:'America/Chicago'}) : '—';
     var dM=mowDistM(entry);
     var distMi=dM>0 ? (dM/1609.344).toFixed(2)+' mi' : '—';
     return '<tr>'
@@ -5541,10 +5612,10 @@ function renderMowSensorHistory(history){
 function mowSeasons(history, record){
   var by={}, list=(Array.isArray(history)?history:[]).filter(function(e){ return e && isFinite(Date.parse(e.date)); })
     .sort(function(a,b){ return Date.parse(a.date)-Date.parse(b.date); });
-  list.forEach(function(e){ var y=new Date(e.date).getFullYear(); (by[y]=by[y]||[]).push(e); });
+  list.forEach(function(e){ var y=houseParts(mowDay(e.date)).y; (by[y]=by[y]||[]).push(e); });
   var seen={};
   (Array.isArray(record)?record:list.filter(function(e){ return isMowRun(e.hours_mow); })).forEach(function(m){
-    var t=mowDay(m.date), y=t.getFullYear(); if(isFinite(y)) (seen[y]=seen[y]||[]).push(t);
+    var t=mowDay(m.date), y=houseParts(t).y; if(isFinite(y)) (seen[y]=seen[y]||[]).push(t);
   });
   Object.keys(seen).forEach(function(y){ seen[y].sort(function(a,b){ return a-b; }); by[y]=by[y]||[]; });
   var prevH=0, prevD=0;
@@ -5565,7 +5636,7 @@ function mowSeasons(history, record){
 function renderMowSeasons(history){
   var card=document.getElementById('mowSeasonCard'), tb=document.getElementById('mowSeasonBody'); if(!card||!tb) return;
   var rows=mowSeasons(history, mowsOnRecord()); card.style.display=rows.length?'':'none';
-  var day=function(t){ return t ? t.toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '—'; };
+  var day=function(t){ return t ? t.toLocaleDateString(undefined,{timeZone:'America/Chicago', month:'short',day:'numeric'}) : '—'; };
   tb.innerHTML=rows.reverse().map(function(r){
     return '<tr><td class="td-date">'+r.year+'</td><td>'+r.mows+'</td><td>'+(r.hours>0?r.hours.toFixed(1):'—')+'</td><td>'
       +(r.distM>0?(r.distM/1609.344).toFixed(1):'—')+'</td><td>'+day(r.first)+'<br>'+day(r.last)+'</td><td>'
@@ -5595,7 +5666,8 @@ function loadFullSensorLog(){
   fetch('/api/hours?log=1', {cache:'no-store'})
     .then(function(r){ return r.json(); })
     .then(function(d){
-      var log=Array.isArray(d.log)?d.log:[];
+      if(!d || !Array.isArray(d.log)) throw new Error('no log in the reply');   // an error is not an empty log
+      var log=d.log;
       if(status) status.textContent=log.length+' readings on record'+(log.length>=5000?' (showing most recent 5,000)':'');
       if(log.length===0){
         if(tb) tb.innerHTML='<tr><td colspan="14" style="text-align:center;color:var(--muted)">No readings recorded yet</td></tr>';
@@ -5626,7 +5698,7 @@ function loadFullSensorLog(){
         Object.keys(ALIAS).forEach(function(g){ ALIAS[g].forEach(function(k){ SHOWN[k]=1; }); });
         var fmt=function(v,dp,suf){ return v==null?'—':(dp!=null?v.toFixed(dp):v)+(suf||''); };
         tb.innerHTML=log.slice().reverse().map(function(e){
-          var dt=e.date ? new Date(e.date).toLocaleString() : '—';
+          var dt=e.date ? new Date(e.date).toLocaleString([],{timeZone:'America/Chicago'}) : '—';
           var la=pick(e,ALIAS.lat), lo=pick(e,ALIAS.lon);
           var latlon=(la!=null&&lo!=null)?la.toFixed(4)+','+lo.toFixed(4):'—';
           var pi=pick(e,ALIAS.pitch), ro=pick(e,ALIAS.roll);
@@ -5696,7 +5768,7 @@ function updateCart(){
 function exportCart(){
   var txt='Toro TimeMaster 21200 - Parts List\n'+Array(41).join('-')+'\n\n';
   txt+=S.cart.map(function(p){ return p.name+'\n  OEM: '+p.oem+'\n  Price: '+p.price; }).join('\n\n');
-  txt+='\n\nGenerated: '+new Date().toLocaleDateString();
+  txt+='\n\nGenerated: '+new Date().toLocaleDateString([],{timeZone:'America/Chicago'});
   var a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
   a.download='toro-parts-list.txt'; a.click();
@@ -6108,7 +6180,7 @@ function loadWeather(){
       (function(){
         var hc=d.hourly.weathercode||[], pp=d.hourly.precipitation_probability||[], ht=d.hourly.time||[];
         var nowMs=Date.now(), idx=0;
-        for(var i=0;i<ht.length;i++){ if(new Date(ht[i]).getTime()>=nowMs){ idx=i; break; } }
+        for(var i=0;i<ht.length;i++){ if(houseTime(ht[i]).getTime()>=nowMs){ idx=i; break; } }
         function stormIn(hrs){
           for(var j=idx;j<Math.min(idx+hrs,hc.length);j++){
             var c=hc[j];
@@ -6127,7 +6199,7 @@ function loadWeather(){
         var sm=d.hourly.soil_moisture_3_to_9cm, ht2=d.hourly.time||[];
         if(!sm||!sm.length) return;
         var nowMs=Date.now(), k=0;
-        for(var i=0;i<ht2.length;i++){ if(new Date(ht2[i]).getTime()>nowMs){ k=Math.max(0,i-1); break; } }
+        for(var i=0;i<ht2.length;i++){ if(houseTime(ht2[i]).getTime()>nowMs){ k=Math.max(0,i-1); break; } }
         var v=sm[k];
         if(v==null||!isFinite(v)) return;
         var pct=Math.round(v*100);
@@ -6151,7 +6223,7 @@ function loadWeather(){
         var m=d.minutely_15;
         if(!m||!m.time||!m.time.length){ setc('wxRain90','--',''); return; }
         var nowMs=Date.now(), start=0;
-        for(var i=0;i<m.time.length;i++){ if(new Date(m.time[i]).getTime()>=nowMs){ start=i; break; } }
+        for(var i=0;i<m.time.length;i++){ if(houseTime(m.time[i]).getTime()>=nowMs){ start=i; break; } }
         var amt=0, prob=0, n=0;
         for(var j=start;j<Math.min(start+6,m.time.length);j++){   // 6 x 15min = 90 min
           amt+=(m.precipitation&&m.precipitation[j])||0;
@@ -6204,7 +6276,7 @@ function loadStation(){
     .then(function(r){ return r.ok?r.json():Promise.reject(); })
     .then(function(s){
       if(!s||s.error) return;
-      STATION=s;
+      s.readAt=Date.now(); STATION=s;
       // ── WU IS A RELAY, NOT THE INSTRUMENT ────────────────────────────────────
       // Jeff, 2026-09-16 05:32: "I don't want it coming from a source that is not
       // real from the weather station." These cells are all things the console on
@@ -6313,7 +6385,7 @@ function loadStation(){
       // Station note
       var note=document.getElementById('wxStationNote');
       var isReal=s.station&&s.station.indexOf('Open-Meteo')<0;
-      if(note){ note.textContent=(isReal?'📡 ':'🌐 ')+(s.station||'')+(s.neighborhood?' · '+s.neighborhood:'')+(s.obsTimeLocal?' · '+s.obsTimeLocal.split(' ')[1]:''); }
+      if(note&&!STATION_HA_LIVE){ note.style.color=''; note.textContent=(isReal?'📡 ':'🌐 ')+(s.station||'')+(s.neighborhood?' · '+s.neighborhood:'')+(s.obsTimeLocal?' · '+s.obsTimeLocal.split(' ')[1]:''); }
       // Update weather hero with real temp
       var ht=document.getElementById('wxHeroTemp'); if(ht&&s.temp!=null) ht.innerHTML=Math.round(s.temp)+'&#176;';
       // Sync the HOME hero (and thus the WEATHER hero, via the observer) to the REAL
@@ -6326,7 +6398,7 @@ function loadStation(){
       applyMowVerdict();
       if(typeof renderBurn==='function') renderBurn();
     })
-    .catch(function(){ /* forecast fallback already shown */ });
+    .catch(function(){ if(typeof renderBurn==='function') renderBurn(); });   // so an old reading is judged old
 }
 
 // ONE verdict used everywhere. Prefers real station rain (precipTotal today) for
@@ -6371,7 +6443,7 @@ var DROUGHT={loaded:false};
 var IRR_WINTERIZED={from:'2026-12-09', until:'2027-04-01'};
 function irrWinterized(){ var d=new Date().toLocaleDateString('en-CA'); return d>=IRR_WINTERIZED.from && d<IRR_WINTERIZED.until; }
 function irrWinterNote(){ return irrWinterized() ? ' &middot; <b>winterized Dec 9, unplugged for the season</b>' : ''; }
-function irrDay(t){ try{ return new Date(String(t).length===10?t+'T12:00:00':t).toLocaleDateString([],{month:'short',day:'numeric'}); }catch(e){ return ''; } }
+function irrDay(t){ try{ return houseTime(t).toLocaleDateString([],{timeZone:'America/Chicago', month:'short',day:'numeric'}); }catch(e){ return ''; } }
 // 2026-12-22: ONE answer to "can this timer water anything right now?", used by the banner, the hero, the
 // zone cards and Smart Watering. Before this the page told Jeff to PUT DOWN 1.06" and offered Run buttons
 // for a timer he had winterized and unplugged two weeks earlier, under a green "All zones idle".
@@ -6394,7 +6466,7 @@ function irrHeroButtons(off){
 }
 // Orbit's "no next run" is the year 2106, not a blank. Never print it as a date.
 function irrNextOk(t){ var n=t?new Date(t).getTime():NaN; return isFinite(n) && n<Date.now()+370*864e5; }
-function irrWhen(t){ try{ return new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } }
+function irrWhen(t){ try{ return new Date(t).toLocaleString([],{timeZone:'America/Chicago', weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } }
 function loadDrought(){
   fetch('/api/drought',{cache:'no-store'})
     .then(function(r){ return r.ok?r.json():Promise.reject(); })
@@ -6428,7 +6500,7 @@ var ALERTS_OK=null;
 // " — from 8 PM today": the station reads what the wind is doing now, the advisory is about later. Say when.
 function nwsWhen(a){
   var on=a&&a.onset?new Date(a.onset):null, ex=a&&a.expires?new Date(a.expires):null, now=new Date();
-  var say=function(d){ return d.toLocaleTimeString([],{hour:'numeric',minute:d.getMinutes()?'2-digit':undefined})+(d.toDateString()===now.toDateString()?' today':' '+d.toLocaleDateString([],{weekday:'short'})); };
+  var say=function(d){ return d.toLocaleTimeString([],{timeZone:'America/Chicago', hour:'numeric',minute:houseParts(d).min?'2-digit':undefined})+(localDay(d)===localDay(now)?' today':' '+d.toLocaleDateString([],{timeZone:'America/Chicago', weekday:'short'})); };
   if(on&&!isNaN(on)&&on>now) return ' &mdash; starts '+say(on);
   if(ex&&!isNaN(ex)&&ex>now) return ' &mdash; in effect now';
   return '';
@@ -6449,6 +6521,11 @@ function renderBurn(){
   var gustRaw=(STATION.windGust!=null&&STATION.windGust!=='')?Number(STATION.windGust):null;
   if(windRaw!=null&&isNaN(windRaw)) windRaw=null;
   if(gustRaw!=null&&isNaN(gustRaw)) gustRaw=null;
+  // When was this measured? The station stamps its own readings; a forecast fill-in is as old as our fetch.
+  var model=!!STATION.stationDark||/open-meteo/i.test(STATION.station||'');
+  var at=model?new Date(STATION.readAt||NaN):houseTime(STATION.obsTimeLocal), old=!(Date.now()-at<3600000);
+  var atTxt=isNaN(at)?'at an unknown time':'at '+at.toLocaleTimeString([],{timeZone:'America/Chicago', hour:'numeric', minute:'2-digit'})+(localDay(at)===localDay()?'':' on '+at.toLocaleDateString([],{timeZone:'America/Chicago',month:'short',day:'numeric'}));
+  if(old){ windRaw=null; gustRaw=null; }
   var windKnown=(windRaw!=null||gustRaw!=null);
   var wind=Math.round(windRaw||0), gust=Math.round(gustRaw||0);
   var hum=(STATION.humidity!=null)?Math.round(Number(STATION.humidity)):null;
@@ -6459,7 +6536,7 @@ function renderBurn(){
   var windAlert=(ALERTS||[]).filter(function(a){ return a&&/wind advisory|high wind/i.test(a.event||''); })[0];
   var score=0, rows=[];
   // Wind — #1 driver of ember spread
-  if(!windKnown){ score+=2; rows.push(['&#10068;','Wind UNKNOWN — station not reporting. Do not treat as calm.','warn']); }
+  if(!windKnown){ score+=2; rows.push(['&#10068;','Wind UNKNOWN — '+(old?'the last reading was '+atTxt:'station not reporting')+'. Do not treat as calm.','warn']); }
   else if(gust>=25||wind>=18){ score+=3; rows.push(['&#128168;','Wind dangerous — '+wind+' mph, gusts '+gust,'bad']); }
   else if(gust>=18||wind>=12){ score+=2; rows.push(['&#128168;','Wind high — '+wind+' mph, gusts '+gust+' (embers carry)','warn']); }
   else if(gust>=12||wind>=8){ score+=1; rows.push(['&#128168;','Wind moderate — '+wind+' mph, gusts '+gust,'warn']); }
@@ -6502,7 +6579,7 @@ function renderBurn(){
       return '<div style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span style="font-size:14px;flex-shrink:0">'+r[0]+'</span><span style="font-size:12px;color:'+col+';font-weight:600;line-height:1.4">'+r[1]+'</span></div>';
     }).join('')
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:9px;font-weight:700"><span style="color:var(--ok)">&#128994; GREEN safe</span><span style="color:var(--warn)">&#128993; YELLOW caution</span><span style="color:var(--bad)">&#128681; RED not advised</span><span style="color:var(--muted)">&#127988; BLACK no burn</span></div>'
-    +'<div style="font-size:9px;color:var(--muted);margin-top:6px">Drivers: wind, humidity, fuel moisture, heat &amp; NWS fire weather — live from your station. Always check local burn bans/permits; keep water &amp; a tool on hand.</div>';
+    +'<div style="font-size:9px;color:var(--muted);margin-top:6px">Drivers: wind, humidity, fuel moisture, heat &amp; NWS fire weather. '+(model?'Your station&rsquo;s outdoor sensors are silent, so these are Open-Meteo forecast numbers, read ':'From your station, measured ')+atTxt+'. Always check local burn bans/permits; keep water &amp; a tool on hand.</div>';
   }
 }
 var IRR={active:null,lastWatered:null,nextStart:null,loaded:false,connected:null,lastConnected:null};
@@ -6554,7 +6631,7 @@ function alertIcon(a){
 }
 
 function _wxClock(){
-  try { return new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }
+  try { return new Date().toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric',minute:'2-digit'}); }
   catch(e){ return ''; }
 }
 
@@ -6667,7 +6744,7 @@ function _saveNotified(m){ try { localStorage.setItem('notified_alerts', JSON.st
 
 function checkAndNotify(newAlerts){
   if(!('Notification' in window)||Notification.permission!=='granted') return;
-  var now=Date.now(), TTL=18*3600*1000;
+  var now=Date.now(), TTL=18*3600*1000, hr=houseParts().h, night=hr>=22||hr<6;
   var map=_notifiedMap();
   // prune expired entries
   Object.keys(map).forEach(function(k){ if(now-map[k]>TTL) delete map[k]; });
@@ -6677,19 +6754,31 @@ function checkAndNotify(newAlerts){
     var key=a.id||((a.event||'')+'::'+((a.headline||'').substring(0,60)));
     if(map[key]) return; // already notified for this exact alert — skip
     var sev=(a.severity||'').toLowerCase();
+    // 10 PM to 6 AM only what can kill you. Anything else is not marked as told, so it comes in the morning.
+    if(night&&!(sev==='extreme'||/tornado|flash flood warning|severe thunderstorm warning|extreme wind/i.test(a.event||''))) return;
     if(sev==='extreme'||sev==='severe'||/warning|watch/i.test(a.event||'')){
-      try {
-        new Notification('⚠️ NWS Alert — White House, TN',{
+      map[key]=now;
+      hccNotify('⚠️ NWS Alert — White House, TN',{
           body: (a.event||'')+(a.headline?'\n'+(a.headline||'').substring(0,120):''),
           icon: './icons/icon-192.png',
           tag: key,
           requireInteraction: sev==='extreme'
-        });
-      } catch(e2){}
-      map[key]=now; // remember we've notified for this alert
+      }).catch(function(){   // it never showed: do not count it as told, and do not say "enabled"
+        var m=_notifiedMap(); delete m[key]; _saveNotified(m);
+        var btn=document.getElementById('wxNotifBtn');
+        if(btn){ btn.textContent='This browser blocked the alert'; btn.className='wx-notif-btn denied'; }
+      });
     }
   });
   _saveNotified(map);
+}
+// Phones refuse `new Notification()` and only show one from the service worker. The refusal used to be swallowed.
+function hccNotify(title, opt){
+  var sw=navigator.serviceWorker;
+  return (sw ? sw.getRegistration() : Promise.resolve()).then(function(reg){
+    if(reg&&reg.active&&reg.showNotification) return reg.showNotification(title, opt);
+    new Notification(title, opt);
+  });
 }
 
 function enableAlertNotifs(){
@@ -6743,7 +6832,7 @@ function loadForecast(){
       if(!d.days||!d.days.length) throw new Error('no days');
       if(banner) banner.style.display='none';
       var note=document.getElementById('wxFcNote');
-      if(note) note.textContent='Weather.com · White House 37188 · Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+      if(note) note.textContent='Weather.com · White House 37188 · Checked '+new Date().toLocaleTimeString([],{timeZone:'America/Chicago', hour:'2-digit',minute:'2-digit'});
       renderForecast(d.days);
     })
     .catch(function(e){
@@ -6901,7 +6990,7 @@ function irrControl(action,opts){
   if(IRR.connected === false){
     var when='';
     if(IRR.lastConnected){ try{
-      when=' It was last seen '+new Date(IRR.lastConnected).toLocaleDateString([], {month:'short',day:'numeric'})+'.';
+      when=' It was last seen '+new Date(IRR.lastConnected).toLocaleDateString([], {timeZone:'America/Chicago', month:'short',day:'numeric'})+'.';
     }catch(e){} }
     if(banner){ banner.className='wx-banner wx-no';
       banner.innerHTML='&#128688; Controller is OFFLINE &mdash; nothing to send the command to.'+when; }
@@ -7046,8 +7135,7 @@ function saveLuxCreds(){
   var email=(e.value||'').trim(), pass=(p.value||'').trim();
   var msg=document.getElementById('luxCredsMsg');
   if(!email||!pass){ if(msg){msg.style.color='var(--bad)';msg.textContent='Enter both email and password.';} return; }
-  safeSetItem('lux_email',email);
-  safeSetItem('lux_pass',pass);
+  if(!safeSetItem('lux_email',email)||!safeSetItem('lux_pass',pass)){ if(msg){msg.style.color='var(--bad)';msg.textContent='Save failed — storage full.';} return; }
   if(msg){msg.style.color='var(--ok)';msg.textContent='Saved! Connecting…';}
   acctRefreshStatus();
   loadClimate(true);
@@ -7197,7 +7285,7 @@ function luxApplyState(t){
   var sp=LUX_STATE.mode==='heat'?LUX_STATE.heat_sp:LUX_STATE.cool_sp;
   document.getElementById('luxSetTemp').textContent=Math.round(sp)+'°';
   document.getElementById('luxDevName').textContent=t.name||'LUX Thermostat';
-  document.getElementById('luxLastSync').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('luxLastSync').textContent=new Date().toLocaleTimeString([],{timeZone:'America/Chicago', hour:'2-digit',minute:'2-digit'});
   var conn=document.getElementById('luxConn');
   if(conn){conn.innerHTML=' &#9679; ONLINE';conn.style.color='var(--ok)';}
   luxRenderMode(LUX_STATE.mode);
@@ -7417,7 +7505,7 @@ var AC_TPL = "{%- set i = states.sensor.my_weather_station_inside_temperature -%
   + " 'master': states('input_boolean.air_conditioner')} | tojson }}";
 
 function acClock(iso){
-  try{ return new Date(iso).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }catch(e){ return ''; }
+  try{ return new Date(iso).toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric', minute:'2-digit'}); }catch(e){ return ''; }
 }
 function acAgo(iso){
   var t = Date.parse(iso); if (!isFinite(t)) return '';
@@ -7500,7 +7588,7 @@ function tsRender(d){
   // HERO: last sync pulled off climate state's last_reported if present, else "now".
   var ls = document.getElementById('tsLastSync');
   if (ls) {
-    try { ls.textContent = new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }
+    try { ls.textContent = new Date().toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric',minute:'2-digit'}); }
     catch (e) { ls.textContent = 'now'; }
   }
 
@@ -7733,7 +7821,6 @@ function acRender(d){
 function stRender(d){
   var set = function(id, html){ var el = document.getElementById(id); if (el) el.innerHTML = html; };
   var n = function(v, dp){ var x = parseFloat(v); return isFinite(x) ? x.toFixed(dp == null ? 1 : dp) : null; };
-  var b = document.getElementById('stBanner');
   var ind = n(d && d.indoor), indH = n(d && d.indoor_hum, 0);
   var out = n(d && d.out_temp), outH = n(d && d.out_hum, 0), feels = n(d && d.feels);
   set('stIndoor',  ind != null ? ind + '&deg;F' + (indH != null ? ' &bull; ' + indH + '% RH' : '') : '--');
@@ -7766,7 +7853,7 @@ function stRender(d){
     var t = Date.parse(v);
     if (!isFinite(t)) return String(v);
     var days = daysAgo(t);
-    return new Date(t).toLocaleDateString([], {month:'short', day:'numeric'})
+    return new Date(t).toLocaleDateString([], {timeZone:'America/Chicago', month:'short', day:'numeric'})
            + (days >= 0 ? ' &bull; ' + (days === 0 ? 'today' : days + 'd ago') : '');
   })());
   var p = n(d && d.pressure, 2), ap = n(d && d.abs_pressure, 2);
@@ -7828,13 +7915,21 @@ function stRender(d){
       var v = d && d.indoor_reported;
       var ms = v ? Date.parse(v) : NaN;
       if (!isFinite(ms)) return '--';
-      return new Date(ms).toLocaleTimeString([], {hour:'numeric', minute:'2-digit', hour12:true});
+      return new Date(ms).toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric', minute:'2-digit', hour12:true});
     })());
     var hnote = document.getElementById('wxStationNote');
-    if (hnote) hnote.textContent = '\ud83d\udce1 KTNWHITE21 \u00b7 '
-      + (STATION_HA_LIVE ? 'live from the console'
-                         : 'console live \u00b7 OUTDOOR ARRAY NOT REPORTING')
-      + (d && d.indoor_reported ? ' \u00b7 ' + acAgo(d.indoor_reported) : '');
+    // LIVE needs both radios heard in the last 15 min (they report every minute). HA goes on serving the last
+    // numbers from a dead one. Until 2026-12-23 that check wrote to a badge deleted in September.
+    var quiet = function(v){ var ms = v ? Date.parse(v) : NaN; return !(Date.now() - ms < 15 * 60000); };
+    var inOld = quiet(d && d.indoor_reported), outOld = quiet(d && d.out_reported);
+    if (hnote){
+      hnote.textContent = '\ud83d\udce1 KTNWHITE21 \u00b7 '
+        + (inOld ? 'NOT LIVE: console last heard ' + (d && d.indoor_reported ? acAgo(d.indoor_reported) : 'at an unknown time')
+           : !STATION_HA_LIVE ? 'console live \u00b7 OUTDOOR ARRAY NOT REPORTING'
+           : outOld ? 'console live \u00b7 OUTDOOR ARRAY last heard ' + (d.out_reported ? acAgo(d.out_reported) : 'at an unknown time')
+           : 'live from the console \u00b7 ' + acAgo(d.indoor_reported));
+      hnote.style.color = inOld || outOld || !STATION_HA_LIVE ? 'var(--warn)' : '';
+    }
   }
 
   if (STATION_HA_LIVE) {
@@ -7872,7 +7967,7 @@ function stRender(d){
       if (!v || v === 'unknown' || v === 'unavailable') return '--';
       var ms = Date.parse(v);
       if (!isFinite(ms)) return '--';
-      return new Date(ms).toLocaleDateString([], {month:'short', day:'numeric'});
+      return new Date(ms).toLocaleDateString([], {timeZone:'America/Chicago', month:'short', day:'numeric'});
     })());
     if (rl != null) hset('wxRainLife', Number(rl).toFixed(2) + '"');
 
@@ -7895,27 +7990,6 @@ function stRender(d){
     if (out   != null) hset('luxOutTemp',   Math.round(out) + '&deg;');
     if (feels != null) hset('luxFeelsLike', Math.round(feels) + '&deg;');
   }
-
-  // 2026-12-10: this badge used to say LIVE on ANY reply - including a dead outdoor array whose
-  // last values HA keeps serving. LIVE now needs BOTH radios to have reported in the last 15 min.
-  var conn = document.getElementById('stConn');
-  if (conn) {
-    var ageMin = function(v){ var ms = v ? Date.parse(v) : NaN; return isFinite(ms) ? (Date.now() - ms) / 60000 : null; };
-    var inAge = ageMin(d && d.indoor_reported), outAge = ageMin(d && d.out_reported);
-    var stale = [];
-    if (inAge == null || inAge > 15) stale.push('console');
-    if (outAge == null || outAge > 15 || out == null) stale.push('outdoor');
-    if (!stale.length) { conn.innerHTML = ' &#9679; LIVE'; conn.style.color = 'var(--ok)'; }
-    else {
-      var oT = d && d.out_reported ? (function(){ try { return ' &middot; outdoor last ' + new Date(d.out_reported).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); } catch (e) { return ''; } })() : '';
-      conn.innerHTML = ' &#9679; STALE: ' + stale.join(' + ') + (stale.indexOf('outdoor') >= 0 ? oT : '');
-      conn.style.color = 'var(--bad)';
-    }
-  }
-  if (!b) return;
-  if (ind == null && out == null) { b.className = 'wx-banner wx-no'; b.innerHTML = '&#9888;&#65039; Station not reporting'; }
-  else { b.className = 'wx-banner wx-go';
-         b.innerHTML = '&#128225; Live from your own console' + (d && d.indoor_reported ? ' &bull; ' + acAgo(d.indoor_reported) : ''); }
 }
 
 function acMasterToggle(){
@@ -7934,8 +8008,6 @@ function loadAcRelay(){
   var b = document.getElementById('acBanner'); if (!b) return;
   if (!getHaToken()) {
     b.className = 'wx-banner wx-load'; b.innerHTML = '&#127968; Connect Beehive to see the A/C';
-    var sb0 = document.getElementById('stBanner');
-    if (sb0) { sb0.className = 'wx-banner wx-load'; sb0.innerHTML = '&#127968; Connect Beehive to see the station'; }
     return;
   }
   haFetch('/api/template', {method:'POST', headers:{'Content-Type':'application/json'},
@@ -7957,8 +8029,12 @@ function loadAcRelay(){
       if (tb) { tb.className = 'wx-banner wx-no'; tb.innerHTML = '&#9888;&#65039; Thermostat unavailable: ' + (err && err.message || 'network'); }
       var tc = document.getElementById('tsConn');
       if (tc) { tc.innerHTML = ' &#9679; OFFLINE'; tc.style.color = 'var(--bad)'; }
-      var sb = document.getElementById('stBanner');
-      if (sb) { sb.className = 'wx-banner wx-no'; sb.innerHTML = '&#9888;&#65039; Station unavailable: ' + (err && err.message || 'network'); }
+      // While this is true loadStation() may not write the outdoor cells, so they stayed frozen under "live".
+      if (STATION_HA_LIVE) {
+        STATION_HA_LIVE = false; loadStation();
+        var sn = document.getElementById('wxStationNote');
+        if (sn) { sn.textContent = 'NOT LIVE: Beehive is not answering'; sn.style.color = 'var(--warn)'; }
+      }
     });
 }
 
@@ -8041,7 +8117,7 @@ function loadIrrigationFromHA(token,base,onFail){
     else isetHA('irrIntelMode', rm?rm.toUpperCase():'&mdash;', rm==='off'?'#ff6262':rm==='manual'?'#ffd24a':rm?'#22c55e':'var(--muted)');
     var anyAvail=zones.some(function(z){return z.state!=='unavailable'&&z.state!=='unknown';});
     var lastConnTxt='';
-    if(lastConn){ try{ lastConnTxt=' &middot; last seen '+new Date(lastConn).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ lastConnTxt=''; } }
+    if(lastConn){ try{ lastConnTxt=' &middot; last seen '+new Date(lastConn).toLocaleString([],{timeZone:'America/Chicago', weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ lastConnTxt=''; } }
     if(!anyAvail) isetHA('irrIntelConn','&#128993; Beehive has no B-Hyve data','#ffd24a');
     else if(za.connected===true) isetHA('irrIntelConn','&#128994; Online','#22c55e');
     else if(za.connected===false) isetHA('irrIntelConn','&#9899; Offline'+lastConnTxt+irrWinterNote(),'var(--muted)');
@@ -8211,7 +8287,7 @@ function loadIrrigationDirect(){
       // said 06:20. Showing only next_start_time meant the card could not tell Jeff his
       // watering was about to begin. Show both when they disagree.
       if(nr){
-        var fmt=function(t){ return new Date(t).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); };
+        var fmt=function(t){ return new Date(t).toLocaleString([], {timeZone:'America/Chicago', weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); };
         try{
           var parts=[];
           if(!dead && irrNextOk(dev.next_start_time)) parts.push('Next run: '+fmt(dev.next_start_time));
@@ -8228,12 +8304,12 @@ function loadIrrigationDirect(){
       if(dead) iset('irrIntelNext', off.why==='winter'?'None until spring':'None while offline','var(--muted)');
       else if(irrNextOk(dev.next_start_time)) iset('irrIntelNext', irrWhen(dev.next_start_time));
       else { iset('irrIntelNext','No schedule set'); }
-      if(lastSeen){ try{ iset('irrIntelLast', new Date(lastSeen).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})); }catch(e){ iset('irrIntelLast','—'); } }
+      if(lastSeen){ try{ iset('irrIntelLast', new Date(lastSeen).toLocaleString([],{timeZone:'America/Chicago', weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})); }catch(e){ iset('irrIntelLast','—'); } }
       else { iset('irrIntelLast','—','var(--muted)'); }
       // FIX 2026-12-10: same rule as the Beehive path - Online ONLY on Orbit's explicit true,
       // Offline (with last seen) on false, Unknown on missing. A missing run_mode is shown as a dash, never a guessed AUTO.
       if(dev.connected===true) iset('irrIntelConn','&#128994; Online','#22c55e');
-      else if(dev.connected===false) iset('irrIntelConn','&#9899; Offline'+irrWinterNote()+(lastSeen?' &middot; last seen '+(function(){try{return new Date(lastSeen).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}catch(e){return '';}})():''),'var(--muted)');
+      else if(dev.connected===false) iset('irrIntelConn','&#9899; Offline'+irrWinterNote()+(lastSeen?' &middot; last seen '+(function(){try{return new Date(lastSeen).toLocaleString([],{timeZone:'America/Chicago', month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}catch(e){return '';}})():''),'var(--muted)');
       else iset('irrIntelConn','&#128993; Unknown &mdash; check B-Hyve App','#ffd24a');
       var drm=(dev.run_mode||'').toString();
       if(dead) iset('irrIntelMode', off.zone, 'var(--muted)');
@@ -8287,9 +8363,9 @@ function renderReadiness(){
   if(ALERTS_OK===false){ rs.push(['&#10068;','Weather Service not answering \u2014 check for storm warnings before you mow','warn']); }
   var hasFreeze=(ALERTS||[]).some(function(a){ return a&&/freeze|frost|hard freeze|wind chill/i.test(a.event||''); });
   // Don't mow frosted grass (morning + freeze/frost alert)
-  if(hasFreeze && new Date().getHours()<11){ rs.push(['&#10052;','Frost/freeze \u2014 don\'t mow frosted grass; wait until it thaws &amp; dries','bad']); }
+  if(hasFreeze && houseParts().h<11){ rs.push(['&#10052;','Frost/freeze \u2014 don\'t mow frosted grass; wait until it thaws &amp; dries','bad']); }
   // Fall freeze \u2192 winterize irrigation (your season runs May\u2013first freeze)
-  if(hasFreeze && (new Date().getMonth()+1)>=9 && !irrWinterized()){ rs.push(['&#127810;','First freeze near \u2014 time to winterize / blow out your irrigation','warn']); }
+  if(hasFreeze && houseParts().m>=8 && !irrWinterized()){ rs.push(['&#127810;','First freeze near \u2014 time to winterize / blow out your irrigation','warn']); }
   // --- Irrigation: don't mow wet grass ---
   if(IRR.active){ rs.push(['&#128167;','Irrigation running now (Zone '+IRR.active+') \u2014 do not mow yet','bad']); }
   else if(IRR.lastWatered){
@@ -8358,7 +8434,7 @@ function showModal(type, preKey){
       +'<div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5">Set the <b>true</b> engine hours from the mower&rsquo;s physical hour meter. It is saved to the server, so your phone, the wall iPad and every other device show the same number, and the box&rsquo;s engine time is added on top from here. Use it any time the app and the meter disagree.</div>'
       +'<label class="mlabel">True Hour Meter Reading</label>'
       +'<input class="minput" id="mi-newhrs" type="number" step="0.1" inputmode="decimal" value="'+S.hours.toFixed(1)+'">'
-      +'<div style="font-size:10px;color:var(--muted);margin-bottom:8px">App currently shows: '+S.hours.toFixed(1)+' hrs &middot; read the real number off the mower and enter it here'+(S.hoursCalibratedAt?(' &middot; last set by hand '+new Date(S.hoursCalibratedAt).toLocaleDateString()):'')+'</div>'
+      +'<div style="font-size:10px;color:var(--muted);margin-bottom:8px">App currently shows: '+S.hours.toFixed(1)+' hrs &middot; read the real number off the mower and enter it here'+(S.hoursCalibratedAt?(' &middot; last set by hand '+new Date(S.hoursCalibratedAt).toLocaleDateString([],{timeZone:'America/Chicago'})):'')+'</div>'
       +'<div class="mbtns"><button class="mbtn primary" onclick="saveHours()">&#128190; Set Master Hours</button><button class="mbtn secondary" onclick="closeModal()">Cancel</button></div>';
   } else if(type==='editlog'){
     var entry=S.log.find(function(x){ return x.id===preKey; });
@@ -8431,10 +8507,11 @@ function saveMow(){
   var miEl=document.getElementById('mi-miles');
   var mi=miEl?parseFloat(miEl.value):0; if(isNaN(mi)||mi<0) mi=0;
   var noteTxt=document.getElementById('mi-note').value+' &middot; '+dur.toFixed(1)+' '+(dur===1?'hr':'hrs')+(mi>0?' &middot; '+mi.toFixed(1)+' mi':'');
+  var was=JSON.stringify(S);
   S.log.unshift({id:uid(),date:localDay(),hrs:n,type:'mow',title:'Mow',note:noteTxt,gain:(mi>0?'&#128694; +'+mi.toFixed(1)+' mi':''),miles:mi});
   S.log[0].title='Mow #'+totalMowCount();
   S.miles=(S.miles||0)+mi;
-  S.hours=n; if(!save()) return; closeModal(); renderAll();
+  S.hours=n; if(!saveOrUndo(was)) return; closeModal(); renderAll();
   pushMeterReading(n);
 }
 
@@ -8444,7 +8521,13 @@ function saveMow(){
 // pending, so the next sync neither overwrites it nor forgets to retry.
 function pushMeterReading(n, quiet){
   if(typeof n!=='number' || !isFinite(n)) return;
-  if(!S.meterPending || S.meterPending.meter!==n){ S.meterPending={meter:n, at:Date.now()}; save(); }
+  var kept=true;   // is the reading at least stored on this device?
+  if(!S.meterPending || S.meterPending.meter!==n){ S.meterPending={meter:n, at:Date.now()}; kept=save(); }
+  else if(!quiet) kept=save();
+  var notSent=function(why){
+    toast(kept ? '⚠ Saved on this device only ('+why+') — will retry'
+               : '⚠ '+n.toFixed(1)+' hrs is NOT saved ('+why+', and this device is out of storage). Write it down.', 'bad');
+  };
   fetch('/api/hours',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({__cmd:'set_hours', meter:n, ctrl_token:getCtrlToken()})})
     .then(function(r){ return r.json().then(function(j){ return {status:r.status, j:j}; }); })
@@ -8456,10 +8539,10 @@ function pushMeterReading(n, quiet){
         if(!quiet && typeof toast==='function') toast('✓ '+n.toFixed(1)+' hrs saved — every device shows it now');
       } else if(!quiet && typeof toast==='function'){
         var why=(x.j && x.j.error)||('HTTP '+x.status);
-        toast('⚠ Saved on this device only ('+(why==='unauthorised'?'log in again to save it for every device':why)+') — will retry');
+        notSent(why==='unauthorised'?'log in again to save it for every device':why);
       }
     })
-    .catch(function(){ if(!quiet && typeof toast==='function') toast('⚠ Saved on this device only (offline) — will retry'); });
+    .catch(function(){ if(!quiet && typeof toast==='function') notSent('offline'); });
 }
 
 function saveHours(){
@@ -8469,11 +8552,11 @@ function saveHours(){
   if(n < S.hours && !confirm('Set hours DOWN from '+S.hours.toFixed(1)+' to '+n.toFixed(1)+' hrs? This is a manual master override.')) return;
   // Re-sync the baseline against the sensor's last known runtime so future sensor
   // hours keep totaling correctly: total = hoursBaseline + sensorHrs.
-  var sensorHrs = (typeof S.lastSensorHours==='number') ? S.lastSensorHours : 0;
+  var sensorHrs = (typeof S.lastSensorHours==='number') ? S.lastSensorHours : 0, was=JSON.stringify(S);
   S.hoursBaseline = Math.round((n - sensorHrs)*100)/100;
   S.hours = n;
   S.hoursCalibratedAt = Date.now();
-  if(!save()) return; closeModal(); renderAll();
+  if(!saveOrUndo(was)) return; closeModal(); renderAll();
   pushMeterReading(n);
 }
 
@@ -8511,7 +8594,7 @@ function saveSvc(){
   var n=hrsInput.trim()===''?S.hours:parseFloat(hrsInput);
   if(isNaN(n)||n<0){ alert('Enter the hours at time of service, e.g. '+S.hours.toFixed(1)); return; }
   var note=document.getElementById('mi-svcnote').value||'Service completed';
-  var title,gain='',resetMsg='';
+  var title,gain='',resetMsg='',was=JSON.stringify(S);
   if(key==='custom'){
     var ct=document.getElementById('mi-customtitle');
     title=ct&&ct.value.trim()?ct.value.trim():'Custom Service';
@@ -8530,11 +8613,16 @@ function saveSvc(){
   }
   if(n>S.hours) S.hours=n;
   var entry={id:uid(),date:localDay(),hrs:n,type:'service',title:title,note:note,gain:gain};
-  if(pendingPhoto){ setPhotoFor(entry, pendingPhoto); pendingPhoto=null; }
+  var photoLost=false;
+  if(pendingPhoto) photoLost=!setPhotoFor(entry, pendingPhoto);
   S.log.unshift(entry);
-  if(!save()) return; closeModal(); renderAll();
+  // The photo can take the last of the storage the entry needs: keep the entry, not the photo.
+  if(entry.photoId && !save()){ dropPhotoFor(entry); photoLost=true; }
+  if(!saveOrUndo(was)) return;
+  pendingPhoto=null; closeModal(); renderAll();
   // Confirmation so it's obvious the log registered
-  if(resetMsg){ toast('\u2713 Logged \u2014 "'+resetMsg+'" countdown reset to '+n.toFixed(1)+' hrs'); }
+  if(photoLost){ toast('\u26A0 Logged, but the PHOTO was not saved: this device is out of storage'+(resetMsg?'. "'+resetMsg+'" countdown reset to '+n.toFixed(1)+' hrs':''),'bad'); }
+  else if(resetMsg){ toast('\u2713 Logged \u2014 "'+resetMsg+'" countdown reset to '+n.toFixed(1)+' hrs'); }
   else { toast('\u2713 Logged \u2014 custom entry saved (no countdown matched)'); }
 }
 
@@ -8586,7 +8674,7 @@ function viewPhoto(id){
 }
 
 // Brief on-screen confirmation banner
-function toast(msg){
+function toast(msg,kind){
   var t=document.getElementById('toast');
   if(!t){
     t=document.createElement('div');
@@ -8595,7 +8683,7 @@ function toast(msg){
     document.body.appendChild(t);
   }
   t.innerHTML=msg;
-  var bad=/^\s*\u26a0/.test(msg);   // a warning is red and stays up long enough to read; it used to be the same green as "saved"
+  var bad=kind==='bad'||/^\s*\u26a0/.test(msg);   // a warning is red and stays up long enough to read; it used to be the same green as "saved"
   t.style.background=bad?'#4a1414':'#143d14'; t.style.borderColor=bad?'#ff6262':'#22c55e'; t.style.color=bad?'#ffd9d9':'#7ee787';
   t.style.opacity='1';
   clearTimeout(t._timer);
@@ -8622,6 +8710,7 @@ function saveEditLog(id){
   var nt=document.getElementById('mi-edit-note').value;
   if(isNaN(h)||h<0){ alert('Enter a valid hour meter reading'); return; }
   if(!t){ alert('Title cannot be empty'); return; }
+  var was=JSON.stringify(S);
   if(d) entry.date=d;
   entry.hrs=h; entry.title=t; entry.note=nt;
   // handle miles edit for mow entries
@@ -8633,7 +8722,7 @@ function saveEditLog(id){
     entry.miles=newMi;
     entry.gain=newMi>0?'&#128694; +'+newMi.toFixed(1)+' mi':'';
   }
-  if(!save()) return; closeModal(); renderAll();
+  if(!saveOrUndo(was)) return; closeModal(); renderAll();
 }
 
 // TABS & FILTERS
@@ -8719,9 +8808,10 @@ function savePurchase(){
   var note=document.getElementById('mi-pur-note').value.trim();
   if(!name){ alert('Enter what you bought'); return; }
   if(isNaN(cost)||cost<0){ alert('Enter the price you paid'); return; }
+  var was=JSON.stringify(S);
   if(!S.purchases) S.purchases=[];
   S.purchases.push({id:uid(),name:name,cost:cost,date:date||localDay(),note:note});
-  if(!save()) return; closeModal(); renderInvestment();
+  if(!saveOrUndo(was)) return; closeModal(); renderInvestment();
 }
 
 function renderAll(){
@@ -8969,7 +9059,7 @@ setInterval(function(){
 // because it uses haFetch(), and HA_BASE is only assigned much further down this script —
 // called synchronously here it would read HA_BASE as undefined.
 setTimeout(loadThermostat, 0);
-loadStation();
+loadStation(); houseTzNote();
 loadAlerts();
 acctRefreshStatus();
 alexaInitBadges();
@@ -9026,6 +9116,7 @@ setInterval(loadAlerts, 5*60*1000);
     fetch(MOWER_ENDPOINT, {cache:'no-store'})
       .then(function(r){ return r.json(); })
       .then(function(d){
+        if(!d || d.ok===false || d.error) throw new Error('no reading in the reply');   // an error is not a reading
         var isStub = (d.source === 'stub');
         var isHeartbeat = (d.source === 'heartbeat' || d.engine_running === false);
         // 2026-12-10 FAKE-GREEN FIX: everything below is the LAST payload the server stored.
@@ -9065,7 +9156,7 @@ setInterval(loadAlerts, 5*60*1000);
           if(typeof renderAll==='function') renderAll();
           changed = true;
         }
-        var when = d.lastSync ? new Date(d.lastSync).toLocaleString() : 'never';
+        var when = d.lastSync ? new Date(d.lastSync).toLocaleString([],{timeZone:'America/Chicago'}) : 'never';
         // Labeled readout rows
         var setRow = function(id, txt){ var e=document.getElementById(id); if(e) e.textContent = txt; };
         var battVolts = nval(d, ['battery','battery_v','voltage','voltage_v','batt']);
@@ -9165,7 +9256,7 @@ setInterval(loadAlerts, 5*60*1000);
           if(note){ noteEl.style.display=''; noteEl.innerHTML=note; } else { noteEl.style.display='none'; }
         }
         if(boxStale){
-          setMsg('Checked '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' \u2014 nothing new from the box');
+          setMsg('Checked '+new Date().toLocaleTimeString([],{timeZone:'America/Chicago', hour:'numeric',minute:'2-digit'})+' \u2014 nothing new from the box');
         } else if(isStub){
           setMsg('Sensor box not connected yet \u2014 start the engine and the data will appear', 'var(--warn)');
         } else if(isHeartbeat){
@@ -9174,7 +9265,7 @@ setInterval(loadAlerts, 5*60*1000);
           if(hbBatt!=null && hbBatt>0) hbMsg += ' \u00b7 Battery ' + hbBatt.toFixed(2) + ' V';
           var hbWifi = nval(d,['wifi_rssi','rssi']);
           if(hbWifi!=null) hbMsg += ' \u00b7 WiFi ' + hbWifi.toFixed(0) + ' dBm';
-          if(d.lastSync) hbMsg += ' \u00b7 ' + new Date(d.lastSync).toLocaleString();
+          if(d.lastSync) hbMsg += ' \u00b7 ' + new Date(d.lastSync).toLocaleString([],{timeZone:'America/Chicago'});
           setMsg(hbMsg, 'var(--ok)');
         } else {
           setMsg('Sensor: '+total.toFixed(1)+' hrs \u00b7 '+(distMi>0?distMi.toFixed(2)+' mi GPS \u00b7 ':'')+'last sync '+when);
@@ -9202,7 +9293,10 @@ setInterval(loadAlerts, 5*60*1000);
           if(typeof renderMowSensorHistory==='function') renderMowSensorHistory(d.history);
           if(typeof renderMowCounts==='function') renderMowCounts(d.history);
         }
-        if(manual && typeof toast==='function') toast(changed ? '\u2713 Hours updated from sensor' : '\u2713 Sensor read \u2014 no change');
+        if(manual && typeof toast==='function'){
+          if(isStub || boxStale) toast('\u26A0 '+(changed ? 'Hours updated, but nothing' : 'Nothing')+' new from the sensor box'+(!isStub && isFinite(boxAgeMin) ? ' (last heard '+boxAgeTxt+')' : ''),'bad');
+          else toast(changed ? '\u2713 Hours updated from sensor' : '\u2713 Sensor read \u2014 no change');
+        }
       })
       .catch(function(){
         setMsg('Sensor endpoint not reachable yet', 'var(--bad)');
@@ -9751,7 +9845,7 @@ setInterval(loadAlerts, 5*60*1000);
       var days=Math.floor((Date.now()-st)/86400000);
       if(days>=1){
         msg='&#9888;&#65039; GPS tracking has been paused for '+days+' day'+(days===1?'':'s')
-          +' (since '+new Date(st).toLocaleDateString()+') &mdash; no mowing has been mapped in that time. Tap Resume if that wasn\'t intended.';
+          +' (since '+new Date(st).toLocaleDateString([],{timeZone:'America/Chicago'})+') &mdash; no mowing has been mapped in that time. Tap Resume if that wasn\'t intended.';
         n.style.color='#ff9a3c';
       } else { n.style.color='#ffb454'; }
     }
@@ -10360,7 +10454,7 @@ function invRender() {
   var total = 0; hit.forEach(function(o){ total += (Number(o.value) || 0) * (o.qty == null ? 1 : Number(o.qty) || 0); });
   var upd = window._invUpdated ? new Date(window._invUpdated) : null;
   document.getElementById('invSum').textContent = hit.length + ' of ' + items.length + ' items' + (total ? ' · $' + total.toFixed(2) : '') +
-    (upd && !isNaN(upd) ? ' · saved copy updated ' + upd.toLocaleDateString() : '');
+    (upd && !isNaN(upd) ? ' · saved copy updated ' + upd.toLocaleDateString([],{timeZone:'America/Chicago'}) : '');
   var by = {}; hit.forEach(function(o){ var r = o.room || 'No room'; (by[r] = by[r] || []).push(o); });
   var h = ''; Object.keys(by).sort().forEach(function(r){
     h += '<div class="inv-room-h">' + escHtml(r) + ' (' + by[r].length + ')</div>';
@@ -10699,10 +10793,10 @@ function alexaToggle(skill, url) {
     // Already marked active — open skill page in case they want to manage it
     openExternal(url);
   } else {
-    // Mark as active
-    localStorage.setItem(key, '1');
+    // A note Jeff keeps for himself: nothing here can ask Amazon whether the skill is on.
+    if (!safeSetItem(key, '1')) return;
     btn.classList.add('active');
-    btn.textContent = '✅ Active';
+    btn.textContent = 'Marked as set up ↗';
   }
 }
 
@@ -10712,7 +10806,7 @@ function alexaInitBadges() {
     var s = skills[i];
     if (localStorage.getItem('alexa_skill_' + s) === '1') {
       var btn = document.getElementById('alexa-btn-' + s);
-      if (btn) { btn.classList.add('active'); btn.textContent = '✅ Active'; }
+      if (btn) { btn.classList.add('active'); btn.textContent = 'Marked as set up ↗'; }
     }
   }
 }
@@ -11025,7 +11119,8 @@ function vlogSave(k){
   var all = vlogAll(), e = { d:g('vl-date'), i:VLOG[k].fuel ? 'Fill-up' : g('vl-item'), mi:g('vl-mi'), gal:g('vl-gal'), c:g('vl-cost'), n:g('vl-note') };
   if (!e.d || (VLOG[k].fuel && !(parseFloat(e.gal) > 0))) { toast(VLOG[k].fuel ? 'Enter the date and gallons' : 'Enter the date'); return; }
   all[k] = (all[k] || []).concat(e).sort(function(a, b){ return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
-  safeSetItem('hcc_vehicle_log', JSON.stringify(all)); grdClose(); vlogRender();
+  if (!safeSetItem('hcc_vehicle_log', JSON.stringify(all))) { toast('\u26A0 NOT saved: this device is out of storage. What you typed is still here.', 'bad'); return; }
+  grdClose(); vlogRender();
 }
 function vlogDelete(k, n){
   if (!confirm('Delete this entry? This cannot be undone.')) return;
@@ -11036,7 +11131,7 @@ function vlogRender(){
   var all = vlogAll();
   Object.keys(VLOG).forEach(function(k){
     var c = VLOG[k], L = all[k] || [], box = document.getElementById(c.list);
-    var day = function(d){ return new Date(d + 'T12:00').toLocaleDateString([], { month:'short', day:'numeric', year:'numeric' }); };
+    var day = function(d){ return houseTime(d).toLocaleDateString([], {timeZone:'America/Chicago',  month:'short', day:'numeric', year:'numeric' }); };
     Object.keys(c.rows).forEach(function(n){
       var el = document.getElementById(c.rows[n]), e = L.filter(function(x){ return x.i === n; })[0]; if (!el) return;
       if (k === 'merc') { var li = el.closest('li'); li.style.display = e ? '' : 'none'; if (e) li.removeAttribute('data-nosource'); else li.setAttribute('data-nosource', '1'); }
@@ -11403,7 +11498,7 @@ function hiveShowVoice(){
       + '<span class="alexa-skill-icon">'+s.icon+'</span>'
       + '<div class="alexa-skill-info"><div class="alexa-skill-name">'+s.name+'</div>'
       + '<div class="alexa-skill-cmd">'+s.cmd+'</div></div>'
-      + '<button class="alexa-enable-btn'+(active?' active':'')+'" id="alexa-btn-'+s.id+'" onclick="alexaToggle(\''+s.id+'\',\''+s.url+'\')">'+(active?'&#9989; Active':'Enable &#8599;')+'</button>'
+      + '<button class="alexa-enable-btn'+(active?' active':'')+'" id="alexa-btn-'+s.id+'" onclick="alexaToggle(\''+s.id+'\',\''+s.url+'\')">'+(active?'Marked as set up &#8599;':'Mark as set up')+'</button>'
       + '</div>';
   }
   h+='<div style="margin-top:12px;padding:9px 12px;background:rgba(26,156,219,.07);border:1px solid rgba(26,156,219,.18);border-radius:8px">'
@@ -11459,7 +11554,7 @@ function hccPanic() {
     return;
   }
   if (!confirm('\ud83d\udea8 PANIC ALARM\n\nThis will:\n\u2022 Sound the alarm sirens + strobe lights\n\u2022 Alert Jeff, Angela & Braxton\n\n(Call 911 yourself if you need emergency services.)\n\nTrigger the alarm now?')) return;
-  var t = new Date().toLocaleTimeString();
+  var t = new Date().toLocaleTimeString([],{timeZone:'America/Chicago'});
   // Route through the same-origin /api/ha proxy (like everything else) so it
   // works off home WiFi and carries the bearer token.
   haFetch('/api/webhook/hcc-panic-button', {
@@ -11695,9 +11790,9 @@ function getCtrlToken() {
    rather than 14 edited onclick attributes — nothing in the markup changes, and
    a new refresh button gets the behaviour for free.
 
-   Wording is deliberately "Refreshed", not "Updated": what is being asserted is
-   that the refresh RAN at that time, which is true. Whether the data came back
-   good is the card's own banner to report, and this must never overstate it. */
+   12-23: it said "Refreshed h:mm" with a tick 0.9 s after the tap, before most answers are in and
+   also when none came. All that is known here is that the question was asked. Whether
+   the data came back is the card's own banner to report. */
 function hccRefreshFeedback(ev) {
   var t = ev.target;
   if (!t || !t.closest) return;
@@ -11710,8 +11805,8 @@ function hccRefreshFeedback(ev) {
   b.innerHTML = '&#8987; Refreshing&hellip;';
   setTimeout(function () {
     var t2 = '';
-    try { t2 = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) {}
-    b.innerHTML = '&#10003; Refreshed ' + t2;
+    try { t2 = new Date().toLocaleTimeString([], { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }); } catch (e) {}
+    b.innerHTML = 'Asked at ' + t2;
     setTimeout(function () {
       b.innerHTML = orig;
       b.removeAttribute('data-busy');
@@ -12127,7 +12222,7 @@ function blinkRefreshAll(btn) {
           if (failed.length){
             camToolStatus('&#9888;&#65039; Updated ' + (cams.length - failed.length) + '/' + cams.length + ' &bull; ' + failed.join(', ') + ' didn&rsquo;t respond', '#ffd24a');
           } else {
-            camToolStatus('&#9989; Updated ' + new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}), 'var(--ok)');
+            camToolStatus('&#9989; Updated ' + new Date().toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric',minute:'2-digit'}), 'var(--ok)');
           }
           if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
         });
@@ -12626,6 +12721,7 @@ function renderSmokeCard(states){
   if (!card) return;
   var det = hccSmokeDetectors(states);
   card.style.display = '';
+  hccCardStale('smoke', false);
   if (!det.length){
     if (banner){ banner.style.display = ''; banner.className = 'wx-banner wx-no';
       banner.innerHTML = '&#128680; No smoke or CO alarm in Beehive yet'; }
@@ -12823,7 +12919,7 @@ function renderSmokeCard(states){
   var d2r = numOf(hccSmokeSib(states, base, 'sensor', '_days_to_replace'));
   if (d2r !== null){
     var when = new Date(Date.now() + d2r * 86400000), ds = '';
-    try { ds = when.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); } catch(e){ ds = ''; }
+    try { ds = when.toLocaleDateString(undefined, {timeZone:'America/Chicago',  month: 'short', year: 'numeric' }); } catch(e){ ds = ''; }
     put('Replace by', (ds ? ds : d2r + ' d')
       + ' <span style="font-size:10px;color:var(--muted)">' + (d2r / 365.25).toFixed(1) + ' yr</span>',
       d2r < 180 ? 's-warn' : 's-ok');
@@ -12916,6 +13012,7 @@ function renderDoorsCard(states){
   if (!card) return;
   var doors = hccDoorSensors(states);
   card.style.display = '';
+  hccCardStale('doors', false);
   if (!doors.length){
     if (banner){ banner.style.display = ''; banner.className = 'wx-banner wx-no'; banner.innerHTML = '&#128682; No door or window contacts in Beehive yet'; }
     if (list) list.style.display = 'none';
@@ -12976,7 +13073,7 @@ function loadGuardian(){
   .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(function(states){
     if (!Array.isArray(states)) throw new Error('bad_response');
-    window._grdStates = states;
+    window._grdStates = states; window._grdReadAt = Date.now();
     function dom(p){ return states.filter(function(s){ return s.entity_id.indexOf(p) === 0; }); }
     function onState(kw, cls, needOn){
       // true if any binary_sensor whose id/name contains kw is currently 'on'
@@ -13216,9 +13313,13 @@ function loadGuardian(){
     else grdBanner('wx-go', '&#128737;&#65039; PROTECTED');
     grdConn('● LIVE', '#22c55e');
   })
-  .catch(function(){
-    grdBanner('wx-load', '&#128737;&#65039; Beehive unreachable — check your token on 301 GUARDIAN');
-    grdConn('● OFFLINE', '#ff6262');
+  .catch(function(e){
+    grdBanner('wx-caution', /HTTP 40[13]/.test(e && e.message)
+      ? '&#9888;&#65039; Beehive refused the saved key &mdash; open 301 GUARDIAN and connect again'
+      : '&#9888;&#65039; Beehive is not answering &mdash; ' + hccLastRead());
+    grdConn('● OFFLINE', 'var(--bad)');
+    document.querySelectorAll('.grd-hero-readout .hs-val').forEach(function(c){ c.className = 'hs-val hs-dim'; });
+    ['smoke', 'doors', 'garage'].forEach(function(n){ hccCardStale(n, true); });
   });
 }
 
@@ -13559,6 +13660,18 @@ function hccRealLights(states){ return hccLightsAndPlugs(states).filter(hccIsLig
 function hccNoData(s){ return !s || s.state === 'unavailable' || s.state === 'unknown' || s.state == null || s.state === ''; }
 // The card badge: green LIVE only when every device the card is drawn from has a real state.
 // 'Beehive answered' is not 'the device is reporting' (2026-12-10).
+// A failed read must not leave a card saying LIVE, or a green CLOSED (2026-12-23: the smoke and door cards went on
+// saying "all clear, live from Beehive" with nothing answering). What was last read stays, greyed, with its time.
+function hccLastRead(){
+  return window._grdReadAt ? 'last read ' + new Date(window._grdReadAt).toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric', minute:'2-digit'}) : 'nothing read yet';
+}
+function hccCardStale(name, stale){
+  var card = document.getElementById(name + 'Card'), conn = document.getElementById(name + 'Conn'), note = document.getElementById(name + 'Note');
+  if (card) card.classList.toggle('is-stale', stale);
+  if (!stale) return;
+  if (conn){ conn.textContent = '● OFFLINE'; conn.style.color = 'var(--bad)'; }
+  if (note) note.textContent = 'Beehive is not answering. This is old: ' + hccLastRead() + '.';
+}
 function hccLiveBadge(conn, ents){
   if (!conn) return;
   var nr = (ents || []).filter(function(e){ return e && hccNoData(e); }).length;
@@ -13783,6 +13896,7 @@ function loadGarage(preFetchedStates){
     if (!cover && !sw && !sensor){ if (banner) { banner.className = 'wx-banner wx-no'; banner.innerHTML = '&#128663; No garage entity found in Beehive'; } return; }
     if (banner) banner.style.display = 'none';
     if (controls) controls.style.display = '';
+    hccCardStale('garage', false);
     hccLiveBadge(conn, [cover, sw, sensor].filter(Boolean));
     var icon = document.getElementById('garageIcon');
     var label = document.getElementById('garageState');
@@ -13818,7 +13932,7 @@ function loadGarage(preFetchedStates){
         if (closeBtn) closeBtn.disabled = false;
       }
       if (changed){
-        if (cover.last_changed){ try { var d = new Date(cover.last_changed); changed.textContent = 'Since ' + d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); } catch(e){ changed.textContent = ''; } }
+        if (cover.last_changed){ try { var d = new Date(cover.last_changed); changed.textContent = 'Since ' + d.toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric',minute:'2-digit'}); } catch(e){ changed.textContent = ''; } }
         else changed.textContent = '';
       }
       if (specs){
@@ -13867,7 +13981,7 @@ function loadGarage(preFetchedStates){
 
     if (changed){
       var src = sensor || sw;
-      if (src && src.last_changed){ try { var d2 = new Date(src.last_changed); changed.textContent = (sensor ? 'Since ' : 'Last triggered ') + d2.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); } catch(e){ changed.textContent = ''; } }
+      if (src && src.last_changed){ try { var d2 = new Date(src.last_changed); changed.textContent = (sensor ? 'Since ' : 'Last triggered ') + d2.toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric',minute:'2-digit'}); } catch(e){ changed.textContent = ''; } }
       else changed.textContent = '';
     }
     if (specs){
@@ -13889,8 +14003,8 @@ function loadGarage(preFetchedStates){
     render(states);
   })
   .catch(function(){
-    if (banner){ banner.className = 'wx-banner wx-no'; banner.innerHTML = '&#128663; Beehive unreachable'; }
-    if (conn){ conn.textContent = '● OFFLINE'; conn.style.color = 'var(--bad)'; }
+    if (banner){ banner.style.display = ''; banner.className = 'wx-banner wx-no'; banner.innerHTML = '&#128663; Beehive is not answering'; }
+    hccCardStale('garage', true);
   });
 }
 function garageToggle(action){
@@ -13956,7 +14070,7 @@ function loadVacuum(){
           for (var i = rows.length - 1; i >= 0; i--) if (!hccNoData(rows[i])) { lastReal = rows[i]; break; }
           if (!lastReal || !banner) return;
           var t = new Date(lastReal.last_changed);
-          banner.innerHTML = txt + '<br>Last real report: &ldquo;' + lastReal.state + '&rdquo; on ' + t.toLocaleDateString([], {month:'short', day:'numeric'}) + ' ' + t.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+          banner.innerHTML = txt + '<br>Last real report: &ldquo;' + lastReal.state + '&rdquo; on ' + t.toLocaleDateString([], {timeZone:'America/Chicago', month:'short', day:'numeric'}) + ' ' + t.toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric', minute:'2-digit'});
         }).catch(function(){});
       batt = '';
     }
@@ -14001,13 +14115,13 @@ function loadHouseExtras(){
       if (b) b.textContent = (Math.abs(ch) < 0.02 ? 'Steady' : ch < 0 ? 'Falling' : 'Rising') + ' (' + (ch > 0 ? '+' : ch < 0 ? '−' : '') + Math.abs(ch).toFixed(2) + ' inHg)';
     }
     // The date helper keeps last season's freeze until a new one happens; a season starts Jul 1.
-    var fz = String(val('input_datetime.weather_first_freeze') || ''), now = new Date();
-    var season = (now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1) + '-07-01';
+    var fz = String(val('input_datetime.weather_first_freeze') || ''), now = houseParts();
+    var season = (now.m >= 6 ? now.y : now.y - 1) + '-07-01';
     var ok = /^\d{4}-\d{2}-\d{2}$/.test(fz) && fz >= season;
     show('stFreezeRow', ok);
     if (ok){
       var f = document.getElementById('stFirstFreeze');
-      if (f) f.textContent = new Date(fz + 'T12:00:00').toLocaleDateString([], { month:'short', day:'numeric', year:'numeric' });
+      if (f) f.textContent = houseTime(fz).toLocaleDateString([], {timeZone:'America/Chicago',  month:'short', day:'numeric', year:'numeric' });
     }
   })
   .catch(hideAll);
@@ -14040,14 +14154,15 @@ function clockRenderSwitches(){
 function clockLastChime(triggered, quartersOn){
   if (!triggered) return null;
   var t = new Date(triggered);
-  return !quartersOn && t.getMinutes() % 30 >= 15 ? new Date(t.getTime() - 15 * 60000) : t;
+  return !quartersOn && houseParts(t).min % 30 >= 15 ? new Date(t.getTime() - 15 * 60000) : t;
 }
 function loadClock(){
   var card = document.getElementById('clockCard'), banner = document.getElementById('clockBanner'), conn = document.getElementById('clockConn');
   if (!getHaToken()){ if (card) card.style.display = 'none'; return; }
   Promise.all(CLOCK_IDS.map(function(id){
     return haFetch('/api/states/' + id, { signal: AbortSignal.timeout(25000) })
-      .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+      .then(function(r){ if (r.ok) return r.json(); if (r.status === 404) return null; throw new Error('HTTP ' + r.status); })
+      .catch(function(e){ if (id === CLOCK_IDS[0]) throw e; return null; });   // no clock switch = nothing to show
   })).then(function(s){
     var clock = s[0], q = s[1], auto = s[2], wx = s[3];
     clockRenderSwitches();
@@ -14058,7 +14173,7 @@ function loadClock(){
     if (b){ b.disabled = false; b.className = 'btn-full ' + (on ? 'btn-red' : 'btn-green');
             b.innerHTML = on ? '&#9208;&#65039; Turn clock OFF' : '&#9654;&#65039; Turn clock ON'; }
     var last = clockLastChime(auto && auto.attributes && auto.attributes.last_triggered, qOn);
-    var lastTxt = last ? ' &middot; last chime ' + last.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
+    var lastTxt = last ? ' &middot; last chime ' + last.toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric', minute:'2-digit'}) : '';
     if (banner){
       banner.className = 'wx-banner ' + (hccNoData(clock) ? 'wx-caution' : on ? 'wx-go' : 'wx-load');
       banner.innerHTML = hccNoData(clock) ? '&#9888;&#65039; Clock switch not reporting to Beehive (' + clock.state + ')' : ((on ? '&#128368;&#65039; Chiming &mdash; ' + (qOn ? 'every quarter hour' : 'hour and half hour')
@@ -14066,7 +14181,8 @@ function loadClock(){
     }
     hccLiveBadge(conn, [clock]);
   }).catch(function(){
-    if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#128368;&#65039; Beehive unreachable &mdash; check your token on 301 GUARDIAN'; }
+    if (card) card.style.display = '';
+    if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#128368;&#65039; Beehive is not answering &mdash; clock state unknown'; }
     if (conn){ conn.textContent = '● OFFLINE'; conn.style.color = 'var(--bad)'; }
   });
 }
@@ -14092,7 +14208,7 @@ function clockAnthemTest(){
 // Test = the SAME event the automation fires, so a test proves HA -> Beast -> speaker end to end.
 // The hour test strikes the current hour. Tests play even when the clock is OFF (that is the point).
 function clockTest(kind){
-  var h = new Date().getHours() % 12 || 12;
+  var h = houseParts().h % 12 || 12;
   var body = { kind: kind }; if (kind === 'hour') body.strikes = h;
   haFetch('/api/events/hcc_chime', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) })
   .then(function(r){ if (typeof toast === 'function') toast(r.ok ? '🔔 Sent to the Beast — listen by the clock' : '⚠ Beehive refused the test'); })
@@ -14341,9 +14457,8 @@ function loadUtilities() {
   var CEMC_STAT_HOUR = 'smarthub:smarthub_energy_sensor_4501007001_16290';
   // First moment of the current billing cycle for a given read-day.
   function cycleStartFor(day){
-    var d = new Date(), y = d.getFullYear(), m = d.getMonth();
-    if (d.getDate() < day) { m--; if (m < 0) { m = 11; y--; } }
-    return new Date(y, m, day, 0, 0, 0);
+    var p = houseParts();
+    return houseAt(p.y, p.m - (p.d < day ? 1 : 0), day);
   }
   function whudCycleKey(){
     var d = new Date(), y = d.getFullYear(), m = d.getMonth();
@@ -14396,6 +14511,8 @@ function loadUtilities() {
   function utilFoot(group, txt){
     var f = document.getElementById('util-' + group + '-foot');
     if (f){ f.classList.remove('live'); f.innerHTML = '<span class="dot"></span> ' + txt; }
+    var c = document.getElementById('util-' + group + '-chip');
+    if (c){ c.classList.remove('live', 'est'); c.textContent = 'NOT LIVE'; }
   }
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -14505,7 +14622,7 @@ function loadUtilities() {
     // Heat factor 1.068 converts CCF→therms. 5% local franchise fee. Validated from 3 bills (May-Jul 2026).
     function rollMeter(key, curVal, periodKey){
       var now = Date.now();
-      var ym = periodKey || (new Date().getFullYear() + '-' + (new Date().getMonth() + 1));
+      var ym = periodKey || (houseParts().y + '-' + (houseParts().m + 1));
       var st = {};
       try { st = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { st = {}; }
       var res = { flow: null, month: null };
@@ -14532,8 +14649,8 @@ function loadUtilities() {
     // which won't perfectly line up with SmartHub's own ~6h poll cadence, but self-corrects.
     function electricDayDelta(curMonthVal){
       var key = 'util_roll_elec_day';
-      var d = new Date();
-      var dayKey = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      var d = houseParts();
+      var dayKey = d.y + '-' + (d.m + 1) + '-' + d.d;
       var st = {};
       try { st = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { st = {}; }
       if (st.day !== dayKey || st.dayStart == null || curMonthVal < st.dayStart) {
@@ -14565,7 +14682,7 @@ function loadUtilities() {
       entId = CEMC_STAT_HOUR;
       if (!entId) return;
       var now = new Date();
-      var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      var hp = houseParts(now), todayStart = houseAt(hp.y, hp.m, hp.d);
       // 25h back guarantees a full trailing-24h peak-hour window even right after local
       // midnight, PLUS one extra hour of baseline for the first real diff; 8 days back
       // guarantees 7 full prior days for the Last 7 Days panel plus one extra baseline day.
@@ -14593,7 +14710,7 @@ function loadUtilities() {
         var daily = toDiffedSeries((results[1] && results[1].statistics) || []);
         if (!hourly.length && !daily.length) return; // nothing usable yet -- leave the estimate showing
 
-        function dayKeyOf(d){ return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+        function dayKeyOf(d){ return localDay(d); }
 
         var todayKey = dayKeyOf(todayStart);
         var yesterdayKey = dayKeyOf(new Date(todayStart.getTime() - 86400000));
@@ -14615,7 +14732,7 @@ function loadUtilities() {
           // used var(--muted), a theme-relative token that's dark-on-dark against this card's
           // permanently-dark photo overlay (same class of bug as the LUX contrast fixes) --
           // sticking to the shared .util-stat-val/.util-stat-unit styling avoids that entirely.
-          var h1 = peakStart.getHours(), h2 = (h1 + 1) % 24;
+          var h1 = houseParts(peakStart).h, h2 = (h1 + 1) % 24;
           var to12 = function(h){ var hh = h % 12; return hh === 0 ? 12 : hh; };
           var ap = h2 < 12 ? 'AM' : 'PM';
           var peakEl = document.getElementById('util-elec-peak');
@@ -14632,9 +14749,9 @@ function loadUtilities() {
         hourly.forEach(function(item){ if (item.kwh > 0) newest = item; });
         var nEl = document.getElementById('util-elec-now');
         if (newest && nEl && !nEl.getAttribute('data-live')) {
-          var nT = new Date(newest.start), n1 = nT.getHours(), n2 = (n1 + 1) % 24, n12 = function(h){ return h % 12 || 12; };
+          var nT = new Date(newest.start), n1 = houseParts(nT).h, n2 = (n1 + 1) % 24, n12 = function(h){ return h % 12 || 12; };
           nEl.innerHTML = newest.kwh.toFixed(1) + '<span class="util-stat-unit">kWh &middot; ' + n12(n1) + '-' + n12(n2) + ' ' + (n2 < 12 ? 'AM' : 'PM')
-            + (dayKeyOf(nT) === todayKey ? '' : ' ' + nT.toLocaleDateString([], { weekday: 'short' })) + '</span>';
+            + (dayKeyOf(nT) === todayKey ? '' : ' ' + nT.toLocaleDateString([], {timeZone:'America/Chicago',  weekday: 'short' })) + '</span>';
         }
 
         var yesterdayVal = null;
@@ -14671,7 +14788,7 @@ function loadUtilities() {
         var t = new Date(item.start);
         var kwh = item.kwh;
         if (kwh > maxKwh) maxKwh = kwh;
-        return { label: t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), kwh: kwh };
+        return { label: t.toLocaleDateString('en-US', {timeZone:'America/Chicago',  weekday: 'short', month: 'short', day: 'numeric' }), kwh: kwh };
       });
       var barsHtml = rows.map(function(r){
         var pct = maxKwh > 0 ? Math.max(4, Math.round((r.kwh / maxKwh) * 100)) : 4;
@@ -14754,7 +14871,7 @@ function loadUtilities() {
     // The sewer tile counts from the City's own start date, the table below it from the water company's, so the
     // two figures differ on purpose. Say which date the tile starts from (2026-12-22).
     var sinceEl = document.getElementById('util-sewer-since');
-    if (sinceEl) sinceEl.textContent = 'since ' + cycleStartFor(CITY_CYCLE_DAY).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    if (sinceEl) sinceEl.textContent = 'since ' + cycleStartFor(CITY_CYCLE_DAY).toLocaleDateString([], {timeZone:'America/Chicago',  month: 'short', day: 'numeric' });
     function renderCombined(){
       if (_waterCycleGal == null || _sewerCycleGal == null) return;
       var w = WATER_BASE + _waterCycleGal * WATER_PER_GAL;
@@ -15062,7 +15179,7 @@ function loadUtilities() {
         var hourStart = new Date(t); hourStart.setMinutes(0, 0, 0);
         var segEnd = Math.min(curTs, hourStart.getTime() + 3600000);
         var segMs = segEnd - t;
-        var hod = hourStart.getHours();
+        var hod = houseParts(hourStart).h;
         var segRate = totalKwh * (segMs / totalMs) / (segMs / 3600000); // implied full-hour-equivalent rate
         var n = profile.counts[hod] || 0;
         var alpha = n < 5 ? 1 / (n + 1) : 0.15; // fast to converge early, then a slow-moving average
@@ -15078,7 +15195,7 @@ function loadUtilities() {
       while (t < toTs) {
         var hourStart = new Date(t); hourStart.setMinutes(0, 0, 0);
         var segEnd = Math.min(toTs, hourStart.getTime() + 3600000);
-        total += (profile.buckets[hourStart.getHours()] || 0) * ((segEnd - t) / 3600000);
+        total += (profile.buckets[houseParts(hourStart).h] || 0) * ((segEnd - t) / 3600000);
         t = segEnd;
       }
       return total;
@@ -15104,11 +15221,10 @@ function loadUtilities() {
           // Seed "Today"'s baseline from the earliest reading recorder has FOR TODAY, instead
           // of defaulting to "whatever the value is right now" — that default is what silently
           // made Today always start at 0.0 the first time this code ever ran.
-          var d = new Date(), dayKey = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+          var d = houseParts(), dayKey = d.y + '-' + (d.m + 1) + '-' + d.d;
           var todaysFirst = null;
           for (var k = 0; k < pts.length; k++) {
-            var pd = new Date(pts[k].t);
-            if (pd.getFullYear() === d.getFullYear() && pd.getMonth() === d.getMonth() && pd.getDate() === d.getDate()) { todaysFirst = pts[k].v; break; }
+            if (localDay(pts[k].t) === localDay()) { todaysFirst = pts[k].v; break; }
           }
           if (todaysFirst != null) {
             try {
@@ -15172,8 +15288,7 @@ function loadUtilities() {
   .catch(function(){
     // Couldn't reach Beehive this moment (HA restarting, off home network, token issue).
     // Distinct from "reconnecting" above so we can tell a dead link from a quiet meter.
-    utilFoot('water', 'Beehive unreachable — retrying…');
-    utilFoot('gas',   'Beehive unreachable — retrying…');
+    ['water', 'gas', 'elec'].forEach(function(g){ utilFoot(g, 'Beehive is not answering. These are the last numbers read.'); });
   });
 }
 

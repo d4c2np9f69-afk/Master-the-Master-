@@ -31,6 +31,7 @@ The Windows task `HCC Leak Battery Window 7d (once 12-28)` sets both statistics 
 - App walked tab by tab on the TV, iPad and phone. Watering, rain total and cart button fixed (`hcc-v173`); HOME laid out in two columns on the TV, honest HVAC / gas / electric tiles, burn card can no longer show green when the Weather Service is unreachable (`hcc-v174`). What is still open from the walk: `CHANGELOG_ARCHIVE.md`, 12-22 app walk.
 - `hcc-v176` (12-23): ALL ON / ALL OFF no longer touch the hot water pump or garage fan, Night Check names what it found, YARD and its PARTS, UPGRADES, SPECS, DIAGNOSTICS and SERVICES tabs laid out as cards.
 - `hcc-v177` (12-23): AWAY MODE and TEST ALERTS now do what they say; garage, light, vacuum, clock, bench and TV buttons report a command the house did not confirm (`haSend()`); clock card shows the last real chime.
+- `hcc-v178` (12-23): opens on a weak signal from the copy saved on the device; every date and hour is house time wherever the phone is; cards say when Beehive did not answer or a reading is old; saves, backups and Refresh buttons say only what really happened.
 - Local branch `site-private` waits on Jeff's yes; never push it without one.
 - `hcc-v175`: Inventory stays in the app when the Acer is off, CAR shows only readings with their own send time, YARD says the engine is DOWN, STUDIO lists only doors and motion, burn card goes RED for a wind advisory on or due within 12 hours, WEATHER and STUDIO in two columns on the TV.
 
@@ -955,7 +956,7 @@ irrigation      Water Hog ONLINE, rain delay set, next run Sat 2026-09-06 05:00
 ## Where the credentials went today (all in `HCC-secrets/HCC_ACCESS.md`, none in the repo)
 - **House WiFi password** — was recorded NOWHERE. Now §5.
 - **RE200 admin password** — §5. `admin` is WRONG and was tested; 10-attempt lockout, 2 used.
-- Family app password `Loewen301` was already at line 64; the stale "gap" line that said otherwise is struck.
+- Family app login was already at line 64 of that same private file; the stale "gap" line that said otherwise is struck.
 
 ---
 

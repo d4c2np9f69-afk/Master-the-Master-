@@ -10,10 +10,12 @@ const { ORIGIN, serveFromDisk, watchLoads } = require('./lib/disk-origin');
 let fails = 0;
 function must(name, ok, got) { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '   got: ' + JSON.stringify(got))); if (!ok) fails++; }
 const iso = (h) => new Date(Date.now() + h * 3600000).toISOString();
-const calm = { temp: 60, humidity: 70, windSpeed: 3, windGust: 5, precipTotal: 0.4, precipRate: 0, station: 'TEST', obsTimeLocal: '2026-01-01 12:00:00' };
+// the station's own stamp: house time, no zone
+const stamp = (minAgo) => new Date(Date.now() - minAgo * 60000).toLocaleString('sv-SE', { timeZone: 'America/Chicago' });
+const calm = { temp: 60, humidity: 70, windSpeed: 3, windGust: 5, precipTotal: 0.4, precipRate: 0, station: 'TEST', obsTimeLocal: stamp(5) };
 const alert = (event, on, off) => ({ id: event, event, headline: event, severity: 'Moderate', urgency: 'Expected', onset: iso(on), expires: iso(off), sent: iso(-1), area: 'Test County' });
 
-async function card(browser, alerts) {
+async function card(browser, alerts, wx) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
   await ctx.route('**/api/**', (rt) => {
     const p = new URL(rt.request().url()).pathname, json = (b, s) => rt.fulfill({ status: s || 200, contentType: 'application/json', body: JSON.stringify(b) });
@@ -27,7 +29,7 @@ async function card(browser, alerts) {
   await pg.waitForTimeout(1500);
   await pg.evaluate(() => { try { hccSection('weather', null); } catch (e) {} loadAlerts(); });
   await pg.waitForTimeout(2000);
-  const out = await pg.evaluate((w) => { STATION = w; renderBurn(); renderReadiness(); const t = (i) => document.getElementById(i).textContent.replace(/\s+/g, ' ').trim(); return { banner: t('burnBanner'), body: t('burnBody'), ready: t('readyReasons') }; }, calm);
+  const out = await pg.evaluate((w) => { STATION = w; renderBurn(); renderReadiness(); const t = (i) => document.getElementById(i).textContent.replace(/\s+/g, ' ').trim(); return { banner: t('burnBanner'), body: t('burnBody'), ready: t('readyReasons') }; }, Object.assign({ readAt: Date.now() }, calm, wx));
   await ctx.close(); return Object.assign(out, { errs });
 }
 (async () => {
@@ -51,6 +53,12 @@ async function card(browser, alerts) {
     must('and it is RED or BLACK while it runs', /RED FLAG|BLACK FLAG/.test(r.banner), r.banner);
     r = await card(b, { ok: true, alerts: [alert('Red Flag Warning', -2, 6)] });
     must('a Red Flag Warning still puts the card on RED or BLACK', /RED FLAG|BLACK FLAG/.test(r.banner), r.banner);
+
+    // ── Where the numbers came from, and how old they are. 2026-12-23: it said "live from your station" over forecast numbers and hours-old ones.
+    const ok = { ok: true, alerts: [] };
+    r = await card(b, ok); must('a fresh reading says station and time', /From your station, measured at \d{1,2}:\d\d [AP]M/.test(r.body) && !/live from/.test(r.body), r.body);
+    r = await card(b, ok, { obsTimeLocal: stamp(200) }); must('a reading 3 hours old: wind is unknown, not calm, and no GREEN', /Wind UNKNOWN — the last reading was at/.test(r.body) && !/Wind calm/.test(r.body) && !/GREEN FLAG/.test(r.banner), r);
+    r = await card(b, ok, { station: 'TEST array dark - Open-Meteo', stationDark: true, obsTimeLocal: stamp(9000) }); must('forecast numbers are called forecast numbers', /Open-Meteo forecast numbers/.test(r.body) && !/From your station/.test(r.body), r.body);
 
     // ── The warning panel: how strong, when, where, in whole words ─────────
     // Text is the shape the Weather Service really sends: hard-wrapped, "* WHAT..." facts, a very long county list.

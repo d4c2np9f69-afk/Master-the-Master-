@@ -1,7 +1,8 @@
-const CACHE_NAME = "hcc-v177";
+const CACHE_NAME = "hcc-v178";
+// How long to wait for the page itself before showing the copy saved on this device.
+const PAGE_WAIT_MS = 4000;
 const CRITICAL_ASSETS = [
-  "./",
-  "./index.html",
+  "./",   // not "./index.html" too: the server redirects it here, and a browser refuses a redirected copy as a page
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
@@ -39,6 +40,12 @@ self.addEventListener("activate", event => {
   self.clients.claim();
 });
 
+// Tapping a weather alert opens the app (or brings it forward).
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window" }).then(w => w.length ? w[0].focus() : self.clients.openWindow("./")));
+});
+
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
 
@@ -64,18 +71,23 @@ self.addEventListener("fetch", event => {
   }
 
   // HTML / navigation requests: NETWORK-FIRST so code fixes always land.
-  const isHTML = event.request.mode === "navigate" ||
-    url.pathname === "/" || url.pathname.endsWith("/index.html");
+  const isApp = url.origin === self.location.origin && (url.pathname === "/" || url.pathname === "/index.html");
+  const isHTML = event.request.mode === "navigate" || isApp;
   if (isHTML) {
-    event.respondWith(
-      fetch(event.request, { cache: "no-cache" })
-        .then(resp => {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then(c => c.put(event.request, copy));
-          return resp;
-        })
-        .catch(() => caches.match(event.request).then(r => r || caches.match("./index.html")))
-    );
+    // Until 12-23 this had no time limit and saved whatever came back. On a weak signal the screen stayed
+    // blank with a good copy sitting on the phone, and one error page from the server replaced that copy.
+    const key = isApp ? "./" : event.request;   // one saved copy of the app, whatever follows the "?"
+    const net = fetch(event.request, { cache: "no-cache" }).then(resp => {
+      if (resp.ok) { const copy = resp.clone(); caches.open(CACHE_NAME).then(c => c.put(key, copy)); }
+      return resp;
+    });
+    const settled = net.catch(() => null);
+    event.waitUntil(settled);   // a slow answer still refreshes the saved copy for next time
+    event.respondWith((async () => {
+      const first = await Promise.race([settled, new Promise(r => setTimeout(r, PAGE_WAIT_MS, null))]);
+      if (first && first.status < 500) return first;   // a redirect has status 0 and must reach the browser
+      return await caches.match(key) || await caches.match("./") || first || net;
+    })());
     return;
   }
 

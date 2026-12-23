@@ -781,6 +781,17 @@ console.log('\n-- a track that arrives after its mow_end (late, or KV not yet co
   check('past 48 h it stops looking', (await histOf(kv3))[0].track_pts === 0);
 }
 
+console.log('\n-- storage that cannot be read is an error, not an empty list --');
+{
+  const broken = { get: async () => { throw new Error('KV down'); }, put: async () => {} };
+  for (const q of ['?log=1', '?coverage=1', '?track=latest']) {
+    for (const [what, kv] of [['storage failing', broken], ['storage not bound', undefined]]) {
+      const r = await get(kv, q), j = await r.json();
+      check(q + ' with ' + what + ' answers 503 and no list', r.status === 503 && j.ok === false && !j.log && !j.coverage && !j.tracks, r.status + ' ' + JSON.stringify(j).slice(0, 120));
+    }
+  }
+}
+
 console.log('\n-- GET ?track= --');
 {
   const kv = mockKV();
