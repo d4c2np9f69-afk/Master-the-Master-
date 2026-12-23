@@ -6,7 +6,7 @@
 // baseline in its own localStorage, so devices disagreed and none knew his last reading.
 // The server now sends meter_hours (functions/api/hours.js); this checks the app shows it,
 // lets it go DOWN to the meter, saves a typed reading back to the server, and does not
-// overwrite a reading the server has not taken yet. Also the Total Mows count from the box.
+// overwrite a reading the server has not taken yet. Also the Mows on Record count.
 // (scripts/mower-hours-test.mjs covers the server side; this is the app side, which had no test.)
 //
 // Usage: node scripts/mower-meter-app-test.js     (needs Playwright, like smoke-test.js)
@@ -100,11 +100,12 @@ function check(name, cond, detail) {
   check('a device that had drifted to 16.4 shows the meter: 15.5', v.main === '15.5' && v.hdr === '15.5' && v.S === 15.5, JSON.stringify(v));
   // A fresh device: the 2 pre-app mows + the built-in Mow #3 (05-31) + the box's 09-24, 10-23, 11-03.
   // 08-12 (3 min, garage calibration) and 11-03 1:55 PM (4.5 min start) are not mows. The old page said 3.
-  check('Total Mows counts the box\'s mows on a device that never typed one (2 + 1 + 3)', v.mows === '6', `shows ${v.mows}`);
+  check('Mows on Record counts the box\'s mows on a device that never typed one (2 + 1 + 3)', v.mows === '6', `shows ${v.mows}`);
 
   console.log('\n-- Mowing Season, one row a year --');
   const season = await page.evaluate(() => ({ on: document.getElementById('mowSeasonCard').style.display !== 'none', rows: [...document.querySelectorAll('#mowSeasonBody tr')].map((r) => [...r.cells].map((c) => c.textContent)) }));
-  check('2026: 3 mows, 7.8 hrs, 5.9 mi, Sep 24 to Nov 3, longest 1.1 hrs', season.on && season.rows.length === 1 && season.rows[0].join('|') === '2026|3|7.8|5.9|Sep 24Nov 3|1.1 hrs', JSON.stringify(season));
+  // The same 6 as the dashboard (12-22: this row said 3 while the dashboard said 6).
+  check('2026: 6 mows, 7.8 hrs, 5.9 mi, May 14 to Nov 3, longest 1.1 hrs', season.on && season.rows.length === 1 && season.rows[0].join('|') === '2026|6|7.8|5.9|May 14Nov 3|1.1 hrs', JSON.stringify(season));
   const two = await page.evaluate((h) => [
     mowSeasons(h.concat([{ date: '2027-04-10T18:00:00Z', hours_end: 8.7583, hours_mow: 1, dist_total_m: 11150 }])),   // same box: only the difference
     mowSeasons(h.concat([{ date: '2027-04-10T18:00:00Z', hours_end: 0.9, hours_mow: 0.9, dist_total_m: 1200, dist_mow_m: 1200 }])),   // new box starts at 0

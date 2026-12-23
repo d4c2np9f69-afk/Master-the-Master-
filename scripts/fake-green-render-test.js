@@ -159,6 +159,10 @@ async function run(browser, states) {
     const z = await run(browser, base({ dead: false, noise: true }));
     must('NOISE doors hero: a door battery-low flag, doorbell motion and a camera AI sensor are not open doors',
       /ALL CLOSED/.test(z.doors) && !/OPEN/.test(z.doors), z.doors);
+    // 2026-12-22: Night Check read light.* only and gave a bare number. It now counts wall switches and lamps, and names them.
+    must('LIGHT ON night check: names the light that is on', /1 still on: Livingroom Cans/.test(l.body), nc(l.body));
+    must('DEAD night check: names the door and the light that are not reporting',
+      /not reporting: [^<]*Back Deck Door/.test(d.body) && /not reporting: Bedroom Cans/.test(d.body), nc(d.body));
     must('LIGHT ON night check: headline never "All closed & off" while a light is on', !/All closed & off/.test(l.body) && /A few things need a look/.test(l.body) && /1 still on/.test(nc(l.body)), nc(l.body));
   } finally { await browser.close(); }
   console.log(fails ? `\n${fails} RENDER CHECK(S) FAILED` : '\nALL FAKE-GREEN RENDER CHECKS PASS');

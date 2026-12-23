@@ -29,6 +29,9 @@ The Windows task `HCC Leak Battery Window 7d (once 12-28)` sets both statistics 
 - Leak alarm pushes both phones (read back; not fired).
 - `Sync-HABackup.ps1` asks for the local copy by name; the audit watches the cloud copy.
 - App walked tab by tab on the TV, iPad and phone. Watering, rain total and cart button fixed (`hcc-v173`); HOME laid out in two columns on the TV, honest HVAC / gas / electric tiles, burn card can no longer show green when the Weather Service is unreachable (`hcc-v174`). What is still open from the walk: `CHANGELOG_ARCHIVE.md`, 12-22 app walk.
+- `hcc-v176` (12-23): ALL ON / ALL OFF no longer touch the hot water pump or garage fan, Night Check names what it found, YARD and its PARTS, UPGRADES, SPECS, DIAGNOSTICS and SERVICES tabs laid out as cards.
+- **First on v177:** the clock card's "last chime" says :15/:45 while quarter chimes are off (`loadClock()` reads the automation's `last_triggered`, which moves every 15 min). Local branch `site-private` waits on Jeff's yes; never push it without one.
+- `hcc-v175`: Inventory stays in the app when the Acer is off, CAR shows only readings with their own send time, YARD says the engine is DOWN, STUDIO lists only doors and motion, burn card goes RED for a wind advisory on or due within 12 hours, WEATHER and STUDIO in two columns on the TV.
 
 ## Waiting, and on what
 - **#302 panic v2:** built and rehearsed on a local branch, NOT pushed. Goes live in daylight, Jeff pressing it himself. Order: `docs/beehive/PANIC_302_DEPLOY.md` on that branch.

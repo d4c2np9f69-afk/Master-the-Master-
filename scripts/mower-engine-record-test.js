@@ -47,6 +47,11 @@ ok(engLinks.length >= 3 && stale.length === 0, 'every engine-diagram link points
 // 4. history kept
 ok(/14D935-0111-F1[^<]{0,80}replaced|replaced[^<]{0,80}14D935-0111-F1/i.test(html), 'the dead 14D935-0111-F1 is kept as history ("replaced"), not erased');
 
+// 4b. HISTORY tab: the failure and the replacement are on the mower's own record (missing until 12-22)
+const restBlock = (html.match(/RESTORATION\.unshift\(([\s\S]*?)\n\);/) || [])[1] || '';
+ok(/date:'2026-12-02'[^\n]*Engine failed[^\n]*14D935-0111-F1/.test(restBlock), 'maintenance history lists the 12-02 engine failure');
+ok(/date:'2026-12-19'[^\n]*Replacement engine installed[^\n]*14D932-0110-F1/.test(restBlock), 'maintenance history lists the 12-19 replacement engine');
+
 // 5. deck serial unchanged
 ok(/<div class="spec-label">Serial<\/div><div class="spec-val">401338948<\/div>/.test(html), 'deck serial 401338948 is unchanged');
 
