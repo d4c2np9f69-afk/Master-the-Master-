@@ -19,6 +19,7 @@ API, or by writing code — it is not his, and it does not belong in this file.
 
 | # | row | why here |
 |---|---|---|
+| 0 | kitchen sink leak sensor, new batteries | the cell put in on 12-20 is already at 30 %; when it dies that sensor is blind |
 | 1 | #329 + #359, the two listen tests | nobody has heard the living-room Dot speak the smoke/CO alarm, or the clock speak a leak |
 | 2 | iCloud | off-site HA backups stuck at 12-04 |
 | 3 | OneDrive off-site + "remove" | the only working off-site route; a live WiFi password sits in OneDrive |
@@ -32,6 +33,7 @@ API, or by writing code — it is not his, and it does not belong in this file.
 
 | # | 30 seconds of his hands | measured | what it buys back |
 |---|---|---|---|
+| **#358 sink** | **Put fresh, unused batteries in the KITCHEN SINK leak sensor (number 32 on the house plan).** Read the size off the old ones: the 08-17 install note says this batch takes AAA, and no maker page states it. | 12-23 11:02 AM (HA history): 80 after the 12-20 change, 75, 80, 75, then **50 at 1:06 AM and 30 at 10:04 AM**. The guest bath's new cell read 100 right after its change and is still 90, so the sink's was probably not a full one, or it sits badly in the holder. The sensor itself still reports, every 3 hours; the refrigerator leak sensor in the same kitchen reads 80. HA's own low-battery alert went out at 10:04 AM. | The leak alarm keeps working at the sink. The app's "battery dying" line clears when CLAUDE resets the low-reading window after the change. |
 | **iCloud** | **On the Beast: open iCloud for Windows and sign in (Apple password + the code on your phone).** | Signed out since 12-16 2:49 AM (audit, 12-22 6:0x PM). ✅ **The house backup no longer depends on this:** since 12-22 the daily backup also goes to the Home Assistant cloud, first copy there 5:58 PM. | The photos, the project archive and this PC's copy of the backups upload again. |
 | **OneDrive off-site** | **Say "yes" or "no": copy the HCC scripts, the master record, the Homebox backups and the mower swap guide to OneDrive every morning?** Separately, say **"remove"** and CLAUDE deletes the old password copies already sitting there. | 12-22 5:1x PM: no such job exists; OneDrive wrote its log at 4:50 PM; the 2 `secrets.h` copies are still there. About 1.2 GB. Passwords, house backups and session transcripts would stay home. | The project survives losing the Beast. Also in OneDrive (12-12): an old browser profile and a 2021 "Passwords" Word file. |
 | **Second-disk copy** | **Decide it in the CLAUDE session on the Beast: allow the nightly copy to the Beast's second disk to take the keys folder and the Claude session history.** | The change is written and waiting (`HCC-Scripts\second-disk-locked.patch`). Claude Code's own permission check refused it twice on 12-22, at 4:55 PM ("Sensitive Information Leakage") and 5:56 PM ("Undermining Oversight"). It was not worked around. Nothing was copied and `D:\HCC-Mirror-Locked` does not exist. Keys 769 MB, history 787 MB, 726 GB free. | A dead C: drive would not take the keys and the history. Same PC, so it does not cover fire or theft. |
