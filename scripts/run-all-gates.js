@@ -49,9 +49,9 @@ const NOT_GATES = new Set(['run-all-gates.js', 'button-audit.js', 'contrast-chec
   'image-fit-audit.js']);
 
 const gates = fs.readdirSync(DIR)
-  // mower-hours-test.mjs asserts and exits non-zero, and sat outside the runner until 11-05 on
-  // a NOT_GATES line for scripts that only report. It is the only test of functions/api/hours.js.
-  .filter((f) => /-(test|gate-test)\.js$/.test(f) || f === 'lint-app.js' || f === 'mower-hours-test.mjs' || f === 'watering-test.mjs')
+  // Every *-test.js and *-test.mjs is a gate. mower-hours-test.mjs sat outside the runner until 11-05 because
+  // .mjs files were named here one by one, and it is the only test of functions/api/hours.js.
+  .filter((f) => /-test\.m?js$/.test(f) || f === 'lint-app.js')
   .filter((f) => !NOT_GATES.has(f))
   .sort();
 

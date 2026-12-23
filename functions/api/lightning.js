@@ -42,6 +42,14 @@ function miles(lat1, lon1, lat2, lon2) {
 // Split a raw METAR into body (present weather) and remarks — LTG lives in remarks,
 // TS lives in the body. Checking the whole string for "TS" false-positives on station
 // identifiers and on TSNO ("thunderstorm information not available").
+//
+// One group holds up to three kinds of precipitation, the strongest first (FMH-1, 12.6.8.c): a storm with rain and
+// hail is TSRAGR, not "TS" and "GR" apart. Until 2026-12-23 only one kind was allowed here, so exactly that report
+// counted as neither a thunderstorm nor hail.
+const FALLING = '(?:DZ|RA|SN|SG|IC|PL|GR|GS|UP)';
+const STORM = new RegExp(`(^|\\s)[+-]?TS${FALLING}{0,3}(?=\\s|$)`);
+const FALLS = new RegExp(`(?:^|\\s)[+-]?(?:TS|SH)?(${FALLING}{1,3})(?=\\s|$)`, 'g');
+
 function parseMetar(raw) {
   const s = String(raw || '');
   const i = s.indexOf(' RMK');
@@ -50,8 +58,8 @@ function parseMetar(raw) {
 
   // TSNO means the sensor CANNOT report thunderstorms — the opposite of a TS report.
   const bodyNoTsno = body.replace(/\bTSNO\b/g, '');
-  const hasTS = /(^|\s)(\+|-)?(VC)?TS(RA|SN|GR|GS|PL)?(\s|$)/.test(bodyNoTsno);
-  const vicinityOnly = /(^|\s)VCTS(\s|$)/.test(bodyNoTsno) && !/(^|\s)(\+|-)?TS(RA|SN|GR|GS|PL)?(\s|$)/.test(bodyNoTsno);
+  const vicinityOnly = /(^|\s)VCTS(\s|$)/.test(bodyNoTsno) && !STORM.test(bodyNoTsno);
+  const hasTS = vicinityOnly || STORM.test(bodyNoTsno);
 
   const ltgMatch = rmk.match(/\bLTG[A-Z]*\b/);
   const hasLTG = !!ltgMatch && !/\bLTGNO\b/.test(rmk);
@@ -60,7 +68,7 @@ function parseMetar(raw) {
   const ltgOverhead = hasLTG && /\bLTG[A-Z]*\s+(OHD|OVHD)\b/.test(rmk);
 
   // Hail — the PWS cannot see this at all and it is the one that costs money.
-  const hail = /(^|\s)(\+|-)?(VC)?(TS)?(GR|GS)(\s|$)/.test(bodyNoTsno);
+  const hail = [...bodyNoTsno.matchAll(FALLS)].some((m) => /^(?:..)*G[RS]/.test(m[1]));
 
   return { hasTS, vicinityOnly, hasLTG, ltgDistant, ltgOverhead, hail, rmk };
 }
@@ -73,7 +81,7 @@ export async function onRequestGet() {
     detail: '',
     observedBy: [],
     nearestMi: null,
-    hail: false,
+    hail: null,   // null = nobody could look. Never false: the HAIL tile shows false as a green NONE.
     alert: null,
     source: 'NOAA/FAA METAR + NWS alerts',
     stale: false,
@@ -113,7 +121,7 @@ export async function onRequestGet() {
       if (ageMin > STALE_MIN) continue;
 
       const p = parseMetar(m.rawOb);
-      if (p.hail) out.hail = true;
+      out.hail = out.hail === true || p.hail;
       if (!p.hasTS && !p.hasLTG) continue;
 
       hits.push({
@@ -136,10 +144,7 @@ export async function onRequestGet() {
 
     if (newestAgeMin > STALE_MIN) {
       out.stale = true;
-      out.status = 'NO DATA';
-      out.level = 'warn';
-      out.detail = 'No current observations — newest report is ' + Math.round(newestAgeMin) + ' min old';
-      return Response.json(out, { headers: { 'Cache-Control': 'public, max-age=120' } });
+      throw new Error(isFinite(newestAgeMin) ? 'newest report is ' + Math.round(newestAgeMin) + ' min old' : 'no station answered');
     }
 
     // Closest confirmed lightning/thunder decides the verdict. "Overhead" from any
@@ -176,7 +181,8 @@ export async function onRequestGet() {
     out.ok = false;
     out.status = 'NO DATA';
     out.level = 'warn';
-    out.detail = 'Observation feed unavailable (' + (e && e.message ? e.message : 'error') + ')';
+    out.hail = null;
+    out.detail = 'No current observations (' + (e && e.message ? e.message : 'error') + ')';
   }
 
   // ---- 2. NWS watches/warnings in force -----------------------------------
@@ -199,15 +205,16 @@ export async function onRequestGet() {
       if (storm) {
         out.alert = { event: storm.event, expires: storm.expires || '' };
         // A warning outranks a quiet observation — the storm may simply not have
-        // reached a reporting field yet.
-        if (out.status === 'NONE' && /warning/i.test(storm.event)) {
+        // reached a reporting field yet. With no observations at all it is the only thing we have.
+        const quiet = out.status === 'NONE' || out.status === 'NO DATA';
+        if (quiet && /warning/i.test(storm.event)) {
           out.status = 'WARNING';
           out.level = 'bad';
           out.detail = storm.event + ' in force';
-        } else if (out.status === 'NONE') {
+        } else if (quiet) {
+          out.detail = storm.event + ' in force — ' + (out.status === 'NONE' ? 'no strikes reported nearby yet' : 'no current observations');
           out.status = 'WATCH';
           out.level = 'warn';
-          out.detail = storm.event + ' in force — no strikes reported nearby yet';
         }
       }
     }

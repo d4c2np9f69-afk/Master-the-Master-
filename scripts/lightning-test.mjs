@@ -1,5 +1,6 @@
-// Test /api/lightning against LIVE data and against known-tricky METAR strings.
-// Run: node scripts/lightning-test.mjs
+// Test /api/lightning against known-tricky METAR strings and against a feed that gives nothing.
+// Run: node scripts/lightning-test.mjs          (in the gate run; asks nobody outside)
+//      node scripts/lightning-test.mjs --live   (also reads the real NOAA feed, right now)
 import { onRequestGet } from '../functions/api/lightning.js';
 
 let fails = 0;
@@ -31,10 +32,11 @@ const CASES = [
 
 const HOME = { lat: 36.473, lon: -86.6515 };
 
-async function runWith(raws) {
+async function runWith(raws, { ageMin = 0, down = false, event = '' } = {}) {
   const orig = globalThis.fetch;
   globalThis.fetch = async (url) => {
     if (String(url).includes('aviationweather')) {
+      if (down) return { ok: false, status: 503 };
       return {
         ok: true,
         json: async () =>
@@ -43,13 +45,13 @@ async function runWith(raws) {
             name: 'Test Field, TN, US',
             lat: HOME.lat + (i + 1) * 0.05,
             lon: HOME.lon,
-            reportTime: new Date().toISOString(),
+            reportTime: new Date(Date.now() - ageMin * 60000).toISOString(),
             rawOb: r,
             wxString: '',
           })),
       };
     }
-    return { ok: true, json: async () => ({ features: [] }) }; // no alerts
+    return { ok: true, json: async () => ({ features: event ? [{ properties: { event } }] : [] }) };
   };
   try {
     const res = await onRequestGet();
@@ -65,7 +67,47 @@ for (const [label, raw, want] of CASES) {
   check(label, out.status, want);
 }
 
-// ---- 2. live fire against the real feed ----
+// ---- hail and storms in one group (FMH-1, 12.6.8.c) ----
+console.log('\nCOMBINED GROUPS\n');
+const say = (wx) => `METAR KBNA 201053Z 23005KT 6SM ${wx} BKN090CB 22/21 A3006 RMK AO2`;
+for (const [wx, hail, status] of [
+  ['+TSRAGR', true, 'OVERHEAD'], ['TSGRRA', true, 'OVERHEAD'], ['TSRASNGS', true, 'OVERHEAD'], ['TSGR', true, 'OVERHEAD'],
+  ['TS', false, 'OVERHEAD'], ['TSRA', false, 'OVERHEAD'], ['-TSRAPL BR', false, 'OVERHEAD'],
+  ['SHRAGR', true, 'NONE'], ['GR', true, 'NONE'], ['-RASN', false, 'NONE'], ['+SHRA', false, 'NONE'], ['VCSH', false, 'NONE'], ['TSNO -RA', false, 'NONE'],
+]) {
+  const out = await runWith([say(wx)]);
+  check(wx + ': hail', out.hail, hail);
+  check(wx + ': storm', out.status, status);
+}
+{
+  const far = await runWith([say('VCTS')]);
+  check('VCTS: in the vicinity, not overhead', far.status, 'NEARBY');
+  check('VCTS and +TSRAGR together: overhead', (await runWith([say('VCTS +TSRAGR')])).status, 'OVERHEAD');
+}
+
+// ---- 2. nobody could look (2026-12-23) ----
+// hail started as false, so with no observations the app's HAIL tile said NONE in green, and a storm warning in
+// force was dropped because the status was already NO DATA.
+console.log('\nNO OBSERVATIONS\n');
+const QUIET = CASES[4][1], HAIL = 'METAR KBNA 201053Z 23005KT 6SM +TSRAGR BKN090CB 22/21 A3006 RMK AO2';
+check('a quiet station answers: hail is false', (await runWith([QUIET])).hail, false);
+check('a station reports hail: true', (await runWith([QUIET, HAIL, QUIET])).hail, true);
+for (const [label, raws, how] of [['the feed is down', [], { down: true }], ['no station in the reply', [], {}], ['every report is 3 hours old', [HAIL], { ageMin: 180 }]]) {
+  const out = await runWith(raws, how);
+  check(label + ': hail is unknown, not NONE', out.hail, null);
+  check(label + ': status', out.status, 'NO DATA');
+  check(label + ': no "Infinity" in the words', /Infinity|NaN/.test(out.detail), false);
+  check(label + ', a storm warning in force: shown', (await runWith(raws, { ...how, event: 'Severe Thunderstorm Warning' })).status, 'WARNING');
+  check(label + ', a storm watch in force: shown', (await runWith(raws, { ...how, event: 'Tornado Watch' })).status, 'WATCH');
+}
+check('a watch does not hide a storm that is seen', (await runWith([CASES[0][1]], { event: 'Tornado Watch' })).status, 'OVERHEAD');
+
+if (!process.argv.includes('--live')) {
+  console.log('\n' + (fails ? `${fails} FAILURE(S)` : 'all checks passed') + '\n');
+  process.exit(fails ? 1 : 0);
+}
+
+// ---- 3. live fire against the real feed ----
 console.log('\nLIVE — real NOAA feed, right now\n');
 const live = await onRequestGet().then((r) => r.json());
 console.log('  status   :', live.status, '(' + live.level + ')');

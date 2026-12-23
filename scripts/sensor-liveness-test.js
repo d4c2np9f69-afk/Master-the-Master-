@@ -65,7 +65,7 @@
  */
 const fs = require('fs');
 
-const file = process.argv[2];
+const file = (process.argv[2] || '').replace(/^--states=/, '');   // both spellings: the skip message below asks for --states=
 if (!file) {
   console.log('sensor-liveness-test.js: SKIPPED — no states file. Pass one: --states=<file>. A skip is not a pass.');
   process.exit(0);
