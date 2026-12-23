@@ -2464,7 +2464,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <span class="snav-icon">&#127909;</span><span>STUDIO</span>
   </button>
 </nav>
-<div id="signedOutNote" role="alert" style="display:none;margin:8px 14px;flex-wrap:wrap;gap:8px"><div class="wx-banner wx-caution" style="flex:1 1 260px;margin:0">&#128274; The house no longer accepts this device's sign-in.</div><button class="btn-full btn-gray" style="flex:1 1 200px;width:auto;margin:0" onclick="signInAgain()">LOG IN AGAIN</button></div>
+<div id="signedOutNote" role="alert" style="display:none;margin:8px 14px;flex-wrap:wrap;gap:8px"><div class="wx-banner wx-caution" style="flex:1 1 260px;margin:0">&#128274; <span id="signedOutWhy"></span></div><button class="btn-full btn-gray" style="flex:1 1 200px;width:auto;margin:0" onclick="signInAgain()">LOG IN AGAIN</button></div>
 <div id="houseTzNote" hidden style="padding:6px 14px;font-size:12px;text-align:center;color:var(--muted)">&#128336; All times shown are house time (Central).</div>
 
 <!-- ══════════════════════════════════════════════════════════════════════════
@@ -8888,6 +8888,7 @@ function splashLogin(){
         // #184: the control token proves this device's owner typed the family
         // password. /api/climate POST and /api/irrigation/control demand it.
         if(res.data.ctrl_token){ safeSetItem('ctrl_token',res.data.ctrl_token); }
+        signedOutNote(false);
         localStorage.setItem('hcc_theme','dark');
         document.documentElement.classList.remove('light');
         syncThemeBtn();
@@ -8937,7 +8938,10 @@ function splashStatus(){
 (function(){
   var el=document.getElementById('splashScreen');
   if(!el) return;
-  if(sessionStorage.getItem('hcc_splash')){
+  if(sessionStorage.getItem('hcc_relogin')){   // LOG IN AGAIN was tapped, maybe with a house key that still works
+    sessionStorage.removeItem('hcc_relogin');
+    splashStatus();
+  } else if(sessionStorage.getItem('hcc_splash')){
     el.remove();
   } else if(localStorage.getItem('ha_token')){
     el.remove();
@@ -11774,7 +11778,7 @@ function getHaToken() {
 // control-class endpoints (/api/climate POST, /api/irrigation/control) require
 // it: it is the proof that whoever is driving the house typed the family
 // password at least once on this device. A device that logged in before
-// 2026-09-15 has no ctrl_token and re-logs in once at the splash screen.
+// 2026-09-15 has no ctrl_token: signedOutNote() asks it to log in once more.
 function getCtrlToken() {
   return localStorage.getItem('ctrl_token') || '';
 }
@@ -11948,13 +11952,21 @@ function houseRefused(token) {
 }
 function signedOutNote(on) {
   houseRefused.sure = on;
-  var el = document.getElementById('signedOutNote'); if (el) el.style.display = on ? 'flex' : 'none';
+  // Logged in before 2026-09-15 = a house key and no control key. The comment at getCtrlToken() said such a device logs
+  // in once more, but nothing ever asked it to: it said "Command failed: unauthorized" for good.
+  var noKey = !!getHaToken() && !getCtrlToken();
+  var el = document.getElementById('signedOutNote'); if (!el) return;
+  el.style.display = on || noKey ? 'flex' : 'none';
+  document.getElementById('signedOutWhy').textContent = on ? "The house no longer accepts this device's sign-in."
+    : 'Log in once more on this device for the thermostat, the sprinklers and the parts list.';
 }
 function signInAgain() {
-  localStorage.removeItem('ha_token'); localStorage.removeItem('ctrl_token');
-  try { sessionStorage.removeItem('hcc_splash'); } catch (e) {}
+  // Only a key the house refuses is thrown away. One that works stays, so a login that fails costs nothing.
+  if (houseRefused.sure) { localStorage.removeItem('ha_token'); localStorage.removeItem('ctrl_token'); }
+  try { sessionStorage.removeItem('hcc_splash'); sessionStorage.setItem('hcc_relogin', '1'); } catch (e) {}
   location.reload();
 }
+signedOutNote(false);
 
 // Same-origin proxy for HA's long-term Statistics API (history/statistics_during_period) —
 // a WebSocket-only HA command, no REST equivalent, so /api/ha's plain HTTP relay can't reach
