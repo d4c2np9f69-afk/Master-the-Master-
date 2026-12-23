@@ -102,12 +102,37 @@ for (const [label, raws, how] of [['the feed is down', [], { down: true }], ['no
 }
 check('a watch does not hide a storm that is seen', (await runWith([CASES[0][1]], { event: 'Tornado Watch' })).status, 'OVERHEAD');
 
+// ---- 3. the feed that hangs (2026-12-23) ----
+// The FAA's server took over 1 s on 6 of 14 calls, one of them over 20 s. The page stops waiting at 12 s and shows "--".
+console.log('\nSLOW FEED\n');
+async function slowFeed(hangs, event) {   // the first <hangs> calls never answer; the next one does, at once
+  const orig = globalThis.fetch, asked = [];
+  globalThis.fetch = (url, o) => {
+    if (!String(url).includes('aviationweather')) return Promise.resolve({ ok: true, json: async () => ({ features: event ? [{ properties: { event } }] : [] }) });
+    asked.push(url);
+    if (asked.length <= hangs) return new Promise((_, no) => o?.signal?.addEventListener('abort', () => no(o.signal.reason)));
+    return Promise.resolve({ ok: true, json: async () => [{ icaoId: 'KBNA', name: 'Test Field', lat: HOME.lat, lon: HOME.lon, reportTime: new Date().toISOString(), rawOb: QUIET }] });
+  };
+  const from = Date.now(), gaveUp = new Promise((go) => setTimeout(go, 12000, null));   // as the page does
+  try { const res = await Promise.race([onRequestGet(), gaveUp]); return { out: res && await res.json(), sec: (Date.now() - from) / 1000, asked }; } finally { globalThis.fetch = orig; }
+}
+for (const [hangs, most] of [[0, 1], [1, 2.5], [2, 4]]) {
+  const r = await slowFeed(hangs);
+  check(`${hangs} calls hang: still an answer`, r.out && r.out.status + ' ' + r.out.hail, 'NONE false');
+  check(`${hangs} calls hang: inside ${most} s`, r.sec < most, true);
+  check(`${hangs} calls hang: asked ${hangs + 1} times, never the same address twice`, r.asked.length === hangs + 1 && new Set(r.asked).size === hangs + 1, true);
+}
+const dead = await slowFeed(99, 'Severe Thunderstorm Warning');
+check('no call ever answers: the page hears so before it gives up', dead.out !== null && dead.sec < 10, true);
+check('... hail is unknown', dead.out && dead.out.hail, null);
+check('... and the storm warning is shown', dead.out && dead.out.status, 'WARNING');
+
 if (!process.argv.includes('--live')) {
   console.log('\n' + (fails ? `${fails} FAILURE(S)` : 'all checks passed') + '\n');
   process.exit(fails ? 1 : 0);
 }
 
-// ---- 3. live fire against the real feed ----
+// ---- 4. live fire against the real feed ----
 console.log('\nLIVE — real NOAA feed, right now\n');
 const live = await onRequestGet().then((r) => r.json());
 console.log('  status   :', live.status, '(' + live.level + ')');

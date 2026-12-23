@@ -28,6 +28,29 @@ const HOME_LON = -86.6515;
 const BOX = 1.1;            // ~75 mi of latitude either side
 const STALE_MIN = 100;      // METARs are hourly + SPECI; older than this is not "NONE"
 
+// The FAA's server answers in 0.1 s or takes 1 to 20 s, at random: 6 of 14 calls on 2026-12-23. The page
+// stops waiting at 12 s and shows "--". So a slow call is asked again, not waited for, and the first good answer counts.
+const ASK_AGAIN_MS = 1500;
+const MOST_MS = 8000;
+
+async function firstGood(urls, headers, cacheTtl) {
+  const signal = AbortSignal.timeout(MOST_MS);
+  const asked = [];
+  for (const url of urls) {
+    const one = fetch(url, { headers, signal, cf: { cacheTtl } }).then((r) => {
+      if (!r.ok) throw new Error('METAR ' + r.status);
+      return r.json();
+    });
+    asked.push(one);
+    let timer;
+    const slow = new Promise((go) => { timer = setTimeout(go, ASK_AGAIN_MS, 'slow'); });
+    const how = await Promise.race([one.then(() => 'good', () => 'failed'), slow]);
+    clearTimeout(timer);
+    if (how === 'good') return one;
+  }
+  return Promise.any(asked).catch((e) => { throw e.errors[0]; });
+}
+
 function miles(lat1, lon1, lat2, lon2) {
   const R = 3958.8;
   const p1 = (lat1 * Math.PI) / 180;
@@ -88,24 +111,22 @@ export async function onRequestGet() {
     checked: new Date().toISOString()
   };
 
+  // Asked at the same time as the observations: a warning in force must not wait for a slow airport feed.
+  const alerts = fetch(`https://api.weather.gov/alerts/active?point=${HOME_LAT}%2C${HOME_LON}`, {
+    headers: { 'User-Agent': 'HCC-PWA/1.0', Accept: 'application/geo+json' },
+    signal: AbortSignal.timeout(MOST_MS),
+    cf: { cacheTtl: 180 }
+  }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
   // ---- 1. observations -----------------------------------------------------
   try {
-    const bbox = [
-      (HOME_LAT - BOX).toFixed(2),
-      (HOME_LON - BOX * 1.25).toFixed(2),
-      (HOME_LAT + BOX).toFixed(2),
-      (HOME_LON + BOX * 1.25).toFixed(2)
-    ].join(',');
-
-    const r = await fetch(
-      `https://aviationweather.gov/api/data/metar?bbox=${bbox}&format=json`,
-      {
-        headers: { 'User-Agent': 'HCC-PWA/1.0' },
-        cf: { cacheTtl: 120 }
-      }
+    // The same box written three ways, so that asking again is a new question and not the one still being waited for.
+    const box = (digits) => [HOME_LAT - BOX, HOME_LON - BOX * 1.25, HOME_LAT + BOX, HOME_LON + BOX * 1.25]
+      .map((n) => n.toFixed(digits)).join(',');
+    const list = await firstGood(
+      [2, 3, 4].map((digits) => `https://aviationweather.gov/api/data/metar?bbox=${box(digits)}&format=json`),
+      { 'User-Agent': 'HCC-PWA/1.0' }, 120
     );
-    if (!r.ok) throw new Error('METAR ' + r.status);
-    const list = await r.json();
     if (!Array.isArray(list)) throw new Error('METAR shape');
 
     const now = Date.now();
@@ -187,18 +208,8 @@ export async function onRequestGet() {
 
   // ---- 2. NWS watches/warnings in force -----------------------------------
   try {
-    const ra = await fetch(
-      `https://api.weather.gov/alerts/active?point=${HOME_LAT}%2C${HOME_LON}`,
-      {
-        headers: {
-          'User-Agent': 'HCC-PWA/1.0',
-          Accept: 'application/geo+json'
-        },
-        cf: { cacheTtl: 180 }
-      }
-    );
-    if (ra.ok) {
-      const da = await ra.json();
+    const da = await alerts;
+    if (da) {
       const storm = (da.features || [])
         .map((f) => f.properties || {})
         .find((p) => /thunderstorm|tornado|hail/i.test(p.event || ''));
