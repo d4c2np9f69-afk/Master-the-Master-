@@ -14,7 +14,7 @@
 export async function onRequestGet() {
   const url = 'https://api.open-meteo.com/v1/forecast'
     + '?latitude=36.477&longitude=-86.66'
-    + '&current=temperature_2m,relative_humidity_2m'
+    + '&current=temperature_2m,relative_humidity_2m,is_day'
     + '&hourly=precipitation_probability,precipitation,soil_temperature_0cm,'
     +   'soil_temperature_6cm,soil_moisture_0_to_1cm,soil_moisture_3_to_9cm,weathercode'
     + '&minutely_15=precipitation,precipitation_probability'

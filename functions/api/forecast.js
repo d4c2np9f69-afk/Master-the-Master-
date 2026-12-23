@@ -19,7 +19,7 @@ export async function onRequestGet() {
     const DAY_NAMES = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
 
     const days = daily.time.slice(0, 10).map((dateStr, i) => {
-      const wmo = daily.weathercode[i] ?? 0;
+      const wmo = daily.weathercode[i] ?? null;   // was ?? 0, which is "Clear"
       return {
         dayName:   DAY_NAMES[new Date(dateStr + 'T12:00:00').getDay()],
         hi:        daily.temperature_2m_max[i]            != null ? Math.round(daily.temperature_2m_max[i])  : null,
@@ -50,6 +50,7 @@ function wmoToTwcIcon(wmo) {
   if (wmo === 3)                    return 26; // overcast
   if (wmo === 45 || wmo === 48)     return 20; // fog
   if (wmo >= 51 && wmo <= 55)       return 11; // drizzle
+  if (wmo === 56 || wmo === 57 || wmo === 66 || wmo === 67) return 10; // freezing drizzle / rain (was the cloud)
   if (wmo >= 61 && wmo <= 65)       return 12; // rain
   if (wmo >= 71 && wmo <= 75)       return 16; // snow
   if (wmo === 77)                   return 16; // snow grains
@@ -57,7 +58,7 @@ function wmoToTwcIcon(wmo) {
   if (wmo === 85 || wmo === 86)     return 16; // snow showers
   if (wmo === 95)                   return 4;  // thunderstorm
   if (wmo === 96 || wmo === 99)     return 3;  // thunderstorm + hail
-  return 30; // default partly cloudy
+  return null; // no code: the page shows a thermometer, not a guess
 }
 
 function wmoPhrase(wmo) {
@@ -65,13 +66,14 @@ function wmoPhrase(wmo) {
     0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Overcast',
     45:'Fog',48:'Freezing Fog',
     51:'Lt Drizzle',53:'Drizzle',55:'Hvy Drizzle',
+    56:'Frzg Drizzle',57:'Frzg Drizzle',66:'Freezing Rain',67:'Freezing Rain',
     61:'Lt Rain',63:'Rain',65:'Hvy Rain',
     71:'Lt Snow',73:'Snow',75:'Hvy Snow',77:'Snow Grains',
     80:'Showers',81:'Showers',82:'Hvy Showers',
     85:'Snow Showers',86:'Hvy Snow Shwrs',
     95:'Thunderstorm',96:'T-Storm/Hail',99:'T-Storm/Hail',
   };
-  return p[wmo] || 'Mixed';
+  return p[wmo] || '';
 }
 
 function degToCardinal(deg) {

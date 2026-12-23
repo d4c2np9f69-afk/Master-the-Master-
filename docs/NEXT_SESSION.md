@@ -32,6 +32,7 @@ The Windows task `HCC Leak Battery Window 7d (once 12-28)` sets both statistics 
 - `hcc-v176` (12-23): ALL ON / ALL OFF no longer touch the hot water pump or garage fan, Night Check names what it found, YARD and its PARTS, UPGRADES, SPECS, DIAGNOSTICS and SERVICES tabs laid out as cards.
 - `hcc-v177` (12-23): AWAY MODE and TEST ALERTS now do what they say; garage, light, vacuum, clock, bench and TV buttons report a command the house did not confirm (`haSend()`); clock card shows the last real chime.
 - `hcc-v178` (12-23): opens on a weak signal from the copy saved on the device; every date and hour is house time wherever the phone is; cards say when Beehive did not answer or a reading is old; saves, backups and Refresh buttons say only what really happened.
+- `hcc-v179` (12-23): rain risk and the mow verdict use the coming hours instead of midnight to 5 AM; a device the house no longer accepts gets a LOG IN AGAIN notice.
 - Local branch `site-private` waits on Jeff's yes; never push it without one.
 - `hcc-v175`: Inventory stays in the app when the Acer is off, CAR shows only readings with their own send time, YARD says the engine is DOWN, STUDIO lists only doors and motion, burn card goes RED for a wind advisory on or due within 12 hours, WEATHER and STUDIO in two columns on the TV.
 

@@ -2464,6 +2464,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <span class="snav-icon">&#127909;</span><span>STUDIO</span>
   </button>
 </nav>
+<div id="signedOutNote" role="alert" style="display:none;margin:8px 14px;flex-wrap:wrap;gap:8px"><div class="wx-banner wx-caution" style="flex:1 1 260px;margin:0">&#128274; The house no longer accepts this device's sign-in.</div><button class="btn-full btn-gray" style="flex:1 1 200px;width:auto;margin:0" onclick="signInAgain()">LOG IN AGAIN</button></div>
 <div id="houseTzNote" hidden style="padding:6px 14px;font-size:12px;text-align:center;color:var(--muted)">&#128336; All times shown are house time (Central).</div>
 
 <!-- ══════════════════════════════════════════════════════════════════════════
@@ -3484,9 +3485,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div><div class="tv-col" id="wxTvRight">
     <!-- SPOTTER NETWORK -->
     <div class="card cat-weather" id="wxSpotterCard">
-      <div class="card-title">&#127755; Storm Spotter &bull; Spotter Network</div>
+      <div class="card-title">&#127786;&#65039; Storm Spotter &bull; Spotter Network</div>
       <div class="spotter-row">
-        <div class="spotter-icon">&#127755;</div>
+        <div class="spotter-icon">&#127786;&#65039;</div>
         <div>
           <div style="font-size:16px;font-weight:800;font-family:var(--serif);color:var(--text)">jlo301</div>
           <div style="font-size:11px;color:#22c55e;margin-top:3px">&#10003; Verified NWS-Trained Storm Spotter</div>
@@ -4305,7 +4306,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
           <div class="car-stat-lbl">Interior Temp</div>
         </div>
         <div class="car-stat">
-          <div class="car-stat-icon">&#127790;</div>
+          <div class="car-stat-icon">&#127780;&#65039;</div>
           <div class="car-stat-val" id="carExteriorTemp">--</div>
           <div class="car-stat-lbl">Exterior Temp</div>
         </div>
@@ -6121,9 +6122,19 @@ function loadLightning(){
 }
 
 // WEATHER
+// Icon and words for a sky code. Freezing rain, freezing drizzle and snow showers were missing here and read "Partly
+// Cloudy", storms got a Chinese character for an icon, and a clear night got the sun. No code = no claim.
+function skyNow(code, night){
+  var words={0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Overcast',45:'Fog',48:'Freezing Fog',51:'Drizzle',53:'Drizzle',55:'Drizzle',
+    56:'Freezing Drizzle',57:'Freezing Drizzle',61:'Light Rain',63:'Rain',65:'Heavy Rain',66:'Freezing Rain',67:'Freezing Rain',
+    71:'Light Snow',73:'Snow',75:'Heavy Snow',77:'Snow',80:'Showers',81:'Showers',82:'Heavy Showers',85:'Snow Showers',86:'Snow Showers',
+    95:'Thunderstorm',96:'Thunderstorm, Hail',99:'Thunderstorm, Hail'};
+  if(code==null||!words[code]) return ['',''];
+  var icon = code<=1 ? (night?'&#127769;':'&#9728;&#65039;') : code===2 ? (night?'&#9729;&#65039;':'&#9925;') : code===3 ? '&#9729;&#65039;'
+           : code<50 ? '&#127787;&#65039;' : (code>=71&&code<=77)||code===85||code===86 ? '&#10052;&#65039;' : code>=95 ? '&#9928;&#65039;' : '&#127783;&#65039;';
+  return [icon, words[code]];
+}
 function loadWeather(){
-  var b=document.getElementById('wxBanner');
-  if(b){ b.className='wx-banner wx-load'; b.innerHTML='&#128260; Loading weather...'; }
   var ctrl=new AbortController();
   var t=setTimeout(function(){ ctrl.abort(); },12000);
   // Lightning, hail and air quality come from their OWN endpoints and must not be
@@ -6140,10 +6151,15 @@ function loadWeather(){
     .then(function(d){ if(d && d.error) throw new Error(d.error); return d; })
     .then(function(d){
       var c=d.current;
-      var risk=Math.max.apply(null,(d.hourly.precipitation_probability||[]).slice(0,6).concat([0]));
-      var rain=(d.hourly.precipitation||[]).slice(0,6).reduce(function(a,b){ return a+(b||0); },0);
+      // The hourly lists start at MIDNIGHT, so entry 0 is last night. Until 2026-12-23 rain risk, soil temperature, the
+      // sky and the mow verdict read from entry 0 all day long. h0 = the hour we are in.
+      var ht0=d.hourly.time||[], h0=0;
+      while(h0+1<ht0.length && houseTime(ht0[h0+1]).getTime()<=Date.now()) h0++;
+      var ppNow=(d.hourly.precipitation_probability||[]).slice(h0,h0+6).filter(function(v){ return v!=null; });
+      var risk=ppNow.length?Math.max.apply(null,ppNow):null;
+      var rain=(d.hourly.precipitation||[]).slice(h0,h0+6).reduce(function(a,b){ return a+(b||0); },0);
       var dew=Math.round(c.temperature_2m-((100-c.relative_humidity_2m)/5));
-      var soilT=d.hourly.soil_temperature_0cm?Math.round(d.hourly.soil_temperature_0cm[0]):null;
+      var soilT=d.hourly.soil_temperature_0cm&&d.hourly.soil_temperature_0cm[h0]!=null?Math.round(d.hourly.soil_temperature_0cm[h0]):null;
       var mow='YES',soil='FIRM';
       if(risk>55||rain>0.35){ mow='NO'; soil='WET'; }
       else if(risk>30||rain>0.12){ mow='CAUTION'; soil='MOIST'; }
@@ -6161,14 +6177,14 @@ function loadWeather(){
       // Fixed bright hexes here were unreadable on a white card (green 2.3:1). Tokens follow the theme.
       // Rain Risk is red above 55, the same line as the DO NOT MOW verdict and the printed table.
       var tile=function(bad,warn){ return statusColor(bad?'bad':warn?'warn':'ok'); };
-      setc('wxRisk',risk+'%',tile(risk>55,risk>30));
+      setc('wxRisk',risk==null?'--':risk+'%',risk==null?'':tile(risk>55,risk>30));
       setc('wxSoil',soil,tile(soil==='WET',soil==='MOIST'));
       set('wxSoilTemp',soilT!==null?soilT+'&#176;F':'--');
       setc('wxGrassDew',dewOnGrass,tile(dewOnGrass==='WET',dewOnGrass==='LIGHT'));
-      // Rain 24-48h outlook (hours 12..48 of the forecast)
+      // Rain 24-48h outlook (12 to 48 hours from now)
       var ppA=d.hourly.precipitation_probability||[], prA=d.hourly.precipitation||[];
-      var nextProb=ppA.slice(12,48); var riskNext=nextProb.length?Math.max.apply(null,nextProb.concat([0])):0;
-      var rainNext=prA.slice(12,48).reduce(function(a,b){return a+(b||0);},0);
+      var nextProb=ppA.slice(h0+12,h0+48); var riskNext=nextProb.length?Math.max.apply(null,nextProb.concat([0])):0;
+      var rainNext=prA.slice(h0+12,h0+48).reduce(function(a,b){return a+(b||0);},0);
       setc('wxRainNext',riskNext+'% / '+rainNext.toFixed(2)+'"',tile(riskNext>60,riskNext>30));
       // Lightning: this FORECAST verdict is now only a fallback. Real OBSERVED
       // lightning comes from /api/lightning — see loadLightning() above.
@@ -6238,32 +6254,28 @@ function loadWeather(){
       var tF=Math.round(c.temperature_2m);
       var hl=heatStress(tF);
       setc('wxHeatStress',hl[0],hl[1]);
-      var banner=document.getElementById('wxBanner');
-      if(banner){
-        if(mow==='YES'){ banner.className='wx-banner wx-go'; banner.innerHTML='&#10003; GOOD TO MOW'; }
-        else if(mow==='CAUTION'){ banner.className='wx-banner wx-caution'; banner.innerHTML='&#9888; MOW WITH CAUTION'; }
-        else { banner.className='wx-banner wx-no'; banner.innerHTML='&#128683; DO NOT MOW'; }
-      }
-      WX={status:mow,temp:Math.round(c.temperature_2m),risk:risk,soil:soil,dewOnGrass:dewOnGrass,loaded:true};
+      WX={status:mow,temp:Math.round(c.temperature_2m),risk:risk,soil:soil,dewOnGrass:dewOnGrass,loaded:true,forecast:risk!=null,at:Date.now()};
       var hw=document.getElementById('heroWeather');
       // 2026-09-05: was `(c.weathercode||0)`. WMO code 0 means CLEAR SKY, so a MISSING
       // weathercode rendered as a sun icon and the word "Clear" — missing data shown as
       // good weather, the same coercion as rain_delay||0 and the isConnected bug. null
       // now falls through to the honest "Partly Cloudy" default below and a neutral icon.
-      var wCode=(d.hourly.weathercode&&d.hourly.weathercode.length)?d.hourly.weathercode[0]
+      var wCode=(d.hourly.weathercode&&d.hourly.weathercode[h0]!=null)?d.hourly.weathercode[h0]
                 : (c.weathercode!=null ? c.weathercode : null);
-      if(hw){var wIcon=wCode==null?'&#127761;&#65039;':wCode===0?'&#9728;&#65039;':wCode<3?'&#9925;':wCode<50?'&#9729;':wCode<70?'&#127783;&#65039;':wCode<80?'&#10052;':'&#26928;&#65039;';hw.innerHTML=wIcon+' '+Math.round(c.temperature_2m)+'&#176;F';}
+      var sky=skyNow(wCode, d.current.is_day===0);
+      if(hw) hw.innerHTML=(sky[0]?sky[0]+' ':'')+Math.round(c.temperature_2m)+'&#176;F';
       // Weather hero subtitle = actual sky condition (not the mow verdict — that's on YARD now).
       var hdesc=document.getElementById('wxHeroDesc');
-      if(hdesc){var phr={0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Overcast',45:'Fog',48:'Fog',51:'Drizzle',53:'Drizzle',55:'Drizzle',61:'Light Rain',63:'Rain',65:'Heavy Rain',71:'Snow',73:'Snow',75:'Snow',80:'Showers',81:'Showers',82:'Showers',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'};hdesc.textContent=phr[wCode]||'Partly Cloudy';}
+      if(hdesc) hdesc.textContent=sky[1];
       renderReadiness();
       loadStation();
     })
     .catch(function(){
       clearTimeout(t);
-      var b=document.getElementById('wxBanner');
-      if(b){ b.className='wx-banner wx-caution'; b.innerHTML='&#9888; Tap Refresh to load weather'; }
-      WX={status:'UNKNOWN',loaded:false};
+      // This went to a banner that was gone from the page, so old numbers stayed up with no word about it.
+      var hd=document.getElementById('wxHeroDesc');
+      if(hd) hd.textContent='\u26a0 Forecast did not load'+(WX.at?', numbers from '+new Date(WX.at).toLocaleTimeString([],{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'}):'. Tap Refresh Weather');
+      WX={status:'UNKNOWN',loaded:false,at:WX.at};
       renderReadiness();
       loadStation();
     });
@@ -6392,7 +6404,7 @@ function loadStation(){
       // station temp — otherwise the observer keeps overwriting the hero with the cooler
       // Open-Meteo forecast, so the hero disagreed with the card (card uses the station).
       var hwx=document.getElementById('heroWeather');
-      if(hwx&&s.temp!=null&&/\d+\s*°F/.test(hwx.innerHTML)){ hwx.innerHTML=hwx.innerHTML.replace(/\d+\s*°F/, Math.round(s.temp)+'&#176;F'); }
+      if(hwx&&s.temp!=null){ var hwRe=/\d+\s*°F/, hwT=Math.round(s.temp)+'&#176;F'; hwx.innerHTML=hwRe.test(hwx.innerHTML)?hwx.innerHTML.replace(hwRe,hwT):hwT; }   // forecast down: the station's own number still shows
       // Single source of truth: recompute the mow verdict from REAL station rain +
       // forecast rain risk, so the banner, the cells, and readiness all agree.
       applyMowVerdict();
@@ -6406,31 +6418,25 @@ function loadStation(){
 // weather banner, the soil cell, WX state, and the YARD readiness — all in sync.
 function applyMowVerdict(){
   var rainToday = (STATION && STATION.precipTotal!=null) ? Number(STATION.precipTotal) : 0;
-  var risk = (WX && WX.loaded && WX.risk!=null) ? WX.risk : 0;
+  var risk = (WX && WX.forecast) ? WX.risk : null;   // null = the forecast is not in; it counted as 0% rain, so a failed load said "Weather good"
   var temp = (STATION && STATION.temp!=null) ? Math.round(STATION.temp) : (WX&&WX.temp!=null?WX.temp:null);
-  var mow='YES', soil='FIRM', heatNote=false, dewNote=false;
+  var mow='YES', soil='FIRM', why='';
   if(risk>55 || rainToday>0.35){ mow='NO'; soil='WET'; }
   else if(risk>30 || rainToday>0.12){ mow='CAUTION'; soil='MOIST'; }
   // Extreme heat (heat index ≥103°F, i.e. Heat Stress = EXTREME) is never "good to mow" —
   // downgrade a clear verdict to caution and tell Jeff to mow early AM or evening.
   var hidx=(STATION&&STATION.heatIndex!=null)?Number(STATION.heatIndex):(STATION&&STATION.temp!=null?Number(STATION.temp):null);
-  if(hidx!=null && hidx>=103 && mow==='YES'){ mow='CAUTION'; heatNote=true; }
+  if(hidx!=null && hidx>=103 && mow==='YES'){ mow='CAUTION'; why='Extreme heat ('+Math.round(hidx)+'\u00B0F heat index) \u2014 mow early morning or evening'; }
   // Wet dew on the grass — don't mow yet. Keeps this WEATHER verdict in agreement with the
   // YARD readiness card, which also flags heavy dew (they used to disagree: "GOOD TO MOW" here
   // vs "let it dry first" there).
   var dewWet=(WX && WX.dewOnGrass==='WET');
-  if(dewWet && mow==='YES'){ mow='CAUTION'; dewNote=true; }
-  WX={status:mow, temp:temp, risk:risk, soil:soil, dewOnGrass:(WX&&WX.dewOnGrass)||'DRY', rainToday:rainToday, loaded:true};
+  if(dewWet && mow==='YES') mow='CAUTION';
+  if(risk==null && mow!=='NO'){ mow='CAUTION'; why='Rain forecast not loaded \u2014 tap Refresh Conditions below'; }
+  WX={status:mow, temp:temp, risk:risk, soil:soil, dewOnGrass:(WX&&WX.dewOnGrass)||'DRY', rainToday:rainToday, loaded:true, forecast:risk!=null, why:why, at:WX&&WX.at};
   // Soil cell matches the verdict
   var sc=document.getElementById('wxSoil');
   if(sc){ sc.innerHTML=soil; sc.style.color=statusColor(soil==='FIRM'?'ok':soil==='MOIST'?'warn':'bad'); }
-  // Weather banner matches the verdict
-  var banner=document.getElementById('wxBanner');
-  if(banner){
-    if(mow==='YES'){ banner.className='wx-banner wx-go'; banner.innerHTML='&#10003; GOOD TO MOW'; }
-    else if(mow==='CAUTION'){ banner.className='wx-banner wx-caution'; banner.innerHTML='&#9888; MOW WITH CAUTION'+(heatNote?'<span style="display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:2px">Extreme heat &mdash; mow early AM or evening</span>':'')+(dewNote?'<span style="display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:2px">Heavy dew &mdash; let the grass dry first</span>':''); }
-    else { banner.className='wx-banner wx-no'; banner.innerHTML='&#128683; DO NOT MOW'; }
-  }
   if(typeof renderReadiness==='function') renderReadiness();
   renderWaterNeed();
 }
@@ -6832,7 +6838,7 @@ function loadForecast(){
       if(!d.days||!d.days.length) throw new Error('no days');
       if(banner) banner.style.display='none';
       var note=document.getElementById('wxFcNote');
-      if(note) note.textContent='Weather.com · White House 37188 · Checked '+new Date().toLocaleTimeString([],{timeZone:'America/Chicago', hour:'2-digit',minute:'2-digit'});
+      if(note) note.textContent='Open-Meteo forecast · White House 37188 · Checked '+new Date().toLocaleTimeString([],{timeZone:'America/Chicago', hour:'2-digit',minute:'2-digit'});
       renderForecast(d.days);
     })
     .catch(function(e){
@@ -6893,7 +6899,7 @@ function renderForecast(days){
 function wxFcIcon(code, phrase){
   if(code!=null){
     var c=parseInt(code,10);
-    if(c===0||c===1||c===2)        return '&#127751;'; // tornado/hurricane
+    if(c===0||c===1||c===2)        return '&#127786;&#65039;'; // tornado/hurricane
     if(c===3||c===4)               return '&#9928;&#65039;'; // thunderstorms
     if(c===5)                      return '&#127783;&#65039;'; // rain/snow mix
     if(c===6||c===7)               return '&#127784;&#65039;'; // sleet/snow showers
@@ -6903,14 +6909,15 @@ function wxFcIcon(code, phrase){
     if(c===16)                     return '&#10052;&#65039;'; // snow
     if(c===17)                     return '&#9928;&#65039;'; // hail
     if(c===18)                     return '&#127784;&#65039;'; // sleet
-    if(c===19||c===20||c===21||c===22) return '&#127863;'; // fog/dust/haze
+    if(c===19||c===20||c===21||c===22) return '&#127787;&#65039;'; // fog/dust/haze
     if(c===23||c===24)             return '&#128168;'; // wind
     if(c===25)                     return '&#127784;&#65039;'; // freezing drizzle
     if(c===26)                     return '&#9729;&#65039;'; // cloudy
     if(c===27||c===28)             return '&#9925;'; // mostly cloudy
     if(c===29||c===30)             return '&#9925;'; // partly cloudy
-    if(c===31||c===32)             return '&#9728;&#65039;'; // clear/sunny
-    if(c===33||c===34)             return '&#127769;'; // fair/mostly clear night
+    if(c===32)                     return '&#9728;&#65039;'; // sunny
+    if(c===34)                     return '&#127780;&#65039;'; // mostly clear day (it got the night's moon)
+    if(c===31||c===33)             return '&#127769;'; // clear night
     if(c===35)                     return '&#9928;&#65039;'; // thunderstorm
     if(c===36)                     return '&#127774;'; // hot
     if(c===37||c===38||c===39||c===40) return '&#9928;&#65039;'; // scattered t-storms
@@ -6925,7 +6932,7 @@ function wxFcIcon(code, phrase){
   if(p.indexOf('snow')>=0)   return '&#10052;&#65039;';
   if(p.indexOf('sleet')>=0||p.indexOf('ice')>=0) return '&#127784;&#65039;';
   if(p.indexOf('rain')>=0||p.indexOf('shower')>=0||p.indexOf('drizzle')>=0) return '&#127783;&#65039;';
-  if(p.indexOf('fog')>=0||p.indexOf('haze')>=0) return '&#127863;';
+  if(p.indexOf('fog')>=0||p.indexOf('haze')>=0) return '&#127787;&#65039;';
   if(p.indexOf('wind')>=0)   return '&#128168;';
   if(p.indexOf('partly')>=0) return '&#9925;';
   if(p.indexOf('cloud')>=0)  return '&#9729;&#65039;';
@@ -8375,8 +8382,8 @@ function renderReadiness(){
   // Weather line
   if(!WX.loaded||WX.temp==null){ rs.push(['&#9888;','Weather not loaded \u2014 tap Refresh Conditions below','warn']); }   // no temperature read as a green "Weather good (null\u00B0F)"
   else if(WX.status==='YES'){ rs.push(['&#10003;','Weather good ('+WX.temp+'\u00B0F, '+WX.risk+'% rain)','ok']); }
-  else if(WX.status==='CAUTION'){ rs.push(['&#9888;','Weather marginal ('+WX.risk+'% rain, '+WX.soil.toLowerCase()+' soil)','warn']); }
-  else if(WX.status==='NO'){ rs.push(['&#128683;','Too wet to mow ('+WX.risk+'% rain, '+WX.soil.toLowerCase()+' soil)','bad']); }
+  else if(WX.status==='CAUTION'){ rs.push(['&#9888;',WX.why||'Weather marginal ('+WX.risk+'% rain, '+WX.soil.toLowerCase()+' soil)','warn']); }
+  else if(WX.status==='NO'){ rs.push(['&#128683;','Too wet to mow ('+(WX.risk!=null?WX.risk+'% rain, ':'')+WX.soil.toLowerCase()+' soil)','bad']); }
   // Grass dew
   if(WX.loaded && WX.dewOnGrass==='WET'){ rs.push(['&#128167;','Heavy dew on grass \u2014 let it dry first','warn']); }
   // Service line
@@ -10936,15 +10943,15 @@ var ATV_APPS = [
 
 function appleTvOpen() {
   if (!getHaToken()) {
-    grdShow('&#63743; Apple TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Connect Beehive on the <b>301 GUARDIAN</b> tab first to control the Apple TV.</div>');
+    grdShow('&#128250; Apple TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Connect Beehive on the <b>301 GUARDIAN</b> tab first to control the Apple TV.</div>');
     return;
   }
-  grdShow('&#63743; Apple TV', '<div style="color:var(--muted);text-align:center;padding:20px 0">Loading Apple TV&hellip;</div>');
+  grdShow('&#128250; Apple TV', '<div style="color:var(--muted);text-align:center;padding:20px 0">Loading Apple TV&hellip;</div>');
   haFetch('/api/states/' + APPLE_TV_ENTITY, { signal: AbortSignal.timeout(15000) })
     .then(function(r) { if (!r.ok) throw new Error('http_' + r.status); return r.json(); })
     .then(function(tv) { appleTvRender(tv); })
     .catch(function() {
-      grdShow('&#63743; Apple TV', '<div style="color:var(--muted);font-size:12px;text-align:center;padding:16px 0">Could not reach the Apple TV &mdash; check the Beehive connection.</div>');
+      grdShow('&#128250; Apple TV', '<div style="color:var(--muted);font-size:12px;text-align:center;padding:16px 0">Could not reach the Apple TV &mdash; check the Beehive connection.</div>');
     });
 }
 
@@ -10996,7 +11003,7 @@ function appleTvRender(tv) {
   h += '<div id="atvMsg" style="text-align:center;font-size:12px;color:var(--muted);margin-top:12px;min-height:16px"></div>';
   h += '<div style="text-align:center;margin-top:6px"><button onclick="appleTvOpen()" class="btn-full btn-gray" style="max-width:140px;margin:0 auto;font-size:10px;padding:7px 12px">&#128260; Refresh</button></div>';
 
-  grdShow('&#63743; Apple TV', h);
+  grdShow('&#128250; Apple TV', h);
 }
 
 function appleTvApp(appName) {
@@ -11637,6 +11644,7 @@ function beehiveOnline(base, d) {
   var steps  = document.getElementById('beehiveSetupSteps');
   var toggle = document.getElementById('beehiveSetupToggle');
   if (dot)   dot.style.background = '#22c55e';
+  signedOutNote(false);
   var hd = document.getElementById('hiveDot'), hh = document.getElementById('beehiveDotHdr'), hd2 = document.getElementById('hiveDot2');
   if (hd) hd.style.background = '#22c55e';
   if (hh) hh.style.background = '#22c55e';
@@ -11914,7 +11922,38 @@ function haFetchRaw(path, opts) {
   var init = { method: opts.method || 'GET', headers: headers };
   if (opts.body != null) init.body = opts.body;
   if (opts.signal) init.signal = opts.signal;
-  return fetch('/api/ha?path=' + encodeURIComponent(path), init);
+  return fetch('/api/ha?path=' + encodeURIComponent(path), init).then(function (r) {
+    if (r.status === 401) houseRefused(token);
+    return r;
+  });
+}
+// 401 = the house no longer takes this device's key, as after a password change. The app showed that as OFFLINE for
+// good: the login box does not come back while the app stays open, not even on a reload. One 401 is not believed
+// (some paths always answer it, and loadCameras() throws the key away on the first): ask once more, and if the answer
+// is anything but a second 401 the key goes back.
+function houseRefused(token) {
+  if (houseRefused.asking || houseRefused.sure) return;
+  houseRefused.asking = true;
+  setTimeout(function () {
+    fetch('/api/ha?path=' + encodeURIComponent('/api/'), { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', signal: AbortSignal.timeout(25000) })
+      .then(function (r) { return r.status; }, function () { return 0; })
+      .then(function (status) {
+        houseRefused.asking = false;
+        var now = getHaToken();
+        if (now && now !== token) return;   // someone logged in again meanwhile
+        if (status === 401) signedOutNote(true);
+        else if (!now) safeSetItem('ha_token', token);
+      });
+  }, 4000);
+}
+function signedOutNote(on) {
+  houseRefused.sure = on;
+  var el = document.getElementById('signedOutNote'); if (el) el.style.display = on ? 'flex' : 'none';
+}
+function signInAgain() {
+  localStorage.removeItem('ha_token'); localStorage.removeItem('ctrl_token');
+  try { sessionStorage.removeItem('hcc_splash'); } catch (e) {}
+  location.reload();
 }
 
 // Same-origin proxy for HA's long-term Statistics API (history/statistics_during_period) —

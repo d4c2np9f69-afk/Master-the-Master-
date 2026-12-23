@@ -77,7 +77,12 @@ export async function onRequestGet({ env } = {}) {
     const times = h.time || [];
     const nowMs = Date.now();
     let idx = 0;
-    for (let i = 0; i < times.length; i++) if (new Date(times[i]).getTime() <= nowMs) idx = i;
+    // The times are house time without a zone and this server's clock is UTC, so they were read 5-6 hours ahead:
+    // dew point, gust, UV and sun came from this evening. The answer carries the offset; use it.
+    const offMs = (d2.utc_offset_seconds || 0) * 1000;
+    for (let i = 0; i < times.length; i++) if (Date.parse(times[i] + 'Z') - offMs <= nowMs) idx = i;
+    // Each entry is the rain of the hour before it, so entry 0 belongs to yesterday. This was one hour's rain, called the day's total.
+    const rainToday = (h.precipitation || []).slice(1, idx + 1).reduce((a, b) => a + (b || 0), 0);
     const t = c.temperature_2m;
     const hum = c.relative_humidity_2m;
     // Refuse a body we cannot actually read. Without this, a malformed or unexpected
@@ -93,7 +98,7 @@ export async function onRequestGet({ env } = {}) {
       dewpt:          Math.round(dew),
       heatIndex:      Math.round(h.apparent_temperature?.[idx] ?? t),
       humidity:       Math.round(hum),
-      precipTotal:    Math.round((h.precipitation?.[idx] ?? 0) * 100) / 100,
+      precipTotal:    Math.round(rainToday * 100) / 100,
       precipRate:     0,
       windSpeed:      Math.round(c.wind_speed_10m),
       windGust:       Math.round(h.windgusts_10m?.[idx] ?? c.wind_speed_10m),

@@ -26,6 +26,7 @@
  * response carrying the sentinels and asserts nothing poisonous reaches the app.
  * PROVEN RED against the pre-fix source before being believed.
  */
+process.env.TZ = 'UTC';   // Cloudflare's clock; on a Central PC the zone mistakes do not show
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -68,7 +69,7 @@ const OPEN_METEO = {
 };
 
 // Routes by URL so each upstream gets its own body, and so an unexpected URL is loud.
-function makeFetch({ wu = WU_DEAD_OUTDOOR, meteoOk = true } = {}) {
+function makeFetch({ wu = WU_DEAD_OUTDOOR, meteoOk = true, meteo = OPEN_METEO } = {}) {
   return async (url) => {
     const u = String(url);
     if (u.includes('api.weather.com')) {
@@ -76,20 +77,20 @@ function makeFetch({ wu = WU_DEAD_OUTDOOR, meteoOk = true } = {}) {
     }
     if (u.includes('open-meteo.com')) {
       if (!meteoOk) return { ok: false, status: 503, json: async () => ({}), text: async () => '' };
-      return { ok: true, status: 200, json: async () => OPEN_METEO, text: async () => '' };
+      return { ok: true, status: 200, json: async () => meteo, text: async () => '' };
     }
     throw new Error('unexpected fetch: ' + u.slice(0, 60));
   };
 }
 
-async function callHandler(fetchImpl) {
+async function callHandler(fetchImpl, now) {
   const code = fs.readFileSync(SRC, 'utf8').replace(/export\s+async\s+function/g, 'async function');
   const captured = {};
   const sandbox = {
     console,
     Response: { json: (o) => { Object.assign(captured, o); return { __json: o }; } },
     fetch: fetchImpl,
-    URL, URLSearchParams, Math, Date, JSON, isFinite, Set, Number,
+    URL, URLSearchParams, Math, Date: now ? class extends Date { static now() { return now; } } : Date, JSON, isFinite, Set, Number,
   };
   vm.createContext(sandbox);
   vm.runInContext(code + '\n;globalThis.__h = onRequestGet;', sandbox);
@@ -151,6 +152,16 @@ async function run() {
      `stationDark = ${live.stationDark}`);
   ok('a healthy station keeps its own name', live.station === 'KTNWHITE21',
      `station = ${JSON.stringify(live.station)}`);
+
+  // PATH 4 - the stand-in must use the hour the HOUSE is in (made-up day). The times carry no zone and the server runs on
+  // UTC, so until 2026-12-23 it was 5-6 hours ahead; and the day's rain was one hour's rain.
+  const day = [...Array(24)].map((_, i) => i);
+  const zone = await callHandler(makeFetch({ meteo: { utc_offset_seconds: -21600, current: OPEN_METEO.current, hourly: {
+    time: day.map((i) => `2026-01-15T${String(i).padStart(2, '0')}:00`), dewpoint_2m: day.map((i) => 20 + i), apparent_temperature: day.map((i) => 40 + i),
+    windgusts_10m: day.map((i) => 10 + i), uv_index: day, precipitation: day.map(() => 0.1) } } }), Date.parse('2026-01-15T16:20:00Z'));
+  ok('stand-in uses the 10 AM hour at 10:20 AM house time', zone.dewpt === 30 && zone.uv === 10 && zone.windGust === 20,
+     `dewpt = ${zone.dewpt}, uv = ${zone.uv}, gust = ${zone.windGust}`);
+  ok("stand-in rain is today's total so far, not one hour", zone.precipTotal === 1, `precipTotal = ${zone.precipTotal} after ten hours of 0.1`);
 
   console.log(`\nweather-sentinel-gate-test.js: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
