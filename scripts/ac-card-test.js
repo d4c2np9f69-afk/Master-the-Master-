@@ -25,7 +25,7 @@ const now = new Date().toISOString();
 const LIVE = { auto: 'on', indoor: '71.4', indoor_reported: now, indoor_hum: '62',
   out_temp: '82.0', out_hum: '76', feels: '87.8', wind: '0.0', gust: '0.0', wind_dir: '223',
   rain_today: '0.00', pressure: '30.17', uv: '0', solar: '0.00',
-  dew: '71.54', max_gust: '2.2', rain_rate: '0', rain_week: '0', rain_month: '1.05',
+  dew: '71.54', max_gust: '2.2', rain_rate: '0', rain_week: '0.07', rain_month: '1.05',
   rain_last: '2026-09-12T13:59:00+00:00', lux: '0', abs_pressure: '29.37', rain_life: '197.53',
   cyc_today: '1', cyc_24h: '5', run_today: '0.461757969326443', run_24h: '7.64325340853797',
   relay: 'on', relay_changed: now };
@@ -52,6 +52,11 @@ async function run(browser, { payload, token = true, status = 200 }) {
       window.__calls.push({ url, body });
       if (url.indexOf('/api/ha?path=%2Fapi%2Ftemplate') >= 0 && body.indexOf('ac_relay') >= 0) {
         return Promise.resolve(new Response(p, { status: st, headers: { 'Content-Type': 'application/json' } }));
+      }
+      // The station itself: 'Rain 7 Days' is its rolling sum. rain_week above is a counter that
+      // restarts every Sunday, so the two differ on purpose here (2026-12-22).
+      if (url.indexOf('/api/weather') >= 0) {
+        return Promise.resolve(new Response(JSON.stringify({ rain7d: 0.22 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
       }
       if (url.indexOf('/api/') >= 0) {
         return Promise.resolve(new Response('{}', { status: 503, headers: { 'Content-Type': 'application/json' } }));
@@ -145,7 +150,7 @@ async function run(browser, { payload, token = true, status = 200 }) {
   check('hero Abs Press',   r.heroAbsPress,  '29.37 inHg');
   check('hero Rain Today',  r.heroRainDay,   '0.00"');
   check('hero Rain Rate',   r.heroRainRate,  '0.00 in/h');
-  check('hero Rain 7 Days', r.heroRain7d,    '0.00"');
+  check('hero Rain 7 Days = the rolling sum, not the counter that restarts Sunday', r.heroRain7d, '0.22"');
   check('hero Rain Month',  r.heroRainMonth, '1.05"');
   check('hero Last Rain',   r.heroLastRain,  'Sep 12');
   check('hero All Time',    r.heroRainLife,  '197.53"');

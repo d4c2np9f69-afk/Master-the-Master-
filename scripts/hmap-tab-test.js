@@ -60,6 +60,12 @@ const frameOf = async (pg) => { const h = await pg.$('#hmapFrame'); return h && 
     ok(await pg.locator('#section-home').isVisible() && !(await pg.locator('#section-hmap').isVisible()), 'HOME is still the landing tab; HMAP starts hidden');
     ok(!(await pg.getAttribute('#hmapFrame', 'src')), 'the map is NOT loaded before the tab is opened');
 
+    // A part in the cart, so "hidden on the map" is proven against a button that WOULD show. With an empty
+    // cart it is hidden everywhere (2026-12-22, cart-and-contact-test.js).
+    ok(!(await pg.locator('#cartFab').isVisible()), 'the cart button is hidden on HOME while the cart is empty');
+    await pg.evaluate(() => addToCart(0));
+    ok(await pg.locator('#cartFab').isVisible(), 'the cart button shows on HOME with a part in the cart');
+
     await btn.click();
     await pg.waitForFunction(() => { const f = document.getElementById('hmapFrame'); try { return f.contentWindow.hccPlan && f.contentDocument.querySelectorAll('#L-rooms *').length > 0; } catch (e) { return false; } }, null, { timeout: 20000 }).catch(() => {});
     await pg.waitForTimeout(500);

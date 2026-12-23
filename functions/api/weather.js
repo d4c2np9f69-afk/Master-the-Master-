@@ -111,7 +111,7 @@ export async function onRequestGet({ env } = {}) {
   try {
     const r = await fetch(
       `https://api.weather.com/v2/pws/observations/current?stationId=${WU_STATION}&format=json&units=e&apiKey=${WU_KEY}&numericPrecision=decimal`,
-      { headers: { 'User-Agent': 'HCC-PWA/1.0 (jeff.loewen@comcast.net)' }, cf: { cacheTtl: 300 } }
+      { headers: { 'User-Agent': 'HCC-PWA/1.0' }, cf: { cacheTtl: 300 } }
     );
     if (!r.ok) throw new Error('WU ' + r.status);
     const d = await r.json();
@@ -126,7 +126,7 @@ export async function onRequestGet({ env } = {}) {
     try {
       const r7 = await fetch(
         `https://api.weather.com/v2/pws/dailysummary/7day?stationId=${WU_STATION}&format=json&units=e&apiKey=${WU_KEY}`,
-        { headers: { 'User-Agent': 'HCC-PWA/1.0 (jeff.loewen@comcast.net)' }, cf: { cacheTtl: 1800 } }
+        { headers: { 'User-Agent': 'HCC-PWA/1.0' }, cf: { cacheTtl: 1800 } }
       );
       if (r7.ok) {
         const d7 = await r7.json();

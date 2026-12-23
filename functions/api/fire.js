@@ -52,7 +52,7 @@ export async function onRequestGet() {
 
   try {
     const r = await fetch(SERVICE + '?' + params.toString(), {
-      headers: { 'User-Agent': 'HCC-PWA/1.0 (jeff.loewen@comcast.net)' },
+      headers: { 'User-Agent': 'HCC-PWA/1.0' },
       cf: { cacheTtl: 1800 }
     });
     if (!r.ok) throw new Error('NIFC ' + r.status);

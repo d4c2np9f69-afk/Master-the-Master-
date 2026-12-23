@@ -53,6 +53,9 @@ function payload(connected, lastConnected) {
 
 async function load(browser, body) {
   const page = await browser.newPage({ viewport: { width: 1536, height: 864 } });
+  // This is an August story, so it runs on an August clock. On today's date the timer is winterized and
+  // unplugged on purpose, and the page says that instead (irrigation-state-render-test.js covers it).
+  await page.clock.setSystemTime(new Date('2026-08-20T18:00:00Z'));
   await page.addInitScript((b) => {
     localStorage.clear();
     window.__posts = [];

@@ -92,7 +92,7 @@ export async function onRequestGet() {
     const r = await fetch(
       `https://aviationweather.gov/api/data/metar?bbox=${bbox}&format=json`,
       {
-        headers: { 'User-Agent': 'HCC-PWA/1.0 (jeff.loewen@comcast.net)' },
+        headers: { 'User-Agent': 'HCC-PWA/1.0' },
         cf: { cacheTtl: 120 }
       }
     );
@@ -185,7 +185,7 @@ export async function onRequestGet() {
       `https://api.weather.gov/alerts/active?point=${HOME_LAT}%2C${HOME_LON}`,
       {
         headers: {
-          'User-Agent': 'HCC-PWA/1.0 (jeff.loewen@comcast.net)',
+          'User-Agent': 'HCC-PWA/1.0',
           Accept: 'application/geo+json'
         },
         cf: { cacheTtl: 180 }

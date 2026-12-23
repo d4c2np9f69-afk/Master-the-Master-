@@ -58,7 +58,7 @@ function shortParam(p) {
 
 async function viaAirNowSite(site) {
   const r = await fetch('https://airnowgovapi.com/v2/andata/Sites/' + site.id + '.json', {
-    headers: { 'User-Agent': 'HCC-PWA/1.0 (jeff.loewen@comcast.net)' },
+    headers: { 'User-Agent': 'HCC-PWA/1.0' },
     cf: { cacheTtl: 900 }
   });
   if (!r.ok) throw new Error('AirNow site ' + r.status);

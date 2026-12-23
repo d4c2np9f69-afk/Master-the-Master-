@@ -349,7 +349,7 @@ body.yard-on #yardPicker{display:flex}
 #snav-hmap.active{border-bottom-color:#e39b00;background:rgba(227,155,0,.06)}
 #section-hmap.active{max-width:none;padding:0}
 /* the mower-parts cart button floats on every tab; on the map it sat on the scale and read as a 2nd "to order" */
-body.hmap-on .cart-fab{display:none}
+body.hmap-on .cart-fab{display:none !important}
 #snav-studio.active{border-bottom-color:var(--a-studio);background:rgba(168,85,247,.06)}
 /* INVENTORY tab (#357, Jeff 12-16): Homebox at home, the saved copy away */
 #snav-inv.active{border-bottom-color:var(--a-inv);background:rgba(20,184,166,.06)}
@@ -503,6 +503,7 @@ body.hmap-on .cart-fab{display:none}
 }
 .irr-hero-btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(0,0,0,.4)}
 .irr-hero-btn:active{opacity:.8;transform:none}
+.irr-hero-btn:disabled{opacity:.38;cursor:default;transform:none;box-shadow:none}
 .ihb-stop{background:rgba(255,98,98,.22);border-color:rgba(255,98,98,.42);color:#ffa8a8}
 .ihb-clear{background:rgba(34,197,94,.2);border-color:rgba(34,197,94,.4);color:#86efac}
 .sec-hero-yard{aspect-ratio:1320/851;height:auto;max-height:460px}
@@ -549,7 +550,7 @@ body.hmap-on .cart-fab{display:none}
 /* Weather hero condition row */
 .wx-hero-row{display:flex;align-items:flex-start;justify-content:space-between;width:100%}
 .wx-hero-cond{font-size:13px;font-weight:600;font-family:var(--serif);color:rgba(230,205,155,.85);letter-spacing:.3px;margin-top:4px}
-.wx-hero-loc{font-size:9px;font-weight:600;letter-spacing:2px;color:rgba(210,180,120,.55);text-transform:uppercase;margin-top:5px}
+.wx-hero-loc{font-size:9px;font-weight:600;letter-spacing:2px;color:rgba(240,220,175,.92);text-transform:uppercase;margin-top:5px;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 /* Irrigation hero */
 .sec-hero-irr{background:#020c06}
 .sec-hero-irr .sec-hero-overlay{background:linear-gradient(to top,rgba(0,0,0,.72) 0%,rgba(0,0,0,.15) 55%,transparent 100%)}
@@ -1583,7 +1584,10 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .zone-footer{display:flex;align-items:center;gap:6px}
 .zone-run-btn{flex:1;padding:6px 4px;border-radius:6px;background:rgba(74,163,255,.08);border:1px solid rgba(74,163,255,.3);color:#4aa3ff;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:.3px}
 /* Cart FAB */
-.cart-fab{position:fixed;bottom:20px;right:16px;z-index:400}
+.cart-fab{display:none;position:fixed;bottom:20px;right:16px;z-index:400;align-items:center;gap:8px;min-height:44px;
+  background:linear-gradient(135deg,#1a1a28,#0d0d18);border:1px solid rgba(74,158,255,.35);border-radius:50px;padding:10px 18px;
+  color:#4a9eff;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.cart-fab.show{display:flex}
 .cart-btn{background:linear-gradient(135deg,#1a1a28,#0d0d18);border:1px solid rgba(74,158,255,.35);border-radius:50px;padding:10px 18px;color:#4a9eff;font-size:12px;font-weight:800;letter-spacing:.8px;font-family:inherit;box-shadow:0 4px 20px rgba(0,0,0,.5),0 0 16px rgba(74,158,255,.1)}
 /* vid-btn */
 .vid-btn{background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:10px;color:var(--muted);padding:8px 12px;font-size:12px;font-weight:700;font-family:inherit;text-decoration:none;cursor:pointer;white-space:nowrap;flex-shrink:0}
@@ -2191,9 +2195,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
           <div class="wx-hero-loc">White House, TN &bull; 37188</div>
         </div>
         <div style="text-align:right;padding-bottom:6px">
-          <div style="font-size:9px;font-weight:600;letter-spacing:1.5px;color:rgba(210,180,120,.5);text-transform:uppercase;margin-bottom:4px;font-family:var(--serif)">Station</div>
+          <div style="font-size:9px;font-weight:600;letter-spacing:1.5px;color:rgba(240,220,175,.92);text-shadow:0 1px 4px rgba(0,0,0,.8);text-transform:uppercase;margin-bottom:4px;font-family:var(--serif)">Station</div>
           <div style="font-size:11px;font-weight:600;color:rgba(240,220,175,.8);font-family:var(--serif)">&#127894; KTNWHITE21</div>
-          <div style="font-size:9px;font-weight:700;color:rgba(212,175,55,.65);letter-spacing:.5px;margin-top:2px;font-family:var(--serif)">WU Recognized</div>
+          <div style="font-size:9px;font-weight:700;color:rgba(232,200,96,.95);text-shadow:0 1px 4px rgba(0,0,0,.8);letter-spacing:.5px;margin-top:2px;font-family:var(--serif)">WU Recognized</div>
         </div>
       </div>
       <!-- Full live conditions readout, inlaid on the photo (Jeff, 08-06:
@@ -3550,8 +3554,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="sw-detail" id="swDetail"></div>
       <!-- The comparison Jeff asked for, side by side: lost vs got vs owed -->
       <!-- BEHIND: the rolling 7 completed days — where the lawn actually stands. -->
-      <div class="sw-win-lbl">Last 7 days</div>
-      <div class="sw-bal">
+      <div class="sw-win-lbl" id="swBehindLbl">Last 7 days</div>
+      <div class="sw-bal" id="swBehindRow">
         <div class="sw-bal-cell"><div class="sw-bal-lbl">Target</div><div class="sw-bal-val" id="swNeed">--</div></div>
         <div class="sw-bal-cell"><div class="sw-bal-lbl">Rain banked</div><div class="sw-bal-val" id="swRain">--</div></div>
         <div class="sw-bal-cell"><div class="sw-bal-lbl">Behind</div><div class="sw-bal-val" id="swDeficit">--</div></div>
@@ -3566,7 +3570,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
       <div class="sw-zones" id="swZones"></div>
       <div class="wx-note" id="swSource" style="margin-top:8px"></div>
-      <details class="wx-legend" style="margin-top:10px">
+      <details class="wx-legend" id="swHow" style="margin-top:10px">
         <summary>How this is worked out</summary>
         <div class="wx-legend-note" style="border-top:none" id="swAssumptions"></div>
       </details>
@@ -5658,8 +5662,17 @@ function exportCart(){
 // and turns the shortfall into per-zone run times. All arithmetic lives server-side in
 // /api/watering (unit-tested in scripts/watering-test.mjs); this only renders it, so the
 // number on screen and the number under test can never drift apart.
+var WATERING=null;
+// Show or hide everything on the card that only makes sense while the system can water.
+function swSeason(on){
+  ['swBehindLbl','swBehindRow','swRunoff','swZones','swHow'].forEach(function(id){
+    var e=document.getElementById(id); if(e) e.style.display=on?'':'none';
+  });
+  if(!on) ['swAheadLbl','swAheadRow'].forEach(function(id){
+    var e=document.getElementById(id); if(e) e.style.display='none';
+  });
+}
 function loadWatering(){
-  var COLORS={ bad:'var(--bad)', warn:'var(--warn)', ok:'var(--ok)' };
   function set(id,txt,color){ var e=document.getElementById(id); if(e){ e.innerHTML=txt; if(color) e.style.color=color; } }
   var ctrl=new AbortController();
   var t=setTimeout(function(){ ctrl.abort(); },15000);
@@ -5667,6 +5680,30 @@ function loadWatering(){
     .then(function(r){ clearTimeout(t); if(!r.ok) throw new Error('watering '+r.status); return r.json(); })
     .then(function(d){
       if(!d||!d.ok) throw new Error('shape');
+      WATERING=d; renderWatering();
+    })
+    .catch(function(){
+      clearTimeout(t);
+      WATERING=null;
+      set('swVerdict','--','');
+      set('swDetail','Watering plan unavailable right now.');
+    });
+}
+function renderWatering(){
+  var d=WATERING; if(!d) return;
+  var COLORS={ bad:'var(--bad)', warn:'var(--warn)', ok:'var(--ok)' };
+  function set(id,txt,color){ var e=document.getElementById(id); if(e){ e.innerHTML=txt; if(color) e.style.color=color; } }
+      if(irrWinterized() && IRR.connected!==true){
+        swSeason(false);
+        set('swVerdict','Off for the winter','var(--text)');
+        set('swDetail','Winterized '+irrDay(IRR_WINTERIZED.from)+'. The watering plan comes back '+irrDay(IRR_WINTERIZED.until)+
+          ', or sooner if the timer is plugged in. Rain in the last 7 days: <b>'+
+          (d.behind&&d.behind.rainRawIn!=null?d.behind.rainRawIn:d.rainIn).toFixed(2)+'&quot;</b>.');
+        set('swSource','Rain from '+(d.rainSource||'--'));
+        return;
+      }
+      swSeason(true);
+      var zn=function(z){ return /^Z\d/i.test(z.name||'') ? z.name : 'Z'+z.id+' '+(z.name||''); };   // B-Hyve's names already start "Z1"
       var col=COLORS[d.level]||'var(--warn)';
       set('swVerdict',d.verdict,col);
       set('swDetail',d.detail||'');
@@ -5699,7 +5736,7 @@ function loadWatering(){
       var html='';
       (d.zones||[]).forEach(function(z){
         if(!z.calibrated){
-          html+='<div class="sw-zone uncal"><span class="sw-zone-name">Z'+z.id+' '+z.name+'</span>'+
+          html+='<div class="sw-zone uncal"><span class="sw-zone-name">'+zn(z)+'</span>'+
                 '<span class="sw-zone-run">not calibrated</span>'+
                 '<span class="sw-zone-sub">'+(z.reason||'')+'</span></div>';
           return;
@@ -5707,7 +5744,7 @@ function loadWatering(){
         var run = z.minutesPerDay>0
           ? z.minutesPerDay+' min &times; '+d.daysPerWeek+'/wk'
           : 'no run needed';
-        html+='<div class="sw-zone"><span class="sw-zone-name">Z'+z.id+' '+z.name+'</span>'+
+        html+='<div class="sw-zone"><span class="sw-zone-name">'+zn(z)+'</span>'+
               '<span class="sw-zone-run" style="color:'+(z.minutesPerDay>0?col:'var(--ok)')+'">'+run+'</span>'+
               '<span class="sw-zone-sub">'+z.gpm+' gpm &bull; '+z.inPerHr.toFixed(2)+'&quot;/hr'+
               (z.gallonsWeek?' &bull; '+z.gallonsWeek+' gal':'')+'</span></div>';
@@ -5739,12 +5776,6 @@ function loadWatering(){
         '<br><br><b>This does not water anything.</b> B-Hyve still owns the schedule; this is the '+
         'readout so you can see the number and decide.'+
         '<br><br><b>To make this exact:</b> '+d.catchCupHint);
-    })
-    .catch(function(){
-      clearTimeout(t);
-      set('swVerdict','--','');
-      set('swDetail','Watering plan unavailable right now.');
-    });
 }
 
 // AIR QUALITY — the PWS cannot measure this at all. Free, keyless, from Open-Meteo.
@@ -6137,7 +6168,7 @@ function loadStation(){
       // This stays as the FALLBACK: if HA is down, a slightly stale real reading
       // from his own station beats an empty cell.
       var STATION_CELLS = { wxTemp:1, wxFeels:1, wxDew:1, wxHumidity:1, wxWindDir:1,
-                            wxUV:1, wxPressure:1, wxRainDay:1, wxHeroRain7d:1,
+                            wxUV:1, wxPressure:1, wxRainDay:1,
                             wxHeroGust:1, wxHeatStress:1, wxStationNote:1,
                             wxWindSpd:1, wxHeroHeat:1, wxRainRate:1, wxSolarRad:1,
                             luxOutTemp:1, luxFeelsLike:1 };
@@ -6212,14 +6243,15 @@ function loadStation(){
       // week says whether the lawn is actually getting what it needs. Same gauge.
       if(s.rain7d!=null){
         var w=s.rain7d;
-        var wc = w<0.75 ? 'var(--bad)' : w<1.0 ? 'var(--warn)' : 'var(--ok)';
+        var winter = irrWinterized() && IRR.connected!==true;   // nothing to water: no red, no "water needed"
+        var wc = winter ? '' : w<0.75 ? 'var(--bad)' : w<1.0 ? 'var(--warn)' : 'var(--ok)';
         setc('wxHeroRain7d', w.toFixed(2)+'"', wc);
         var w7=document.getElementById('wxHeroRain7d');
         if(w7){
           var NL=String.fromCharCode(10);
           var tip7='Last 7 days at KTNWHITE21: '+w.toFixed(2)+' in'+NL+
             'Turf needs 1.0-1.5 in per week — '+
-            (w<0.75?'well short, water needed':w<1.0?'a little short':'on target, no watering needed');
+            (winter?'the system is off for the winter':w<0.75?'well short, water needed':w<1.0?'a little short':'on target, no watering needed');
           if(s.rain7dDays){
             tip7+=NL+s.rain7dDays.map(function(x){ return x.date+'  '+x.in.toFixed(2)+' in'; }).join(NL);
           }
@@ -6289,7 +6321,32 @@ var DROUGHT={loaded:false};
 // EXPECTED in this window, so say why. Outside the window the note disappears, and Offline reads as a finding again.
 // Next season: update these dates when he winterizes. Spring opening is gated on the Zone 4 valve (#119w).
 var IRR_WINTERIZED={from:'2026-12-09', until:'2027-04-01'};
-function irrWinterNote(){ var d=new Date().toLocaleDateString('en-CA'); return (d>=IRR_WINTERIZED.from && d<IRR_WINTERIZED.until) ? ' &middot; <b>winterized Dec 9, unplugged for the season</b>' : ''; }
+function irrWinterized(){ var d=new Date().toLocaleDateString('en-CA'); return d>=IRR_WINTERIZED.from && d<IRR_WINTERIZED.until; }
+function irrWinterNote(){ return irrWinterized() ? ' &middot; <b>winterized Dec 9, unplugged for the season</b>' : ''; }
+function irrDay(t){ try{ return new Date(String(t).length===10?t+'T12:00:00':t).toLocaleDateString([],{month:'short',day:'numeric'}); }catch(e){ return ''; } }
+// 2026-12-22: ONE answer to "can this timer water anything right now?", used by the banner, the hero, the
+// zone cards and Smart Watering. Before this the page told Jeff to PUT DOWN 1.06" and offered Run buttons
+// for a timer he had winterized and unplugged two weeks earlier, under a green "All zones idle".
+// Orbit's connected flag wins over the calendar: plug the timer in early and the page comes back by itself.
+// Returns null when the timer is connected.
+function irrOffState(connected,lastConn){
+  if(connected===true) return null;
+  if(irrWinterized()) return {why:'winter', mode:'WINTER', badge:'OFF', pill:'OFF FOR WINTER', color:'var(--muted)', cls:'wx-load',
+    banner:'&#10052;&#65039; Winterized '+irrDay(IRR_WINTERIZED.from)+' and unplugged. Nothing runs until spring.', zone:'Off for the winter'};
+  if(connected===false){ var since=lastConn?' since '+irrDay(lastConn):'';
+    return {why:'offline', mode:'OFFLINE', badge:'OFFLINE', pill:'OFFLINE'+since, color:'var(--bad)', cls:'wx-no',
+      banner:'&#128688; The timer is OFFLINE'+since+'. Nothing will water until it is back.', zone:'Timer offline'}; }
+  return {why:'unknown', mode:'', badge:'', pill:'CHECK APP', color:'var(--warn)', cls:'wx-load',
+    banner:'No zone is running, but B-Hyve has not said whether the timer is connected.', zone:''};
+}
+// The four buttons on the lawn photo reach nothing when the timer is off, so they go quiet with it.
+function irrHeroButtons(off){
+  var dead=!!off && off.why!=='unknown';
+  document.querySelectorAll('.irr-hero-btn').forEach(function(b){ b.disabled=dead; b.title=dead?off.zone:''; });
+}
+// Orbit's "no next run" is the year 2106, not a blank. Never print it as a date.
+function irrNextOk(t){ var n=t?new Date(t).getTime():NaN; return isFinite(n) && n<Date.now()+370*864e5; }
+function irrWhen(t){ try{ return new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } }
 function loadDrought(){
   fetch('/api/drought',{cache:'no-store'})
     .then(function(r){ return r.ok?r.json():Promise.reject(); })
@@ -7615,7 +7672,7 @@ function stRender(d){
   // the defect the sensor sweep was supposed to end. Now guarded by
   // sensor-coverage-test.js, which fails on any AC_TPL key no renderer reads.
   set('stRainHist', (rw != null || rm != null)
-      ? (rw != null ? rw + ' in wk' : '--') + ' &bull; ' + (rm != null ? rm + ' in mo' : '--')
+      ? (rw != null ? rw + ' in since Sun' : '--') + ' &bull; ' + (rm != null ? rm + ' in mo' : '--')
         + (rl != null ? ' &bull; ' + rl + ' all-time' : '') : '--');
   set('stLastRain', (function(){
     var v = d && d.rain_last;
@@ -7720,9 +7777,9 @@ function stRender(d){
     // ROW 3 — the whole rain story, which is what decides whether the yard needs water.
     if (r    != null) hset('wxRainDay',  Number(r).toFixed(2) + '"', r * 1 > 0 ? 'var(--info)' : '');
     if (rate != null) hset('wxRainRate', Number(rate).toFixed(2) + ' in/h', rate * 1 > 0 ? 'var(--info)' : '');
-    // Turf needs 1.0-1.5 in/week - Jeff's own threshold for whether to water.
-    if (rw   != null) hset('wxHeroRain7d', Number(rw).toFixed(2) + '"',
-                           rw < 0.75 ? 'var(--bad)' : rw < 1.0 ? 'var(--warn)' : 'var(--ok)');
+    // 2026-12-22: Rain 7 Days is NOT written here. The console's weekly counter starts over every Sunday, so
+    // on a Tuesday the cell said 0.00" with 0.22" on the ground from the Thursday before. loadStation()
+    // writes the true rolling total, added up day by day from this same gauge.
     if (rm   != null) hset('wxRainMonth', Number(rm).toFixed(2) + '"');
     hset('wxLastRain', (function(){
       var v = d && d.rain_last;
@@ -7847,24 +7904,33 @@ function loadIrrigationFromHA(token,base,onFail){
     });
     var rainSensor=states.find(function(s){return s.entity_id.indexOf('rain_delay')>=0;});
     if(zones.length===0){onFail('no_bhyve_entities');return;}
+    // Yard order (Z1..Z5, garden), not whatever order HA lists them in.
+    zones.sort(function(a,b){ return ((a.attributes||{}).station||99)-((b.attributes||{}).station||99); });
     // Populate UI from HA
     var activeZone=zones.find(function(z){return z.state==='on';});
+    var za=(zones[0]&&zones[0].attributes)||{};
+    var lastConn=za.connection_raw&&za.connection_raw.last_connected_at;
+    var off=activeZone?null:irrOffState(za.connected,lastConn), dead=!!off&&off.why!=='unknown';
     var sc=document.getElementById('irrSetupCard'); if(sc) sc.style.display='none';
     var zp=document.getElementById('irrZonesCard'); if(zp) zp.style.display='none';
     var devName=document.getElementById('irrDevName');
     if(devName) devName.textContent='Water Hog';
     var conn=document.getElementById('irrConn');
-    if(conn){conn.innerHTML=' &#11044; BEEHIVE';conn.style.color='var(--gold)';}
-    var modeEl=document.getElementById('irrMode'); if(modeEl) modeEl.textContent='AUTO';
-    var rd=rainSensor?Number(rainSensor.state)||0:0;
+    if(conn){conn.innerHTML=' &#11044; '+(off?off.pill:'BEEHIVE');conn.style.color=off?off.color:'var(--gold)';}
+    // Mode was hard-coded 'AUTO' and Rain Delay read a sensor that does not exist, so both looked healthy
+    // whatever the timer was doing. Both now come from Orbit's own fields on the zone switches.
+    var modeEl=document.getElementById('irrMode'); if(modeEl) modeEl.textContent=dead?off.mode:((za.run_mode||'--').toString().toUpperCase());
+    var rdRaw=rainSensor?rainSensor.state:za.rain_delay, rd=(rdRaw==null||rdRaw===''||!isFinite(Number(rdRaw)))?null:Number(rdRaw);
     var rdEl=document.getElementById('irrRainDelay');
-    if(rdEl){rdEl.innerHTML=rd>0?rd+' h':'None';rdEl.style.color=rd>0?'#d4af37':'#22c55e';}
+    if(rdEl){rdEl.innerHTML=dead?'&mdash;':rd==null?'Unknown':rd>0?rd+' h':'None';rdEl.style.color=dead?'':rd==null||rd>0?'var(--warn)':'var(--ok)';}
+    irrHeroButtons(off);
     var b2=document.getElementById('irrBanner');
     if(b2){
       if(activeZone){
         var an=(activeZone.attributes&&activeZone.attributes.friendly_name)||activeZone.entity_id.replace('switch.','').replace(/_/g,' ');
         b2.className='wx-banner wx-go';b2.innerHTML='&#128167; WATERING — '+an;
-      } else {b2.className='wx-banner wx-go';b2.innerHTML='&#10003; All zones idle &bull; via Beehive';}
+      } else if(off){b2.className='wx-banner '+off.cls;b2.innerHTML=off.banner;}
+      else {b2.className='wx-banner wx-go';b2.innerHTML='&#10003; All zones idle &bull; via Beehive';}
     }
 
     // ── B-Hyve Intelligence card ──────────────────────────────────────────
@@ -7885,25 +7951,27 @@ function loadIrrigationFromHA(token,base,onFail){
     // is_connected flag, which the bhyve integration exposes as attributes.connected
     // (true / false / null = Orbit sent no flag -> say Unknown, never guess Online).
     // Run Mode was also hard-coded 'AUTO'; it now shows Orbit's real run_mode.
-    var za=(zones[0]&&zones[0].attributes)||{};
     var rm=(za.run_mode||'').toString();
-    isetHA('irrIntelMode', rm?rm.toUpperCase():'&mdash;', rm==='off'?'#ff6262':rm==='manual'?'#ffd24a':rm?'#22c55e':'var(--muted)');
+    if(dead) isetHA('irrIntelMode', off.zone, 'var(--muted)');
+    else isetHA('irrIntelMode', rm?rm.toUpperCase():'&mdash;', rm==='off'?'#ff6262':rm==='manual'?'#ffd24a':rm?'#22c55e':'var(--muted)');
     var anyAvail=zones.some(function(z){return z.state!=='unavailable'&&z.state!=='unknown';});
-    var lastConn=za.connection_raw&&za.connection_raw.last_connected_at;
     var lastConnTxt='';
     if(lastConn){ try{ lastConnTxt=' &middot; last seen '+new Date(lastConn).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ lastConnTxt=''; } }
     if(!anyAvail) isetHA('irrIntelConn','&#128993; Beehive has no B-Hyve data','#ffd24a');
     else if(za.connected===true) isetHA('irrIntelConn','&#128994; Online','#22c55e');
     else if(za.connected===false) isetHA('irrIntelConn','&#9899; Offline'+lastConnTxt+irrWinterNote(),'var(--muted)');
     else isetHA('irrIntelConn','&#128993; Unknown &mdash; check B-Hyve App','#ffd24a');
-    // most recent zone state change is the best "last watered" HA can give us
-    var lastTs=null;
-    zones.forEach(function(z){ if(z.last_changed){ var t=new Date(z.last_changed); if(!lastTs||t>lastTs) lastTs=t; } });
-    if(lastTs){ try{ isetHA('irrIntelLast', lastTs.toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})); }
-                catch(e){ isetHA('irrIntelLast','&mdash;','var(--muted)'); } }
-    else { isetHA('irrIntelLast','&mdash;','var(--muted)'); }
+    // 2026-12-22: Last Watered came from the switches' last_changed, which moves every time HA restarts: it
+    // said "Tue Dec 22, 5:59 AM" for a system shut off on the 9th. Orbit keeps the real run history and
+    // /api/irrigation already serves it (07-06), so ask that. No answer = a dash, never a restart time.
+    isetHA('irrIntelLast', activeZone?'Running now':'&mdash;', activeZone?'':'var(--muted)');
+    isetHA('irrIntelNext', dead?(off.why==='winter'?'None until spring':'None while offline'):'&mdash;', 'var(--muted)');
+    fetchWithCreds('/api/irrigation',getBhyveCreds()).then(function(d){
+      var dev=d&&d.ok&&d.device; if(!dev) return;
+      if(dev.last_watered && !activeZone) isetHA('irrIntelLast', irrWhen(dev.last_watered));
+      if(!dead) isetHA('irrIntelNext', irrNextOk(dev.next_start_time)?irrWhen(dev.next_start_time):'No schedule set');
+    }).catch(function(){});
     isetHA('irrHeroSmartZones', zones.length+' zones', '');
-    isetHA('irrIntelNext','Not exposed via Beehive','var(--muted)');
     var html='';
     zones.forEach(function(z){
       var isA=z.state==='on';
@@ -7914,19 +7982,20 @@ function loadIrrigationFromHA(token,base,onFail){
       // the empty placeholder -- "the garden zone picture is missing" (Jeff, 08-08). Name-match
       // first, digit-parse as the fallback for the numbered zones.
       var stNum=/garden/i.test(name)||/garden/i.test(z.entity_id)?6:(parseInt((z.entity_id.match(/(\d+)/)||[])[1])||0);
+      var ctl=dead?'':'<div class="zone-footer"><button class="zone-run-btn" onclick="haIrrToggle(\''+z.entity_id+'\',\'on\')">&#9654; Run</button>'
+        +'<button class="zone-run-btn" style="background:rgba(192,57,43,.2);margin-left:6px" onclick="haIrrToggle(\''+z.entity_id+'\',\'off\')">&#9646;&#9646; Stop</button></div>';
       var photo=stNum>=1&&stNum<=6
         ?'<img class="zone-photo" src="./images/zones/zone-'+stNum+'.jpg" loading="lazy">'
         :'<div class="zone-photo-empty">&#128688;</div>';
       html+='<div class="zone-card'+(isA?' active':'')+'">'+photo
         +'<div class="zone-body"><div class="zone-header"><div class="zone-name">'+name+'</div>'
-        +'<span class="zone-badge '+(isA?'zone-badge-active':'zone-badge-idle')+'">'+(isA?'&#128167; WATERING':'IDLE')+'</span></div>'
-        +'<div class="zone-sub">via Beehive</div>'
-        +'<div class="zone-footer"><button class="zone-run-btn" onclick="haIrrToggle(\''+z.entity_id+'\',\'on\')">&#9654; Run</button>'
-        +'<button class="zone-run-btn" style="background:rgba(192,57,43,.2);margin-left:6px" onclick="haIrrToggle(\''+z.entity_id+'\',\'off\')">&#9646;&#9646; Stop</button>'
-        +'</div></div></div>';
+        +'<span class="zone-badge '+(isA?'zone-badge-active':'zone-badge-idle')+'">'+(isA?'&#128167; WATERING':dead?off.badge:'IDLE')+'</span></div>'
+        +'<div class="zone-sub">'+(dead?off.zone:'via Beehive')+'</div>'
+        +ctl+'</div></div>';
     });
     var zc=document.getElementById('irrZones'); if(zc) zc.innerHTML=html;
-    IRR={active:activeZone?activeZone.entity_id:null,loaded:true,fromHA:true};
+    IRR={active:activeZone?activeZone.entity_id:null,loaded:true,fromHA:true,connected:za.connected,lastConnected:lastConn||null};
+    renderWatering();
     if(typeof renderReadiness==='function') renderReadiness();
   })
   .catch(function(){onFail('ha_fetch_error');});
@@ -7977,29 +8046,19 @@ function loadIrrigationDirect(){
       // nothing, which is NOT the same as online.
       IRR.connected = dev.connected;
       IRR.lastConnected = dev.last_connected || null;
+      var off=dev.active_station?null:irrOffState(dev.connected,dev.last_connected), dead=!!off&&off.why!=='unknown';
+      irrHeroButtons(off); renderWatering();
       var conn=document.getElementById('irrConn');
-      if(conn){
-        if(dev.connected === false){
-          var since='';
-          if(dev.last_connected){ try{
-            since=' since '+new Date(dev.last_connected).toLocaleDateString([], {month:'short',day:'numeric'});
-          }catch(e){} }
-          conn.innerHTML='&#9679; OFFLINE'+since;
-          conn.style.color='var(--bad)';
-        } else if(dev.connected === true){
-          conn.innerHTML='&#9679; ONLINE'; conn.style.color='#22c55e';
-        } else {
-          conn.innerHTML='&#9679; CHECK APP'; conn.style.color='#ffd24a';
-        }
-      }
-      set('irrMode', (dev.run_mode||'--').toString().toUpperCase());
+      if(conn){ conn.innerHTML='&#9679; '+(off?off.pill:'ONLINE'); conn.style.color=off?off.color:'var(--ok)'; }
+      set('irrMode', dead?off.mode:(dev.run_mode||'--').toString().toUpperCase());
       // 2026-09-05: `Number(dev.rain_delay)||0` turned Orbit's NULL into a confident green
       // "None". That is the same coercion removed from /api/irrigation the same morning —
       // undone one layer up, in the UI. UNKNOWN must never render as good news; that is the
       // whole lesson of the isConnected bug that showed "● ONLINE" for a week.
       var rdRaw=dev.rain_delay, rdEl=document.getElementById('irrRainDelay');
       if(rdEl){
-        if(rdRaw==null){ rdEl.innerHTML='Unknown'; rdEl.style.color='#ffd24a'; }
+        if(dead){ rdEl.innerHTML='&mdash;'; rdEl.style.color=''; }
+        else if(rdRaw==null){ rdEl.innerHTML='Unknown'; rdEl.style.color='#ffd24a'; }
         else if(Number(rdRaw)>0){ rdEl.innerHTML=Number(rdRaw)+' h'; rdEl.style.color='#ffd24a'; }
         else { rdEl.innerHTML='None'; rdEl.style.color='#22c55e'; }
       }
@@ -8025,10 +8084,7 @@ function loadIrrigationDirect(){
       // "All zones idle" is TRUE of an unplugged controller too, and it reads as healthy.
       // Offline wins over idle — that is the whole point of the 08-20 fix.
       if(banner){
-        if(dev.connected===false){
-          banner.className='wx-banner wx-no';
-          banner.innerHTML='🚿 Controller is OFFLINE — zone controls will not reach it.';
-        }
+        if(off){ banner.className='wx-banner '+off.cls; banner.innerHTML=off.banner; }
         else if(active){
           var am=qMins(active), qtxt='';
           if(queued.length){
@@ -8051,7 +8107,7 @@ function loadIrrigationDirect(){
         var photo=photoSrc
           ?'<img class="zone-photo" src="'+photoSrc+'" loading="lazy" onerror="this.parentElement.innerHTML=\'<div class=zone-photo-empty>&#128688;</div>\'">'
           :'<div class="zone-photo-empty">&#128688;</div>';
-        var badgeTxt = isA ? '&#128167; WATERING' : (isQ ? ('&#9203; QUEUED'+(qm==null?'':' &middot; '+qm+' min')) : 'IDLE');
+        var badgeTxt = isA ? '&#128167; WATERING' : (isQ ? ('&#9203; QUEUED'+(qm==null?'':' &middot; '+qm+' min')) : dead ? off.badge : 'IDLE');
         html += '<div class="zone-card'+(isA?' active':'')+'">'
           + photo
           + '<div class="zone-body">'
@@ -8059,7 +8115,7 @@ function loadIrrigationDirect(){
           + '<span class="zone-badge '+(isA?'zone-badge-active':'zone-badge-idle')+'"'
           + (isQ?' style="color:#ffd24a"':'')+'>'+badgeTxt+'</span></div>'
           + '<div class="zone-sub">Station '+z.station+(z.smart?' &bull; &#128200; Smart Watering':'')+'</div>'
-          + '<div class="zone-footer"><button class="zone-run-btn" onclick="irrStart('+z.station+')">&#9654; Run Zone</button></div>'
+          + (dead?'':'<div class="zone-footer"><button class="zone-run-btn" onclick="irrStart('+z.station+')">&#9654; Run Zone</button></div>')
           + '</div></div>';
       });
       var zc=document.getElementById('irrZones'); if(zc) zc.innerHTML=html;
@@ -8073,7 +8129,7 @@ function loadIrrigationDirect(){
         var fmt=function(t){ return new Date(t).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); };
         try{
           var parts=[];
-          if(dev.next_start_time) parts.push('Next run: '+fmt(dev.next_start_time));
+          if(!dead && irrNextOk(dev.next_start_time)) parts.push('Next run: '+fmt(dev.next_start_time));
           if(dev.suggested_start_time) parts.push('B-hyve suggested start: '+dev.suggested_start_time);
           nr.textContent=parts.join('  ·  ');
         }catch(e){ nr.textContent=''; }
@@ -8084,7 +8140,8 @@ function loadIrrigationDirect(){
       function iset(id,v,color){ var e=document.getElementById(id); if(e){ e.innerHTML=v; if(color) e.style.color=color; else e.style.color=''; } }
       var smartCount=(d.zones||[]).filter(function(z){return z.smart;}).length;
       iset('irrHeroSmartZones', smartCount+'/'+(d.zones||[]).length, null);
-      if(dev.next_start_time){ try{ iset('irrIntelNext', new Date(dev.next_start_time).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})); }catch(e){ iset('irrIntelNext','Scheduled'); } }
+      if(dead) iset('irrIntelNext', off.why==='winter'?'None until spring':'None while offline','var(--muted)');
+      else if(irrNextOk(dev.next_start_time)) iset('irrIntelNext', irrWhen(dev.next_start_time));
       else { iset('irrIntelNext','No schedule set'); }
       if(lastSeen){ try{ iset('irrIntelLast', new Date(lastSeen).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})); }catch(e){ iset('irrIntelLast','—'); } }
       else { iset('irrIntelLast','—','var(--muted)'); }
@@ -8094,7 +8151,8 @@ function loadIrrigationDirect(){
       else if(dev.connected===false) iset('irrIntelConn','&#9899; Offline'+irrWinterNote()+(lastSeen?' &middot; last seen '+(function(){try{return new Date(lastSeen).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}catch(e){return '';}})():''),'var(--muted)');
       else iset('irrIntelConn','&#128993; Unknown &mdash; check B-Hyve App','#ffd24a');
       var drm=(dev.run_mode||'').toString();
-      iset('irrIntelMode', drm?drm.toUpperCase():'&mdash;', drm==='off'?'#ff6262':drm==='manual'?'#ffd24a':drm?'#22c55e':'var(--muted)');
+      if(dead) iset('irrIntelMode', off.zone, 'var(--muted)');
+      else iset('irrIntelMode', drm?drm.toUpperCase():'&mdash;', drm==='off'?'#ff6262':drm==='manual'?'#ffd24a':drm?'#22c55e':'var(--muted)');
       renderUsage();
       if(typeof renderReadiness==='function') renderReadiness();
     })

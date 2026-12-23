@@ -17,7 +17,7 @@ export async function onRequestGet() {
       'https://api.weather.gov/alerts/active?point=36.477%2C-86.66',
       {
         headers: {
-          'User-Agent': 'HCC-PWA/1.0 (jeff.loewen@comcast.net)',
+          'User-Agent': 'HCC-PWA/1.0',
           'Accept': 'application/geo+json'
         },
         cf: { cacheTtl: 180 }

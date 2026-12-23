@@ -339,7 +339,7 @@ export async function onRequestGet({ env }) {
       try {
         const wuRes = await fetch(
           `https://api.weather.com/v2/pws/dailysummary/7day?stationId=${WU_STATION}&format=json&units=e&apiKey=${WU_KEY}`,
-          { headers: { 'User-Agent': 'HCC-PWA/1.0 (jeff.loewen@comcast.net)' }, cf: { cacheTtl: 1800 } });
+          { headers: { 'User-Agent': 'HCC-PWA/1.0' }, cf: { cacheTtl: 1800 } });
         if (wuRes.ok) {
           const d7 = await wuRes.json();
           const days = d7.summaries || d7.observations || [];
