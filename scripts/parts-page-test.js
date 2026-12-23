@@ -126,7 +126,7 @@ const LOOK = ([name, card]) => {
     share: cards.map((c) => r(c).width / r(c.parentElement).width),
     red: cards.filter((c) => { const a = c.querySelector('a'); return a && getComputedStyle(a).backgroundImage.includes('gradient'); }).length,
     columns: new Set(cards.map((c) => Math.round(r(c).left))).size,
-    small: [...tab.querySelectorAll('.part-card a,.part-card button,.upg-card a,.fbtn,.inv-find')].filter((e) => r(e).height && (r(e).height < 40 || r(e).width < 40)).map((e) => e.textContent.trim() + ' ' + Math.round(r(e).width) + 'x' + Math.round(r(e).height)),
+    small: [...tab.querySelectorAll('.part-card a,.part-card button,.upg-card a,.svc-row a,.svc-row button,.fbtn,.inv-find')].filter((e) => r(e).height && (r(e).height < 40 || r(e).width < 40)).map((e) => e.textContent.trim() + ' ' + Math.round(r(e).width) + 'x' + Math.round(r(e).height)),
     cut: cards.flatMap((c) => [...c.querySelectorAll('*')]).filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.className + ' ' + e.textContent.slice(0, 40)),
     apart: cards.filter((c) => c.querySelector('.part-price')).filter((c) => { const n = r(c.querySelector('.part-name,.upg-name')), p = r(c.querySelector('.part-price')); return p.top >= n.bottom || p.left < n.right; }).map((c) => c.querySelector('.part-name,.upg-name').textContent),
     low: texts.map((e) => [e.className + ' ' + (e.textContent.trim() || e.id).slice(0, 24), +ratio(e).toFixed(2)]).filter((x) => x[1] < 4.5), n: texts.length };
@@ -175,6 +175,7 @@ const LOOK = ([name, card]) => {
         if (tab === 'upgrades') must(`${is}: every link is at least 40 px each way, and name and price share a line`, t.small.length === 0 && t.apart.length === 0, [t.small.slice(0, 6), t.apart.slice(0, 4)]);
         if (tab === 'diagnostics') must(`${is}: icons are one width, so the titles line up`, t.icons.length === 1 && t.titles === t.columns, [t.icons, t.titles]);
         if (tab === 'specs' && name === 'tv') must(`${is}: a label and its value are in a row under 640 px wide`, t.gap < 640, t.gap);
+        if (tab === 'services') must(`${is}: every button is at least 40 px each way`, t.small.length === 0, t.small.slice(0, 6));
         if (tab === 'services') must(`${is}: only the overdue card has a red Video`, t.red === 1, t.red);
         if (tab === 'services' && name === 'tv') must(`${is}: the one overdue card keeps to its own column`, t.share[0] < .55, t.share[0]);
         if (PICS) await pg.screenshot({ path: path.join(PICS, `${tab}-${name}-${theme}.png`), fullPage: true });

@@ -5359,7 +5359,7 @@ function renderServices(){
     var lbl=st==='OK'?'&#10003; UP TO DATE':st==='DUE SOON'?'&#9203; DUE SOON':st==='EVERY MOW'?'&#128260; EVERY MOW':'&#9888; OVERDUE';
     out+='<div style="font-size:11px;letter-spacing:2px;color:'+c+';font-weight:800;padding:8px 0 5px;border-bottom:1px solid var(--border);margin-bottom:8px">'+lbl+' ('+list.length+')</div><div class="svc-grid">';
     var plain='background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text)';
-    var video=st==='OVERDUE'?'background:linear-gradient(135deg,var(--red),var(--red2));border:none;color:#fff':plain+';padding:8px';   // red only means overdue; 8px + the 1px border keeps the card its old height
+    var video=st==='OVERDUE'?'background:linear-gradient(135deg,var(--red),var(--red2));border:none;color:#fff':plain;   // red only means overdue
     list.forEach(function(r){
       var perMow=r.st==='EVERY MOW';
       var m=svcMeter(r);
@@ -5368,9 +5368,9 @@ function renderServices(){
       out+='<div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:6px" class="svc-line">'+(perMow?m.last:m.line)+'</div>';
       if(!perMow) out+='<div style="margin-bottom:8px">'+m.bar+'</div>';
       out+='<div style="display:flex;gap:6px">';
-      out+='<a href="'+r.video+'" target="_blank" rel="noopener" style="flex:1;padding:9px;border-radius:8px;'+video+';font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none">&#9654; Video</a>';
-      out+='<button onclick="showTab(\'parts\',document.querySelectorAll(\'.tab\')[3])" style="flex:1;padding:9px;border-radius:8px;'+plain+';font-size:11px;font-weight:700;cursor:pointer">&#128230; Parts</button>';
-      out+='<button onclick="showModal(\'svc\',\''+r.key+'\')" style="flex:0 0 auto;padding:9px 12px;border-radius:8px;background:linear-gradient(135deg,#166534,#14532d);border:none;color:#fff;font-size:11px;font-weight:700;cursor:pointer">&#10003; Log</button>';
+      out+='<a href="'+r.video+'" target="_blank" rel="noopener" style="flex:1;min-height:40px;padding:9px;border-radius:8px;'+video+';font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none">&#9654; Video</a>';
+      out+='<button onclick="showTab(\'parts\',document.querySelectorAll(\'.tab\')[3])" style="flex:1;min-height:40px;padding:9px;border-radius:8px;'+plain+';font-size:11px;font-weight:700;cursor:pointer">&#128230; Parts</button>';
+      out+='<button onclick="showModal(\'svc\',\''+r.key+'\')" style="flex:0 0 auto;min-height:40px;padding:9px 12px;border-radius:8px;background:linear-gradient(135deg,#166534,#14532d);border:none;color:#fff;font-size:11px;font-weight:700;cursor:pointer">&#10003; Log</button>';
       out+='</div></div>';
     });
     out+='</div>';
@@ -5445,8 +5445,8 @@ function renderLog(filter){
       +(x.gain?'<div class="log-gain">'+x.gain+'</div>':'')
       +((function(){var _p=photoOf(x);return _p?'<img src="'+_p+'" onclick="viewPhoto(\''+x.id+'\')" style="margin-top:7px;max-width:120px;max-height:90px;border-radius:8px;border:1px solid var(--border);cursor:pointer;display:block">':'';})())
       +'<div style="display:flex;gap:6px;margin-top:7px">'
-      +'<button onclick="showModal(\'editlog\',\''+x.id+'\')" style="padding:6px 12px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);font-size:10px;font-weight:700;cursor:pointer">&#9999; Edit</button>'
-      +'<button onclick="deleteLog(\''+x.id+'\')" style="padding:6px 12px;border-radius:7px;background:rgba(204,0,0,.12);border:1px solid rgba(204,0,0,.3);color:var(--bad);font-size:10px;font-weight:700;cursor:pointer">&#128465; Delete</button>'
+      +'<button onclick="showModal(\'editlog\',\''+x.id+'\')" style="min-height:40px;padding:6px 14px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">&#9999; Edit</button>'
+      +'<button onclick="deleteLog(\''+x.id+'\')" style="min-height:40px;padding:6px 14px;border-radius:7px;background:rgba(204,0,0,.12);border:1px solid rgba(204,0,0,.3);color:var(--bad);font-size:12px;font-weight:700;cursor:pointer">&#128465; Delete</button>'
       +'</div></div>';
   }).join('');
 }
@@ -8591,13 +8591,15 @@ function toast(msg){
   if(!t){
     t=document.createElement('div');
     t.id='toast';
-    t.style.cssText='position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#143d14;border:1px solid #22c55e;color:#7ee787;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:700;z-index:400;box-shadow:0 6px 20px rgba(0,0,0,.5);max-width:90%;text-align:center;transition:opacity .3s';
+    t.style.cssText='position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#143d14;border:1px solid #22c55e;color:#7ee787;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:700;z-index:800;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.5);width:max-content;max-width:90%;text-align:center;transition:opacity .3s'  /* above every box (.modal-ov 500, .cast-ov 700): at 400 a message was hidden behind the box it was about */;
     document.body.appendChild(t);
   }
   t.innerHTML=msg;
+  var bad=/^\s*\u26a0/.test(msg);   // a warning is red and stays up long enough to read; it used to be the same green as "saved"
+  t.style.background=bad?'#4a1414':'#143d14'; t.style.borderColor=bad?'#ff6262':'#22c55e'; t.style.color=bad?'#ffd9d9':'#7ee787';
   t.style.opacity='1';
   clearTimeout(t._timer);
-  t._timer=setTimeout(function(){ t.style.opacity='0'; }, 3200);
+  t._timer=setTimeout(function(){ t.style.opacity='0'; }, bad?8000:3200);
 }
 
 function deleteLog(id){
@@ -8692,7 +8694,7 @@ function renderInvestment(){
           +'<div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--text);font-family:var(--serif)">'+p.name+'</div>'
           +'<div style="font-size:10px;color:var(--muted)">'+p.date+(p.note?' &middot; '+p.note:'')+'</div></div>'
           +'<div style="font-size:13px;font-weight:700;color:var(--green);font-family:var(--mono);margin:0 10px">'+fmt(p.cost)+'</div>'
-          +'<button onclick="deletePurchase(\''+p.id+'\')" style="background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer">&#10005;</button>'
+          +'<button aria-label="Delete purchase" onclick="deletePurchase(\''+p.id+'\')" style="min-width:40px;min-height:40px;background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer">&#10005;</button>'
           +'</div>';
       }).join('')+'</div>';
     } else {
@@ -10804,24 +10806,14 @@ function fireTvCmd(cmd) {
       .then(function(r) { return r.json(); })
       .then(function(tv) {
         var svc = (tv.state === 'off' || tv.state === 'standby') ? 'turn_on' : 'turn_off';
-        return haFetch('/api/services/media_player/' + svc, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ entity_id: FIRE_TV_ENTITY }),
-          signal: AbortSignal.timeout(10000)
-        });
-      })
+        return haSend('/api/services/media_player/' + svc, { entity_id: FIRE_TV_ENTITY }, 'Fire TV');
+      }).catch(function(){ toast('\u26a0 Fire TV: could not reach the house.'); })
       .then(function() { setTimeout(fireTvOpen, 1500); });
     return;
   }
   if (cmd === 'play_pause' || cmd === 'ff' || cmd === 'rewind') {
     var svcMap = { play_pause: 'media_play_pause', ff: 'media_next_track', rewind: 'media_previous_track' };
-    haFetch('/api/services/media_player/' + svcMap[cmd], {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ entity_id: FIRE_TV_ENTITY }),
-      signal: AbortSignal.timeout(10000)
-    }).then(function() { setTimeout(fireTvOpen, 1000); });
+    haSend('/api/services/media_player/' + svcMap[cmd], { entity_id: FIRE_TV_ENTITY }, 'Fire TV').then(function() { setTimeout(fireTvOpen, 1000); });
     return;
   }
 }
@@ -10943,24 +10935,14 @@ function appleTvCmd(cmd) {
       .then(function(r) { return r.json(); })
       .then(function(tv) {
         var svc = (tv.state === 'off' || tv.state === 'standby') ? 'turn_on' : 'turn_off';
-        return haFetch('/api/services/media_player/' + svc, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ entity_id: APPLE_TV_ENTITY }),
-          signal: AbortSignal.timeout(10000)
-        });
-      })
+        return haSend('/api/services/media_player/' + svc, { entity_id: APPLE_TV_ENTITY }, 'Apple TV');
+      }).catch(function(){ toast('\u26a0 Apple TV: could not reach the house.'); })
       .then(function() { setTimeout(appleTvOpen, 1800); });
     return;
   }
   var svcMap = { play_pause: 'media_play_pause', ff: 'media_next_track', rewind: 'media_previous_track' };
   if (!svcMap[cmd]) return;
-  haFetch('/api/services/media_player/' + svcMap[cmd], {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ entity_id: APPLE_TV_ENTITY }),
-    signal: AbortSignal.timeout(10000)
-  }).then(function() { setTimeout(appleTvOpen, 1200); });
+  haSend('/api/services/media_player/' + svcMap[cmd], { entity_id: APPLE_TV_ENTITY }, 'Apple TV').then(function() { setTimeout(appleTvOpen, 1200); });
 }
 
 var _activeVehicle = localStorage.getItem('hcc_vehicle') || 'merc';
@@ -13260,9 +13242,11 @@ function grdRow(ok, label, detail){
 function grdNamed(list, what){
   return list.length ? list.length + ' ' + what + ': ' + list.map(function(s){ return escHtml(lightName(s).replace(/(\s+(Door|Contact))+$/i, function(m){ return /door/i.test(m) ? ' Door' : ''; })); }).join(', ') : '';
 }
-function guardianNightCheck(){
-  if (!getHaToken()) { grdShow('&#127765; Night Check', 'Connect Beehive on the <b>301 GUARDIAN</b> tab first — then Night Check verifies your doors, garage, locks and lights before bed.'); return; }
-  grdShow('&#127765; Night Check', '<div style="color:var(--muted)">Checking the house…</div>');
+// `away` = the second half of AWAY MODE: the same check, worded for leaving instead of for bed.
+function guardianNightCheck(away){
+  var ttl = away ? '&#128663; Away Mode' : '&#127765; Night Check';
+  if (!getHaToken()) { grdShow(ttl, 'Connect Beehive on the <b>301 GUARDIAN</b> tab first — then Night Check verifies your doors, garage, locks and lights before bed.'); return; }
+  grdShow(ttl, '<div style="color:var(--muted)">Checking the house…</div>');
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ return r.json(); })
   .then(function(states){
@@ -13297,28 +13281,32 @@ function guardianNightCheck(){
     var lights = hccRealLights(states);
     if (lights.length){ any = true; var on = lights.filter(function(l){ return l.state === 'on'; }).length; var lnr = lights.filter(hccNoData).length; if (on || lnr) anyIssue = true; rows += grdRow(on === 0 && lnr === 0, 'Lights', (on === 0 && lnr === 0) ? 'All off' : [grdNamed(lights.filter(function(l){ return l.state === 'on'; }), 'still on'), grdNamed(lights.filter(hccNoData), 'not reporting')].filter(Boolean).join('<br>')); }
     if (!any) rows = '<div style="color:var(--muted)">No door / garage / lock / light sensors in Beehive yet. As you add them, Night Check will report each one here.</div>';
-    var head = any ? (anyIssue ? '<div class="wx-banner wx-caution" style="margin-bottom:10px">&#9888;&#65039; A few things need a look</div>' : '<div class="wx-banner wx-go" style="margin-bottom:10px">&#127769; All closed &amp; off — good night (door locks are not monitored)</div>') : '';
-    grdShow('&#127765; Night Check', head + rows + '<div class="wx-note" style="margin-top:10px">At 10 PM the house turns the lights off by itself, then the grandfather clock reads out the doors and lights.</div>');
+    var head = any ? (anyIssue ? '<div class="wx-banner wx-caution" style="margin-bottom:10px">&#9888;&#65039; A few things need a look</div>' : '<div class="wx-banner wx-go" style="margin-bottom:10px">' + (away ? '&#128663; Lights off, doors and garage closed' : '&#127769; All closed &amp; off — good night') + ' (door locks are not monitored)</div>') : '';
+    grdShow(ttl, head + rows + '<div class="wx-note" style="margin-top:10px">' + (away ? 'The thermostat, the cameras and the hot water pump were left as they are.' : 'At 10 PM the house turns the lights off by itself, then the grandfather clock reads out the doors and lights.') + '</div>');
   })
-  .catch(function(){ grdShow('&#127765; Night Check', 'Couldn\'t reach Beehive — try again on home WiFi.'); });
+  .catch(function(){ grdShow(ttl, 'Couldn\'t reach Beehive — try again on home WiFi.'); });
 }
 
+// 2026-12-23: this looked for an "Away" scene that never existed in Home Assistant, so it had never done anything,
+// and it offered a thermostat setback (the thermostat mode is Jeff's). Now: lights off, then the door and garage check.
 function guardianAwayMode(){
-  if (!getHaToken()) { grdShow('&#128663; Away Mode', 'Connect Beehive on the <b>301 GUARDIAN</b> tab first.'); return; }
-  if (!confirm('Turn on Away Mode? This runs your "Away" scene in Beehive (thermostat setback, lights off, sensors armed).')) return;
-  grdShow('&#128663; Away Mode', '<div style="color:var(--muted)">Activating…</div>');
-  haFetch('/api/states', { signal: AbortSignal.timeout(20000) })
+  var ttl = '&#128663; Away Mode';
+  if (!getHaToken()) { grdShow(ttl, 'Connect Beehive on the <b>301 GUARDIAN</b> tab first.'); return; }
+  if (!confirm('Leaving the house?\n\nThis turns off every light, then checks the doors and the garage.\n\nThe thermostat, the cameras and the hot water pump are left as they are.')) return;
+  grdShow(ttl, '<div style="color:var(--muted)">Turning the lights off…</div>');
+  haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ return r.json(); })
   .then(function(states){
-    var ids = {}; states.forEach(function(s){ ids[s.entity_id] = 1; });
-    var candidates = [['scene','scene.away'],['scene','scene.away_mode'],['scene','scene.leaving'],['script','script.away'],['script','script.away_mode']];
-    var pick = candidates.filter(function(t){ return ids[t[1]]; })[0];
-    if (!pick){ grdShow('&#128663; Away Mode', 'No <b>Away</b> scene found in Beehive yet.<br><br>Create a scene named <b>Away</b> (Settings &rarr; Automations &amp; Scenes &rarr; Scenes) — set the thermostat back, lights off, arm your sensors — and this button will run it.'); return; }
-    haFetch('/api/services/' + pick[0] + '/turn_on', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entity_id: pick[1] }) })
-    .then(function(r){ grdShow('&#128663; Away Mode', r.ok ? '&#9989; Away Mode activated — ran <b>' + pick[1] + '</b>.' : 'Couldn\'t activate — check Beehive.'); loadGuardian(); })
-    .catch(function(){ grdShow('&#128663; Away Mode', 'Couldn\'t reach Beehive.'); });
+    if (!Array.isArray(states)) throw new Error('bad');
+    var ids = hccRealLights(states).filter(function(l){ return l.state === 'on'; }).map(function(l){ return l.entity_id; });
+    if (!ids.length) return;
+    return haSend('/api/services/homeassistant/turn_off', { entity_id: ids }, '', function(){}).then(function(ok){   // told below, in the box
+      if (!ok) throw new Error('refused');
+      return new Promise(function(done){ setTimeout(done, 2500); });   // let the lights report back before they are counted
+    });
   })
-  .catch(function(){ grdShow('&#128663; Away Mode', 'Couldn\'t reach Beehive — try on home WiFi.'); });
+  .then(function(){ guardianNightCheck(true); loadLights(); })
+  .catch(function(){ grdShow(ttl, 'Couldn\'t reach Beehive. The lights may still be on, and the doors were not checked.'); });
 }
 
 function guardianDetails(){
@@ -13331,12 +13319,24 @@ function guardianDetails(){
     + '<button class="btn-full btn-gray" style="margin-top:14px" onclick="openBeehive(\'/lovelace/0\')">Open Beehive Dashboard ↗</button>');
 }
 
+// 2026-12-23: this wrote a note inside Home Assistant and reported "your alert path is working". No phone ever got
+// one. It now sends to the same two phones the smoke and leak alarms use, and claims only what it knows.
+var HCC_ALERT_PHONES = [['Jeff\'s iPhone', 'mobile_app_jeffs_iphone'], ['Angela\'s iPhone', 'mobile_app_angelas_iphone']];
 function guardianTestAlerts(){
-  if (!getHaToken()) { grdShow('&#128276; Test Alerts', 'Connect Beehive on the <b>301 GUARDIAN</b> tab first.'); return; }
-  grdShow('&#128276; Test Alerts', '<div style="color:var(--muted)">Sending a test alert to Beehive…</div>');
-  haFetch('/api/services/persistent_notification/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'HCC Home Guardian', message: '✅ Test alert from the HCC app — your alert path is working.' }) })
-  .then(function(r){ grdShow('&#128276; Test Alerts', r.ok ? '&#9989; Test alert sent — it will show in Beehive notifications (and on any phone running the Home Assistant app).' : 'Couldn\'t send — check your token on 301 GUARDIAN.'); })
-  .catch(function(){ grdShow('&#128276; Test Alerts', 'Couldn\'t reach Beehive — try on home WiFi.'); });
+  var ttl = '&#128276; Test Alerts';
+  if (!getHaToken()) { grdShow(ttl, 'Connect Beehive on the <b>301 GUARDIAN</b> tab first.'); return; }
+  var hr = +new Date().toLocaleString('en-US', { timeZone:'America/Chicago', hour:'2-digit', hourCycle:'h23' });
+  if (hr >= 22 || hr < 6) { grdShow(ttl, 'It is quiet hours at the house (10 PM to 6 AM), so no test was sent. Real smoke, leak and panic alarms still come through.'); return; }
+  if (!confirm('Send a test alert to Jeff\'s and Angela\'s phones now?')) return;
+  grdShow(ttl, '<div style="color:var(--muted)">Sending…</div>');
+  Promise.all(HCC_ALERT_PHONES.map(function(p){
+    return haFetch('/api/services/notify/' + p[1], { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'HCC test alert', message: 'This is only a test from the HCC app. Nothing is wrong at the house.' }) })
+      .then(function(r){ return r.ok; }).catch(function(){ return false; });
+  })).then(function(ok){
+    var all = ok.every(Boolean);
+    grdShow(ttl, HCC_ALERT_PHONES.map(function(p, i){ return grdRow(ok[i], p[0], ok[i] ? 'Sent' : 'Could not send'); }).join('')
+      + '<div class="wx-note" style="margin-top:10px">' + (all ? 'Look for it on both phones. If one of them doesn\'t show it within a minute, that phone would miss a real alarm too: check its Home Assistant app and its notification settings.' : 'A phone that could not be sent to would miss a real alarm too.') + '</div>');
+  });
 }
 
 // ── LIGHTS & PLUGS (Home Guardian) ────────────────────────────────────────
@@ -13345,8 +13345,13 @@ function guardianTestAlerts(){
 // EXCLUDED here so this card can never fire the sprinklers. On/off uses the
 // generic homeassistant.turn_on/off (works for both domains); brightness uses
 // light.turn_on and only shows for dimmable bulbs. All via the /api/ha proxy.
-function haToggleSvc(service, body){
-  return haFetch('/api/services/homeassistant/' + service, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+// Every button that switches something in the house sends through here. 2026-12-23: fetch() counts an error reply as
+// success, so with the house unreachable (the relay answers 502) a garage, light, vacuum or TV button did nothing and
+// said nothing. Resolves true when Home Assistant accepted it, false after telling whoever pressed it.
+function haSend(path, body, what, tell){
+  return haFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), signal: AbortSignal.timeout(25000) })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return true; })
+    .catch(function(){ (tell || toast)('\u26a0 ' + what + ': the house did not confirm it. Check before you press again.'); return false; });
 }
 // Device-config toggles that arrive as switch.* but are settings, not lights.
 // Anchored to the END of the entity_id so a plug legitimately named e.g.
@@ -13373,17 +13378,17 @@ function lightIsDimmable(d){
   return m.some(function(x){ return x && x !== 'onoff'; });
 }
 function lightToggle(entity, on){
-  haToggleSvc(on ? 'turn_on' : 'turn_off', { entity_id: entity }).then(function(){ setTimeout(loadLights, 600); });
+  haSend('/api/services/homeassistant/' + (on ? 'turn_on' : 'turn_off'), { entity_id: entity }, 'Light or plug').then(function(){ setTimeout(loadLights, 600); });
 }
 function lightsAll(on){
   var ids = (window._lights || []).filter(hccIsLight).map(function(l){ return l.entity_id; });
   if (!ids.length) return;
-  haToggleSvc(on ? 'turn_on' : 'turn_off', { entity_id: ids }).then(function(){ setTimeout(loadLights, 700); });
+  haSend('/api/services/homeassistant/' + (on ? 'turn_on' : 'turn_off'), { entity_id: ids }, on ? 'All on' : 'All off').then(function(){ setTimeout(loadLights, 700); });
 }
 function lightsBrightness(pct){
   var ids = (window._dimmable || []).map(function(l){ return l.entity_id; });
   if (!ids.length) return; // only dimmable bulbs; plugs are on/off only
-  haFetch('/api/services/light/turn_on', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entity_id: ids, brightness_pct: pct }) })
+  haSend('/api/services/light/turn_on', { entity_id: ids, brightness_pct: pct }, 'Brightness')
     .then(function(){ setTimeout(loadLights, 700); });
 }
 // ONE list of the house's lights and plugs. The LIGHTS & PLUGS card, Night Check and HOME all read it.
@@ -13694,12 +13699,12 @@ function loadStudio(){
     if (pow.length && pl){
       pl.innerHTML = pow.map(function(s){
         var on = s.state === 'on';
-        var nm = (s.attributes && s.attributes.friendly_name) || s.entity_id;
+        var nm = lightName(s);
         if (hccNoData(s)) return '<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><span style="flex:1;font-weight:700;color:var(--text)">' + escHtml(nm) + '</span><span style="color:var(--muted)">Not reporting</span></div>';
         return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">'
           + '<span style="font-size:18px">' + (on ? '\uD83D\uDFE1' : '\u26AA') + '</span>'
           + '<span style="flex:1;font-size:13px;font-weight:700;color:var(--text)">' + escHtml(nm) + '</span>'
-          + '<button class="btn-full ' + (on ? 'btn-gray' : 'btn-green') + '" style="width:auto;padding:8px 12px;font-size:11px" onclick="studioToggle(\'' + s.entity_id + '\',this)">'
+          + '<button class="btn-full ' + (on ? 'btn-gray' : 'btn-green') + '" style="width:auto;min-height:40px;padding:8px 12px;font-size:11px" onclick="studioToggle(\'' + s.entity_id + '\',this)">'
           + (on ? 'TURN OFF' : 'TURN ON') + '</button></div>';
       }).join('');
       if (pn) pn.textContent = 'The garage door relay is left out on purpose: a toggle here would move the door.';
@@ -13763,15 +13768,8 @@ function studioToggle(entity, btn){
   if (!entity) return;
   var dom = entity.split('.')[0];
   if (btn){ btn.disabled = true; btn.textContent = '\u2026'; }
-  haFetch('/api/services/' + dom + '/toggle', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ entity_id: entity }),
-    signal: AbortSignal.timeout(20000)
-  })
-  .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); })
-  .catch(function(){ /* the refresh below shows the real state either way */ })
-  .then(function(){ setTimeout(loadStudio, 1200); });
+  haSend('/api/services/' + dom + '/toggle', { entity_id: entity }, 'Bench power')
+  .then(function(){ setTimeout(loadStudio, 1200); });   // shows the real state either way
 }
 
 function loadGarage(preFetchedStates){
@@ -13900,25 +13898,18 @@ function garageToggle(action){
   // A switch is a momentary relay (Inching Mode) -- one action, always turn_on, no
   // separate open/close (we don't know current position without a door sensor).
   if (eid.indexOf('switch.') === 0){
-    haFetch('/api/services/switch/turn_on', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entity_id: eid }) })
-    .then(function(){ setTimeout(loadGarage, 2000); })
-    .catch(function(){ alert('Garage command failed — check Beehive connection.'); });
+    haSend('/api/services/switch/turn_on', { entity_id: eid }, 'Garage door', alert.bind(window)).then(function(){ setTimeout(loadGarage, 2000); });
     return;
   }
   var svc = action === 'open' ? 'open_cover' : 'close_cover';
-  haFetch('/api/services/cover/' + svc, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entity_id: eid }) })
-  .then(function(){ setTimeout(loadGarage, 2000); })
-  .catch(function(){ alert('Garage command failed — check Beehive connection.'); });
+  haSend('/api/services/cover/' + svc, { entity_id: eid }, 'Garage door', alert.bind(window)).then(function(){ setTimeout(loadGarage, 2000); });
 }
 
 // ── ROBOT VACUUM (Home Guardian) ──────────────────────────────────────────
 // Controls a HA vacuum.* entity (Sharky). Card hides itself when no vacuum exists.
-function vacSvc(action, body){
-  return haFetch('/api/services/vacuum/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-}
 function vacDo(action){
   var e = window._vacEntity; if (!e) return;
-  vacSvc(action, { entity_id: e }).then(function(){ setTimeout(loadVacuum, 1500); });
+  haSend('/api/services/vacuum/' + action, { entity_id: e }, 'Sharky').then(function(){ setTimeout(loadVacuum, 1500); });
 }
 function loadVacuum(){
   var card = document.getElementById('vacuumCard');
@@ -14023,8 +14014,8 @@ function loadHouseExtras(){
 }
 
 // ── GRANDFATHER CLOCK (Guardian) — 2026-09-24 ─────────────────────────────
-// Reads the two switches + the automation's last_triggered (it only updates when a chime
-// actually fires — conditions passed — so it is a true "last chime" time).
+// Reads the two switches + the automation's last_triggered. That moves every 15 minutes while the
+// clock is on, but with the quarter chimes off nothing plays at :15 or :45. See clockLastChime().
 var CLOCK_IDS = ['input_boolean.grandfather_clock', 'input_boolean.grandfather_clock_quarter_chimes', 'automation.hcc_grandfather_clock',
                  'input_boolean.grandfather_clock_morning_weather'];
 // 6 AM weather (Jeff 2026-09-24 23:26): Jenny reads today's forecast after the 6 o'clock strikes.
@@ -14045,6 +14036,12 @@ function clockRenderSwitches(){
     }).catch(function(){});
   });
 }
+// The time of the last chime that played: with the quarters off, a :15 or :45 run was silent, so step back to the :00 or :30.
+function clockLastChime(triggered, quartersOn){
+  if (!triggered) return null;
+  var t = new Date(triggered);
+  return !quartersOn && t.getMinutes() % 30 >= 15 ? new Date(t.getTime() - 15 * 60000) : t;
+}
 function loadClock(){
   var card = document.getElementById('clockCard'), banner = document.getElementById('clockBanner'), conn = document.getElementById('clockConn');
   if (!getHaToken()){ if (card) card.style.display = 'none'; return; }
@@ -14060,8 +14057,8 @@ function loadClock(){
     var b = document.getElementById('clockBtn');
     if (b){ b.disabled = false; b.className = 'btn-full ' + (on ? 'btn-red' : 'btn-green');
             b.innerHTML = on ? '&#9208;&#65039; Turn clock OFF' : '&#9654;&#65039; Turn clock ON'; }
-    var last = auto && auto.attributes && auto.attributes.last_triggered;
-    var lastTxt = last ? ' &middot; last chime ' + new Date(last).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
+    var last = clockLastChime(auto && auto.attributes && auto.attributes.last_triggered, qOn);
+    var lastTxt = last ? ' &middot; last chime ' + last.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
     if (banner){
       banner.className = 'wx-banner ' + (hccNoData(clock) ? 'wx-caution' : on ? 'wx-go' : 'wx-load');
       banner.innerHTML = hccNoData(clock) ? '&#9888;&#65039; Clock switch not reporting to Beehive (' + clock.state + ')' : ((on ? '&#128368;&#65039; Chiming &mdash; ' + (qOn ? 'every quarter hour' : 'hour and half hour')
@@ -14074,10 +14071,7 @@ function loadClock(){
   });
 }
 function clockToggle(entity){
-  haFetch('/api/services/input_boolean/toggle', { method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ entity_id: entity }) })
-  .then(function(){ setTimeout(loadClock, 800); })
-  .catch(function(){ if (typeof toast === 'function') toast('⚠ Couldn’t reach Beehive'); });
+  haSend('/api/services/input_boolean/toggle', { entity_id: entity }, 'Clock setting').then(function(){ setTimeout(loadClock, 800); });
 }
 // Weather test = run the real 6 AM automation now (skip its conditions): forecast -> sentence -> Jenny.
 function clockWeatherTest(auto){

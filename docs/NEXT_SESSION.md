@@ -30,7 +30,8 @@ The Windows task `HCC Leak Battery Window 7d (once 12-28)` sets both statistics 
 - `Sync-HABackup.ps1` asks for the local copy by name; the audit watches the cloud copy.
 - App walked tab by tab on the TV, iPad and phone. Watering, rain total and cart button fixed (`hcc-v173`); HOME laid out in two columns on the TV, honest HVAC / gas / electric tiles, burn card can no longer show green when the Weather Service is unreachable (`hcc-v174`). What is still open from the walk: `CHANGELOG_ARCHIVE.md`, 12-22 app walk.
 - `hcc-v176` (12-23): ALL ON / ALL OFF no longer touch the hot water pump or garage fan, Night Check names what it found, YARD and its PARTS, UPGRADES, SPECS, DIAGNOSTICS and SERVICES tabs laid out as cards.
-- **First on v177:** the clock card's "last chime" says :15/:45 while quarter chimes are off (`loadClock()` reads the automation's `last_triggered`, which moves every 15 min). Local branch `site-private` waits on Jeff's yes; never push it without one.
+- `hcc-v177` (12-23): AWAY MODE and TEST ALERTS now do what they say; garage, light, vacuum, clock, bench and TV buttons report a command the house did not confirm (`haSend()`); clock card shows the last real chime.
+- Local branch `site-private` waits on Jeff's yes; never push it without one.
 - `hcc-v175`: Inventory stays in the app when the Acer is off, CAR shows only readings with their own send time, YARD says the engine is DOWN, STUDIO lists only doors and motion, burn card goes RED for a wind advisory on or due within 12 hours, WEATHER and STUDIO in two columns on the TV.
 
 ## Waiting, and on what

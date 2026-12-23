@@ -40,7 +40,7 @@ function states(o) {
     E('binary_sensor.smoke_and_co2_smoke_hushed', 'off', { friendly_name: 'Smoke and CO2 Smoke Hushed' }),
     E('binary_sensor.hcc_machines_garage_laptop_online', 'on', { device_class: 'connectivity', friendly_name: 'Garage laptop online' }),
     E('binary_sensor.garage_secure', 'on', { friendly_name: 'Garage secure' }),
-    E('switch.garage_fan', 'off', { friendly_name: 'Garage fan' }),
+    E('switch.garage_fan', 'off', { friendly_name: 'Garage fan  Socket' }),
     E('sensor.hcc_studio_mode', o.pc ? 'record' : 'unavailable', {}),
     E('sensor.hcc_studio_lab_ready', o.pc ? '12 of 15' : 'unavailable', {}),
   ];
@@ -139,7 +139,8 @@ const go = (pg, id) => read(pg, (i) => hccSection(i, document.getElementById('sn
 
     await go(a.pg, 'studio');
     await a.pg.waitForTimeout(1500);
-    const s = await read(a.pg, () => ({ doors: [...document.querySelectorAll('#studioDoorRows > div')].map((d) => d.innerText.replace(/\s+/g, ' ').trim()), pc: (document.getElementById('studioPc') || {}).innerText || '(missing)', banner: document.getElementById('studioBanner').innerText, all: document.getElementById('section-studio').innerText }));
+    const s = await read(a.pg, () => ({ doors: [...document.querySelectorAll('#studioDoorRows > div')].map((d) => d.innerText.replace(/\s+/g, ' ').trim()), pc: (document.getElementById('studioPc') || {}).innerText || '(missing)', banner: document.getElementById('studioBanner').innerText, all: document.getElementById('section-studio').innerText, power: [...document.querySelectorAll('#studioPowerList > div')].map((d) => [d.children[1].textContent, d.querySelector('button').offsetHeight >= 40]) }));
+    must('STUDIO: the fan is named as on HOME, with a button big enough to press', JSON.stringify(s.power) === '[["Garage fan",true]]', s.power);
     must('STUDIO: the door list is the 3 doors/motion sensors only', s.doors.length === 3 && !/Hushed|Battery|laptop|secure/i.test(s.doors.join()), s.doors);
     must('STUDIO: rows read in plain words', /Garage Man Door OPEN/.test(s.doors.join('|')) && /Garage Motion NO MOTION/.test(s.doors.join('|')), s.doors);
     must('STUDIO: studio PC off is said once, calmly, and is not a fault', /off or away/.test(s.pc) && !/not reporting/i.test(s.banner), [s.pc, s.banner]);
@@ -155,6 +156,13 @@ const go = (pg, id) => read(pg, (i) => hccSection(i, document.getElementById('sn
     });
     must('YARD/HISTORY: a logged price is readable on its white card (4.5:1)', h.ratio >= 4.5, h);
     must('YARD/HISTORY: no lone dashes where a price or part would be', h.rows > 5 && h.dashes === 0, h);
+
+    // 2026-12-23: Edit and Delete were 28 px tall and the purchase X was 13 by 21, on a phone, next to each other.
+    const hb = await read(a.pg, () => {
+      S.log = [{ id: 'm', type: 'mow', date: '2026-08-01', hrs: 1, title: 'Test mow' }]; renderLog('ALL'); showTab('history');
+      return [...document.querySelectorAll('#logEntries button, #invByYear button')].map((b) => { const r = b.getBoundingClientRect(); return [b.getAttribute('aria-label') || b.textContent.trim(), Math.round(r.width), Math.round(r.height)]; });
+    });
+    must('YARD/HISTORY: Edit, Delete and the purchase X are at least 40 px', hb.length === 3 && hb.every((x) => x[1] >= 40 && x[2] >= 40), hb);
 
     must('nothing was sent to the house', a.writes.length === 0, a.writes);
     must('no page errors', a.errs.length === 0, a.errs);

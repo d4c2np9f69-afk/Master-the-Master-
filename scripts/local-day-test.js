@@ -21,7 +21,7 @@ const ok = (name, got, want) => {
 const EVE = '2026-12-22T19:30:00', AM = '2026-12-22T11:30:00', TODAY = '2026-12-22';
 if (new Date(EVE).toISOString().slice(0, 10) !== '2026-12-23') { console.log('FAIL this machine did not take the Central time zone, so nothing here would mean anything'); process.exit(1); }
 
-const code = readPage(DIR, ['var RESTORATION', 'var VLOG', 'var RULES']);
+const code = readPage(DIR, ['var RESTORATION', 'var VLOG', 'var RULES', 'var CLOCK_IDS']);
 function page(clock, fields) {
   const { w, els } = openPage(code, { clock, fields }), out = {};
   Object.assign(w, { renderAll() {}, renderInvestment() {}, pushMeterReading() {}, pendingPhoto: null,
@@ -69,8 +69,23 @@ ok('typed 12-22 and a box mow that evening are one mow', mows(['2026-12-22'], ['
 ok('typed 12-22 and a box mow on the afternoon of 12-20 are two mows', mows(['2026-12-22'], ['2026-12-20T15:00:00']), 2);
 ok('an entry already saved a day ahead still covers its own box mow', mows(['2026-12-23'], ['2026-12-22T18:40:00']), 1);
 
+// the clock card runs loadClock() itself: the automation runs every 15 minutes, but with the quarters off :15 and :45 are silent
+const chime = async (utc, quarters) => {
+  const { w, els } = page(AM), st = { 'input_boolean.grandfather_clock': 'on', 'input_boolean.grandfather_clock_quarter_chimes': quarters };
+  Object.assign(w, { getHaToken: () => 'x', clockRenderSwitches() {}, hccNoData: () => false, hccLiveBadge() {}, AbortSignal,
+    haFetch: async (u) => { const id = u.split('/').pop(); return { ok: true, json: async () => ({ entity_id: id, state: st[id] || 'on', attributes: { last_triggered: utc } }) }; } });
+  w.loadClock(); await new Promise((r) => setTimeout(r, 20));
+  return (/last chime ([\d:]+)/.exec(els.clockBanner.innerHTML) || [])[1];
+};
+(async () => {
+ok('quarters off, 9:45 run: the last chime was 9:30', await chime('2026-12-22T15:45:00.2Z', 'off'), '9:30');
+ok('quarters off, 9:15 run: the last chime was 9:00', await chime('2026-12-22T15:15:00.2Z', 'off'), '9:00');
+ok('quarters off, 9:30 run: the last chime was 9:30', await chime('2026-12-22T15:30:00.2Z', 'off'), '9:30');
+ok('quarters on, 9:45 run: the last chime was 9:45', await chime('2026-12-22T15:45:00.2Z', 'on'), '9:45');
+
 // the pattern itself must not come back anywhere in the page
 ok('nothing in the page cuts a day out of a UTC time', (html.match(/toISOString\(\)\s*\.\s*(slice|substr|substring|split)\(/g) || []).length, 0);
 
 console.log(fails ? '\nFAIL ' + fails + ' of ' + ran : '\nPASS all ' + ran);
 process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -30,7 +30,7 @@ const sfx = src.match(/var LIGHT_CONFIG_SUFFIX = (\/.*\/);/);
 if (!sfx) { console.error('✗ lights-exclusion-test: LIGHT_CONFIG_SUFFIX not found'); process.exit(1); }
 const app = new Function(sfx[0] + '\n'
   + ['lightIsIrrigation', 'hccIsGroup', 'hccLightsAndPlugs', 'hccIsLight', 'hccRealLights', 'lightName', 'lightsAll'].map(cut).join('\n')
-  + '\nvar sent = null, window = {}; function loadLights(){} function haToggleSvc(svc, body){ sent = { svc: svc, ids: body.entity_id }; return { then: function(){} }; }'
+  + '\nvar sent = null, window = {}; function loadLights(){} function haSend(p, body){ sent = { svc: p.split("/").pop(), ids: body.entity_id }; return { then: function(){} }; }'
   + '\nreturn { list: hccLightsAndPlugs, lights: hccRealLights, name: lightName, all: function(states, on){ window._lights = hccLightsAndPlugs(states); lightsAll(on); return sent; } };')();
 
 const st = (id, a) => ({ entity_id: id, state: 'on', attributes: a || {} });

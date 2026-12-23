@@ -208,7 +208,8 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
     });
 
     // Ground truth taken from the live payload itself, not from the app's own opinion.
-    const fname = (o) => ((o.attributes || {}).friendly_name || o.entity_id);
+    // the name as HOME shows it too: one space between words, and no "Socket" on the end
+    const fname = (o) => ((o.attributes || {}).friendly_name || o.entity_id).replace(/\s+/g, ' ').replace(/ Socket( \d+)?$/i, '').trim();
     const benchish = (o) => {
       const id = o.entity_id, fn = String((o.attributes || {}).friendly_name || '').toLowerCase();
       const re = /garage|(^|[^a-z])shed([^a-z]|$)|bench|workshop|studio/;   // the word shed, not "hushed"
@@ -226,6 +227,7 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
     ok(shown.buttons.length === expectPower.length &&
        shown.buttons.every((t) => t === 'TURN ON' || t === 'TURN OFF'),
        'each one has exactly one ON/OFF control (' + shown.buttons.join('|') + ')');
+    ok(!/socket/i.test(shown.powerText), 'no name ends in "Socket", the same as on HOME');
     // THE ONE-MOTOR RULE, now checked against the real house instead of a fixture: the door
     // relay, the camera's motion switch and the mesh repeater must never appear as bench power.
     // A toggle next to the door opener would MOVE JEFF'S GARAGE DOOR from the studio tab.
