@@ -70,9 +70,15 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
   // .card-title is text-transform:uppercase, so compare case-insensitively — asserting
   // the source casing here failed 5 of 6 on the first run against a tab that was fine.
   const txt = (await sec.innerText()).toUpperCase();
-  for (const s of ['Garage Repair Studio', 'hcc-mic-on', 'Monitor Tree',
-                   'Printable Sheets', 'Owed Before This Is Done']) {
+  for (const s of ['Garage Repair Studio', 'Mic & Speaker', 'LCS USB Audio', 'iDea W200', 'Monitor Tree',
+                   'Left Before Go-Live', 'VGA cable']) {
     ok(txt.includes(s.toUpperCase()), 'the tab renders "' + s + '"');
+  }
+  // 2026-12-22: the page still showed the plan from before the lab was built (docs/projects/LAB_GO_LIVE.md is
+  // the current one), and "printable sheets" that were bare file paths nobody can open from a phone.
+  for (const s of ['hcc-mic-on', 'pink jack', 'Not Yet Proven', 'One Command At Hookup', 'Owed Before This Is Done',
+                   'Printable Sheets', '.html', '192.168.']) {
+    ok(!txt.includes(s.toUpperCase()), 'superseded: the tab no longer shows "' + s + '"');
   }
   // The bench-power and door cards are display:none until a token exists, and innerText
   // skips hidden subtrees — so they are asserted as PRESENT, not as rendered text.
@@ -121,13 +127,13 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
   ok(await psec.isVisible(), 'the section still renders at 390px phone width');
   ok(!(await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)),
      'no horizontal page scroll at 390px');
-  // The repo paths in the Sheets card are long single tokens. Without wrapping they are
-  // CLIPPED on his phone (measured scrollWidth 371 vs clientWidth 352 on 11-11) — he could
-  // not read the filename he is supposed to open. This asserts they wrap.
-  ok(await phone.evaluate(() => {
-      const d = document.getElementById('studioSheets');
-      return !!d && d.scrollWidth <= d.clientWidth + 1;
-    }), 'the Sheets card file paths WRAP at 390px instead of being clipped');
+  // Nothing in the tab may be CLIPPED on his phone (11-11: a long path was 371 wide in a 352 box), and the
+  // cards keep the same side margin as every other section (12-22: they ran edge to edge).
+  ok(await phone.evaluate(() => [...document.querySelectorAll('#section-studio .card')].filter((c) => c.offsetParent)
+      .every((c) => c.scrollWidth <= c.clientWidth + 1)), 'no studio card is clipped at 390px');
+  ok(await phone.evaluate(() => [...document.querySelectorAll('#section-studio .card')].filter((c) => c.offsetParent)
+      .every((c) => { const r = c.getBoundingClientRect(); return r.left >= 8 && r.right <= innerWidth - 8; })),
+     'studio cards keep a side margin at 390px');
   await phone.screenshot({ path: path.join(SHOT, 'studio-390.png'), fullPage: true });
   await phone.close();
 
@@ -205,7 +211,8 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
     const fname = (o) => ((o.attributes || {}).friendly_name || o.entity_id);
     const benchish = (o) => {
       const id = o.entity_id, fn = String((o.attributes || {}).friendly_name || '').toLowerCase();
-      return /garage|shed|bench|workshop|studio/.test(id) || /garage|shed|bench|workshop|studio/.test(fn);
+      const re = /garage|(^|[^a-z])shed([^a-z]|$)|bench|workshop|studio/;   // the word shed, not "hushed"
+      return re.test(id) || re.test(fn);
     };
     const expectPower = live.filter((o) => /^(switch|light)\./.test(o.entity_id) && benchish(o)
       && !/door_opener|_opener$|motion_detection|_repeater$/.test(o.entity_id));

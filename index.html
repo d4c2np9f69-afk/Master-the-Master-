@@ -173,7 +173,7 @@ html.light #section-yard .sec-hdr-label{color:var(--a-yard);}
 html.light .hcc-tile-name{color:#241f17;}
 html.light .hcc-module-name{color:#241f17;}
 html.light .hdr-btn.outline{background:rgba(60,45,15,.06);color:#3a3024;}
-html.light .tab{color:rgba(40,32,20,.42);}             /* inactive YARD tabs */
+html.light .tab{color:var(--muted);}                   /* inactive YARD tabs (was 42% ink, too pale to read) */
 html.light .tab.active{color:#1c180f;border-bottom-color:var(--a-yard);} /* was #fff on #fff */
 html.light .sv{color:#2e2820;}
 /* .main-meter is an always-black LCD-style panel (both themes) — keep its text
@@ -205,9 +205,9 @@ html.light .footer p{color:#9a917f;}
 html.light .wu-badge-stars{color:var(--gold);}
 html.light .hour-meter-box{background:#23201a;border-color:rgba(0,0,0,.25);} /* keep LCD look */
 html.light .sensor-row{background:rgba(60,45,15,.05);border-color:rgba(70,55,25,.14);}
-html.light .sensor-row span:first-child{color:#241f17;}
+html.light .sensor-row > span:first-child{color:#241f17;}
 html.light .hist-table th{color:#2e2820;}
-html.light .diag-desc{color:#3a342a;}
+html.light .diag-desc,html.light .upg-desc{color:#3a342a;}
 html.light .hs-neutral{color:#241f17;}
 html.light .hs-label{color:rgba(40,32,20,.6);}
 html.light .wx-load{background:rgba(60,45,15,.05);}     /* faint banner bg on white */
@@ -706,7 +706,7 @@ body.hmap-on .cart-fab{display:none !important}
   font-size:clamp(8px,1.7vw,20px);font-weight:700;letter-spacing:.6px;text-transform:uppercase;
   color:rgba(247,229,196,.8);text-shadow:0 1px 6px rgba(0,0,0,.8);
 }
-.car-hero-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(5px,1.3vw,13px)}
+.car-hero-btns{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(5px,1.3vw,13px)}
 .car-hero-btn{
   /* min-height 44px is Apple's tap-target guideline and NOT optional here.
      These came out 24px tall on a 390px phone, which is reachable in code but
@@ -723,8 +723,6 @@ body.hmap-on .cart-fab{display:none !important}
 }
 .car-hero-btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(0,0,0,.4)}
 .car-hero-btn:active{opacity:.8;transform:none}
-.chb-lock{background:rgba(34,197,94,.2);border-color:rgba(34,197,94,.4);color:#86efac}
-.chb-unlock{background:rgba(255,98,98,.2);border-color:rgba(255,98,98,.4);color:#ffa8a8}
 .sec-hero-car img{object-fit:cover;object-position:center top}
 .sec-hero-car .sec-hero-overlay{
   background:linear-gradient(to bottom,rgba(0,0,0,.5) 0%,rgba(0,0,0,.1) 40%,transparent 65%);
@@ -756,8 +754,8 @@ html.light .car-pick.active{background:rgba(90,101,119,.08)}
 .car-tabs::-webkit-scrollbar{display:none}
 .car-tab{
   flex:0 0 auto;padding:12px 13px;
-  font-size:9px;font-weight:900;letter-spacing:1.6px;
-  color:var(--dim);background:none;border:none;
+  font-size:10px;font-weight:900;letter-spacing:1.4px;
+  color:var(--muted);background:none;border:none;
   white-space:nowrap;border-bottom:3px solid transparent;
   transition:color .15s,border-color .15s;
   font-family:inherit;cursor:pointer;
@@ -767,11 +765,12 @@ html.light .car-tabs{background:#fff}
 .car-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .car-stat{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 12px;text-align:center}
 .car-stat-icon{font-size:22px;margin-bottom:4px}
+.car-age{display:block;font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:2px}
 .car-stat-val{font-size:18px;font-weight:800;color:var(--text);font-family:var(--mono)}
 .car-stat-lbl{font-size:9px;font-weight:700;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase;margin-top:2px}
 .car-tire-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;max-width:280px;margin-left:auto;margin-right:auto}
 .car-tire{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);padding:10px;text-align:center}
-.car-tire-pos{font-size:8px;font-weight:800;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase}
+.car-tire-pos{font-size:9px;font-weight:800;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase}
 .car-tire-val{font-size:16px;font-weight:800;color:var(--text);margin-top:2px}
 .yard-hero-title{
   font-family:var(--serif);
@@ -1307,8 +1306,8 @@ html.light .mapadj-btn{background:rgba(255,255,255,.10);border-color:rgba(255,25
 /* Quick-nav section jump buttons */
 .sec-jump-bar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px 2px}
 .sec-jump-btn{flex:1;min-width:110px;padding:10px 8px;border-radius:10px;font-size:11px;font-weight:800;letter-spacing:1px;border:1px solid transparent;font-family:inherit;cursor:pointer}
-.sec-jump-wx{background:rgba(56,189,248,.1);color:#38bdf8;border-color:rgba(56,189,248,.25)}
-.sec-jump-irr{background:rgba(34,197,94,.1);color:#22c55e;border-color:rgba(34,197,94,.25)}
+.sec-jump-wx{background:rgba(56,189,248,.1);color:var(--info);border-color:rgba(56,189,248,.25)}
+.sec-jump-irr{background:rgba(34,197,94,.1);color:var(--ok);border-color:rgba(34,197,94,.25)}
 
 /* ── TABS (Yard section) ────────────────────────────────────────────────── */
 .tabs{
@@ -1321,7 +1320,7 @@ html.light .mapadj-btn{background:rgba(255,255,255,.10);border-color:rgba(255,25
 .tab{
   flex:0 0 auto;padding:12px 13px;
   font-size:9.5px;font-weight:900;letter-spacing:1.8px;
-  color:rgba(255,255,255,.28);background:none;border:none;
+  color:var(--muted);background:none;border:none;
   white-space:nowrap;border-bottom:3px solid transparent;
   transition:color .15s,border-color .15s;
   font-family:inherit;cursor:pointer;
@@ -1456,20 +1455,20 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .health-box{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:10px}
 .health-lbl{font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
 .health-val{font-size:20px;font-weight:800;color:var(--text);margin-top:4px}
-.health-bar{height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin-top:6px}
+.health-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:6px}
 .health-fill{height:100%;border-radius:3px}
-.stat-boxes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.stat-boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat-box{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:10px}
 .stat-lbl{font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-top:2px}
 .stat-num{font-size:20px;font-weight:800;color:var(--text)}
 .vgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
 .vbtn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;cursor:pointer;padding:9px 6px;border-radius:8px;font-size:11px;font-weight:700;font-family:inherit;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text)}
-.vbtn.v-am{border-color:rgba(255,153,0,.4);color:#ff9900}
-.vbtn.v-hd{border-color:rgba(247,130,22,.4);color:#f78216}
-.vbtn.v-toro{border-color:rgba(212,175,55,.4);color:var(--gold)}
-.vbtn.v-eb{border-color:rgba(134,80,172,.4);color:#8650ac}
-.vbtn.v-wm{border-color:rgba(0,113,206,.4);color:#0071ce}
-.vbtn.v-yt{border-color:rgba(255,0,0,.4);color:#ff3b3b}
+.vbtn.v-am{border-color:rgba(255,153,0,.4)}
+.vbtn.v-hd{border-color:rgba(247,130,22,.4)}
+.vbtn.v-toro{border-color:rgba(212,175,55,.4)}
+.vbtn.v-eb{border-color:rgba(134,80,172,.4)}
+.vbtn.v-wm{border-color:rgba(0,113,206,.4)}
+.vbtn.v-yt{border-color:rgba(255,0,0,.4)}
 .filter-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .upg-btns{display:flex;gap:8px;margin-top:8px}
 .upg-btn{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;cursor:pointer;padding:9px 6px;border-radius:8px;font-size:11px;font-weight:700;font-family:inherit;border:none}
@@ -1477,6 +1476,12 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .upg-btn.upg-gray{background:rgba(255,255,255,.07);color:var(--muted);border:1px solid var(--border)}
 .status-ok{background:linear-gradient(135deg,rgba(34,197,94,.15),rgba(34,197,94,.04));border-color:rgba(34,197,94,.4)!important}
 .status-text{font-size:12px;font-weight:700}
+/* Equipment Status banner: one row, dot beside the text. Only the colour changes with the state. */
+.eq-status{display:flex;align-items:center;gap:9px;border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px;color:var(--ok)}
+.eq-status .status-dot{flex:0 0 auto;background:currentColor;animation:none}
+.eq-status.st-ok{background:rgba(34,197,94,.10);border-color:rgba(34,197,94,.4)}
+.eq-status.st-warn{color:var(--warn);background:rgba(255,210,74,.10);border-color:rgba(255,210,74,.45)}
+.eq-status.st-bad{color:var(--bad);background:rgba(255,98,98,.10);border-color:rgba(255,98,98,.45)}
 .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 8px rgba(34,197,94,.6)}50%{box-shadow:0 0 14px rgba(34,197,94,.95)}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;padding:4px 0 10px}
@@ -1484,8 +1489,14 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .sensor-grid{display:grid;grid-template-columns:1fr;gap:7px;margin-bottom:12px}
 .sensor-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}
-.sensor-row span:first-child{color:#e2e2e2;font-weight:700}
-.sensor-row span:last-child{text-align:right;font-size:13px;font-weight:800}
+.sensor-row > span:first-child{color:#e2e2e2;font-weight:700}
+.sensor-row > span:last-child{text-align:right;font-size:13px;font-weight:800}
+/* Box not reporting: the rows are its LAST report, so they stop looking live. .keep = a saved record, true either way. */
+.sensor-grid.is-stale .sensor-row:not(.keep) > span:last-child{color:var(--muted);font-weight:500}
+.sensor-note{font-size:12px;line-height:1.5;color:var(--warn);background:rgba(255,180,84,.08);border:1px solid rgba(255,180,84,.35);border-radius:10px;padding:9px 11px}
+.hc-chip{flex:1;min-width:70px;text-align:center;padding:7px 4px;border-radius:8px;font-size:11.5px;font-weight:700;border:1px solid var(--border);background:var(--card2);color:var(--muted)}
+.hc-chip.ok{background:rgba(34,197,94,.14);color:var(--ok);border-color:rgba(34,197,94,.35)}
+.hc-chip.bad{background:rgba(255,98,98,.12);color:var(--bad);border-color:rgba(255,98,98,.35)}
 .sensor-alert{border-radius:10px;padding:10px 12px;font-size:12px;font-weight:900;text-align:center;margin:8px 0;border:1px solid var(--border);background:rgba(255,255,255,.04)}
 .sensor-alert.ok{color:var(--green);border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.08)}
 .sensor-alert.warn{color:#ffd24a;border-color:rgba(255,210,74,.35);background:rgba(255,210,74,.06)}
@@ -1507,6 +1518,16 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .td-part{color:var(--gold);font-size:11px;font-weight:700}
 .td-cost{color:var(--green);font-size:11px;font-weight:800;white-space:nowrap}
 .td-note{color:var(--muted);font-size:11px;line-height:1.4}
+/* Maintenance history on a phone: five columns do not fit, the Notes column was cut off. Stack each row. */
+@media(max-width:600px){
+  .hist-stack thead{display:none}
+  .hist-stack tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--border)}
+  .hist-stack td{padding:0;border-bottom:none}
+  .hist-stack td:empty{display:none}
+  .hist-stack .td-date{grid-column:1;grid-row:1}
+  .hist-stack .td-cost{grid-column:2;grid-row:1}
+  .hist-stack .td-svc,.hist-stack .td-part,.hist-stack .td-note{grid-column:1/-1}
+}
 /* Parts / parts diagram cards */
 .part-card{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:10px;margin-bottom:7px}
 .part-header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}
@@ -1524,7 +1545,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .spec-list{list-style:none;margin:0;padding:0}
 .spec-list li{display:flex;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);line-height:1.4}
 .spec-list li:last-child{border-bottom:none}
-.spec-section-hdr{font-size:9px;font-weight:600;letter-spacing:2px;color:rgba(192,57,43,.8);text-transform:uppercase;padding:12px 0 4px;margin:0;font-family:var(--serif)}
+.spec-section-hdr{font-size:11px;font-weight:800;letter-spacing:1.6px;color:var(--bad);text-transform:uppercase;padding:12px 0 4px;margin:0;font-family:var(--serif)}
 .log-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .log-icon{font-size:16px;flex-shrink:0;margin-top:1px}
 .log-date{font-size:10px;color:#ccc;font-weight:700;margin-bottom:2px}
@@ -1538,6 +1559,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .mbtn.primary{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff}
 .mbtn.secondary{background:rgba(255,255,255,.06);color:#ccc;border:1px solid var(--border)!important}
 .fbtn{background:var(--card2);border:1px solid var(--border);color:var(--muted);padding:8px;border-radius:8px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
+.fbtn.active{background:var(--text);border-color:var(--text);color:var(--bg)}
 /* Modal */
 .modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:500;align-items:flex-end;justify-content:center}
 .modal-ov.show{display:flex}
@@ -1598,7 +1620,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
   .hdr-specs{grid-template-columns:repeat(6,1fr)}
   .vgrid{grid-template-columns:repeat(4,1fr)}
   .wx-grid{grid-template-columns:repeat(3,1fr)}
-  .health-grid,.stat-boxes{grid-template-columns:repeat(4,1fr)}
+  .health-grid{grid-template-columns:repeat(4,1fr)}
   .hcc-tile-grid{grid-template-columns:repeat(4,1fr)}
 }
 /* Camera grid */
@@ -1838,6 +1860,7 @@ html.light .fc-today .fc-day-name{color:#8a6d12}
   border:1px solid rgba(255,255,255,.09)}
 .nws-instr-h{font-size:9px;font-weight:800;letter-spacing:.7px;opacity:.75;margin-bottom:4px}
 .nws-instr-b{font-size:11px;line-height:1.5;white-space:pre-wrap}
+.nws-facts{font-size:12px;font-weight:700;line-height:1.45;margin:5px 0 3px}
 html.light .nws-alert-card.nws-clear{background:#fff;border:1px solid rgba(34,197,94,.35);
   box-shadow:0 2px 10px rgba(20,120,60,.06)}
 html.light .nws-alert-card.nws-clear .nws-alert-title{color:#15803d}
@@ -1971,6 +1994,14 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   #tstatCard{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);column-gap:32px;align-items:center}
   #tstatCard > .card-title,#tstatCard > .wx-banner{grid-column:1 / -1}
   #tstatCard .ts-photo{margin:0}
+  /* WEATHER: the right column leads with what changes (burn, station), then the links. The phone and the
+     kitchen iPad keep the written order. The ten days show as two rows of five, so none hide off the edge. */
+  #wxTvRight{display:flex;flex-direction:column}
+  #wxTvRight > #burnCard{order:-2}
+  #wxTvRight > #wxStationCard{order:-1}
+  #wxFcGrid.fc-scroll{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
+  #wxFcGrid .fc-day{min-width:0}
+  .tv-col .wx-layers{flex-wrap:wrap;overflow:visible}   /* the last button was cut off at the column edge */
 }
 
 /* ── WIDE-SCREEN RESPONSIVE (tablet / web / TV / Fire TV) ─────────────── */
@@ -2380,8 +2411,6 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <span class="car-hero-lockstate" id="carHeroLockState">&#128274; &mdash;</span>
       </div>
       <div class="car-hero-btns">
-        <button class="car-hero-btn chb-lock" onclick="carLockCmd('lock')">&#128274; LOCK</button>
-        <button class="car-hero-btn chb-unlock" onclick="carLockCmd('unlock')">&#128275; UNLOCK</button>
         <button class="car-hero-btn chb-flash" onclick="carFlashLights()">&#128261; FLASH</button>
       </div>
     </div>
@@ -3268,6 +3297,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
     </div>
 
+    <!-- Two columns at 1200px and up (.tv-2col, see HOME); below that these wrappers do nothing. 2026-12-22 -->
+    <div class="tv-2col"><div class="tv-col">
     <!-- ══════ LIVE RADAR — promoted to the top of WEATHER 2026-08-29 ══════
          Jeff's kitchen iPad sits on this view all day, so radar + forecast lead
          the section. The NWS alert panel stays ABOVE them (his call: "any
@@ -3406,14 +3437,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
     </div>
 
-    <!-- WEATHER CONDITIONS AT 301 (mowing/soil metrics moved to YARD) -->
-    <div class="card cat-weather" id="wxConditionsCard">
-      <div class="card-title">&#127780; Weather Conditions at 301</div>
-      <!-- The 8 live condition cells moved onto the hero photo (08-06). Kept
-           here as a comment so it's obvious where they went, not duplicated. -->
-      <div id="wxStationNote" class="wx-note"></div>
-      <button class="btn-full btn-gray" onclick="loadWeather()">&#128260; Refresh Weather</button>
-    </div>
+    <!-- WEATHER CONDITIONS AT 301 was a card here. Its cells moved onto the hero photo 08-06, which left a title over
+         one button; the button and the station note went to the Weather Station card on 2026-12-22. -->
 
     <!-- MY STATION — 2026-09-15. Jeff's Ambient Weather console (KTNWHITE21) was NEVER in Home
          Assistant: until tonight its data only reached this app second-hand through Weather
@@ -3432,6 +3457,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
          stRender() still writes the st* ids defensively - they simply no longer
          exist, and set() no-ops on a missing element. Do not re-add this card. -->
 
+    </div><div class="tv-col" id="wxTvRight">
     <!-- SPOTTER NETWORK -->
     <div class="card cat-weather" id="wxSpotterCard">
       <div class="card-title">&#127755; Storm Spotter &bull; Spotter Network</div>
@@ -3462,7 +3488,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
            into a paid-app landing page. The claim it carried — "plays the free live
            KIG79 stream" — was no longer true. KIG79 has no working free stream
            anywhere (verified 08-29). It now jumps to the Emergency Audio card. -->
-      <div class="wx-note" style="margin-top:8px">Emergency Audio jumps to the scanner &amp; NWS card below &bull; Spotter Network opens your spotter site &bull; Report to mPING opens the official NOAA app to submit precip reports</div>
+      <div class="wx-note" style="margin-top:8px">Emergency Audio jumps to the scanner &amp; NWS card &bull; Spotter Network opens your spotter site &bull; Report to mPING opens the official NOAA app to submit precip reports</div>
     </div>
 
     <!-- mPING REPORT — direct link to the official NOAA/OU mPING app (in-app submit is not permitted by NSSL) -->
@@ -3486,7 +3512,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div>
 
     <!-- WEATHER STATION -->
-    <div class="card cat-weather">
+    <div class="card cat-weather" id="wxStationCard">
       <div class="card-title">&#128202; Weather Station</div>
       <ul class="spec-list">
         <li><span class="sk">Station ID</span><span class="sv">KTNWHITE21</span></li>
@@ -3509,6 +3535,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         </div>
       </div>
       <a href="https://www.wunderground.com/dashboard/pws/KTNWHITE21" target="_blank" rel="noopener" class="btn-full btn-gray" style="margin-top:10px;display:block;text-align:center;text-decoration:none">&#128202; Open Station Dashboard</a>
+      <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadWeather()">&#128260; Refresh Weather</button>
+      <div id="wxStationNote" class="wx-note"></div>
     </div>
 
     <!-- BRUSH BURN CONDITIONS -->
@@ -3518,6 +3546,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div id="burnBody"></div>
       <button class="btn-full btn-gray" style="margin-top:10px" onclick="loadWeather()">&#128260; Refresh Conditions</button>
     </div>
+    </div></div><!-- /tv-2col -->
 
   </div>
 </div>
@@ -3683,7 +3712,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 
   <!-- Quick jumps to related sections -->
   <div class="sec-jump-bar">
-    <button class="sec-jump-btn sec-jump-wx" onclick="hccSection('weather',document.getElementById('snav-weather'));setTimeout(function(){hccScroll('wxConditionsCard')},50)">&#9925; WEATHER</button>
+    <button class="sec-jump-btn sec-jump-wx" onclick="hccSection('weather',document.getElementById('snav-weather'));">&#9925; WEATHER</button>
     <button class="sec-jump-btn sec-jump-irr" onclick="hccSection('irrigation',document.getElementById('snav-yard'));setTimeout(function(){hccScroll('irrigationCard')},50)">&#128688; IRRIGATION</button>
   </div>
 
@@ -3794,14 +3823,16 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   <div class="card cat-sensor">
     <div class="card-title">&#128225; Engine Hour Sensor Data</div>
     <div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.5">Pulls engine hours, battery, RPM, GPS distance, and mowing speed from the WiFi/GPS sensor. Hours = your last hour-meter reading plus the engine time the box has counted since. A reading entered on any device updates every device.</div>
-    <div class="sensor-grid">
+    <div class="sensor-grid" id="sensorGrid">
+      <!-- The ONE place this card says the box is quiet (12-22: it said so three times and still showed old values as live). -->
+      <div id="sensorHealthNote" class="sensor-note" style="display:none"></div>
       <div class="sensor-row"><span>&#9889; Battery Voltage</span><span id="sensorBatt">&mdash;</span></div>
       <div id="sensorBatteryAlert" class="sensor-alert">Battery status waiting for sensor</div>
       <div class="sensor-row"><span>&#10084; Battery Health</span><span id="sensorBattHealth">&mdash;</span></div>
       <div class="sensor-row"><span>&#128267; Start Reliability</span><span id="sensorStartReliability">&mdash;</span></div>
       <div class="sensor-row"><span>&#9881; Engine RPM (peak / avg)</span><span id="sensorRpm">&mdash;</span></div>
-      <div class="sensor-row"><span>&#128752; GPS Distance (Total)</span><span id="sensorDist">&mdash;</span></div>
-      <div class="sensor-row"><span>&#128752; GPS Distance (This Mow)</span><span id="sensorDistSession">&mdash;</span></div>
+      <div class="sensor-row keep"><span>&#128752; GPS Distance (Total)</span><span id="sensorDist">&mdash;</span></div>
+      <div class="sensor-row keep"><span>&#128752; GPS Distance (Last Mow)</span><span id="sensorDistSession">&mdash;</span></div>
       <div class="sensor-row"><span>&#128168; GPS Speed</span><span id="sensorSpeed">&mdash;</span></div>
       <div class="sensor-row"><span>&#128205; Last Location</span><span id="sensorLoc">&mdash;</span></div>
       <div class="sensor-row"><span>&#128208; Pitch / Roll</span><span><span id="sensorPitch">&mdash;</span> / <span id="sensorRoll">&mdash;</span></span></div>
@@ -3810,14 +3841,15 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="sensor-row"><span>&#9888; Tip Risk</span><span id="sensorTip">&mdash;</span></div>
       <div class="sensor-row"><span>&#128246; WiFi Signal</span><span id="sensorWifi">&mdash;</span></div>
       <div class="sensor-row"><span>&#127777; ESP Temp</span><span id="sensorTemp">&mdash;</span></div>
-      <div style="margin:10px 0 4px;font-size:11px;letter-spacing:.12em;color:#8b93a1;font-weight:700;">SENSOR HEALTH</div>
-      <div id="healthStrip" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-        <span id="hcMpu"  style="flex:1;min-width:70px;text-align:center;padding:7px 4px;border-radius:8px;font-size:11.5px;font-weight:700;background:#23262e;color:#8b93a1;">MPU &mdash;</span>
-        <span id="hcGps"  style="flex:1;min-width:70px;text-align:center;padding:7px 4px;border-radius:8px;font-size:11.5px;font-weight:700;background:#23262e;color:#8b93a1;">GPS &mdash;</span>
-        <span id="hcBatt" style="flex:1;min-width:70px;text-align:center;padding:7px 4px;border-radius:8px;font-size:11.5px;font-weight:700;background:#23262e;color:#8b93a1;">BATT &mdash;</span>
-        <span id="hcWifi" style="flex:1;min-width:70px;text-align:center;padding:7px 4px;border-radius:8px;font-size:11.5px;font-weight:700;background:#23262e;color:#8b93a1;">WIFI &mdash;</span>
+      <div id="healthStrip">
+        <div style="margin:10px 0 6px;font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:700">SENSOR HEALTH</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <span id="hcMpu" class="hc-chip">MPU &mdash;</span>
+          <span id="hcGps" class="hc-chip">GPS &mdash;</span>
+          <span id="hcBatt" class="hc-chip">BATT &mdash;</span>
+          <span id="hcWifi" class="hc-chip">WIFI &mdash;</span>
+        </div>
       </div>
-      <div id="sensorHealthNote" style="display:none;font-size:11px;line-height:1.55;color:#ffb454;background:rgba(255,180,84,.08);border:1px solid rgba(255,180,84,.28);border-radius:8px;padding:8px 10px;margin-bottom:6px"></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:7px">
       <button class="btn-full btn-gray" onclick="mowerSync(true)">&#128260; Sync From Sensor Now</button>
@@ -3828,7 +3860,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div class="card-title">&#128202; Equipment Status</div>
     <!-- 2026-12-10: was a static green "all good" banner with no data behind it. Now set by
          updateDashboard() from the hour-meter service schedule; it says what it measures. -->
-    <div id="eqStatus" class="status-ok" style="border:1px solid var(--border)"><div class="status-dot"></div><div class="status-text" id="eqStatusTxt">Checking service schedule&hellip;</div></div>
+    <div id="eqStatus" class="eq-status"><div class="status-dot"></div><div class="status-text" id="eqStatusTxt">Checking service schedule&hellip;</div></div>
     <div class="main-meter">
       <div class="meter-left">
         <div class="meter-lbl">&#9201; Hour Meter</div>
@@ -3844,7 +3876,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div class="stat-boxes">
       <div class="stat-box"><div class="stat-num" id="totalMows">--</div><div class="stat-lbl">Total Mows</div></div>
       <div class="stat-box"><div class="stat-num" id="dashCond">--</div><div class="stat-lbl">Condition</div></div>
-      <div class="stat-box"><div class="stat-num" id="hrsToNext" style="color:#ffd24a">--</div><div class="stat-lbl">Hrs to Svc</div></div>
+      <div class="stat-box"><div class="stat-num" id="hrsToNext">--</div><div class="stat-lbl">Hrs to Svc</div></div>
     </div>
   </div>
   <div class="card cat-service">
@@ -3856,13 +3888,13 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div id="countdownList"></div>
   </div>
   <div class="card cat-gps">
-    <div class="card-title">&#128506; Yard Map &bull; Cumulative Coverage <span id="mapCoverBadge" style="display:none;font-size:10px;font-weight:600;color:#7ee787;margin-left:6px">&#127807; Building</span></div>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.5">Records <strong>automatically</strong> from the sensor box's first GPS fix to its last &mdash; nothing to start or stop, and the app doesn't need to be open. Every mow adds to a permanent map: <strong style="color:#7ee787">green</strong> is ground covered over time, <strong style="color:#ff6262">red</strong> is your latest mow. With satellite on it's real imagery of your property, oriented <strong>true north</strong> and aligned automatically &mdash; nothing to line up.</div>
-    <div id="trackPauseNote" style="display:none;font-size:11px;color:#ffb454;margin-bottom:8px;font-weight:600">&#9208; GPS tracking is paused &mdash; nothing is being added to the map.</div>
+    <div class="card-title">&#128506; Yard Map &bull; Cumulative Coverage <span id="mapCoverBadge" style="display:none;font-size:10px;font-weight:600;color:var(--ok);margin-left:6px">&#127807; Building</span></div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.5">Records <strong>automatically</strong> from the sensor box's first GPS fix to its last &mdash; nothing to start or stop, and the app doesn't need to be open. Every mow adds to a permanent map: <strong style="color:var(--ok)">green</strong> is ground covered over time, <strong style="color:var(--bad)">red</strong> is your latest mow. With satellite on it's real imagery of your property, oriented <strong>true north</strong> and aligned automatically &mdash; nothing to line up.</div>
+    <div id="trackPauseNote" style="display:none;font-size:11px;color:var(--warn);margin-bottom:8px;font-weight:600">&#9208; GPS tracking is paused &mdash; nothing is being added to the map.</div>
     <div style="position:relative">
       <canvas id="yardMap" style="width:100%;height:clamp(320px,52vw,500px);display:block;border-radius:8px"></canvas>
     </div>
-    <div id="yardMapMsg" style="font-size:10px;color:#666;text-align:center;margin-top:6px">No GPS track yet &mdash; it&rsquo;ll appear after your first mow with the sensor installed.</div>
+    <div id="yardMapMsg" style="font-size:10px;color:var(--muted);text-align:center;margin-top:6px">No GPS track yet &mdash; it&rsquo;ll appear after your first mow with the sensor installed.</div>
     <div id="yardCoverStats" style="font-size:10px;color:var(--muted);text-align:center;margin-top:4px"></div>
     <div id="mapAttrib" style="display:none;font-size:9px;color:var(--dim);text-align:center;margin-top:3px">Imagery: USGS The National Map (public domain)</div>
     <div id="mapAlignPad" style="margin-top:10px;border-radius:8px;padding:9px">
@@ -3924,13 +3956,13 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div>
     <div id="invByYear"></div>
     <button class="btn-full btn-green" style="margin-top:6px" onclick="showModal('purchase')">&#128722; Log a Purchase</button>
-    <div style="font-size:9px;color:#666;text-align:center;margin-top:6px">Tracks only what you log here &bull; your restoration history below is unchanged</div>
+    <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">Tracks only what you log here &bull; your restoration history below is unchanged</div>
   </div>
   <div class="card cat-history">
     <div class="card-title">&#128203; Complete Maintenance History</div>
     <div style="font-size:10px;color:var(--muted);margin-bottom:9px">Restoration record + every service you log, newest first. <span style="color:#5b9bd5">&#9679;</span> = logged in app</div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
-    <table class="hist-table">
+    <table class="hist-table hist-stack">
       <thead><tr><th>Date</th><th>Service / Repair</th><th>Part #</th><th>Cost</th><th>Notes</th></tr></thead>
       <tbody id="histBody"></tbody>
     </table>
@@ -4021,7 +4053,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   <!-- MOWER IDENTITY -->
   <div class="card cat-specs" style="margin-bottom:10px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div style="font-size:16px;font-weight:400;font-style:italic;font-family:var(--serif);color:rgba(240,220,175,.92);letter-spacing:.5px">Toro TimeMaster</div>
+      <div style="font-size:16px;font-weight:400;font-style:italic;font-family:var(--serif);color:var(--text);letter-spacing:.5px">Toro TimeMaster</div>
       <div style="font-size:11px;font-weight:800;color:var(--red);letter-spacing:1px;border:1px solid rgba(224,28,28,.4);border-radius:6px;padding:3px 8px">MODEL 21200</div>
     </div>
     <div style="font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.3px">S/N&nbsp;&nbsp;401338948 &nbsp;&bull;&nbsp; Purchased Apr 11, 2018 &nbsp;&bull;&nbsp; Restored May 2026</div>
@@ -4169,9 +4201,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <button class="car-tab" onclick="carTab('car-diag',this)">DIAGNOSTICS</button>
     <button class="car-tab" onclick="carTab('car-maint',this)">MAINTENANCE</button>
     <button class="car-tab" onclick="carTab('car-trip',this)">TRIP &amp; FUEL</button>
-    <button class="car-tab" onclick="carTab('car-climate',this)">CLIMATE</button>
     <button class="car-tab" onclick="carTab('car-assist',this)">ASSISTANCE</button>
-    <button class="car-tab" onclick="carTab('car-settings',this)">SETTINGS</button>
+    <button class="car-tab" onclick="carTab('car-settings',this)">SPECS</button>
   </div>
 
   <!-- ── FORD TABS ───────────────────────────────────────────────────────── -->
@@ -4185,12 +4216,12 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   <!-- ── VEHICLE STATUS TAB ──────────────────────────────────────────────── -->
   <div id="tab-car-status" class="car-content active">
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128663; Vehicle Status</div>
+      <div class="card-title">&#128663; Vehicle Status</div>
       <div class="wx-banner wx-load" style="margin:10px 0">Loading car data&hellip;</div>
 
       <div class="car-stat-grid">
         <div class="car-stat">
-          <div class="car-stat-icon">&#9981;</div>
+          <div class="car-stat-icon">&#128739;&#65039;</div>
           <div class="car-stat-val" id="carOdo">--</div>
           <div class="car-stat-lbl">Odometer (mi)</div>
         </div>
@@ -4212,7 +4243,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
 
       <div class="card" style="margin-top:14px">
-        <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">Tire Pressure (PSI)</div>
+        <div class="card-title">Tire Pressure (PSI)</div>
         <div class="car-tire-grid">
           <div class="car-tire"><div class="car-tire-pos">Front Left</div><div class="car-tire-val" id="carTireFL">--</div></div>
           <div class="car-tire"><div class="car-tire-pos">Front Right</div><div class="car-tire-val" id="carTireFR">--</div></div>
@@ -4224,16 +4255,17 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <ul class="spec-list" style="margin-top:14px">
         <li><span class="sk">Oil Life</span><span class="sv" id="carOil">--</span></li>
         <li><span class="sk">Range Remaining</span><span class="sv" id="carRange">--</span></li>
-        <li><span class="sk">Windows</span><span class="sv" id="carWindows">All Closed</span></li>
-        <li><span class="sk">Lights</span><span class="sv" id="carLights">Off</span></li>
+        <li><span class="sk">Windows</span><span class="sv" id="carWindows">No data</span></li>
       </ul>
-      <!-- LOCK / UNLOCK / FLASH now live inlaid on the cockpit hero photo at the
-           top of this section (08-06). Deliberately not duplicated here. -->
+      <!-- FLASH is inlaid on the cockpit hero photo at the top of this section. Lock, unlock, engine
+           start/stop and climate commands were removed 12-22: the car's own command list no longer
+           has them, so those buttons could only ever answer with an error. -->
       <div class="wx-note" style="margin-top:12px">Connect Mercedes me to see live data</div>
     </div>
 
-    <div class="card" style="margin-top:14px">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#127777;&#65039; Climate &amp; Comfort</div>
+    <!-- Shown only while the car reports at least one of these (carClimateCard in loadCar). -->
+    <div class="card" id="carClimateCard" style="margin-top:14px;display:none">
+      <div class="card-title">&#127777;&#65039; Climate &amp; Comfort</div>
 
       <div class="car-stat-grid">
         <div class="car-stat">
@@ -4258,22 +4290,13 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">Rear Climate</span><span class="sv" id="carRearClimate">--</span></li>
         <li><span class="sk">Defrost</span><span class="sv" id="carDefrost">Off</span></li>
       </ul>
-
-      <div style="display:flex;gap:8px;margin-top:14px">
-        <button class="btn-full btn-green" style="flex:1" onclick="carRemoteStart()">&#128273; REMOTE START</button>
-        <button class="btn-full btn-red" style="flex:1" onclick="carRemoteStop()">&#128277; STOP ENGINE</button>
-      </div>
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn-full" style="flex:1;background:linear-gradient(135deg,#0077b6,#00b4d8);color:#fff;font-weight:700;border:none;border-radius:var(--radius);padding:12px;font-size:13px;cursor:pointer" onclick="carMaxCool()">&#10052;&#65039; MAX COOL</button>
-        <button class="btn-full" style="flex:1;background:linear-gradient(135deg,#c1440e,#e25822);color:#fff;font-weight:700;border:none;border-radius:var(--radius);padding:12px;font-size:13px;cursor:pointer" onclick="carMaxHeat()">&#128293; MAX HEAT</button>
-      </div>
     </div>
   </div>
 
   <!-- ── DIAGNOSTICS TAB ─────────────────────────────────────────────────── -->
   <div id="tab-car-diag" class="car-content">
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128147; Diagnostics &mdash; Real-Time Health</div>
+      <div class="card-title">&#128147; Warning Lights</div>
 
       <ul class="spec-list">
         <!-- 2026-12-10: this list used to START at a green "Normal" for 8 rows, and 4 of them
@@ -4287,23 +4310,18 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">Washer Fluid</span><span class="sv" id="carDiagWash" style="color:var(--muted)">No data</span></li>
         <li><span class="sk">Tire Pressure</span><span class="sv" id="carDiagTires" style="color:var(--muted)">No data</span></li>
       </ul>
-
-      <div class="card" style="margin-top:14px">
-        <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">OBD-II Codes</div>
-        <div id="carOBDCodes" style="font-size:12px;color:var(--muted);line-height:1.6">No active diagnostic trouble codes</div>
-      </div>
-      <div class="wx-note" style="margin-top:12px">Connect an OBD-II adapter for live diagnostics</div>
+      <div class="wx-note" style="margin-top:12px">Each line is the last thing the car sent, with the day it sent it.</div>
     </div>
   </div>
 
   <!-- ── MAINTENANCE TAB ─────────────────────────────────────────────────── -->
   <div id="tab-car-maint" class="car-content">
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128295; Maintenance &mdash; Stay Ahead</div>
+      <div class="card-title">&#128295; Maintenance</div>
 
       <ul class="spec-list">
         <li id="carNextSvcRow" style="display:none" data-nosource="1"><span class="sk">Next Service</span><span class="sv" id="carNextSvc">--</span></li>
-        <!-- 2026-12-11: rows hidden: no source. Next Service shows only if HA ever exposes a service-interval sensor (none today); the per-item rows have no source at all (LOG SERVICE is a stub). -->
+        <!-- 2026-12-11: rows hidden: no source. Next Service shows only if HA ever exposes a service-interval sensor (none today); each per-item row shows once it has an entry in the log (vlogRender). -->
         <li style="display:none" data-nosource="1"><span class="sk">Oil Change</span><span class="sv" id="carOilChange">--</span></li>
         <li style="display:none" data-nosource="1"><span class="sk">Tire Rotation</span><span class="sv" id="carTireRot">--</span></li>
         <li style="display:none" data-nosource="1"><span class="sk">Brake Pads (Front)</span><span class="sv" id="carBrakeFront">--</span></li>
@@ -4315,11 +4333,11 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li style="display:none" data-nosource="1"><span class="sk">Transmission Fluid</span><span class="sv" id="carTransFluid">--</span></li>
       </ul>
 
-      <button class="btn-full btn-gray" style="margin-top:14px" onclick="carLogService()">&#128221; LOG SERVICE</button>
+      <button class="btn-full btn-gray" style="margin-top:14px" onclick="vlogOpen('merc')">&#128221; LOG SERVICE</button>
     </div>
 
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">Service History</div>
+      <div class="card-title">Service History</div>
       <div id="carServiceHistory" style="font-size:12px;color:var(--muted);line-height:1.6">No service entries yet &mdash; tap LOG SERVICE to start tracking</div>
     </div>
   </div>
@@ -4327,7 +4345,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   <!-- ── TRIP & FUEL TAB ─────────────────────────────────────────────────── -->
   <div id="tab-car-trip" class="car-content">
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#9981; Trip &amp; Fuel &mdash; Efficiency Matters</div>
+      <div class="card-title">&#9981; Trip &amp; Fuel</div>
 
       <div class="car-stat-grid">
         <div class="car-stat">
@@ -4362,27 +4380,16 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div>
 
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">Fuel Log</div>
+      <div class="card-title">Fuel Log</div>
       <div id="carFuelLog" style="font-size:12px;color:var(--muted);line-height:1.6">No fuel entries yet</div>
-      <button class="btn-full btn-gray" style="margin-top:10px" onclick="carLogFuel()">&#9981; LOG FILL-UP</button>
-    </div>
-  </div>
-
-  <!-- ── CLIMATE TAB ─────────────────────────────────────────────────────── -->
-  <div id="tab-car-climate" class="car-content">
-    <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#127777;&#65039; Climate &amp; Comfort</div>
-      <div style="text-align:center;padding:24px 0;color:var(--muted);font-size:13px;line-height:1.6">
-        Climate controls are on the <b style="color:var(--text)">Vehicle Status</b> tab.<br>
-        <button class="btn-full btn-gray" style="margin-top:12px;max-width:260px" onclick="carTab('car-status',document.querySelector('.car-tab'))">Go to Vehicle Status</button>
-      </div>
+      <button class="btn-full btn-gray" style="margin-top:10px" onclick="vlogOpen('fuel')">&#9981; LOG FILL-UP</button>
     </div>
   </div>
 
   <!-- ── ASSISTANCE TAB ──────────────────────────────────────────────────── -->
   <div id="tab-car-assist" class="car-content">
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128222; Assistance &mdash; We've Got You</div>
+      <div class="card-title">&#128222; Assistance</div>
 
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
         <a href="tel:18003671700" class="btn-full btn-gray" style="text-decoration:none;text-align:center;display:block">&#128222; Mercedes-Benz Roadside Assistance<br><span style="font-size:10px;font-weight:400;opacity:.7">1-800-367-1700 (24/7)</span></a>
@@ -4395,18 +4402,13 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li style="display:none" data-nosource="1"><span class="sk">Insurance</span><span class="sv" id="carInsurance">--</span></li>
         <li style="display:none" data-nosource="1"><span class="sk">Policy #</span><span class="sv" id="carPolicy">--</span></li>
       </ul>
-
-      <div class="card" style="margin-top:14px">
-        <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">Emergency Contacts</div>
-        <div id="carEmergencyContacts" style="font-size:12px;color:var(--muted);line-height:1.6">Tap Settings to add your emergency contacts, insurance info, and VIN</div>
-      </div>
     </div>
   </div>
 
   <!-- ── SETTINGS TAB ────────────────────────────────────────────────────── -->
   <div id="tab-car-settings" class="car-content">
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#9881;&#65039; Settings &mdash; Your Preferences</div>
+      <div class="card-title">&#128203; Vehicle Specs</div>
 
       <ul class="spec-list" style="margin-top:10px">
         <li><span class="sk">Vehicle</span><span class="sv">Mercedes-Benz GLE 350 4MATIC</span></li>
@@ -4421,45 +4423,11 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </ul>
 
       <div class="card" style="margin-top:14px">
-        <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">Vehicle Profile</div>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-          <div style="font-size:12px;color:var(--muted);line-height:1.5">
-            Enter your VIN and vehicle details so maintenance schedules, part numbers, and service history are all tied to your specific GLE.
-          </div>
-          <button class="btn-full btn-gray" onclick="carEditProfile()">&#9999;&#65039; EDIT VEHICLE PROFILE</button>
-        </div>
-      </div>
-
-      <div class="card" style="margin-top:14px">
-        <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">Mercedes me connect</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.6">
-          When connected, live vehicle data (fuel, tires, lock status, remote start) flows into the app automatically. The GLE 350 Pinnacle includes 3 years of Mercedes me connect services.
-        </div>
-        <button class="btn-full btn-gray" style="margin-top:10px" onclick="carConnectMerc()">&#128279; CONNECT MERCEDES ME</button>
-      </div>
-
-      <div class="card" style="margin-top:14px">
-        <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128273; Mercedes PIN</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:6px">
-          <b style="color:var(--ok)">This app never asks for or stores your PIN &mdash; it lives ONLY in Beehive.</b><br><br>
-          Set it in <b>Beehive</b> (Home Assistant): Settings &rarr; Devices &amp; Services &rarr; MercedesME 2020 &rarr; Configure &rarr; <b>Security PIN</b> field, with <b>"Disable capabilities check"</b> also checked. Once that's saved there, remote start/unlock/windows work automatically from this app &mdash; nothing to enter here.
-        </div>
-      </div>
-
-      <div class="card" style="margin-top:14px">
-        <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">Alert Preferences</div>
-        <ul class="spec-list" style="margin-top:8px">
-          <li><span class="sk">Low Fuel Alert</span><span class="sv">1/4 Tank</span></li>
-          <li><span class="sk">Service Due Alert</span><span class="sv">500 mi before</span></li>
-          <li><span class="sk">Tire Pressure Alert</span><span class="sv">Below 30 PSI</span></li>
-        </ul>
-      </div>
-      <div class="card" style="margin-top:14px">
-        <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">Mercedes Entity Scan</div>
+        <div class="card-title">What the Car Reports</div>
         <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px">
-          Shows every Mercedes entity Beehive knows about. Use this to verify what your Mercedes me plan supports.
+          Every reading Beehive has from the Mercedes, and when the car last sent it.
         </div>
-        <button class="btn-full btn-gray" onclick="carScanEntities()">&#128269; SCAN ENTITIES</button>
+        <button class="btn-full btn-gray" onclick="carScanEntities()">&#128269; SHOW ALL READINGS</button>
         <div id="carEntityScan" style="margin-top:10px"></div>
       </div>
     </div>
@@ -4470,10 +4438,10 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   <!-- ── TRUCK STATUS TAB ──────────────────────────────────────────────── -->
   <div id="tab-ford-status" class="car-content">
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128666; Truck Status</div>
-      <div class="wx-banner wx-go" style="margin:10px 0">Ready to Roll</div>
+      <div class="card-title">&#128666; Truck Status</div>
+      <div class="wx-banner wx-load" style="margin:10px 0">No live data from the truck</div>
 
-      <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0">No live data &mdash; the truck has no sensor in Home Assistant yet (the OBD-II sensor below is not installed). Nothing here is a reading.</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0">Nothing on the truck reports to Beehive. Its specs, service log and mods are on the other tabs.</div>
       <div class="car-stat-grid" style="display:none" data-nosource="1">
         <div class="car-stat">
           <div class="car-stat-icon">&#9981;</div>
@@ -4504,18 +4472,13 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">Intake Temp</span><span class="sv" id="fordIntake">--</span></li>
         <li><span class="sk">Check Engine</span><span class="sv" id="fordCEL">--</span></li>
       </ul>
-
-      <div style="font-size:11px;color:var(--muted);margin-top:14px;text-align:center">
-        OBD-II diagnostics will appear here when the ESP32 sensor box is connected.
-        <br>See SPECS tab for hardware setup instructions.
-      </div>
     </div>
   </div>
 
   <!-- ── FORD SPECS TAB ────────────────────────────────────────────────── -->
   <div id="tab-ford-specs" class="car-content">
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128203; Vehicle Specs</div>
+      <div class="card-title">&#128203; Vehicle Specs</div>
       <ul class="spec-list" style="margin-top:10px">
         <li><span class="sk">Year</span><span class="sv">2001</span></li>
         <li><span class="sk">Model</span><span class="sv">F-250 Super Duty</span></li>
@@ -4531,27 +4494,12 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">Curb Weight</span><span class="sv">~6,500 lbs</span></li>
       </ul>
     </div>
-
-    <div class="card" style="margin-top:14px">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128225; OBD-II Sensor Setup</div>
-      <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:6px">
-        Your 2001 F-250 has an OBD-II port under the dash. To get live engine data into this app:
-      </div>
-      <ul style="font-size:12px;color:var(--text);line-height:1.8;margin:8px 0 0 16px;padding:0">
-        <li><b>Veepeak OBDCheck BLE+</b> (~$30) &mdash; plugs into OBD port</li>
-        <li><b>ESP32 + ESPHome</b> &mdash; reads BLE adapter, pushes to Beehive</li>
-        <li><b>Optional: GPS module</b> (NEO-6M, ~$12) for location tracking</li>
-      </ul>
-      <div style="font-size:11px;color:var(--muted);margin-top:8px">
-        Once connected, this tab will show live RPM, coolant temp, battery voltage, engine load, and diagnostic trouble codes.
-      </div>
-    </div>
   </div>
 
   <!-- ── FORD MAINTENANCE TAB ──────────────────────────────────────────── -->
   <div id="tab-ford-maint" class="car-content">
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128295; Maintenance Log</div>
+      <div class="card-title">&#128295; Maintenance Log</div>
 
       <ul class="spec-list" style="margin-top:10px">
         <li><span class="sk">Oil &amp; Filter</span><span class="sv" id="fordSvcOil">Not logged</span></li>
@@ -4565,14 +4513,15 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">Batteries (Dual)</span><span class="sv" id="fordSvcBattery">Not logged</span></li>
       </ul>
 
-      <button class="btn-full btn-green" style="margin-top:14px" onclick="fordLogService()">&#128295; LOG SERVICE</button>
+      <button class="btn-full btn-green" style="margin-top:14px" onclick="vlogOpen('ford')">&#128295; LOG SERVICE</button>
+      <div id="fordSvcHistory"></div>
     </div>
   </div>
 
   <!-- ── FORD MODS & UPGRADES TAB ──────────────────────────────────────── -->
   <div id="tab-ford-mods" class="car-content">
     <div class="card">
-      <div class="card-title" style="border-left:3px solid var(--a-car);padding-left:10px">&#128296; Mods &amp; Upgrades</div>
+      <div class="card-title">&#128296; Mods &amp; Upgrades</div>
       <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:6px">
         Track every mod and upgrade on the truck. Tap LOG MOD to add an entry.
       </div>
@@ -4588,7 +4537,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">Bed / Accessories</span><span class="sv" id="fordModBed">Not logged</span></li>
       </ul>
 
-      <button class="btn-full btn-gray" style="margin-top:14px" onclick="fordLogMod()">&#128296; LOG MOD</button>
+      <button class="btn-full btn-gray" style="margin-top:14px" onclick="vlogOpen('mod')">&#128296; LOG MOD</button>
+      <div id="fordModHistory"></div>
     </div>
   </div>
 
@@ -4600,14 +4550,17 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
      Entity ids here are DISCOVERED from /api/states at runtime, not hardcoded.
      ================================================================== -->
 <div id="section-studio" class="hcc-section">
+  <div class="content">
+  <div class="tv-2col"><div class="tv-col">
 
   <div class="card">
     <div class="card-title" style="color:var(--a-studio)">&#127909; Garage Repair Studio <span id="studioConn" class="irr-conn"></span></div>
     <div id="studioBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
     <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5">
-      The repair bench, the Claude workstation and the filming rig. Door control stays on
+      The repair bench and the filming rig. Door control stays on
       <b>GUARDIAN</b> on purpose &mdash; one motor, one card.
     </div>
+    <div id="studioPc" style="font-size:12px;color:var(--text);margin-top:8px;line-height:1.5"></div>
   </div>
 
   <!-- ── BENCH POWER: discovered garage/shed switches ──────────────────── -->
@@ -4628,76 +4581,52 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div>
   </div>
 
-  <!-- ── THE MIC ───────────────────────────────────────────────────────── -->
+  </div><div class="tv-col">
+  <!-- ── MIC + SPEAKER ─────────────────────────────────────────────────── -->
+  <!-- Rewritten 12-22 from docs/projects/LAB_GO_LIVE.md. The old text was the plan from before the lab
+       was built: a mic on the Lenovo's pink jack, "not yet proven", and a to-do list long since done. -->
   <div class="card">
-    <div class="card-title">&#127908; The Mic</div>
-    <div class="wx-banner wx-caution" style="font-size:12px">
-      <b>ONE COMMAND AT HOOKUP.</b> On the bench Lenovo, plug the mic into the
-      <b>pink jack</b> and run:
-      <div style="margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:700">hcc-mic-on</div>
-    </div>
+    <div class="card-title">&#127908; The Mic &amp; Speaker</div>
+    <ul class="spec-list">
+      <li><span class="sk">Boom mic</span><span class="sv">LCS USB Audio, on the studio PC</span></li>
+      <li><span class="sk">Windows mic level</span><span class="sv">99%, on purpose (it is a quiet mic)</span></li>
+      <li><span class="sk">Speaker</span><span class="sv">iDea W200, headphone jack</span></li>
+      <li><span class="sk">OBS cleanup</span><span class="sv">noise, gain, gate, compressor, limiter</span></li>
+    </ul>
     <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">
-      It forces the pink external jack (the internal mic outranks it 8900 vs 8700, so
-      <b>plugging in does not switch the input by itself</b>), unmutes, sets Capture 80% +
-      Mic Boost 2, and loads the <b>HCC-Broadcast</b> chain:
-      <div style="margin-top:6px;color:var(--text);font-weight:700;font-size:11.5px;letter-spacing:.3px">
-        speex &#8594; gate &#8594; equalizer &#8594; compressor &#8594; de-esser &#8594; limiter
-      </div>
-      <div style="margin-top:10px">
-        <b style="color:var(--ok)">FIXED:</b> the mic path had <b>no processing at all</b> &mdash;
-        the preset reported as loaded with an empty chain.<br>
-        <b style="color:var(--warn)">NOT YET PROVEN:</b> the tone. That needs a real capsule
-        plugged in, then a raw-vs-processed measurement. <b>No claim until then.</b>
-      </div>
+      <b style="color:var(--ok)">PROVEN:</b> a spoken test went out the speaker, into the mic, through
+      OBS, and came back word for word in the transcript.<br>
+      <b style="color:var(--warn)">STILL OPEN:</b> the level for your own voice. Pull the mic to
+      4&ndash;8 inches, record one short take, and the gain gets set from that.
     </div>
   </div>
 
   <!-- ── THE SCREENS ───────────────────────────────────────────────────── -->
   <div class="card">
     <div class="card-title">&#128421;&#65039; The Monitor Tree</div>
-    <div style="font-size:12px;color:var(--muted);line-height:1.6">
-      <b style="color:var(--text)">Measured caps, not guessed:</b> Acer UHD 620 drives
-      <b>3 displays including its own panel</b>; the Lenovo's Sandy Bridge drives <b>2</b>.
-      <b>3 + 2 = the 5 screens wanted, $0.</b>
-    </div>
-    <div style="margin-top:10px;font-size:12px;line-height:1.7">
-      <div><b style="color:var(--a-studio)">ACER</b> &rarr; its panel + 32&quot; onn Roku TV (HDMI) + old Dell (VGA)</div>
-      <div><b style="color:var(--a-studio)">LENOVO</b> &rarr; its panel + 24&quot; Toshiba (HDMI)</div>
-    </div>
-    <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">
-      The two HDMI screens sit on <b>different machines</b>, so one HDMI jack each stops
-      mattering. A 6th screen needs a USB DisplayLink adapter, and it
-      <b>must go on the Acer</b> &mdash; the Lenovo has no USB 3 at all (both buses enumerate
-      480M). Keyboard and mouse cross between them with <b>Deskflow</b>, so there is
-      <b>no KVM to buy</b>.
-    </div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.6">Everything runs off the studio PC (the Acer).</div>
+    <ul class="spec-list" style="margin-top:6px">
+      <li><span class="sk">Its own panel</span><span class="sv">Works</span></li>
+      <li><span class="sk">24&quot; Toshiba (HDMI)</span><span class="sv">Works</span></li>
+      <li><span class="sk">32&quot; onn (wireless)</span><span class="sv">Reconnect after a restart not proven</span></li>
+      <li><span class="sk">Dell, for the scope (VGA)</span><span class="sv">Needs its VGA cable</span></li>
+    </ul>
   </div>
 
-  <!-- ── THE SHEETS ────────────────────────────────────────────────────── -->
+  <!-- ── WHAT IS LEFT ──────────────────────────────────────────────────── -->
   <div class="card">
-    <div class="card-title">&#128196; The Printable Sheets</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">
-      Built for the workshop wall. They open from the repo on the beast.
-    </div>
-    <div id="studioSheets" style="font-size:12.5px;line-height:1.9;overflow-wrap:anywhere;word-break:break-word">
-      <div>&#128206; <b>Cables &amp; components</b> &mdash; <code>docs/projects/garage_studio_cables_and_components.html</code></div>
-      <div>&#9745;&#65039; <b>Phase-1 checklist</b> &mdash; <code>docs/projects/garage_studio_phase1_checklist.html</code></div>
-      <div>&#128214; <b>The full plan</b> &mdash; <code>docs/projects/garage_repair_studio_2026-11-08.md</code></div>
-    </div>
-  </div>
-
-  <!-- ── WHAT IS OWED ──────────────────────────────────────────────────── -->
-  <div class="card">
-    <div class="card-title" style="color:var(--warn)">&#9888;&#65039; Owed Before This Is Done</div>
-    <div style="font-size:12.5px;line-height:1.8">
-      <div><b>JEFF &mdash; 3 plugs:</b> webcam &rarr; a blue USB 3 port on the Acer, monitor &rarr; Lenovo, bench light.</div>
-      <div><b>JEFF &mdash; 2 clicks:</b> start Deskflow both ends, then push the mouse across the screen edge.</div>
-      <div><b>JEFF &mdash; 1 meter read:</b> DMM the pink jack ring-to-sleeve for DC. <b>~2&ndash;5 V = plug-in power is there.</b></div>
-      <div><b>JEFF &mdash; 2 looks:</b> is there a blue 15-pin VGA socket on the Acer? Is there HDMI on the 24&quot; Toshiba?</div>
-      <div style="margin-top:6px"><b style="color:var(--a-studio)">CLAUDE:</b> the raw-vs-processed mic measurement, the moment a capsule is plugged in.</div>
+    <div class="card-title">&#128203; Left Before Go-Live</div>
+    <div style="font-size:12.5px;line-height:1.8;color:var(--text)">
+      <div><b>JEFF:</b> one VGA cable from the studio PC to the Dell.</div>
+      <div><b>JEFF:</b> hang the two 200-lumen task lights over the bench.</div>
+      <div><b>JEFF:</b> tilt the overhead camera down at the bench.</div>
+      <div style="margin-top:6px"><b style="color:var(--a-studio)">CLAUDE:</b> set the mic level from your first take, set up the
+        microscope when it is here, and prove the 32&quot; onn comes back after a restart.</div>
     </div>
   </div>
 
+  </div></div><!-- /tv-2col -->
+  </div>
 </div><!-- /section-studio -->
 
 
@@ -5008,7 +4937,7 @@ function safeSetItem(key,val){
 function exportData(){
   var m=document.getElementById('backupMsg');
   try {
-    var payload = { app:'Toro TimeMaster 21200', version:1, exported:new Date().toISOString(), data:S };
+    var payload = { app:'Toro TimeMaster 21200', version:1, exported:new Date().toISOString(), data:S, vehicleLog:vlogAll() };
     var json = JSON.stringify(payload,null,2);
     var fname = 'toro21200-backup-'+new Date().toISOString().slice(0,10)+'.json';
 
@@ -5065,6 +4994,7 @@ function importData(input){
       if(typeof S.miles!=='number') S.miles=0;
 if(typeof S.sensorMiles!=='number') S.sensorMiles=0;
 if(typeof S.sensorSpeedMph!=='number') S.sensorSpeedMph=0;
+      if(parsed.vehicleLog){ safeSetItem('hcc_vehicle_log', JSON.stringify(parsed.vehicleLog)); vlogRender(); }
       save(); renderAll();
       if(msg){ msg.style.color='var(--ok)'; msg.textContent='\u2713 Backup restored ('+(S.log?S.log.length:0)+' log entries)'; }
     } catch(e){
@@ -5099,13 +5029,13 @@ RESTORATION.unshift(
 var MOWER_OUT_OF_SERVICE = 'Replacement engine installed 12-19 is defective (never ran) — warranty claim in progress';
 var RULES = [
   {key:'blade',     name:'Blade Sharpening',          interval:25,  icon:'&#9986;',  video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+blade+sharpening'},
-  {key:'oil',       name:'Oil Change',                interval:50,  icon:'&#128698;', video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+oil+change'},
+  {key:'oil',       name:'Oil Change',                interval:50,  icon:'&#128738;', video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+oil+change'},
   {key:'air',       name:'Air Filter',                interval:50,  icon:'&#128168;', video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+air+filter+replacement'},
   {key:'deck',      name:'Deck Coating',              interval:50,  icon:'&#128308;', video:'https://www.youtube.com/results?search_query=mower+deck+rust+prevention+coating'},
   {key:'spark',     name:'Spark Plug',                interval:100, icon:'&#9889;',  video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+spark+plug+replacement'},
   {key:'belt',      name:'Blade Drive Belt',          interval:200, icon:'&#9881;',  video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+belt+replacement'},
   {key:'fuel',      name:'Fuel Filter',               interval:100, icon:'&#9981;',  video:'https://www.youtube.com/results?search_query=lawn+mower+fuel+filter+replacement'},
-  {key:'trans',     name:'Transmission Belt',         interval:100, icon:'&#128290;', video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+transmission+belt+replacement'},
+  {key:'trans',     name:'Transmission Belt',         interval:100, icon:'&#9939;', video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+transmission+belt+replacement'},
   {key:'carb',      name:'Carburetor Clean',          interval:100, icon:'&#128295;', video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+carburetor+clean'},
   {key:'wheel',     name:'Wheel Bearing Check',       interval:50,  icon:'&#9898;',  video:'https://www.youtube.com/results?search_query=lawn+mower+wheel+bearing+replacement'},
   {key:'cable',     name:'Cable Inspection',          interval:25,  icon:'&#128268;', video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+cable+replacement'},
@@ -5113,7 +5043,7 @@ var RULES = [
   {key:'batt25',    name:'Battery Charge',            interval:25,  icon:'&#128267;', video:'https://www.youtube.com/results?search_query=lawn+mower+battery+charging+SLA+how+to'},
   {key:'coilgap',   name:'Ignition Coil Gap Check',  interval:100, icon:'&#9881;',  video:'https://www.youtube.com/results?search_query=Briggs+Stratton+ignition+coil+gap+adjustment'},
   {key:'airrepl',   name:'Air Filter Replace',        interval:200, icon:'&#128168;', video:'https://www.youtube.com/results?search_query=Toro+TimeMaster+air+filter+replacement'},
-  {key:'storage',   name:'Storage Prep / Fuel Drain', interval:200, icon:'&#128008;', video:'https://www.youtube.com/results?search_query=lawn+mower+winterize+storage+prep'},
+  {key:'storage',   name:'Storage Prep / Fuel Drain', interval:200, icon:'&#128230;', video:'https://www.youtube.com/results?search_query=lawn+mower+winterize+storage+prep'},
   {key:'postmow',   name:'Post-Mow Cleanup',          interval:1,   icon:'&#129529;', video:'https://www.youtube.com/results?search_query=lawn+mower+deck+cleaning+grass+removal'},
   {key:'clearcoat', name:'Clear Coat Entire Mower',   interval:12,  icon:'&#127912;', video:'https://www.youtube.com/results?search_query=how+to+clear+coat+lawn+mower+Rustoleum'}
 ];
@@ -5137,6 +5067,17 @@ function statusColor(level){
   }
 }
 function hColor(v){ return v>=90?'var(--ok)':v>=75?'var(--warn)':'var(--bad)'; }
+
+// THE one service count for the whole YARD page. The per-mow checklist items (interval 1: pre-mow
+// check, post-mow cleanup) are not hour-meter service; the Ready card skipped them, Equipment Status
+// and Next Service did not, so one page said "1 overdue" and "3 OVERDUE" (12-22).
+function svcDue(){
+  var tasks = RULES.filter(function(r){ return r.interval>1; }).map(function(r){ return Object.assign({},r,svcStatus(r)); });
+  tasks.sort(function(a,b){ return a.rem-b.rem; });
+  return { tasks:tasks,
+           over:tasks.filter(function(t){ return t.st==='OVERDUE'; }),
+           soon:tasks.filter(function(t){ return t.st==='DUE SOON'; }) };
+}
 
 function calcHealth(){
   var e=100,d=100,b=100,dr=100;
@@ -5198,8 +5139,8 @@ var PARTS = [
 
 // DIAGNOSTICS
 var DIAG = [
-  {icon:'&#128293;',title:'Hard Starting',         desc:'Check spark plug gap (0.030"). Ignition coil gap must be 0.010". Check air filter and fuel freshness (<30 days). Coil replaced May 2026.',vid:'https://www.youtube.com/results?search_query=Toro+TimeMaster+hard+starting+fix'},
-  {icon:'&#12336;', title:'Surging / Rough Idle',  desc:'Carburetor or stale fuel. HUFEWU 590944 carb installed May 2025. Check fuel is fresh. Clean carb jets or replace fuel filter.',vid:'https://www.youtube.com/results?search_query=Toro+TimeMaster+surging+rough+idle+fix'},
+  {icon:'&#128293;',title:'Hard Starting',         desc:'Check spark plug gap (0.030"). Ignition coil gap must be 0.010". Check air filter and fuel freshness (<30 days). Coil for this engine: 595959.',vid:'https://www.youtube.com/results?search_query=Toro+TimeMaster+hard+starting+fix'},
+  {icon:'&#12336;', title:'Surging / Rough Idle',  desc:'Carburetor (590944) or stale fuel. Check fuel is fresh. Clean carb jets or replace fuel filter.',vid:'https://www.youtube.com/results?search_query=Toro+TimeMaster+surging+rough+idle+fix'},
   {icon:'&#9986;',  title:'Poor Cut Quality',       desc:'Sharpen both blades. Check blade balance with balancer. Scrape underdeck grass buildup completely. Blade bolt torque: 60 ft-lb.',vid:'https://www.youtube.com/results?search_query=Toro+TimeMaster+blade+sharpening'},
   {icon:'&#128243;',title:'Excessive Vibration',    desc:'Blade imbalance or bent blade. Inspect both spindle assemblies (120-5238) and deck underside for impact damage.',vid:'https://www.youtube.com/results?search_query=lawn+mower+excessive+vibration+blade+fix'},
   {icon:'&#128208;',title:'Uneven Cut / Scalping',  desc:'Deck should be 1/8" lower in front. Verify both blades equally sharp. Check deck height adjuster (131-9667/9668).',vid:'https://www.youtube.com/results?search_query=lawn+mower+uneven+cut+scalping+fix'},
@@ -5207,15 +5148,14 @@ var DIAG = [
   {icon:'&#128266;',title:'Engine Knocking',         desc:'Check oil level immediately - low oil causes knock. Check for loose flywheel key or blade bolt (60 ft-lb torque).',vid:'https://www.youtube.com/results?search_query=Briggs+Stratton+engine+knocking+fix'},
   {icon:'&#127777;',title:'Overheating',             desc:'Clean cooling fins and air intake screen. Check oil level (18 fl oz capacity). Clear any airflow obstructions.',vid:'https://www.youtube.com/results?search_query=lawn+mower+engine+overheating+fix'},
   {icon:'&#9881;',  title:'Self-Propel Not Working', desc:'Check Personal Pace cable tension and condition (121-9182). Inspect transmission belt (120-9470). Check wheel drive pawls.',vid:'https://www.youtube.com/results?search_query=Toro+Personal+Pace+self+propel+not+working+fix'},
-  {icon:'&#9889;',  title:"No Spark / Won't Start", desc:'Test ignition coil (139-0720) with spark tester. Coil gap must be 0.010". Check kill switch wire. Verify plug wire is fully seated.',vid:'https://www.youtube.com/results?search_query=lawn+mower+no+spark+ignition+coil+test'},
-  {icon:'&#128290;',title:'Stripped Engine Bolt',    desc:'B&S engine bolts: M6x1.0 thread. Use Helicoil 5521-6 insert kit to repair. Clean hole, tap new thread, install insert, reinstall bolt.',vid:'https://www.youtube.com/results?search_query=helicoil+repair+stripped+bolt+small+engine'},
-  {icon:'&#128290;',title:'Stripped Frame/Deck Bolt',desc:'Toro deck bolts: M8x1.25. Muffler bolts: M8x1.25. Use Helicoil 5521-8 kit. Clean, tap, insert, reinstall. Use Loctite Blue 242.',vid:'https://www.youtube.com/results?search_query=stripped+bolt+repair+lawn+mower+deck'},
+  {icon:'&#9889;',  title:"No Spark / Won't Start", desc:'Test the ignition coil (595959) with a spark tester. Coil gap must be 0.010". Check kill switch wire. Verify plug wire is fully seated.',vid:'https://www.youtube.com/results?search_query=lawn+mower+no+spark+ignition+coil+test'},
+  {icon:'&#128297;',title:'Stripped Engine Bolt',    desc:'B&S engine bolts: M6x1.0 thread. Use Helicoil 5521-6 insert kit to repair. Clean hole, tap new thread, install insert, reinstall bolt.',vid:'https://www.youtube.com/results?search_query=helicoil+repair+stripped+bolt+small+engine'},
+  {icon:'&#128297;',title:'Stripped Frame/Deck Bolt',desc:'Toro deck bolts: M8x1.25. Muffler bolts: M8x1.25. Use Helicoil 5521-8 kit. Clean, tap, insert, reinstall. Use Loctite Blue 242.',vid:'https://www.youtube.com/results?search_query=stripped+bolt+repair+lawn+mower+deck'},
   {icon:'&#128165;',title:'Broken Bolt Extraction',  desc:'Use left-handed drill bits to back out. If flush: use Irwin Bolt Grip extractor set. If below surface: drill center, screw extractor, then Helicoil.',vid:'https://www.youtube.com/results?search_query=broken+bolt+extraction+small+engine'}
 ];
 
 // UPGRADES
 var UPGRADES = [
-  {name:'Bluetooth Hour Meter',    desc:'Wireless tracking - future app sync ready. No wiring needed.',        price:'$25-$45', recAt:0,  url:'https://www.amazon.com/s?k=bluetooth+hour+meter+small+engine'},
   {name:'High-Lift Blade Kit',     desc:'Better airflow, superior discharge and bagging performance.',          price:'$35-$60', recAt:25, url:'https://www.amazon.com/s?k=Toro+TimeMaster+high+lift+blades'},
   {name:'Mulching Kit',            desc:'No-bag mulch mode conversion. Finer clippings returned to lawn.',     price:'$28-$45', recAt:10, url:'https://www.amazon.com/s?k=Toro+TimeMaster+mulching+kit'},
   {name:'Deck Wash Port Kit',      desc:'Easy underdeck cleaning with garden hose after each mow.',            price:'$15-$25', recAt:5,  url:'https://www.amazon.com/s?k=mower+deck+wash+port+kit'},
@@ -5277,33 +5217,29 @@ function updateDashboard(){
   }
   el=document.getElementById('hdrCond');   if(el){ el.textContent=MOWER_OUT_OF_SERVICE?'DOWN':h.overall+'%'; el.style.color=MOWER_OUT_OF_SERVICE?'var(--bad)':hc(h.overall); if(MOWER_OUT_OF_SERVICE) el.title=MOWER_OUT_OF_SERVICE; }
   el=document.getElementById('dashCond');  if(el){ el.textContent=MOWER_OUT_OF_SERVICE?'DOWN':h.overall+'%'; el.style.color=MOWER_OUT_OF_SERVICE?'var(--bad)':hc(h.overall); if(MOWER_OUT_OF_SERVICE) el.title=MOWER_OUT_OF_SERVICE; }
+  var due = svcDue(), tasks = due.tasks, ns = tasks[0];
   (function(){
-    var st=RULES.map(function(r){ return svcStatus(r).st; });
-    var over=st.filter(function(s){ return s==='OVERDUE'; }).length, soon=st.filter(function(s){ return s==='DUE SOON'; }).length;
+    var over=due.over.length, soon=due.soon.length, down=!!MOWER_OUT_OF_SERVICE;
     var box=document.getElementById('eqStatus'), tx=document.getElementById('eqStatusTxt'); if(!box||!tx) return;
-    box.className = over ? '' : soon ? '' : 'status-ok';
-    box.style.background = over ? 'rgba(255,98,98,.12)' : soon ? 'rgba(255,210,74,.10)' : '';
-    box.style.borderColor = over ? 'rgba(255,98,98,.5)' : soon ? 'rgba(255,210,74,.45)' : '';
-    tx.style.color = over ? 'var(--bad)' : soon ? 'var(--warn)' : '';
-    tx.textContent = over ? over+' SERVICE ITEM'+(over>1?'S':'')+' OVERDUE' : soon ? soon+' SERVICE ITEM'+(soon>1?'S':'')+' DUE SOON' : 'SERVICE SCHEDULE UP TO DATE';
+    box.className = 'eq-status '+(down||over ? 'st-bad' : soon ? 'st-warn' : 'st-ok');
+    tx.textContent = (down ? 'MOWER DOWN \u00b7 ' : '')
+      + (over ? over+' SERVICE ITEM'+(over>1?'S':'')+' OVERDUE' : soon ? soon+' SERVICE ITEM'+(soon>1?'S':'')+' DUE SOON' : 'SERVICE SCHEDULE UP TO DATE');
   })();
-  var tasks = RULES.map(function(r){ return Object.assign({},r,svcStatus(r)); });
-  tasks.sort(function(a,b){ return a.rem-b.rem; });
-  var ns = tasks[0];
-  el=document.getElementById('nextSvcVal');  if(el) el.textContent=ns.rem.toFixed(1)+' hrs';
+  var nsTxt = ns.st==='OVERDUE' ? 'Overdue' : ns.rem.toFixed(1)+' hrs';   // "0.0 hrs" never said it was late
+  el=document.getElementById('nextSvcVal');  if(el) el.textContent=nsTxt;
   el=document.getElementById('nextSvcName'); if(el) el.textContent=ns.name;
   // mirror onto the readout inlaid on the mower photo
   el=document.getElementById('yardHeroHours'); if(el) el.textContent=hrsStr+' hrs';
-  el=document.getElementById('yardHeroSvc');   if(el){ el.textContent=ns.rem.toFixed(1)+' hrs';
-    el.style.color = ns.st==='OK' ? '#86efac' : (ns.st==='SOON' ? '#ffd88a' : '#ffa8a8'); }
-  el=document.getElementById('hrsToNext');   if(el){ el.textContent=ns.rem.toFixed(1); el.style.color=ns.st==='OK'?'var(--warn)':'var(--bad)'; }
+  el=document.getElementById('yardHeroSvc');   if(el){ el.textContent=nsTxt;
+    el.style.color = ns.st==='OK' ? '#86efac' : (ns.st==='DUE SOON' ? '#ffd88a' : '#ffa8a8'); }
+  el=document.getElementById('hrsToNext');   if(el){ el.textContent=ns.st==='OVERDUE'?'0':ns.rem.toFixed(1); el.style.color=statusColor(ns.st); }
 
   // Service Countdown panel - shows elapsed progress so every hour visibly moves a bar
-  var alertsNow = tasks.filter(function(t){ return t.st!=='OK' && t.interval>1; });
+  var alertsNow = tasks.filter(function(t){ return t.st!=='OK'; });
   var alertKeys = alertsNow.map(function(t){ return t.key; });
   var cl=document.getElementById('countdownList');
   if(cl){
-    var real=tasks.filter(function(t){ return t.interval>1 && alertKeys.indexOf(t.key)<0; }); // skip per-mow items and anything already in alerts
+    var real=tasks.filter(function(t){ return alertKeys.indexOf(t.key)<0; }); // skip anything already in alerts
     var top4=real.slice(0,4);
     cl.innerHTML=top4.map(function(t){
       var elapsed=t.interval-t.rem;                       // hours into this cycle
@@ -5315,9 +5251,9 @@ function updateDashboard(){
         +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">'
         +'<div style="font-size:12px;font-weight:600;color:var(--text);font-family:var(--serif)">'+t.icon+' '+t.name+'</div>'
         +'<span class="pill '+pillCls+'">'+remTxt+'</span></div>'
-        +'<div style="height:7px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden">'
+        +'<div style="height:7px;background:var(--border);border-radius:4px;overflow:hidden">'
         +'<div style="height:100%;width:'+prog+'%;background:'+barColor+';border-radius:4px;transition:width .6s"></div></div>'
-        +'<div style="font-size:9px;color:#777;font-family:var(--mono);margin-top:3px">'+elapsed.toFixed(1)+' / '+t.interval+' hrs &middot; '+prog+'% of cycle</div>'
+        +'<div style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:3px">'+elapsed.toFixed(1)+' / '+t.interval+' hrs &middot; '+prog+'% of cycle</div>'
         +'</div>';
     }).join('');
   }
@@ -5330,6 +5266,9 @@ function updateDashboard(){
     // them here as if they were live would be misleading, so they're left out.
     var sys=[['ENGINE',h.engine],['DECK',h.deck],['BLADES',h.blades],['DRIVE',h.drive]];
     hg.innerHTML=sys.map(function(s){
+      // These scores come from the service log. A dead engine has no service percentage (12-22: it read a green 94%).
+      if(s[0]==='ENGINE' && MOWER_OUT_OF_SERVICE)
+        return '<div class="health-box"><div class="health-val" style="color:var(--bad)">DOWN</div><div class="health-lbl">ENGINE</div><div class="health-bar"></div></div>';
       return '<div class="health-box"><div class="health-val" style="color:'+hc(s[1])+'">'+s[1]+'%</div><div class="health-lbl">'+s[0]+'</div><div class="health-bar"><div class="health-fill" style="width:'+s[1]+'%;background:'+hc(s[1])+'"></div></div></div>';
     }).join('');
   }
@@ -5355,27 +5294,30 @@ function updateDashboard(){
 function renderServices(){
   var sl=document.getElementById('serviceList');
   if(!sl) return;
-  var tasks=RULES.map(function(r){ return Object.assign({},r,svcStatus(r)); });
+  // Per-mow checklist items get their own neutral group: they are done every time, never "overdue".
+  var tasks=svcDue().tasks;
+  RULES.forEach(function(r){ if(!(r.interval>1)) tasks.push(Object.assign({},r,svcStatus(r),{st:'EVERY MOW'})); });
   var out='';
-  ['OVERDUE','DUE SOON','OK'].forEach(function(st){
+  ['OVERDUE','DUE SOON','OK','EVERY MOW'].forEach(function(st){
     var list=tasks.filter(function(t){ return t.st===st; });
     if(!list.length) return;
     var c=statusColor(st);
-    var lbl=st==='OK'?'&#10003; UP TO DATE':st==='DUE SOON'?'&#9203; DUE SOON':'&#9888; OVERDUE';
-    out+='<div style="font-size:11px;letter-spacing:2px;color:'+c+';font-weight:800;padding:8px 0 5px;border-bottom:1px solid var(--border);margin-bottom:8px">'+lbl+'</div>';
+    var lbl=st==='OK'?'&#10003; UP TO DATE':st==='DUE SOON'?'&#9203; DUE SOON':st==='EVERY MOW'?'&#128260; EVERY MOW':'&#9888; OVERDUE';
+    out+='<div style="font-size:11px;letter-spacing:2px;color:'+c+';font-weight:800;padding:8px 0 5px;border-bottom:1px solid var(--border);margin-bottom:8px">'+lbl+' ('+list.length+')</div>';
     list.forEach(function(r){
-      var pc=r.st==='OK'?'pill-ok':r.st==='DUE SOON'?'pill-warn':'pill-bad';
+      var perMow=r.st==='EVERY MOW';
+      var pc=perMow?'':r.st==='OK'?'pill-ok':r.st==='DUE SOON'?'pill-warn':'pill-bad';
       out+='<div class="card" style="margin-bottom:8px">';
       out+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:14px;font-weight:700">'+r.icon+' '+r.name+'</div><span class="pill '+pc+'">'+r.st+'</span></div>';
-      var lastTxt = r.last>0 ? 'Last @ '+r.last.toFixed(1)+' hrs' : 'Never serviced';
+      var lastTxt = r.last>0 ? 'Last @ '+r.last.toFixed(1)+' hrs' : 'None logged since restoration';
       // find most recent log date for this task
       var lastEntry=(S.log||[]).find(function(x){ return x.type==='service' && (x.title===r.name); });
       var dateTxt = lastEntry ? ' ('+lastEntry.date+')' : '';
-      out+='<div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:6px">'+lastTxt+dateTxt+' &middot; Next @ '+r.next.toFixed(1)+' hrs &middot; '+r.rem.toFixed(1)+' remaining &middot; Every '+r.interval+' hrs</div>';
-      out+='<div style="height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:'+r.pct+'%;background:'+hc(r.pct)+';border-radius:2px"></div></div>';
+      out+='<div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:6px">'+lastTxt+dateTxt+(perMow ? '' : ' &middot; Next @ '+r.next.toFixed(1)+' hrs &middot; '+(r.st==='OVERDUE' ? (S.hours-r.next).toFixed(1)+' hrs over' : r.rem.toFixed(1)+' remaining')+' &middot; Every '+r.interval+' hrs')+'</div>';
+      if(!perMow) out+='<div style="height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:'+r.pct+'%;background:'+c+';border-radius:2px"></div></div>';
       out+='<div style="display:flex;gap:6px">';
       out+='<a href="'+r.video+'" target="_blank" rel="noopener" style="flex:1;padding:9px;border-radius:8px;background:linear-gradient(135deg,var(--red),var(--red2));border:none;color:#fff;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none">&#9654; Video</a>';
-      out+='<button onclick="showTab(\'parts\',document.querySelectorAll(\'.tab\')[3])" style="flex:1;padding:9px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:#ddd;font-size:11px;font-weight:700;cursor:pointer">&#128230; Parts</button>';
+      out+='<button onclick="showTab(\'parts\',document.querySelectorAll(\'.tab\')[3])" style="flex:1;padding:9px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);font-size:11px;font-weight:700;cursor:pointer">&#128230; Parts</button>';
       out+='<button onclick="showModal(\'svc\',\''+r.key+'\')" style="flex:0 0 auto;padding:9px 12px;border-radius:8px;background:linear-gradient(135deg,#166534,#14532d);border:none;color:#fff;font-size:11px;font-weight:700;cursor:pointer">&#10003; Log</button>';
       out+='</div></div>';
     });
@@ -5431,12 +5373,10 @@ function renderUpgrades(){
     var tag='';
     if(u.recAt===-1){
       tag='<span class="pill pill-ok" style="margin-left:6px">&#10003; INSTALLED</span>';
-    } else if(u.recAt<=0){
-      tag='<span class="pill pill-warn" style="margin-left:6px">RECOMMENDED NOW</span>';
     } else if(S.hours>=u.recAt){
-      tag='<span class="pill pill-warn" style="margin-left:6px">DUE &middot; PASSED '+u.recAt+'h</span>';
+      tag='<span class="pill" style="margin-left:6px">OPTIONAL</span>';   // an idea to buy is never "DUE"
     } else {
-      tag='<span class="pill pill-ok" style="margin-left:6px">AT '+u.recAt+'h ('+(u.recAt-S.hours).toFixed(1)+'h away)</span>';
+      tag='<span class="pill" style="margin-left:6px">OPTIONAL &middot; AFTER '+u.recAt+' HRS</span>';
     }
     return '<div class="upg-card"><div class="upg-header"><div><div class="upg-name">&#11014; '+u.name+tag+'</div><div class="upg-desc">'+u.desc+'</div></div><div class="part-price">'+u.price+'</div></div><div class="upg-btns"><a class="upg-btn upg-red" href="'+u.url+'" target="_blank" rel="noopener">&#128722; Shop Amazon</a><a class="upg-btn upg-gray" href="https://www.google.com/search?q='+encodeURIComponent(u.name)+'+lawn+mower" target="_blank" rel="noopener">&#128269; More Options</a></div></div>';
   }).join('');
@@ -5460,8 +5400,8 @@ function renderLog(filter){
       +(x.gain?'<div class="log-gain">'+x.gain+'</div>':'')
       +((function(){var _p=photoOf(x);return _p?'<img src="'+_p+'" onclick="viewPhoto(\''+x.id+'\')" style="margin-top:7px;max-width:120px;max-height:90px;border-radius:8px;border:1px solid var(--border);cursor:pointer;display:block">':'';})())
       +'<div style="display:flex;gap:6px;margin-top:7px">'
-      +'<button onclick="showModal(\'editlog\',\''+x.id+'\')" style="padding:6px 12px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:#ddd;font-size:10px;font-weight:700;cursor:pointer">&#9999; Edit</button>'
-      +'<button onclick="deleteLog(\''+x.id+'\')" style="padding:6px 12px;border-radius:7px;background:rgba(204,0,0,.12);border:1px solid rgba(204,0,0,.3);color:#ff6262;font-size:10px;font-weight:700;cursor:pointer">&#128465; Delete</button>'
+      +'<button onclick="showModal(\'editlog\',\''+x.id+'\')" style="padding:6px 12px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);font-size:10px;font-weight:700;cursor:pointer">&#9999; Edit</button>'
+      +'<button onclick="deleteLog(\''+x.id+'\')" style="padding:6px 12px;border-radius:7px;background:rgba(204,0,0,.12);border:1px solid rgba(204,0,0,.3);color:var(--bad);font-size:10px;font-weight:700;cursor:pointer">&#128465; Delete</button>'
       +'</div></div>';
   }).join('');
 }
@@ -5490,7 +5430,8 @@ function renderHistory(){
   rows.sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; });
   tb.innerHTML=rows.map(function(r){
     var dot=r.logged?'<span style="color:#5b9bd5">&#9679; </span>':'';
-    return '<tr><td class="td-date">'+r.date+'</td><td class="td-svc">'+dot+r.title+'</td><td class="td-part">'+r.part+'</td><td class="td-cost">'+r.cost+'</td><td class="td-note">'+r.note+'</td></tr>';
+    var val=function(v){ return (v==='\u2014'||v==='&#8212;'||v==='-'||v==null)?'':v; };   // no part or price = empty, not a dash
+    return '<tr><td class="td-date">'+r.date+'</td><td class="td-svc">'+dot+r.title+'</td><td class="td-part">'+val(r.part)+'</td><td class="td-cost">'+val(r.cost)+'</td><td class="td-note">'+r.note+'</td></tr>';
   }).join('');
 }
 
@@ -5866,21 +5807,24 @@ function renderAqiChart(d){
   function bandColor(v){
     return v<=50?'#22c55e':v<=100?'#eab308':v<=150?'#f97316':v<=200?'#ef4444':v<=300?'#a855f7':'#7f1d1d';
   }
-  var n=pts.length, W=Math.max(320,n*22), H=110, PAD=22, top=8;
+  var n=pts.length, W=Math.max(320,n*22), H=110, PAD=22, L=30, top=8;
   var max=Math.max(100,Math.ceil(Math.max.apply(null,have)/25)*25);
-  var bw=(W-PAD-6)/n;
+  var bw=(W-L-6)/n, lbls='';
+  // The bars stretch to fill the card; the words must not (12-22: squashed on the phone, stretched
+  // on the TV), so labels are HTML laid over the drawing.
+  function lab(x,y,s){ lbls+='<span style="position:absolute;font-size:10px;line-height:1;white-space:nowrap;color:var(--muted);left:'+(x/W*100).toFixed(2)+'%;top:'+y.toFixed(0)+'px">'+s+'</span>'; }
   var svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none" role="img" aria-label="24 hour air quality index">';
   // 50 / 100 reference lines — the GOOD and MODERATE thresholds
   [50,100].forEach(function(y){
     if(y>max) return;
     var py=top+(H-top-PAD)*(1-y/max);
-    svg+='<line x1="'+PAD+'" y1="'+py.toFixed(1)+'" x2="'+W+'" y2="'+py.toFixed(1)+'" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 3"/>';
-    svg+='<text x="2" y="'+(py+3).toFixed(1)+'" font-size="9" fill="currentColor" fill-opacity=".5">'+y+'</text>';
+    svg+='<line x1="'+L+'" y1="'+py.toFixed(1)+'" x2="'+W+'" y2="'+py.toFixed(1)+'" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 3"/>';
+    lab(0,py-5,y);
   });
   for(var i=0;i<n;i++){
     var v=pts[i];
     if(v==null) continue;
-    var h=(H-top-PAD)*(v/max), x=PAD+i*bw, y=H-PAD-h;
+    var h=(H-top-PAD)*(v/max), x=L+i*bw, y=H-PAD-h;
     svg+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(2,bw-2).toFixed(1)+'" height="'+Math.max(1,h).toFixed(1)+
          '" rx="1.5" fill="'+bandColor(v)+'"><title>'+v+' AQI</title></rect>';
   }
@@ -5893,10 +5837,10 @@ function renderAqiChart(d){
       var dt=new Date(t+(/[Zz]$/.test(t)?'':(d.measured?'Z':'')));
       if(!isNaN(dt)) lbl=dt.toLocaleTimeString('en-US',{hour:'numeric',hour12:true,timeZone:'America/Chicago'}).replace(' ','');
     }
-    if(lbl) svg+='<text x="'+(PAD+j*bw).toFixed(1)+'" y="'+(H-6)+'" font-size="9" fill="currentColor" fill-opacity=".55">'+lbl+'</text>';
+    if(lbl) lab(L+j*bw,H-15,lbl);
   }
   svg+='</svg>';
-  host.innerHTML=svg;
+  host.innerHTML='<div style="position:relative">'+svg+lbls+'</div>';
   host.style.color='var(--muted)';
   var src=document.getElementById('aqiChartSrc');
   if(src) src.textContent=d.measured?((d.site||'EPA monitor')+' · '+(d.siteMi!=null?d.siteMi+' mi':'')):'modelled';
@@ -6474,7 +6418,14 @@ function renderBurn(){
   // Official NWS fire weather
   if(redWarn){ score+=4; rows.push(['&#128681;','NWS RED FLAG / Fire Weather WARNING active','bad']); }
   else if(fireWatch){ score+=2; rows.push(['&#128681;','NWS Fire Weather Watch','warn']); }
-  if(windAlert){ score+=2; rows.push(['&#127788;','NWS '+windAlert.event+nwsWhen(windAlert),'warn']); }
+  // 2026-12-22: this used to add 2, so on a calm evening the card said "Burn with caution" 25 minutes before
+  // 40 mph gusts were due. A brush fire outlasts the calm: in effect, or starting within 12 hours, is RED.
+  if(windAlert){
+    var on=windAlert.onset?new Date(windAlert.onset):null;
+    var soon=!on||isNaN(on)||(on-new Date())<12*3600000;
+    score=soon?Math.max(3,score+2):Math.max(1,score+1);
+    rows.push(['&#127788;','NWS '+windAlert.event+nwsWhen(windAlert),soon?'bad':'warn']);
+  }
   if(ALERTS_OK===false){ score=Math.max(1,score+1); rows.push(['&#10068;','Weather Service not answering. Check for a Red Flag Warning before you light anything.','warn']); }
   else if(ALERTS_OK===null&&score<1){ if(banner){ banner.className='wx-banner wx-load'; banner.innerHTML='&#128260; Checking for warnings…'; } return; }
   // Flag verdict (green / yellow / red / black)
@@ -6489,8 +6440,8 @@ function renderBurn(){
       var col=statusColor(r[2]);
       return '<div style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span style="font-size:14px;flex-shrink:0">'+r[0]+'</span><span style="font-size:12px;color:'+col+';font-weight:600;line-height:1.4">'+r[1]+'</span></div>';
     }).join('')
-    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:9px;font-weight:700"><span style="color:#5fe08a">&#128994; GREEN safe</span><span style="color:#ffd24a">&#128993; YELLOW caution</span><span style="color:#ff8585">&#128681; RED not advised</span><span style="color:#bbb">&#127988; BLACK no burn</span></div>'
-    +'<div style="font-size:9px;color:#666;margin-top:6px">Drivers: wind, humidity, fuel moisture, heat &amp; NWS fire weather — live from your station. Always check local burn bans/permits; keep water &amp; a tool on hand.</div>';
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:9px;font-weight:700"><span style="color:var(--ok)">&#128994; GREEN safe</span><span style="color:var(--warn)">&#128993; YELLOW caution</span><span style="color:var(--bad)">&#128681; RED not advised</span><span style="color:var(--muted)">&#127988; BLACK no burn</span></div>'
+    +'<div style="font-size:9px;color:var(--muted);margin-top:6px">Drivers: wind, humidity, fuel moisture, heat &amp; NWS fire weather — live from your station. Always check local burn bans/permits; keep water &amp; a tool on hand.</div>';
   }
 }
 var IRR={active:null,lastWatered:null,nextStart:null,loaded:false,connected:null,lastConnected:null};
@@ -6546,6 +6497,19 @@ function _wxClock(){
   catch(e){ return ''; }
 }
 
+// The Weather Service wraps its text at 69 columns and starts each fact with "* WHAT...". Undo the wrapping, and
+// pull one fact out by name. 2026-12-22: the card showed only the generic advice, never how strong or when.
+function nwsUnwrap(s){ return String(s||'').replace(/\r/g,'').replace(/([^\n])\n(?=[^\n*])/g,'$1 ').replace(/[ \t]+/g,' ').trim(); }
+function nwsFact(desc,name){ var m=new RegExp('\\*\\s*'+name+'\\.\\.\\.([\\s\\S]*?)(?=\\n\\s*\\n|\\n\\*|$)').exec(String(desc||'').replace(/\r/g,'')); return m?m[1].replace(/\s+/g,' ').trim():''; }
+function nwsClip(s,n){ s=String(s||''); if(s.length<=n) return s; var c=s.slice(0,n), k=c.lastIndexOf(' '); return (k>n*0.6?c.slice(0,k):c).replace(/[\s;,.]+$/,'')+'…'; }
+// A regional alert lists 38 counties. White House sits in two of them, so name those and count the rest.
+function nwsArea(area){
+  var all=String(area||'').split(';').map(function(x){return x.trim();}).filter(Boolean);
+  var ours=all.filter(function(x){ return /^(robertson|sumner)\b/i.test(x); });
+  if(!ours.length||all.length<4) return nwsClip(all.join('; '),160);
+  var n=all.length-ours.length;
+  return ours.join(', ')+(n?' + '+n+' more '+(n===1?'county':'counties'):'');
+}
 function renderNwsAlerts(alerts, ok){
   var wrap=document.getElementById('wxAlertsCard');
   var shell=document.getElementById('wxAlertsShell');
@@ -6598,18 +6562,20 @@ function renderNwsAlerts(alerts, ok){
       // radio reads aloud (TAKE COVER NOW, move to an interior room…). Falls back
       // to the description when NWS sends no instruction, which it often does for
       // advisories. Truncated so one long flood statement can't bury the rest.
-      var instr=(a.instruction||'').trim();
-      var body=instr||(a.description||'').trim();
+      var instr=nwsUnwrap(a.instruction);
+      var body=instr||nwsUnwrap(a.description);
       var lbl=instr?'WHAT TO DO':'DETAILS';
-      var area=(a.area||'').trim();
+      var area=nwsArea(a.area);
+      var facts=[nwsFact(a.description,'WHAT'),nwsFact(a.description,'WHEN')].filter(Boolean);
       return '<div class="nws-alert-item '+cls+'">'
         +'<div class="nws-ae">'+ico+'<span>'+escHtml(a.event||'Alert')+'</span>'
         +'<span style="margin-left:auto;font-size:9px;letter-spacing:.5px;opacity:.7">'+escHtml((a.severity||'')+(a.urgency?' · '+a.urgency:''))+'</span>'
         +'</div>'
         +(hl?'<div class="nws-ah">'+escHtml(hl.substring(0,180))+'</div>':'')
-        +(area?'<div class="nws-ah" style="opacity:.6">&#128205; '+escHtml(area.substring(0,160))+'</div>':'')
+        +(instr&&facts.length?'<div class="nws-facts">'+facts.map(function(t){ return escHtml(nwsClip(t,260)); }).join('<br>')+'</div>':'')
+        +(area?'<div class="nws-ah" style="opacity:.6">&#128205; '+escHtml(area)+'</div>':'')
         +(body?'<div class="nws-instr"><div class="nws-instr-h">'+lbl+'</div>'
-               +'<div class="nws-instr-b">'+escHtml(body.substring(0,700))+'</div></div>':'')
+               +'<div class="nws-instr-b">'+escHtml(nwsClip(body,700))+'</div></div>':'')
         +'</div>';
     }).join('');
   }
@@ -8242,9 +8208,7 @@ function renderReadiness(){
   if(!banner||!reasons) return;
 
   // gather service issues (skip per-mow checklist items interval<=1)
-  var tasks=RULES.map(function(r){ return Object.assign({},r,svcStatus(r)); });
-  var overdue=tasks.filter(function(t){ return t.st==='OVERDUE' && t.interval>1; });
-  var dueSoon=tasks.filter(function(t){ return t.st==='DUE SOON' && t.interval>1; });
+  var due=svcDue(), overdue=due.over, dueSoon=due.soon;
   var health=calcHealth().overall;
 
   var rs=[];
@@ -8272,7 +8236,7 @@ function renderReadiness(){
     if(ih>=0 && ih<8){ rs.push(['&#128167;','Irrigation ran ~'+Math.max(1,Math.round(ih))+'h ago \u2014 let the grass dry before mowing','warn']); }
   }
   // Weather line
-  if(!WX.loaded){ rs.push(['&#9888;','Weather not loaded \u2014 tap Refresh Weather below','warn']); }
+  if(!WX.loaded||WX.temp==null){ rs.push(['&#9888;','Weather not loaded \u2014 tap Refresh Conditions below','warn']); }   // no temperature read as a green "Weather good (null\u00B0F)"
   else if(WX.status==='YES'){ rs.push(['&#10003;','Weather good ('+WX.temp+'\u00B0F, '+WX.risk+'% rain)','ok']); }
   else if(WX.status==='CAUTION'){ rs.push(['&#9888;','Weather marginal ('+WX.risk+'% rain, '+WX.soil.toLowerCase()+' soil)','warn']); }
   else if(WX.status==='NO'){ rs.push(['&#128683;','Too wet to mow ('+WX.risk+'% rain, '+WX.soil.toLowerCase()+' soil)','bad']); }
@@ -8288,12 +8252,16 @@ function renderReadiness(){
   else if(health<90){ rs.push(['&#10084;','Mower health fair ('+health+'%)','warn']); }
   else { rs.push(['&#10084;','Mower health excellent ('+health+'%)','ok']); }
 
+  // What stops the mow comes first; a dead mower comes before everything (it was the last line).
+  var rank={bad:0,warn:1,ok:2};
+  rs.sort(function(a,b){ return (rank[a[2]]-rank[b[2]]) || ((/out of service/.test(b[1])?1:0)-(/out of service/.test(a[1])?1:0)); });
+
   // Overall verdict: bad if weather NO or any overdue or health<75; caution if any warn; else go
   var hasBad=rs.some(function(r){ return r[2]==='bad'; });
   var hasWarn=rs.some(function(r){ return r[2]==='warn'; });
   if(hasBad){ banner.className='wx-banner wx-no'; banner.innerHTML='&#128683; NOT READY'; if(card) card.style.borderColor='var(--red)'; }
-  else if(hasWarn){ banner.className='wx-banner wx-caution'; banner.innerHTML='&#9888; MOW WITH CAUTION'; if(card) card.style.borderColor='#ffd24a'; }
-  else { banner.className='wx-banner wx-go'; banner.innerHTML='&#10003; GOOD TO MOW'; if(card) card.style.borderColor='#22c55e'; }
+  else if(hasWarn){ banner.className='wx-banner wx-caution'; banner.innerHTML='&#9888; MOW WITH CAUTION'; if(card) card.style.borderColor='var(--warn)'; }
+  else { banner.className='wx-banner wx-go'; banner.innerHTML='&#10003; GOOD TO MOW'; if(card) card.style.borderColor='var(--ok)'; }
   // mirror the verdict onto the readout inlaid on the mower photo. Fixed
   // light-on-dark colours: it sits on a permanently dark photo in both themes.
   var yhr=document.getElementById('yardHeroReady');
@@ -8612,6 +8580,12 @@ function showTab(id, btn){
   var el=document.getElementById('tab-'+id);
   if(el) el.classList.add('active');
   if(btn) btn.classList.add('active');
+  tabIntoView(btn);
+}
+// Slide a tab strip so the chosen tab is on screen; on a phone the later tabs sit past the right edge.
+function tabIntoView(btn){
+  var bar=btn && btn.parentElement; if(!bar || bar.scrollWidth<=bar.clientWidth) return;
+  bar.scrollLeft += btn.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth-btn.offsetWidth)/2;
 }
 
 function filterParts(f,btn){
@@ -8647,7 +8621,7 @@ function renderInvestment(){
     if(years.length>1){
       html+=years.map(function(y){
         var pct=total>0?Math.round((byYear[y]/total)*100):0;
-        return '<div style="margin-bottom:7px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span style="color:#ccc;font-weight:600">'+y+'</span><span style="color:#7ee787;font-weight:700;font-family:var(--mono)">'+fmt(byYear[y])+'</span></div><div style="height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:#22c55e;border-radius:3px"></div></div></div>';
+        return '<div style="margin-bottom:7px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span style="color:var(--text);font-weight:600">'+y+'</span><span style="color:var(--green);font-weight:700;font-family:var(--mono)">'+fmt(byYear[y])+'</span></div><div style="height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:#22c55e;border-radius:3px"></div></div></div>';
       }).join('');
     }
     // purchase list (newest first)
@@ -8656,7 +8630,7 @@ function renderInvestment(){
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">'
           +'<div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--text);font-family:var(--serif)">'+p.name+'</div>'
           +'<div style="font-size:10px;color:var(--muted)">'+p.date+(p.note?' &middot; '+p.note:'')+'</div></div>'
-          +'<div style="font-size:13px;font-weight:700;color:#7ee787;font-family:var(--mono);margin:0 10px">'+fmt(p.cost)+'</div>'
+          +'<div style="font-size:13px;font-weight:700;color:var(--green);font-family:var(--mono);margin:0 10px">'+fmt(p.cost)+'</div>'
           +'<button onclick="deletePurchase(\''+p.id+'\')" style="background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer">&#10005;</button>'
           +'</div>';
       }).join('')+'</div>';
@@ -8968,7 +8942,7 @@ setInterval(loadAlerts, 5*60*1000);
 
   function setMsg(txt, color){
     var m=document.getElementById('sensorMsg');
-    if(m){ m.textContent=txt; m.style.color=color||'#aaa'; }
+    if(m){ m.textContent=txt; m.style.color=color||'var(--muted)'; }
   }
   function batteryStatus(volts){
     if(!(volts>0)) return {cls:'', msg:'Battery status waiting for voltage', rel:'—', health:null};
@@ -8985,7 +8959,7 @@ setInterval(loadAlerts, 5*60*1000);
 
 
   window.mowerSync = function(manual){
-    if(manual) setMsg('Syncing\u2026', '#aaa');
+    if(manual) setMsg('Syncing\u2026');
     fetch(MOWER_ENDPOINT, {cache:'no-store'})
       .then(function(r){ return r.json(); })
       .then(function(d){
@@ -9036,8 +9010,8 @@ setInterval(loadAlerts, 5*60*1000);
         var bs=batteryStatus(battVolts);
         var ba=document.getElementById('sensorBatteryAlert');
         if(ba){
-          if(boxStale){ ba.className='sensor-alert'; ba.textContent='Battery: no current reading — last value '+(battVolts!=null?battVolts.toFixed(2)+' V ':'')+boxAgeTxt; }
-          else { ba.className='sensor-alert '+bs.cls; ba.textContent=bs.msg; }
+          ba.style.display = boxStale ? 'none' : '';   // the note at the top says it once
+          ba.className='sensor-alert '+bs.cls; ba.textContent=bs.msg;
         }
         setRow('sensorStartReliability', bs.rel);
         setRow('sensorBattHealth', (bs.health!=null) ? bs.health+'%' : '\u2014');
@@ -9101,9 +9075,10 @@ setInterval(loadAlerts, 5*60*1000);
           // A stale payload can never paint a chip green or red - it is not a current reading.
           if(boxStale){ state='unk'; txt=txt.split(' ')[0]+' — no data'; }
           e.textContent = txt;
-          e.style.background = state==='ok' ? 'rgba(46,160,67,.22)' : state==='bad' ? 'rgba(218,54,51,.22)' : '#23262e';
-          e.style.color      = state==='ok' ? '#3fb950'            : state==='bad' ? '#f85149'            : '#8b93a1';
+          e.className = 'hc-chip'+(state==='ok' ? ' ok' : state==='bad' ? ' bad' : '');
         };
+        var sg=document.getElementById('sensorGrid'); if(sg) sg.classList.toggle('is-stale', boxStale);
+        var hsEl=document.getElementById('healthStrip'); if(hsEl) hsEl.style.display = boxStale ? 'none' : '';
         if(d.mpu_ok===1)      chip('hcMpu','MPU OK','ok');
         else if(d.mpu_ok===0) chip('hcMpu','MPU MISSING','bad');
         else                  chip('hcMpu','MPU \u2014','unk');
@@ -9123,13 +9098,13 @@ setInterval(loadAlerts, 5*60*1000);
           var note='';
           if(d.mpu_ok===0) note='\u26a0 Motion sensor (MPU6050) offline \u2014 <b>Vibration, Pitch/Roll, Tip Risk and RPM all come from it</b>, so they show \u2014 until it\u2019s back. Check the sensor box\u2019s MPU6050 I\u00b2C wiring (SDA / SCL) and power (3V3 / GND), reseat the connector, then power-cycle the box.';
           else if(d.gps_rx===0) note='\u26a0 GPS module silent \u2014 no satellite data. Make sure the GPS antenna has clear sky view; the first fix after power-up can take 1\u20132 minutes.';
-          if(boxStale) note='⛔ <b>Sensor box NOT REPORTING</b> — last heard '+escHtml(when)+' ('+boxAgeTxt+'). It should post every 5 minutes while it has power. Every reading on this card is from that last report, not live.';
+          if(boxStale) note='⛔ <b>Sensor box NOT REPORTING</b> — last heard '+escHtml(when)+' ('+boxAgeTxt+')'+(battVolts!=null?', battery '+battVolts.toFixed(2)+' V then':'')+'. The grey values below are from that report, not live.';
           if(note){ noteEl.style.display=''; noteEl.innerHTML=note; } else { noteEl.style.display='none'; }
         }
         if(boxStale){
-          setMsg('⛔ NOT REPORTING · last heard '+when+' ('+boxAgeTxt+')', '#f85149');
+          setMsg('Checked '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' \u2014 nothing new from the box');
         } else if(isStub){
-          setMsg('Sensor box not connected yet \u2014 start the engine and the data will appear', '#f0a500');
+          setMsg('Sensor box not connected yet \u2014 start the engine and the data will appear', 'var(--warn)');
         } else if(isHeartbeat){
           var hbBatt = nval(d,['battery','battery_parked','batt']);
           var hbMsg = 'Engine off \u00b7 Box connected';
@@ -9137,9 +9112,9 @@ setInterval(loadAlerts, 5*60*1000);
           var hbWifi = nval(d,['wifi_rssi','rssi']);
           if(hbWifi!=null) hbMsg += ' \u00b7 WiFi ' + hbWifi.toFixed(0) + ' dBm';
           if(d.lastSync) hbMsg += ' \u00b7 ' + new Date(d.lastSync).toLocaleString();
-          setMsg(hbMsg, '#7ee787');
+          setMsg(hbMsg, 'var(--ok)');
         } else {
-          setMsg('Sensor: '+total.toFixed(1)+' hrs \u00b7 '+(distMi>0?distMi.toFixed(2)+' mi GPS \u00b7 ':'')+'last sync '+when, '#aaa');
+          setMsg('Sensor: '+total.toFixed(1)+' hrs \u00b7 '+(distMi>0?distMi.toFixed(2)+' mi GPS \u00b7 ':'')+'last sync '+when);
         }
         // Save track when we get real points; fall back to last saved track so a
         // heartbeat post (no track) doesn't wipe the map.
@@ -9168,7 +9143,7 @@ setInterval(loadAlerts, 5*60*1000);
         if(manual && typeof toast==='function') toast(changed ? '\u2713 Hours updated from sensor' : '\u2713 Sensor read \u2014 no change');
       })
       .catch(function(){
-        setMsg('Sensor endpoint not reachable yet', '#ff6262');
+        setMsg('Sensor endpoint not reachable yet', 'var(--bad)');
         if(manual && typeof toast==='function') toast('\u26A0 Could not reach the sensor endpoint');
       });
   };
@@ -10272,21 +10247,35 @@ function hmapOpen() {
 // INVENTORY tab (#357, Jeff 12-16): at home -> Homebox itself; away -> the copy saved on loewenhome.com.
 var HOMEBOX_URL = 'http://192.168.1.159/';
 window._invItems = null; window._invHome = null;
-function invWhere() {   // -> Promise<{home, known}>, cached 2 min
+// 2026-12-22: Homebox lives on the Acer, and the Acer is a laptop. With it off or out of the house, tapping this
+// tab at home threw you out of the app onto a page that never loads. Beehive watches that machine, so ask first.
+var INV_SERVER = 'binary_sensor.hcc_machines_acer_laptop_online';
+function invServerDown() {   // -> Promise<bool>; true ONLY when Beehive says the Acer is off. No answer = carry on as before.
+  if (!getHaToken()) return Promise.resolve(false);
+  return haFetch('/api/states/' + INV_SERVER, { signal: AbortSignal.timeout(6000) })
+    .then(function(r){ return r.ok ? r.json() : null; }).then(function(s){ return !!(s && s.state === 'off'); })
+    .catch(function(){ return false; });
+}
+function invWhere() {   // -> Promise<{home, known, down}>, cached 2 min
   var c = window._invWhereC; if (c && Date.now() - c.t < 120000) return Promise.resolve(c.v);
-  return fetch('/api/athome', { cache: 'no-store' }).then(function(r){ return r.json(); })
-    .then(function(d){ var v = { home: !!(d && d.home), known: !!(d && d.known) }; window._invWhereC = { t: Date.now(), v: v }; return v; })
-    .catch(function(){ return { home: false, known: false }; });
+  return Promise.all([fetch('/api/athome', { cache: 'no-store' }).then(function(r){ return r.json(); }), invServerDown()])
+    .then(function(a){
+      var d = a[0], home = !!(d && d.home), v = { home: home, known: !!(d && d.known), down: home && a[1] };
+      window._invWhereC = { t: Date.now(), v: v }; return v;
+    })
+    .catch(function(){ return { home: false, known: false, down: false }; });
 }
 function invAutoOpen() {   // the tab was TAPPED: at home, go straight into Homebox
-  invWhere().then(function(w){ var sec = document.getElementById('section-inv'); if (w.home && sec && sec.classList.contains('active')) location.assign(HOMEBOX_URL); });
+  invWhere().then(function(w){ var sec = document.getElementById('section-inv'); if (w.home && !w.down && sec && sec.classList.contains('active')) location.assign(HOMEBOX_URL); });
 }
 function invOpen() {
   window.scrollTo(0, 0);
   var where = document.getElementById('invWhere');
   invWhere().then(function(w){
-    window._invHome = w.home;
-    where.textContent = w.home ? 'You are home — opening Homebox. The button opens it again.'
+    window._invHome = w.home && !w.down;   // item links go to Homebox, so only when it is there to answer
+    var btn = document.getElementById('invOpenHb'); if (btn) btn.style.display = w.down ? 'none' : 'block';
+    where.textContent = w.down ? 'Homebox is not running right now: the Acer it lives on is off or out of the house. Below is the copy saved on loewenhome.com.'
+      : w.home ? 'You are home — opening Homebox. The button opens it again.'
       : w.known ? 'Away from home: live Homebox only opens on the home Wi-Fi. Below is the copy saved on loewenhome.com.'
       : 'Could not tell whether this device is home. The button opens Homebox if you are; below is the copy saved on loewenhome.com.';
     invRender();
@@ -10930,7 +10919,7 @@ function carSwitchVehicle(which) {
   document.querySelectorAll('#section-car .car-content').forEach(function(c){ c.classList.remove('active'); });
   document.querySelectorAll('#section-car .car-tab').forEach(function(t){ t.classList.remove('active'); });
   var heroImg = document.getElementById('carHeroImg');
-  // The LOCK/UNLOCK/FLASH controls inlaid on the cockpit photo are Mercedes-only.
+  // The lock state and FLASH button inlaid on the cockpit photo are Mercedes-only.
   // The 2001 F-250 pre-dates FordPass Connect and has no remote features at all,
   // so showing them over the truck photo would be offering buttons that can't work.
   var heroCtl = document.getElementById('carHeroControls');
@@ -10967,23 +10956,62 @@ function carTab(id, btn) {
   var el = document.getElementById('tab-' + id);
   if (el) el.classList.add('active');
   if (btn) btn.classList.add('active');
+  tabIntoView(btn);
 }
 
-function fordLogService() {
-  grdShow('&#128295; Log F-250 Service', '<div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px">Service logging for the F-250 coming soon. Will track oil changes, fuel filters, glow plugs, and all diesel-specific maintenance.</div>');
+// One small log for both vehicles (12-22). The four LOG buttons only opened a "coming soon" note.
+// Kept in this browser like the mower's service log. `rows` = the item's row on the page.
+var VLOG = {
+  merc: { t:'Log Mercedes Service', list:'carServiceHistory', none:'No service entries yet', rows:{ 'Oil Change':'carOilChange', 'Tire Rotation':'carTireRot', 'Brake Pads (Front)':'carBrakeFront', 'Brake Pads (Rear)':'carBrakeRear', 'Air Filter':'carAirFilter', 'Cabin Filter':'carCabinFilter', 'Wiper Blades':'carWipers', 'Coolant':'carCoolant', 'Transmission Fluid':'carTransFluid' } },
+  fuel: { t:'Log Fill-Up', list:'carFuelLog', none:'No fuel entries yet', fuel:true, rows:{} },
+  ford: { t:'Log F-250 Service', list:'fordSvcHistory', none:'', rows:{ 'Oil & Filter':'fordSvcOil', 'Fuel Filter':'fordSvcFuelFilter', 'Air Filter':'fordSvcAirFilter', 'Transmission Fluid':'fordSvcTrans', 'Coolant Flush':'fordSvcCoolant', 'Brake Pads':'fordSvcBrakes', 'Tires':'fordSvcTires', 'Glow Plugs':'fordSvcGlow', 'Batteries (Dual)':'fordSvcBattery' } },
+  mod:  { t:'Log F-250 Mod', list:'fordModHistory', none:'', rows:{ 'Lift Kit':'fordModLift', 'Wheels / Tires':'fordModWheels', 'Exhaust':'fordModExhaust', 'Tuner / Programmer':'fordModTuner', 'Intake':'fordModIntake', 'Headlights':'fordModLights', 'Bumper / Grille':'fordModBumper', 'Bed / Accessories':'fordModBed' } }
+};
+function vlogAll(){ try { return JSON.parse(localStorage.getItem('hcc_vehicle_log')) || {}; } catch(e){ return {}; } }
+function vlogOpen(k){
+  var c = VLOG[k], f = function(lbl, id, attrs){ return '<label class="mlabel">' + lbl + '</label><input class="minput" id="' + id + '" ' + attrs + '>'; };
+  grdShow(c.t, (c.fuel ? '' : '<label class="mlabel">What was done</label><select class="minput" id="vl-item">'
+      + Object.keys(c.rows).concat('Other').map(function(n){ return '<option>' + escHtml(n) + '</option>'; }).join('') + '</select>')
+    + f('Date', 'vl-date', 'type="date" value="' + new Date().toLocaleDateString('sv-SE') + '"')
+    + f('Miles', 'vl-mi', 'type="number" inputmode="numeric" min="0"')
+    + (c.fuel ? f('Gallons', 'vl-gal', 'type="number" inputmode="decimal" step="0.01" min="0"') : '')
+    + f('Total cost ($)', 'vl-cost', 'type="number" inputmode="decimal" step="0.01" min="0"')
+    + f('Notes', 'vl-note', 'type="text" maxlength="120"')
+    + '<button class="btn-full btn-green" onclick="vlogSave(\'' + k + '\')">SAVE</button>'
+    + '<div style="font-size:11px;color:var(--muted);margin-top:8px">Saved on this device.</div>');
 }
-
-function fordLogMod() {
-  grdShow('&#128296; Log F-250 Mod', '<div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px">Mod logging coming soon. Track every upgrade &mdash; lift, wheels, exhaust, tuner, lights, and more.</div>');
+function vlogSave(k){
+  var g = function(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; };
+  var all = vlogAll(), e = { d:g('vl-date'), i:VLOG[k].fuel ? 'Fill-up' : g('vl-item'), mi:g('vl-mi'), gal:g('vl-gal'), c:g('vl-cost'), n:g('vl-note') };
+  if (!e.d || (VLOG[k].fuel && !(parseFloat(e.gal) > 0))) { toast(VLOG[k].fuel ? 'Enter the date and gallons' : 'Enter the date'); return; }
+  all[k] = (all[k] || []).concat(e).sort(function(a, b){ return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+  safeSetItem('hcc_vehicle_log', JSON.stringify(all)); grdClose(); vlogRender();
 }
-
-function carLogService() {
-  grdShow('&#128295; Log Car Service', '<div style="font-size:12px;color:var(--muted);line-height:1.6">Service logging coming soon. This will track oil changes, tire rotations, brake work, and all maintenance for your GLE 350.</div>');
+function vlogDelete(k, n){
+  if (!confirm('Delete this entry? This cannot be undone.')) return;
+  var all = vlogAll(); (all[k] || []).splice(n, 1);
+  safeSetItem('hcc_vehicle_log', JSON.stringify(all)); vlogRender();
 }
-
-function carLogFuel() {
-  grdShow('&#9981; Log Fill-Up', '<div style="font-size:12px;color:var(--muted);line-height:1.6">Fuel logging coming soon. Track every fill-up to monitor fuel economy and costs.</div>');
+function vlogRender(){
+  var all = vlogAll();
+  Object.keys(VLOG).forEach(function(k){
+    var c = VLOG[k], L = all[k] || [], box = document.getElementById(c.list);
+    var day = function(d){ return new Date(d + 'T12:00').toLocaleDateString([], { month:'short', day:'numeric', year:'numeric' }); };
+    Object.keys(c.rows).forEach(function(n){
+      var el = document.getElementById(c.rows[n]), e = L.filter(function(x){ return x.i === n; })[0]; if (!el) return;
+      if (k === 'merc') { var li = el.closest('li'); li.style.display = e ? '' : 'none'; if (e) li.removeAttribute('data-nosource'); else li.setAttribute('data-nosource', '1'); }
+      el.textContent = e ? day(e.d) + (e.mi ? ' \u00b7 ' + Number(e.mi).toLocaleString() + ' mi' : '') : (k === 'merc' ? '--' : 'Not logged');
+      el.style.color = e ? '' : 'var(--muted)';
+    });
+    if (box) box.innerHTML = L.length ? L.map(function(e, n){
+      return '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:12.5px;line-height:1.5;color:var(--text)"><span><b>' + escHtml(e.i) + '</b> &middot; ' + day(e.d)
+        + (e.mi ? ' &middot; ' + Number(e.mi).toLocaleString() + ' mi' : '') + (e.gal ? ' &middot; ' + escHtml(e.gal) + ' gal' : '') + (e.c ? ' &middot; $' + Number(e.c).toFixed(2) : '')
+        + (e.n ? '<br><span style="color:var(--muted)">' + escHtml(e.n) + '</span>' : '') + '</span>'
+        + '<button class="hdr-btn outline" style="flex:0 0 auto" aria-label="Delete entry" onclick="vlogDelete(\'' + k + '\',' + n + ')">&#128465;</button></div>';
+    }).join('') : c.none;
+  });
 }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vlogRender); else vlogRender();
 
 var CAR_VIN = '4JGFB4KB0MA478988';
 function carVinYear(v){ var c = String(v || '').charAt(9).toUpperCase(); var k = 'ABCDEFGHJKLMNPRSTVWXY'.indexOf(c);
@@ -11014,7 +11042,7 @@ function carCmdFail(title, r, e) {
   var hint = '';
   var detailLower = detail.toLowerCase();
   if (r.status === 400 && detailLower.indexOf('pull mode') >= 0) {
-    hint = 'mbapi2020 lost its WebSocket to Mercedes. In Beehive: Settings > Integrations > MercedesME 2020 > Reload. If it keeps happening, check your Mercedes Me Connect subscription.';
+    hint = 'Beehive lost its link to Mercedes. In Beehive: Settings > Integrations > MercedesME 2020 > Reload.';
   } else if (r.status === 400) {
     hint = 'Beehive rejected the command. Possible causes: VIN not found, mbapi2020 not loaded, or pull mode. Open Beehive > Developer Tools > Services and test mbapi2020.' + r.service + ' there.';
   } else if (r.status === 404) {
@@ -11028,125 +11056,55 @@ function carCmdFail(title, r, e) {
   }
   grdShow(title, 'Failed (HTTP ' + r.status + ')' + (detail ? ': ' + detail : '') + '<br><br><span style="font-size:11px;color:var(--muted)">' + hint + '</span>');
 }
-function carRemoteStart() {
-  if (!getHaToken()) { grdShow('Remote Start', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
-  carMbSvc('engine_start').then(function(r){
-    if (r.ok) { grdShow('&#128273; Remote Start', 'Command sent to Mercedes. Engine should start within 30 seconds &mdash; runs for about 10 minutes.<br><span style="font-size:11px;color:var(--muted)">If nothing happens, open CAR > Settings > Entity Scan to check connection status.</span>'); setTimeout(loadCar, 8000); }
-    else carCmdFail('&#128273; Remote Start', r);
-  }).catch(function(e){ carCmdFail('&#128273; Remote Start', null, e); });
+// ---- HOW OLD IS A MERCEDES READING? (12-22) ----
+// HA's own last_updated is useless for this: every entity gets a new one at each HA restart. mbapi2020
+// puts the car's own send time in attributes.timestamp (Central, no zone) and says in retrievalstatus
+// whether the car sent a value at all. The page led with "Window open" from a week-old reading.
+function carTs(ent){
+  var t = ent && ent.attributes && ent.attributes.timestamp; if (!t) return null;
+  t = String(t).replace(' ', 'T');
+  if (/(Z|[+-]\d\d:?\d\d)$/.test(t)) return Date.parse(t) || null;
+  var utc = Date.parse(t.slice(0, 19) + 'Z'); if (isNaN(utc)) return null;
+  var ct = Date.parse(new Date(utc).toLocaleString('sv-SE', { timeZone: 'America/Chicago' }).replace(' ', 'T') + 'Z');
+  return utc + (utc - ct);
 }
-function carRemoteStop() {
-  if (!getHaToken()) { grdShow('Remote Stop', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
-  carMbSvc('engine_stop').then(function(r){
-    if (r.ok) { grdShow('&#128277; Engine Off', 'Stop command sent to Mercedes.'); setTimeout(loadCar, 5000); }
-    else carCmdFail('&#128277; Engine Off', r);
-  }).catch(function(e){ carCmdFail('&#128277; Engine Off', null, e); });
+function carNoData(ent){
+  var rs = ent && ent.attributes && ent.attributes.retrievalstatus;
+  return hccNoData(ent) || (!!rs && rs !== 'VALID');
+}
+function carWhen(ms){
+  var o = { timeZone:'America/Chicago' }, d = new Date(ms), day = function(x){ return x.toLocaleDateString('sv-SE', o); };
+  if (day(d) === day(new Date())) return d.toLocaleTimeString('en-US', { timeZone:'America/Chicago', hour:'numeric', minute:'2-digit' });
+  var n = Math.round((Date.parse(day(new Date())) - Date.parse(day(d))) / 86400000);
+  return d.toLocaleDateString('en-US', { timeZone:'America/Chicago', month:'short', day:'numeric' }) + (n === 1 ? ' (yesterday)' : n > 1 ? ' (' + n + ' days ago)' : '');
+}
+var CAR_FRESH_MS = 12 * 3600000;   // anything older is shown with its date and never leads the page
+function carIsOld(ent){ var t = carTs(ent); return t !== null && Date.now() - t > CAR_FRESH_MS; }
+// Small grey date under the LABEL; the value cell itself holds only the value.
+function carAge(id, ent, always){
+  var el = document.getElementById(id), row = el && el.closest('li, .car-stat, .car-tire'); if (!row) return;
+  var host = row.tagName === 'LI' ? row.querySelector('.sk') : row, a = host.querySelector('.car-age'), t = carTs(ent);
+  if (t === null || carNoData(ent) || !(always || carIsOld(ent))) { if (a) a.remove(); return; }
+  if (!a) { a = document.createElement('span'); a.className = 'car-age'; host.appendChild(a); }
+  a.textContent = 'as of ' + carWhen(t);
 }
 
 function carScanEntities() {
-  var el = document.getElementById('carEntityScan');
-  if (!el) return;
+  var el = document.getElementById('carEntityScan'); if (!el) return;
   if (!getHaToken()) { el.innerHTML = '<div style="color:var(--warn);font-size:12px">Connect Beehive first (301 GUARDIAN tab).</div>'; return; }
-  el.innerHTML = '<div style="color:var(--muted);font-size:12px">Scanning entities + services...</div>';
-  Promise.all([
-    haFetch('/api/states', { signal: AbortSignal.timeout(25000) }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-    haFetch('/api/services', { signal: AbortSignal.timeout(15000) }).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })
-  ]).then(function(res){
-    var states = res[0];
-    var services = res[1];
-    var mbSvcs = null;
-    if (Array.isArray(services)) {
-      for (var si = 0; si < services.length; si++) {
-        if (services[si].domain === 'mbapi2020') { mbSvcs = services[si].services || {}; break; }
-      }
-    }
-    var merc = states.filter(function(s){
-      var id = s.entity_id.toLowerCase();
-      return id.indexOf('mercedes') >= 0 || id.indexOf('gle') >= 0 || id.indexOf('mbapi') >= 0;
-    });
-    if (!merc.length) { el.innerHTML = '<div style="color:var(--warn);font-size:12px">No Mercedes entities found. Make sure mbapi2020 is installed in Beehive via HACS.</div>'; return; }
-
-    var dataMode = null;
-    var dataModeEntity = null;
-    for (var di = 0; di < merc.length; di++) {
-      if (merc[di].entity_id.indexOf('data_mode') >= 0 || merc[di].entity_id.indexOf('datacollection') >= 0) {
-        dataMode = merc[di].state; dataModeEntity = merc[di].entity_id; break;
-      }
-    }
-
-    var groups = {};
-    merc.forEach(function(s){
-      var domain = s.entity_id.split('.')[0];
-      if (!groups[domain]) groups[domain] = [];
-      groups[domain].push(s);
-    });
-    var controllable = ['switch','button','number','select','lock','climate','light','cover','fan'];
-    var html = '';
-
-    html += '<div style="font-size:12px;font-weight:800;margin-bottom:8px;color:var(--text)">CONNECTION HEALTH</div>';
-    html += '<div style="padding:8px;background:var(--surface);border-radius:8px;margin-bottom:12px;line-height:1.7;font-size:11px">';
-    if (dataMode) {
-      var isPush = dataMode.toLowerCase() === 'push';
-      html += '<div>' + (isPush ? '<b style="color:var(--ok)">DATA MODE: PUSH</b> &mdash; WebSocket active, commands will work' : '<b style="color:var(--bad)">DATA MODE: PULL</b> &mdash; WebSocket disconnected! Commands WILL NOT work.') + '</div>';
-      if (!isPush) {
-        html += '<div style="color:var(--muted);margin-top:4px">Fix: Beehive > Settings > Integrations > MercedesME 2020 > <b>Reload</b>. If it stays in pull mode, check Mercedes Me Connect subscription + MFA (must be OFF).</div>';
-      }
-    } else {
-      html += '<div style="color:var(--warn)"><b>DATA MODE: not found</b> &mdash; no data_mode sensor detected. Update mbapi2020 to v0.38.0+ via HACS.</div>';
-    }
-    html += '<div style="margin-top:4px">Entities: <b style="color:var(--ok)">' + merc.length + ' found</b> &middot; VIN: ' + CAR_VIN + '</div>';
-    html += '</div>';
-
-    if (mbSvcs) {
-      var svcNames = Object.keys(mbSvcs);
-      html += '<div style="font-size:10px;margin-bottom:10px;padding:6px;background:var(--surface);border-radius:6px;line-height:1.6">';
-      html += '<b style="color:var(--ok)">mbapi2020 services LIVE (' + svcNames.length + '):</b><br>';
-      html += '<span style="color:var(--muted)">' + svcNames.join(', ') + '</span>';
-      var needed = ['engine_start','engine_stop','doors_lock','doors_unlock','sigpos_start','auxheat_start','temperature_configure'];
-      var missing = needed.filter(function(n){ return svcNames.indexOf(n) < 0; });
-      if (missing.length) html += '<br><span style="color:var(--bad)">MISSING: ' + missing.join(', ') + '</span>';
-      html += '</div>';
-    } else {
-      html += '<div style="font-size:10px;color:var(--bad);margin-bottom:10px;padding:6px;background:var(--surface);border-radius:6px;line-height:1.6">';
-      html += '<b>mbapi2020 services NOT FOUND</b><br>';
-      html += 'The mbapi2020 integration is not registering services. It may need to be reloaded or reinstalled in Beehive.';
-      html += '</div>';
-    }
-
-    html += '<div style="font-size:12px;font-weight:800;margin:12px 0 6px;color:var(--text)">COMMAND CHECKLIST</div>';
-    html += '<div style="padding:8px;background:var(--surface);border-radius:8px;margin-bottom:12px;line-height:1.8;font-size:11px;color:var(--muted)">';
-    html += 'If commands are accepted (no error) but nothing happens at the car:<br>';
-    html += '<b style="color:var(--text)">1.</b> Beehive > Integrations > MercedesME 2020 > Options > check <b>"Disable Capability Check"</b> (critical for North America)<br>';
-    html += '<b style="color:var(--text)">2.</b> Same options page > enter your Mercedes me <b>PIN</b> (required for engine start + unlock)<br>';
-    html += '<b style="color:var(--text)">3.</b> Mercedes Me app on phone > verify <b>Remote Services</b> subscription is active (not expired)<br>';
-    html += '<b style="color:var(--text)">4.</b> Mercedes account: <b>MFA must be OFF</b> for mbapi2020 to authenticate<br>';
-    html += '<b style="color:var(--text)">5.</b> HACS > mbapi2020 > update to <b>v0.38.0+</b> (fixes WebSocket reconnect bugs)<br>';
-    html += '</div>';
-
-    html += '<div style="font-size:12px;font-weight:800;margin:12px 0 6px;color:var(--text)">ALL ENTITIES</div>';
-    Object.keys(groups).sort().forEach(function(domain){
-      var isCtrl = controllable.indexOf(domain) >= 0;
-      html += '<div style="font-size:11px;font-weight:700;color:' + (isCtrl ? 'var(--ok)' : 'var(--muted)') + ';margin:10px 0 4px;text-transform:uppercase">' + domain + (isCtrl ? ' (controllable)' : ' (read-only)') + '</div>';
-      groups[domain].sort(function(a,b){ return a.entity_id.localeCompare(b.entity_id); }).forEach(function(s){
-        var name = (s.attributes && s.attributes.friendly_name) || '';
-        html += '<div style="font-size:11px;line-height:1.5;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)">';
-        html += '<div style="color:var(--text);word-break:break-all"><b>' + s.entity_id + '</b></div>';
-        html += '<div style="color:var(--muted)">state: <b style="color:' + (s.state === 'unavailable' ? 'var(--bad)' : 'var(--text)') + '">' + s.state + '</b>';
-        if (name) html += ' &middot; ' + name;
-        html += '</div></div>';
-      });
-    });
-    el.innerHTML = html;
-  })
-  .catch(function(e){ el.innerHTML = '<div style="color:var(--bad);font-size:12px">Scan failed: ' + e.message + '</div>'; });
-}
-
-function carEditProfile() {
-  grdShow('&#9999;&#65039; Vehicle Profile', '<div style="font-size:12px;color:var(--muted);line-height:1.6">Vehicle profile editor coming soon. Enter your VIN, purchase date, color, and plate number so everything is in one place.</div>');
-}
-
-function carConnectMerc() {
-  grdShow('&#128279; Mercedes me connect', '<div style="font-size:12px;color:var(--muted);line-height:1.6">Mercedes me connect integration is planned. This will pull live vehicle data &mdash; fuel level, tire pressure, lock status, location, and remote climate control &mdash; straight into the app.<br><br>Your GLE 350 Pinnacle includes 3 years of connected services.</div>');
+  el.innerHTML = '<div style="color:var(--muted);font-size:12px">Reading&hellip;</div>';
+  haFetch('/api/states', { signal: AbortSignal.timeout(25000) }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(states){
+    // Controls (button/switch/cover/lock commands) are left out: this is a list of readings.
+    var all = states.filter(function(s){ return /^(sensor|binary_sensor|lock)\..*(gle_350|mercedes)/.test(s.entity_id); });
+    if (!all.length) { el.innerHTML = '<div style="color:var(--warn);font-size:12px">Beehive has no Mercedes readings right now.</div>'; return; }
+    var name = function(s){ return String((s.attributes && s.attributes.friendly_name) || s.entity_id.split('.')[1].replace(/_/g, ' ')).replace(/^gle 350 ?/i, ''); };
+    all.sort(function(a, b){ return name(a).localeCompare(name(b)); });
+    el.innerHTML = '<ul class="spec-list">' + all.map(function(s){
+      var t = carTs(s), nd = carNoData(s), u = (s.attributes && s.attributes.unit_of_measurement) || '';
+      return '<li><span class="sk">' + escHtml(name(s)) + (t && !nd ? '<span class="car-age">' + escHtml(carWhen(t)) + '</span>' : '') + '</span><span class="sv"' + (nd ? ' style="color:var(--muted)"' : '') + '>'
+        + (nd ? 'Not sent' : escHtml(s.state + (u ? ' ' + u : ''))) + '</span></li>';
+    }).join('') + '</ul>';
+  }).catch(function(e){ el.innerHTML = '<div style="color:var(--bad);font-size:12px">Could not read: ' + escHtml(e.message) + '</div>'; });
 }
 
 function loadCar() {
@@ -11164,7 +11122,7 @@ function loadCar() {
     }
     function val(kw, fallback) {
       var m = find(kw);
-      return m.length && m[0].state !== 'unavailable' && m[0].state !== 'unknown' ? m[0] : null;
+      return m.length && !carNoData(m[0]) ? m[0] : null;
     }
     function set(id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; }
 
@@ -11188,10 +11146,10 @@ function loadCar() {
 
     var odo = val('odometer');
     if (odo) { set('carOdo', parseFloat(odo.state).toLocaleString());
-               set('carScrOdo', parseFloat(odo.state).toLocaleString()); }
+               set('carScrOdo', parseFloat(odo.state).toLocaleString()); carAge('carOdo', odo); }
 
     var fuel = val('fuel_level') || val('tank_level');
-    if (fuel) { set('carFuel', fuel.state + '%'); set('carScrFuel', fuel.state + '%'); }
+    if (fuel) { set('carFuel', fuel.state + '%'); set('carScrFuel', fuel.state + '%'); carAge('carFuel', fuel); }
 
     // BUG FIX 08-06 (Jeff's screenshot showed "Range Remaining: 0 mi" while HA
     // had 524). val() keyword-matches and returns the FIRST hit, and this car
@@ -11200,7 +11158,7 @@ function loadCar() {
     //     sensor.gle_350_range_liquid            524   <- the real one
     // Ask for the specific entity first and only fall back to the loose match.
     var range = val('range_liquid') || val('fuel_range') || val('range_electric') || val('range');
-    if (range) { var rmi = parseFloat(range.state).toFixed(0); set('carRange', rmi + ' mi'); set('carTripRange', rmi + ' mi'); set('carScrRange', rmi + ' mi'); }
+    if (range) { var rmi = parseFloat(range.state).toFixed(0); set('carRange', rmi + ' mi'); set('carTripRange', rmi + ' mi'); set('carScrRange', rmi + ' mi'); carAge('carRange', range); carAge('carTripRange', range); }
 
     // 2026-12-11: Trip tab cells had NO writer (static '--' forever). Source = the car's own
     // 'since start' sensors (mbapi2020). A dead sensor leaves '--'; nothing is defaulted.
@@ -11212,6 +11170,7 @@ function loadCar() {
     if (!isNaN(tMin)) set('carTripTime', (tMin >= 60 ? Math.floor(tMin / 60) + 'h ' : '') + (tMin % 60) + 'm');
     if (mv !== null) set('carMPG', mv.toFixed(1));
     if (sv !== null) set('carAvgSpeed', sv.toFixed(0) + ' mph');
+    [['carTripDist',tDist],['carTripTime',tDist],['carMPG',tMpg],['carAvgSpeed',tSpd],['carFuelUsed',tDist]].forEach(function(x){ carAge(x[0], x[1]); });
     if (dv !== null && mv) set('carFuelUsed', '≈ ' + (dv / mv).toFixed(2) + ' gal (distance ÷ MPG)');
 
     var lockEnts = states.filter(function(s){
@@ -11223,16 +11182,11 @@ function loadCar() {
     if (lock && lock.state !== 'unavailable' && lock.state !== 'unknown') {
       var locked = lock.state === 'locked';
       set('carLock', locked ? 'Locked' : 'Unlocked');
-      var lockEl = document.getElementById('carLock');
-      if (lockEl) lockEl.style.color = locked ? 'var(--ok)' : 'var(--bad)';
-      // mirror onto the controls inlaid on the cockpit hero photo. Fixed
-      // light-on-dark colours here, NOT var(--ok)/var(--bad) -- this sits on a
-      // permanently dark photo, so a theme-relative token would go dark-on-dark
-      // in light mode (Pending Item 17's bug class).
+      // No colour either way: the car is left unlocked on purpose, so neither state is a finding.
+      carAge('carLock', lock);
       var heroLock = document.getElementById('carHeroLockState');
       if (heroLock) {
         heroLock.innerHTML = (locked ? '🔒 Locked' : '🔓 Unlocked');
-        heroLock.style.color = locked ? '#86efac' : '#ffa8a8';
       }
     }
 
@@ -11246,7 +11200,7 @@ function loadCar() {
     var batt = val('starter_battery') || val('battery_state');
     if (batt) {
       var BATT_STATE = { '0':'Good', '1':'Partly charged', '2':'Low', '3':'Critical', '4':'Critical' };
-      set('carBatt', BATT_STATE[String(batt.state).trim()] || batt.state);
+      set('carBatt', BATT_STATE[String(batt.state).trim()] || batt.state); carAge('carBatt', batt);
     }
 
     var tireFL = val('tire_pressure_front_left') || val('tirepressure_frontleft');
@@ -11257,33 +11211,31 @@ function loadCar() {
     if (tireFR) set('carTireFR', parseFloat(tireFR.state).toFixed(1));
     if (tireRL) set('carTireRL', parseFloat(tireRL.state).toFixed(1));
     if (tireRR) set('carTireRR', parseFloat(tireRR.state).toFixed(1));
+    [['carTireFL',tireFL],['carTireFR',tireFR],['carTireRL',tireRL],['carTireRR',tireRR]].forEach(function(x){ carAge(x[0], x[1]); });
 
-    var windows = find('window').filter(function(s){
-      if (s.entity_id.indexOf('binary_sensor.') !== 0) return false;
-      var id = s.entity_id.toLowerCase();
-      return id.indexOf('mercedes') >= 0 || id.indexOf('gle') >= 0 || id.indexOf('mbapi') >= 0;
-    });
-    if (windows.length) {
-      var anyOpen = false;
-      windows.forEach(function(s){
-        var id = s.entity_id.toLowerCase();
-        var inverted = id.indexOf('_closed') >= 0;
-        var isOpen = inverted ? s.state === 'off' : s.state === 'on';
-        if (isOpen) anyOpen = true;
-      });
-      var wNr = windows.filter(function(s){ return s.state !== 'on' && s.state !== 'off'; }).length;
-      set('carWindows', anyOpen ? 'Open' : (wNr ? 'No data' : 'All Closed'));
-      var wEl = document.getElementById('carWindows');
-      if (wEl) wEl.style.color = anyOpen ? 'var(--warn)' : '';
-    }
+    // Four window sensors, each with its own send time (code 2 = closed, 1 = open, anything else = part
+    // open). The combined windows_closed flag hides WHICH window and how old the reading is, so it is
+    // only the fallback.
+    var WIN = [['front_left','Front left'],['front_right','Front right'],['rear_left','Rear left'],['rear_right','Rear right']];
+    var wins = WIN.map(function(w){ return { n:w[1], e:states.filter(function(s){ return s.entity_id === 'sensor.gle_350_window_status_' + w[0]; })[0] }; }).filter(function(w){ return w.e; });
+    var winOne = states.filter(function(s){ return s.entity_id === 'binary_sensor.gle_350_windows_closed'; })[0];
+    var winOpen = wins.filter(function(w){ return !carNoData(w.e) && String(w.e.state) !== '2'; });
+    var wNr = wins.filter(function(w){ return carNoData(w.e); }).length;
+    if (!wins.length && winOne && !carNoData(winOne)) winOpen = winOne.state === 'off' ? [{ n:'A window', e:winOne }] : [];
+    else if (!wins.length) wNr = 1;
+    set('carWindows', winOpen.length ? winOpen.map(function(w){ return w.n + (String(w.e.state) === '1' || !wins.length ? ' open' : ' part open'); }).join(', ') : (wNr ? 'No data' : 'All Closed'));
+    // The date shown is the open window's own, or else the oldest one behind "All Closed".
+    var winAge = (winOpen.length ? winOpen : wins).slice().sort(function(a, b){ return (carTs(a.e) || 0) - (carTs(b.e) || 0); })[0];
+    carAge('carWindows', winAge ? winAge.e : winOne);
 
     // 2026-12-10: each row is written from its REAL warning sensor or says "No data".
     // It never keeps a green default (the old rows did, for sensors that do not exist).
     function carDiagRow(id, ent, badTxt) {
       var el = document.getElementById(id); if (!el) return;
       if (!ent || (ent.state !== 'on' && ent.state !== 'off')) {
-        el.textContent = 'No data'; el.className = 'sv'; el.style.color = 'var(--muted)'; return;
+        el.textContent = 'No data'; el.className = 'sv'; el.style.color = 'var(--muted)'; carAge(id, null); return;
       }
+      carAge(id, ent, true);
       var bad = ent.state === 'on';
       el.textContent = bad ? badTxt : 'OK';
       el.className = bad ? 'sv s-bad' : 'sv s-ok'; el.style.color = '';
@@ -11310,7 +11262,8 @@ function loadCar() {
     // a never-pressed button whose state is 'unknown', which val() rejects, putting
     // the row straight back to "--".
     var precond = val('precond') || val('preheat') || val('pre_entry_climate');
-    setOrHide('carAC', precond ? (precond.state === 'on' ? 'Pre-conditioning' : 'Off') : null);
+    // "Off" only ever meant "not pre-conditioning", not "the A/C is off", so say it only when it runs.
+    setOrHide('carAC', precond && precond.state === 'on' ? 'Pre-conditioning' : null);
 
     var intTemp = val('interior_temperature') || val('incar_temp');
     setOrHide('carInteriorTemp', (intTemp && intTemp.state !== 'unknown') ? parseFloat(intTemp.state).toFixed(0) + '°' : null);
@@ -11338,23 +11291,17 @@ function loadCar() {
     var rearClim = val('rear_climate') || val('rear_ac');
     setOrHide('carRearClimate', rearClim ? rearClim.state : null);
 
-    var tracker = val('device_tracker.');
-    if (tracker && tracker.attributes) {
-      var a = tracker.attributes;
-      if (a.latitude && a.longitude) {
-        window._carLocation = { lat: a.latitude, lon: a.longitude, heading: a.heading || null };
-      }
-    }
+    var cc = document.getElementById('carClimateCard');
+    if (cc) cc.style.display = Array.prototype.some.call(cc.querySelectorAll('li, .car-stat'), function(x){ return x.style.display !== 'none'; }) ? '' : 'none';
 
     var mercEnts = states.filter(function(s){
       var id = s.entity_id.toLowerCase();
       return id.indexOf('mercedes') >= 0 || id.indexOf('gle') >= 0 || id.indexOf('mbapi') >= 0;
     });
-    window._carEntities = mercEnts;
-    window._carStates = states;
 
     var note = document.querySelector('#tab-car-status .wx-note');
-    if (note && (odo || fuel || lock)) note.textContent = 'Live from Mercedes me via Beehive';
+    var lastSent = mercEnts.reduce(function(m, s){ return Math.max(m, carNoData(s) ? 0 : (carTs(s) || 0)); }, 0);
+    if (note) note.textContent = lastSent ? 'The car last reported ' + carWhen(lastSent) + '. Anything older shows its own date.' : (odo || fuel || lock ? 'From Mercedes me via Beehive' : 'No readings from the car right now');
 
     var banner = document.querySelector('#tab-car-status .wx-banner');
     // 2026-12-10 FAKE GREEN: the HTML started this banner as a hardcoded green all-clear and
@@ -11363,30 +11310,19 @@ function loadCar() {
     // Unlocked is NOT an issue - Jeff leaves the car unlocked on purpose (CLAUDE.md, 08-23).
     // Fuel is never flagged (his call). Lapsed paid services (GPS/engine/theft/remote) are not faults.
     if (banner) {
-      var issues = [], nr = 0;
+      var issues = [], nrList = [];
       var warn = [['engine_light_warning','Check engine'],['low_brake_fluid_warning','Low brake fluid'],['low_coolant_level_warning','Low coolant'],['tire_warning','Tire warning'],['low_wash_water_warning','Low washer fluid']];
-      warn.forEach(function(w){ var m = find(w[0])[0]; if (!m || hccNoData(m)) nr++; else if (m.state === 'on') issues.push(w[1]); });
-      if (windows.length && windows.some(function(s){ var id = s.entity_id.toLowerCase(); var inv = id.indexOf('_closed') >= 0; return inv ? s.state === 'off' : s.state === 'on'; })) issues.push('Window open');
+      warn.forEach(function(w){ var m = find(w[0])[0]; if (carNoData(m)) nrList.push(w[1].toLowerCase()); else if (m.state === 'on') issues.push(w[1] + (carIsOld(m) ? ' (as of ' + carWhen(carTs(m)) + ')' : '')); });
+      var nr = nrList.length;
+      // An old window reading stays on its own row with its date; it never leads the page.
+      winOpen.forEach(function(w){ if (!carIsOld(w.e)) issues.push(w.n + ' window open'); });
       if (issues.length) { banner.textContent = issues.join(' · '); banner.className = 'wx-banner wx-caution'; }
       else if (!mercEnts.length || nr === warn.length) { banner.textContent = 'No data from the car'; banner.className = 'wx-banner wx-load'; }
-      else if (nr) { banner.textContent = 'No warnings · ' + nr + ' check' + (nr > 1 ? 's' : '') + ' not reporting'; banner.className = 'wx-banner wx-caution'; }
+      else if (nr) { banner.textContent = 'No warnings · no reading for ' + nrList.join(', '); banner.className = 'wx-banner wx-load'; }
       else { banner.textContent = 'No warnings from the car'; banner.className = 'wx-banner wx-go'; }
     }
   })
   .catch(function(e){ });
-}
-
-function carLockCmd(action) {
-  if (!getHaToken()) { grdShow('Lock', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
-  var svc = action === 'lock' ? 'doors_lock' : 'doors_unlock';
-  var title = action === 'lock' ? '&#128274; Lock' : '&#128275; Unlock';
-  function doLock() {
-    carMbSvc(svc).then(function(r){
-      if (r.ok) { grdShow(title, (action === 'lock' ? 'Lock' : 'Unlock') + ' command sent to Mercedes.<br><span style="font-size:11px;color:var(--muted)">Should take effect within 30 seconds.</span>'); setTimeout(loadCar, 5000); }
-      else carCmdFail(title, r);
-    }).catch(function(e){ carCmdFail(title, null, e); });
-  }
-  doLock();
 }
 
 function carFlashLights() {
@@ -11395,52 +11331,6 @@ function carFlashLights() {
     if (r.ok) grdShow('&#128261; Flash Lights', 'Flash command sent &mdash; look for your GLE!');
     else carCmdFail('&#128261; Flash Lights', r);
   }).catch(function(e){ carCmdFail('&#128261; Flash Lights', null, e); });
-}
-
-function carRemoteClimate() { carRemoteStart(); }
-
-function carMaxCool() {
-  if (!getHaToken()) { grdShow('MAX COOL', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
-  function doCool() {
-    var ok = function(r){ return r && r.ok; };
-    var safe = function(p){ return p.catch(function(){ return {ok:false, status:0, service:'?'}; }); };
-    Promise.all([
-      safe(carMbSvc('engine_start')),
-      safe(carMbSvc('temperature_configure', { front_left:"16", front_right:"16", rear_left:"16", rear_right:"16" })),
-      safe(carMbSvc('preconditioning_configure_seats', { front_left:true, front_right:true, rear_left:true, rear_right:true }))
-    ]).then(function(r){
-      if (!ok(r[0])) { carCmdFail('&#10052;&#65039; MAX COOL', r[0]); return; }
-      var m = ['Engine + A/C commands sent'];
-      if (ok(r[1])) m.push('all zones 61&#176;F');
-      if (ok(r[2])) m.push('seat cooling on');
-      grdShow('&#10052;&#65039; MAX COOL', m.join(', ') + '.<br><span style="font-size:11px;color:var(--muted)">Should take effect within 30 seconds.</span>');
-      setTimeout(loadCar, 8000);
-    });
-  }
-  doCool();
-}
-
-function carMaxHeat() {
-  if (!getHaToken()) { grdShow('MAX HEAT', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
-  function doHeat() {
-    var ok = function(r){ return r && r.ok; };
-    var safe = function(p){ return p.catch(function(){ return {ok:false, status:0, service:'?'}; }); };
-    Promise.all([
-      safe(carMbSvc('engine_start')),
-      safe(carMbSvc('auxheat_start')),
-      safe(carMbSvc('temperature_configure', { front_left:"30", front_right:"30", rear_left:"30", rear_right:"30" })),
-      safe(carMbSvc('preconditioning_configure_seats', { front_left:true, front_right:true, rear_left:true, rear_right:true }))
-    ]).then(function(r){
-      if (!ok(r[0])) { carCmdFail('&#128293; MAX HEAT', r[0]); return; }
-      var m = ['Engine + heater commands sent'];
-      if (ok(r[1])) m.push('aux heater on');
-      if (ok(r[2])) m.push('all zones 86&#176;F');
-      if (ok(r[3])) m.push('seat warmers on');
-      grdShow('&#128293; MAX HEAT', m.join(', ') + '.<br><span style="font-size:11px;color:var(--muted)">Should take effect within 30 seconds.</span>');
-      setTimeout(loadCar, 8000);
-    });
-  }
-  doHeat();
 }
 
 var ACCT_CARD_HTML = null;
@@ -13678,19 +13568,23 @@ function garageSensorIsOpen(sensor){
 function studioIsBench(s){
   var id = (s.entity_id || '').toLowerCase();
   var fn = ((s.attributes && s.attributes.friendly_name) || '').toLowerCase();
-  return /garage|shed|bench|workshop|studio/.test(id) || /garage|shed|bench|workshop|studio/.test(fn);
+  // "shed" must be the word: the smoke alarm's "Hu-shed" flag was listed as a garage door (12-22).
+  var re = /garage|(^|[^a-z])shed([^a-z]|$)|bench|workshop|studio/;
+  return re.test(id) || re.test(fn);
 }
 function loadStudio(){
   var banner = document.getElementById('studioBanner');
   var conn   = document.getElementById('studioConn');
   var pCard  = document.getElementById('studioPowerCard');
   var dCard  = document.getElementById('studioDoorCard');
+  var pc     = document.getElementById('studioPc');
   function set(cls, html){ if (banner){ banner.className = 'wx-banner ' + cls; banner.innerHTML = html; } }
   if (!getHaToken()){
     set('wx-load', '&#128161; Connect Beehive on 301 GUARDIAN to control the bench lights and plugs');
     if (pCard) pCard.style.display = 'none';
     if (dCard) dCard.style.display = 'none';
     if (conn) conn.textContent = '';
+    if (pc) pc.textContent = '';
     return;
   }
   if (conn){ conn.textContent = '\u25cf'; conn.style.color = 'var(--warn)'; }
@@ -13716,14 +13610,14 @@ function loadStudio(){
       pl.innerHTML = pow.map(function(s){
         var on = s.state === 'on';
         var nm = (s.attributes && s.attributes.friendly_name) || s.entity_id;
+        if (hccNoData(s)) return '<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><span style="flex:1;font-weight:700;color:var(--text)">' + escHtml(nm) + '</span><span style="color:var(--muted)">Not reporting</span></div>';
         return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">'
           + '<span style="font-size:18px">' + (on ? '\uD83D\uDFE1' : '\u26AA') + '</span>'
           + '<span style="flex:1;font-size:13px;font-weight:700;color:var(--text)">' + escHtml(nm) + '</span>'
           + '<button class="btn-full ' + (on ? 'btn-gray' : 'btn-green') + '" style="width:auto;padding:8px 12px;font-size:11px" onclick="studioToggle(\'' + s.entity_id + '\',this)">'
           + (on ? 'TURN OFF' : 'TURN ON') + '</button></div>';
       }).join('');
-      if (pn) pn.innerHTML = 'Found by name match in the live payload \u2014 ' + pow.length
-        + ' device(s). The door relay and the camera switch are deliberately excluded.';
+      if (pn) pn.textContent = 'The garage door relay is left out on purpose: a toggle here would move the door.';
       if (pCard) pCard.style.display = '';
     } else {
       if (pCard) pCard.style.display = 'none';
@@ -13731,15 +13625,19 @@ function loadStudio(){
 
     // ---- door + motion, read-only
     var door = states.filter(function(s){
-      return /^(cover|binary_sensor)\./.test(s.entity_id) && studioIsBench(s);
+      // Doors and motion only. By name alone this list also held battery flags, the smoke alarm, a laptop
+      // and the studio PC's own sensors (12-22: 13 rows, 4 of them doors or motion).
+      return studioIsBench(s) && (s.entity_id.indexOf('cover.') === 0
+        || (s.entity_id.indexOf('binary_sensor.') === 0 && /^(door|garage_door|opening|window|motion|occupancy)$/.test((s.attributes && s.attributes.device_class) || '')));
     });
     var dr = document.getElementById('studioDoorRows');
     if (door.length && dr){
       dr.innerHTML = door.map(function(s){
-        var nm = (s.attributes && s.attributes.friendly_name) || s.entity_id;
-        var st = s.state;
-        var good = /^(closed|off)$/.test(st);
-        var col = st === 'unavailable' || st === 'unknown' ? 'var(--muted)' : (good ? 'var(--ok)' : 'var(--warn)');
+        var nm = ((s.attributes && s.attributes.friendly_name) || s.entity_id).replace(/\s+/g, ' ').replace(/ (Door|Down) Door$/, ' $1');
+        var mo = /motion|occupancy/.test((s.attributes && s.attributes.device_class) || '');
+        var st = hccNoData(s) ? 'Not reporting' : mo ? (s.state === 'on' ? 'Motion' : 'No motion') : s.state === 'on' ? 'Open' : s.state === 'off' ? 'Closed' : s.state;
+        // Open is normal here in the daytime, so nothing in this list is an alarm colour.
+        var col = /^closed$/i.test(st) ? 'var(--ok)' : hccNoData(s) || mo ? 'var(--muted)' : 'var(--text)';
         return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">'
           + '<span style="flex:1;font-size:12.5px;color:var(--text)">' + escHtml(nm) + '</span>'
           + '<b style="font-size:12px;color:' + col + ';letter-spacing:.5px">' + escHtml(String(st).toUpperCase()) + '</b></div>';
@@ -13754,16 +13652,26 @@ function loadStudio(){
     var all = pow.concat(door);
     var dead = all.filter(function(s){ return s.state === 'unavailable' || s.state === 'unknown'; });
     var n = all.length - dead.length;
-    if (n && !dead.length) set('wx-go', '\u2705 Bench online \u2014 <b>' + n + '</b> studio device(s) reporting');
+    if (n && !dead.length) set('wx-go', '\u2705 Garage online \u2014 <b>' + n + '</b> device' + (n === 1 ? '' : 's') + ' reporting');
     else if (n) set('wx-caution', '\u26a0\ufe0f <b>' + n + '</b> of ' + all.length + ' studio device(s) reporting \u2014 <b>'
       + dead.length + ' not reporting</b>: ' + dead.map(function(s){ return escHtml((s.attributes && s.attributes.friendly_name) || s.entity_id); }).join(', '));
-    else   set('wx-caution', '\u26a0\ufe0f Beehive answered, but nothing in the garage is reporting yet');
+    else   set('wx-caution', '\u26a0\ufe0f Beehive answered, but the garage devices are not reporting');
+
+    // The studio PC is a laptop. Its sensors being quiet means it is off or not here, not a fault.
+    if (pc){
+      var g = function(id){ var s = states.filter(function(x){ return x.entity_id === id; })[0]; return hccNoData(s) ? null : String(s.state); };
+      var mode = g('sensor.hcc_studio_mode'), ready = g('sensor.hcc_studio_lab_ready'), rec = g('binary_sensor.hcc_studio_recording');
+      pc.innerHTML = mode || ready || rec
+        ? '<b>Studio PC:</b> on' + (rec === 'on' ? ', <b>recording</b>' : '') + (mode ? ' \u00b7 mode ' + escHtml(mode) : '') + (ready ? ' \u00b7 go-live checks ' + escHtml(ready) : '')
+        : '<b>Studio PC:</b> <span style="color:var(--muted)">off or away. Its readings come back when it is on.</span>';
+    }
   })
   .catch(function(e){
     if (conn){ conn.textContent = '\u25cf'; conn.style.color = 'var(--bad)'; }
     set('wx-no', '\u26a0\ufe0f Could not read Beehive: ' + escHtml(e && e.message ? e.message : 'error'));
     if (pCard) pCard.style.display = 'none';
     if (dCard) dCard.style.display = 'none';
+    if (pc) pc.textContent = '';
   });
 }
 function studioToggle(entity, btn){

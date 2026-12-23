@@ -43,6 +43,10 @@ function base(o) {
     E('sensor.gle_350_liquid_consumption_start', '12.6', {}),
     E('binary_sensor.hcc_machines_garage_laptop_online', 'on', { friendly_name: 'HCC Machines Garage laptop online' }),
     E('binary_sensor.hcc_studio_recording', u ? 'unavailable' : 'off', { friendly_name: 'HCC Studio Recording' }),
+    // 2026-12-22: STUDIO lists the garage's doors and motion only (it used to match laptops, battery flags and
+    // the smoke alarm by name), so its banner needs a real garage sensor here to be judged on.
+    E('binary_sensor.garage_man_door_contact', 'off', { device_class: 'door', friendly_name: 'Garage Man Door Door' }),
+    E('binary_sensor.garage_motion', u ? 'unavailable' : 'off', { device_class: 'motion', friendly_name: 'Garage Motion' }),
     ...['engine_light_warning', 'low_brake_fluid_warning', 'low_coolant_level_warning', 'tire_warning', 'low_wash_water_warning']
       .map((k) => E('binary_sensor.gle_350_' + k, u ? 'unavailable' : 'off', {})),
     // 2026-12-10: Home Status counted every *door* binary_sensor - these three 'on' read as "3 open".
@@ -124,7 +128,7 @@ async function run(browser, states) {
     must('Home Status card is gone (merged tab) - nothing renders a second, stale copy', d.home === '(missing)', d.home);
     must('DEAD: no page errors', d.errs.length === 0, d.errs);
     // 2026-12-11 live walk: banner said 'Bench online - 15 reporting' over 3 UNAVAILABLE studio rows.
-    must('DEAD studio banner: an unavailable studio entity is not counted as reporting', /not reporting/.test(d.studio) && !/Bench online/.test(d.studio), d.studio);
+    must('DEAD studio banner: an unavailable studio entity is not counted as reporting', /not reporting/.test(d.studio) && !/Garage online/.test(d.studio), d.studio);
 
     const g = await run(browser, base({ dead: false, lowBatt: true }));
     must('LOWBATT water chip: says BATTERY: Guest Bath Leak, not NORMAL', /BATTERY: Guest Bath Leak/.test(g.water) && !/NORMAL/.test(g.water), g.water);
@@ -139,7 +143,7 @@ async function run(browser, states) {
     must('MOWER: engine down (#306) - Condition never a % and readiness never "health excellent"',
       /DOWN/.test(g.cond) && !/health excellent/.test(g.ready), { cond: g.cond, ready: g.ready });
     must('LOWBATT: no page errors', g.errs.length === 0, g.errs);
-    must('LOWBATT studio banner: every studio entity live -> Bench online', /Bench online/.test(g.studio) && !/not reporting/.test(g.studio), g.studio);
+    must('LOWBATT studio banner: every garage entity live -> Garage online', /Garage online/.test(g.studio) && !/not reporting/.test(g.studio), g.studio);
     // 2026-12-11 live walk #2 (Yard / Irrigation).
     must('IRR drought cell fills when IRRIGATION opens (was a dash unless WEATHER was opened first)', g.extra.drought === 'No Drought', g.extra.drought);
     must('IRR offline note: says winterized inside the window, silent outside it', /winterized/.test(g.extra.inWin) && g.extra.outWin === '', [g.extra.inWin, g.extra.outWin]);

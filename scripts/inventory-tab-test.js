@@ -42,6 +42,8 @@ async function open(browser, where, opts = {}) {
     if (rq.method() !== 'GET') { if (/^\/api\/(inventory|athome)/.test(u.pathname)) seen.writes++; /* /api/ha POSTs are the app's HA reads */ return rt.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); }
     if (u.pathname === '/api/athome') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(where) });
     if (u.pathname === '/api/inventory') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, items: ITEMS, updated: '2026-12-15T19:40:00Z' }) });
+    if (opts.acer && u.pathname === '/api/ha' && /hcc_machines_acer_laptop_online$/.test(u.searchParams.get('path') || ''))
+      return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entity_id: 'binary_sensor.hcc_machines_acer_laptop_online', state: opts.acer, attributes: {} }) });
     if (u.pathname.startsWith('/api/')) return rt.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
     return rt.fulfill(fromDisk(u.pathname));
   });
@@ -114,6 +116,19 @@ async function open(browser, where, opts = {}) {
     o = await open(browser, { ok: true, home: true, known: true });
     await Promise.all([o.pg.waitForURL(HB + '**', { timeout: 5000 }).catch(() => {}), o.pg.click('#snav-inv')]);
     ok(o.pg.url().startsWith(HB), 'home: tapping INVENTORY opens Homebox itself', o.pg.url());
+    await o.ctx.close();
+
+    // ── HOME, but the Acer (Homebox's machine) is off or out of the house (2026-12-22) ──
+    o = await open(browser, { ok: true, home: true, known: true }, { acer: 'off' });
+    await o.pg.click('#snav-inv'); await o.pg.waitForTimeout(1500);
+    ok(o.pg.url().startsWith(ORIGIN) && o.seen.hb.length === 0, 'home, Acer off: stays in the app instead of opening a page that never loads', o.pg.url());
+    ok(/the Acer it lives on is off or out of the house/.test(await o.pg.locator('#invWhere').innerText()), 'home, Acer off: it says why', await o.pg.locator('#invWhere').innerText());
+    ok(!(await o.pg.locator('#invOpenHb').isVisible()) && (await o.pg.$$eval('#invList a', (a) => a.length)) === 0, 'home, Acer off: no button or link that goes nowhere');
+    ok((await o.pg.$$eval('#invList .inv-it', (e) => e.length)) === 3, 'home, Acer off: the saved copy is there');
+    await o.ctx.close();
+    o = await open(browser, { ok: true, home: true, known: true }, { acer: 'on' });
+    await Promise.all([o.pg.waitForURL(HB + '**', { timeout: 5000 }).catch(() => {}), o.pg.click('#snav-inv')]);
+    ok(o.pg.url().startsWith(HB), 'home, Acer on: tapping INVENTORY opens Homebox', o.pg.url());
     await o.ctx.close();
 
     // ── HOME, phone: arriving by swipe does NOT leave the app ───────────

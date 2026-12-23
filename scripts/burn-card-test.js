@@ -43,10 +43,34 @@ async function card(browser, alerts) {
     }
     r = await card(b, { ok: true, alerts: [alert('Wind Advisory', 2, 30)] });
     must('a Wind Advisory that has not started says when it starts', /NWS Wind Advisory — starts \d{1,2}(:\d\d)? [AP]M (today|[A-Z][a-z]{2})/.test(r.body), r.body);
+    must('calm now, a Wind Advisory due in 2 hours: burning is RED, not "with caution"', /RED FLAG|BLACK FLAG/.test(r.banner), r.banner);
+    r = await card(b, { ok: true, alerts: [alert('Wind Advisory', 20, 40)] });
+    must('a Wind Advisory 20 hours off is YELLOW and says when', /YELLOW FLAG/.test(r.banner) && /starts/.test(r.body), r);
     r = await card(b, { ok: true, alerts: [alert('Wind Advisory', -2, 6)] });
     must('one that is running says in effect now', /NWS Wind Advisory — in effect now/.test(r.body), r.body);
+    must('and it is RED or BLACK while it runs', /RED FLAG|BLACK FLAG/.test(r.banner), r.banner);
     r = await card(b, { ok: true, alerts: [alert('Red Flag Warning', -2, 6)] });
     must('a Red Flag Warning still puts the card on RED or BLACK', /RED FLAG|BLACK FLAG/.test(r.banner), r.banner);
+
+    // ── The warning panel: how strong, when, where, in whole words ─────────
+    // Text is the shape the Weather Service really sends: hard-wrapped, "* WHAT..." facts, a very long county list.
+    const real = Object.assign(alert('Wind Advisory', 2, 30), {
+      area: ['Stewart', 'Montgomery', 'Robertson', 'Sumner', 'Macon', 'Clay', 'Pickett', 'Houston', 'Humphreys', 'Dickson', 'Cheatham', 'Davidson', 'Wilson', 'Trousdale', 'Smith', 'Jackson', 'Putnam', 'Overton', 'Fentress', 'Perry'].join('; '),
+      description: '* WHAT...Wind gusts frequently 30 to 40 mph, and over 40 mph at\ntimes.\n\n* WHERE...Across Middle Tennessee.\n\n* WHEN...From 8 PM this evening to midnight CST Wednesday Night.\n\n* IMPACTS...Gusty winds will blow around unsecured objects.',
+      instruction: 'Winds this strong can make driving difficult, especially for high\nprofile vehicles. Use extra caution.' });
+    const panel = async (al) => {
+      const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+      await ctx.route('**/api/**', (rt) => rt.fulfill({ status: 200, contentType: 'application/json', body: '{}' })); await serveFromDisk(ctx, REPO);
+      const pg = await ctx.newPage(); await pg.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(1200);
+      const t = await pg.evaluate((x) => { hccSection('weather', null); renderNwsAlerts([x], true); return document.getElementById('wxAlertsList').innerText; }, al);
+      await ctx.close(); return t;
+    };
+    let t = await panel(real);
+    must('the panel says how strong and when', /Wind gusts frequently 30 to 40 mph, and over 40 mph at times\./.test(t) && /From 8 PM this evening to midnight CST Wednesday Night\./.test(t), t);
+    must('the advice reads as a sentence, not chopped mid-line', /especially for high profile vehicles\. Use extra caution\./.test(t), t);
+    must('it names our two counties and counts the rest', /Robertson, Sumner \+ 18 more counties/.test(t) && !/Overto\b/.test(t), t);
+    t = await panel(Object.assign({}, real, { description: 'Free text with <b>tags</b> and no facts.', instruction: '', area: 'Sumner' }));
+    must('an alert written any other way still shows its text, with nothing run as code', /Free text with <b>tags<\/b> and no facts\./.test(t) && /Sumner/.test(t), t);
   } finally { await b.close(); }
   console.log(fails ? '\nburn-card-test: ' + fails + ' FAILED' : '\nburn-card-test: all pass'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error('burn-card-test crashed:', e); process.exit(1); });
