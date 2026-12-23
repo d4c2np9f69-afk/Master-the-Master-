@@ -605,6 +605,7 @@ body.hmap-on .cart-fab{display:none !important}
 .grd-hero-cell .hs-val{
   font-size:clamp(8px,1.75vw,23px);font-weight:700;line-height:1.15;margin:0;
   text-shadow:0 1px 6px rgba(0,0,0,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+  padding-bottom:.15em; /* overflow:hidden was shaving the tails off g and y */
 }
 .grd-hero-readout .grd-hero-cell .hs-dim{color:rgba(247,241,231,.6)}
 .grd-hero-readout .grd-hero-cell .hs-ok{color:#86efac}
@@ -873,6 +874,7 @@ html.light .car-tabs{background:#fff}
    real outside temp/feels-like). Neither panel covers the "Climate Control"
    text block or gets in the way of the other. If the photo is ever swapped,
    both panels' percentages need re-calibrating to the new image. */
+.ts-photo{margin:0 -18px 14px}
 .lux-photo-wrap{position:relative;width:100%;border-radius:14px;overflow:hidden;aspect-ratio:1320/931;background:#0a0a0a;box-shadow:0 20px 60px rgba(0,0,0,.45)}
 /* Guide item 5 — darken + warm the host photo so the live panel is the focus,
    not the photo's own baked-in ad copy. The guide's literal blur(2px) was tried
@@ -1704,7 +1706,7 @@ a.hive-chip{text-decoration:none;color:inherit}
 .grd-actions .btn-full{margin:0;padding:13px 8px}
 .grd-checks .hs-icon{font-size:15px}
 /* Lighting per-light on/off pill */
-.grd-light-toggle{padding:5px 14px;border-radius:14px;font-size:11px;font-weight:800;letter-spacing:.5px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--muted)}
+.grd-light-toggle{min-width:58px;min-height:36px;padding:5px 14px;border-radius:14px;font-size:11px;font-weight:800;letter-spacing:.5px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--muted)}
 .grd-light-toggle.on{background:rgba(34,197,94,.16);color:var(--ok);border-color:rgba(34,197,94,.45)}
 html.light .grd-light-toggle{background:rgba(40,32,20,.05)}
 html.light .grd-light-toggle.on{background:rgba(21,128,61,.12);color:#15803d;border-color:rgba(21,128,61,.4)}
@@ -1942,6 +1944,33 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 @media(max-width:400px){
 .splash-stat{padding:3px 8px}
 .splash-stat .ss-label,.splash-stat .ss-val{font-size:11px}
+}
+
+/* ── PHONE: every tab on screen, and buttons a thumb can hit (2026-12-22) ──
+   CAR and STUDIO sat off the right edge with nothing to say so. Same 8px lettering, less air between the
+   letters, and all seven fit from 375px up. The thermostat's buttons were 21-23px tall. */
+@media(max-width:520px){
+  .snav-btn{flex:1 1 0;min-width:52px;padding:10px 1px 8px;letter-spacing:.1px}
+  .lux-adj-btn{min-width:36px;min-height:36px;padding:0}
+  .lux-mode-btn,.lux-fan-btn,.lux-refresh-btn{min-height:36px}
+  .lux-refresh-btn{min-width:36px}
+  .util-banner-call{min-height:36px}
+}
+
+/* ── HOME ON THE TV: two columns (2026-12-22) ─────────────────────────────
+   Every HOME card used to run the full 1290px width of the TV, so the page was 16,000px tall:
+   nineteen screens of scrolling, with label on the far left and value on the far right.
+   At 1200px and up the cards sit two across. Below that these wrappers do nothing.
+   Two across and not three on purpose: the utility readouts are printed over the left 41% of each
+   photo, and at a third of the screen their labels fall to 8px, unreadable from the couch. */
+@media(min-width:1200px){
+  .tv-2col{display:flex;gap:22px;align-items:flex-start}
+  .tv-col{flex:1 1 0;min-width:0}
+  .tv-col .util-list{gap:18px;margin-bottom:18px}
+  /* thermostat: photo left, readings right, instead of a photo as tall as the TV */
+  #tstatCard{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);column-gap:32px;align-items:center}
+  #tstatCard > .card-title,#tstatCard > .wx-banner{grid-column:1 / -1}
+  #tstatCard .ts-photo{margin:0}
 }
 
 /* ── WIDE-SCREEN RESPONSIVE (tablet / web / TV / Fire TV) ─────────────── */
@@ -2392,6 +2421,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 
   <div class="content">
 
+    <!-- .tv-2col / .tv-col: two columns at 1200px and up, invisible to phones (left column first, so the
+         stacked order is exactly what it was). 2026-12-22 -->
+    <div class="tv-2col"><div class="tv-col">
     <!-- ── WHITE HOUSE DISPATCH — tap any row to call ── -->
     <section class="dispatch-card" aria-label="White House Dispatch — emergency and utility contacts">
       <img src="./images/white-house-dispatch.jpg" alt="White House Dispatch contact directory" loading="lazy">
@@ -2438,6 +2470,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="wx-note">Live from Beehive &middot; auto-refreshes every minute</div>
     </div>
 
+    </div><div class="tv-col">
     <!-- SMOKE & CO — Jeff, 2026-10-18: "This is the smoke/carbon monoxide detector I went with.
          I want to integrate this into HA and the app loewenhome.com. I also want it to trigger
          the siren if it goes off and it shows up in the Guardian page."
@@ -2477,6 +2510,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <ul class="spec-list" id="doorsList" style="display:none"></ul>
       <div class="wx-note" id="doorsNote">Live from Beehive</div>
     </div>
+    </div></div>
 
     <!-- Security / Cameras -->
     <div class="sec-hdr" style="margin-top:16px">
@@ -2532,7 +2566,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="card-title">&#127777;&#65039; Thermostat &mdash; Tempstar <span id="tsConn" class="irr-conn"></span></div>
       <div id="tsBanner" class="wx-banner wx-load">&#128260; Loading thermostat&hellip;</div>
 
-      <div style="margin:-18px -18px 14px -18px">
+      <div class="ts-photo">
         <div class="lux-photo-wrap">
           <img src="./images/hero-lux.jpg?v=20261027d" alt="Master bedroom thermostat" loading="lazy">
 
@@ -2698,6 +2732,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <span class="sec-hdr-icon">&#128200;</span>
       <span class="sec-hdr-label">Utilities</span>
     </div>
+    <div class="tv-2col"><div class="tv-col">
     <div class="util-list" id="utilitiesList">
 
       <!-- WATER -->
@@ -2719,7 +2754,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
               <div class="util-stat"><div class="util-stat-label">This Cycle</div><div class="util-stat-val" id="util-water-month">&mdash;<span class="util-stat-unit">gal</span></div></div>
               <div class="util-stat"><div class="util-stat-label">Flow</div><div class="util-stat-val" id="util-water-flow">&mdash;<span class="util-stat-unit">gpm</span></div></div>
               <div class="util-stat"><div class="util-stat-label">Est. Water</div><div class="util-stat-val" id="util-water-cost">&mdash;</div></div>
-              <div class="util-stat"><div class="util-stat-label">Est. Sewer</div><div class="util-stat-val" id="util-sewer-cost">&mdash;</div></div>
+              <div class="util-stat"><div class="util-stat-label">Est. Sewer</div><div class="util-stat-val" id="util-sewer-cost">&mdash;<span class="util-stat-unit" id="util-sewer-since"></span></div></div>
               <div class="util-stat"><div class="util-stat-label">Garbage</div><div class="util-stat-val" id="util-garbage-cost">&mdash;</div></div>
               <div class="util-stat"><div class="util-stat-label">Stormwater</div><div class="util-stat-val" id="util-stormwater-cost">&mdash;</div></div>
               <div class="util-stat"><div class="util-stat-label">Combined</div><div class="util-stat-val" id="util-combined-cost" style="font-weight:800">&mdash;</div></div>
@@ -2756,6 +2791,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         </div>
       </div>
 
+    </div>
+    </div><div class="tv-col">
+    <div class="util-list">
       <!-- ELECTRIC -->
       <div class="util-card util-e">
         <div class="util-banner">
@@ -2766,12 +2804,12 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
               <span class="util-head-icon">&#9889;</span>
               <div style="flex:1;min-width:0">
                 <div class="util-head-name">Electric</div>
-                <div class="util-head-prov">Cumberland Electric &bull; DIY CT monitor</div>
+                <div class="util-head-prov">Cumberland Electric &bull; SmartHub</div>
               </div>
               <span class="util-chip" id="util-elec-chip">WAITING</span>
             </div>
             <div class="util-stats util-stats-2col">
-              <div class="util-stat"><div class="util-stat-label">Now</div><div class="util-stat-val" id="util-elec-now">&mdash;<span class="util-stat-unit">kW</span></div></div>
+              <div class="util-stat"><div class="util-stat-label" id="util-elec-now-lbl">Latest Hour</div><div class="util-stat-val" id="util-elec-now">&mdash;<span class="util-stat-unit">kWh</span></div></div>
               <div class="util-stat"><div class="util-stat-label">Today</div><div class="util-stat-val" id="util-elec-today">&mdash;<span class="util-stat-unit">kWh</span></div></div>
               <div class="util-stat"><div class="util-stat-label">Yesterday</div><div class="util-stat-val" id="util-elec-yesterday">&mdash;<span class="util-stat-unit">kWh</span></div></div>
               <div class="util-stat"><div class="util-stat-label">Peak Hour</div><div class="util-stat-val" id="util-elec-peak">&mdash;</div></div>
@@ -2810,7 +2848,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadLights()">&#128260; Refresh</button>
       <div class="wx-note">Live from Beehive</div>
     </div>
+    </div></div>
 
+    <div class="tv-2col"><div class="tv-col">
     <!-- GARAGE DOOR — myQ via Beehive; shows when a cover/switch.*garage* entity exists.
          Two independent entity shapes, per the SONOFF MINI DRY plan (docs/beehive/garage_door_sonoff_mini_dry_setup_2026-08-06.md):
          a plain `switch.*` momentary relay (Matter, no position) and -- once the Zigbee
@@ -2961,6 +3001,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="wx-note" id="inkNote">HP OfficeJet 4650 &bull; live from Beehive</div>
     </div>
 
+    </div><div class="tv-col">
     <!-- GRANDFATHER CLOCK — 2026-09-24. Jeff: "Can you put controls to run everything in the
          guardian section." HA is the clock (automation.hcc_grandfather_clock, :00/:15/:30/:45,
          quiet 22:01-06:00); the Beast is the amplifier (HCC-Scripts\chime_listener.py plays
@@ -3095,6 +3136,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </ul>
       <a href="#" onclick="hccSection('hmap',document.getElementById('snav-hmap'));return false;" class="btn-full btn-green" style="display:block;text-align:center;text-decoration:none">&#128506; Open the House Map</a>
     </div>
+
+    </div></div>
 
     <!-- Connected Accounts — now rendered into grdModal via hiveShowAccounts() -->
     <div id="connAcctCard" style="display:none">
@@ -6374,6 +6417,17 @@ function renderWaterNeed(){
 
 // Live state for Ready-to-Mow safety checks (NWS alerts + irrigation)
 var ALERTS=[];
+// 2026-12-22: an empty list used to mean both "no warnings" and "could not reach the Weather Service", so the
+// burn card could say GREEN, Safe to burn, during a Red Flag Warning it had never seen. null = not asked yet.
+var ALERTS_OK=null;
+// " — from 8 PM today": the station reads what the wind is doing now, the advisory is about later. Say when.
+function nwsWhen(a){
+  var on=a&&a.onset?new Date(a.onset):null, ex=a&&a.expires?new Date(a.expires):null, now=new Date();
+  var say=function(d){ return d.toLocaleTimeString([],{hour:'numeric',minute:d.getMinutes()?'2-digit':undefined})+(d.toDateString()===now.toDateString()?' today':' '+d.toLocaleDateString([],{weekday:'short'})); };
+  if(on&&!isNaN(on)&&on>now) return ' &mdash; starts '+say(on);
+  if(ex&&!isNaN(ex)&&ex>now) return ' &mdash; in effect now';
+  return '';
+}
 var STATION=null;  // latest /api/weather observation (for burn-conditions calc)
 
 // 🔥 Brush-burn conditions — natural fire-weather drivers → GREEN/YELLOW/RED/BLACK flag
@@ -6397,7 +6451,7 @@ function renderBurn(){
   var temp=(STATION.temp!=null)?Math.round(Number(STATION.temp)):null;
   var redWarn=(ALERTS||[]).some(function(a){ return a&&/red flag warning|fire weather warning/i.test(a.event||''); });
   var fireWatch=(ALERTS||[]).some(function(a){ return a&&/fire weather watch|red flag/i.test(a.event||''); });
-  var windAlert=(ALERTS||[]).some(function(a){ return a&&/wind advisory|high wind/i.test(a.event||''); });
+  var windAlert=(ALERTS||[]).filter(function(a){ return a&&/wind advisory|high wind/i.test(a.event||''); })[0];
   var score=0, rows=[];
   // Wind — #1 driver of ember spread
   if(!windKnown){ score+=2; rows.push(['&#10068;','Wind UNKNOWN — station not reporting. Do not treat as calm.','warn']); }
@@ -6420,7 +6474,9 @@ function renderBurn(){
   // Official NWS fire weather
   if(redWarn){ score+=4; rows.push(['&#128681;','NWS RED FLAG / Fire Weather WARNING active','bad']); }
   else if(fireWatch){ score+=2; rows.push(['&#128681;','NWS Fire Weather Watch','warn']); }
-  if(windAlert){ score+=2; rows.push(['&#127788;','NWS Wind Advisory / High Wind','warn']); }
+  if(windAlert){ score+=2; rows.push(['&#127788;','NWS '+windAlert.event+nwsWhen(windAlert),'warn']); }
+  if(ALERTS_OK===false){ score=Math.max(1,score+1); rows.push(['&#10068;','Weather Service not answering. Check for a Red Flag Warning before you light anything.','warn']); }
+  else if(ALERTS_OK===null&&score<1){ if(banner){ banner.className='wx-banner wx-load'; banner.innerHTML='&#128260; Checking for warnings…'; } return; }
   // Flag verdict (green / yellow / red / black)
   var flag;
   if(score>=6){ flag=['&#127988; BLACK FLAG','No burning — extreme fire danger','#121212','#ffffff','#444']; }
@@ -6442,7 +6498,7 @@ function loadAlerts(){
   fetch('/api/alerts',{cache:'no-store'})
     .then(function(r){return r.json();})
     .then(function(d){
-      ALERTS=(d&&d.alerts)||[];
+      ALERTS=(d&&d.alerts)||[]; ALERTS_OK=!!(d&&d.ok);
       // ok:false means we could NOT reach NWS. That must not render as ALL CLEAR —
       // an unreachable warning service looking identical to a calm sky is exactly
       // the failure this app has been burned by before.
@@ -6452,7 +6508,9 @@ function loadAlerts(){
       if(typeof renderReadiness==='function') renderReadiness();
       if(typeof renderBurn==='function') renderBurn();
     })
-    .catch(function(){ ALERTS=[]; renderNwsAlerts([], false); updateAlertBadge([]); });
+    .catch(function(){ ALERTS=[]; ALERTS_OK=false; renderNwsAlerts([], false); updateAlertBadge([]);
+      if(typeof renderReadiness==='function') renderReadiness();
+      if(typeof renderBurn==='function') renderBurn(); });
 }
 
 /* ===== NWS Alert rendering ===== */
@@ -8201,11 +8259,12 @@ function renderReadiness(){
     var label=/heat/.test(evl)?(a.event+' — mow early AM or evening, avoid peak heat'):a.event;
     rs.push([icon, label, hardStop?'bad':'warn']);
   });
+  if(ALERTS_OK===false){ rs.push(['&#10068;','Weather Service not answering \u2014 check for storm warnings before you mow','warn']); }
   var hasFreeze=(ALERTS||[]).some(function(a){ return a&&/freeze|frost|hard freeze|wind chill/i.test(a.event||''); });
   // Don't mow frosted grass (morning + freeze/frost alert)
   if(hasFreeze && new Date().getHours()<11){ rs.push(['&#10052;','Frost/freeze \u2014 don\'t mow frosted grass; wait until it thaws &amp; dries','bad']); }
   // Fall freeze \u2192 winterize irrigation (your season runs May\u2013first freeze)
-  if(hasFreeze && (new Date().getMonth()+1)>=9){ rs.push(['&#127810;','First freeze near \u2014 time to winterize / blow out your irrigation','warn']); }
+  if(hasFreeze && (new Date().getMonth()+1)>=9 && !irrWinterized()){ rs.push(['&#127810;','First freeze near \u2014 time to winterize / blow out your irrigation','warn']); }
   // --- Irrigation: don't mow wet grass ---
   if(IRR.active){ rs.push(['&#128167;','Irrigation running now (Zone '+IRR.active+') \u2014 do not mow yet','bad']); }
   else if(IRR.lastWatered){
@@ -13073,7 +13132,16 @@ function loadGuardian(){
       grdSet('grd-gas', 'ALERT', 'hs-red');
       alertReasons.push('Gas alarm: ' + fName);
     }
-    else if (hasSensor('gas_meter')) grdSet('grd-gas', 'NORMAL', 'hs-ok');
+    // 2026-12-22: NORMAL used to need only an entity NAMED gas_meter. Now the meter must have a reading and
+    // have been heard within 6 hours (it transmits every few minutes; _last_seen is the radio's own clock).
+    else if (hasSensor('gas_meter')) {
+      var gm = states.filter(function(s){ return s.entity_id === 'sensor.gas_meter_reading'; })[0];
+      var gl = states.filter(function(s){ return s.entity_id === 'sensor.gas_meter_last_seen'; })[0];
+      var gAge = gl && !hccNoData(gl) ? (Date.now() - new Date(gl.state).getTime()) / 3600000 : null;
+      if (hccNoData(gm)) grdSet('grd-gas', 'NO READING', 'hs-warn');
+      else if (gAge !== null && gAge > 6) grdSet('grd-gas', 'QUIET ' + Math.round(gAge) + ' H', 'hs-warn');
+      else grdSet('grd-gas', 'NORMAL', 'hs-ok');
+    }
     else grdSet('grd-gas', 'Sensor pending', 'hs-dim');
 
     // SMOKE & CO — the Kidde hardwired alarms. See hccSmokeDetectors() for why this matches
@@ -13122,26 +13190,32 @@ function loadGuardian(){
     else grdSet('grd-smoke', 'Sensor pending', 'hs-dim');
     renderSmokeCard(states);
 
-    // ELECTRIC — a power sensor (W/kW or device_class power) means the energy monitor is in
-    var hasPower = states.some(function(s){
+    // ELECTRIC — a power sensor (W/kW or device_class power) means the energy monitor is in.
+    // 2026-12-22: it has to hold a value. An entity that is unavailable no longer reads as a green NORMAL.
+    var powerSensors = states.filter(function(s){
       if (s.entity_id.indexOf('sensor.') !== 0) return false;
       var a = s.attributes || {}, id = s.entity_id.toLowerCase();
       return a.device_class === 'power' || a.unit_of_measurement === 'W' || a.unit_of_measurement === 'kW'
         || id.indexOf('power') >= 0 || id.indexOf('electric') >= 0;
     });
-    if (hasPower) grdSet('grd-electric', 'NORMAL', 'hs-ok');
+    if (powerSensors.length && powerSensors.every(hccNoData)) grdSet('grd-electric', 'NO READING', 'hs-warn');
+    else if (powerSensors.length) grdSet('grd-electric', 'NORMAL', 'hs-ok');
     else grdSet('grd-electric', 'Meter pending', 'hs-dim');
 
-    // HVAC — from an HA climate entity (hvac_action / state)
+    // HVAC — the thermostat's hvac_action (what the unit is DOING), then its mode only if it sends no action.
+    // 2026-12-22: the mode used to win, so all winter this read "Heating normally" with the furnace idle
+    // while the Thermostat card further down said "Idle at 66".
     var climate = dom('climate.');
     if (climate.length){
-      var c = climate[0], a = c.attributes || {};
+      var c = climate.filter(function(s){ return s.entity_id === 'climate.hcc_thermostat'; })[0] || climate[0], a = c.attributes || {};
       var act = String(a.hvac_action || '').toLowerCase(), st = String(c.state || '').toLowerCase();
-      if (act === 'cooling' || st === 'cool') grdSet('grd-hvac', 'Cooling normally', 'hs-ok');
-      else if (act === 'heating' || st === 'heat') grdSet('grd-hvac', 'Heating normally', 'hs-ok');
-      else if (act === 'idle' || st === 'auto') grdSet('grd-hvac', 'Idle', 'hs-ok');
-      else if (st === 'off' || act === 'off') { grdSet('grd-hvac', 'Off', 'hs-warn'); }
-      else grdSet('grd-hvac', (c.state || '—'), 'hs-neutral');
+      if (hccNoData(c)) grdSet('grd-hvac', 'NOT REPORTING', 'hs-warn');
+      else if (st === 'off' || act === 'off') grdSet('grd-hvac', 'Off', 'hs-warn');
+      else if (act === 'cooling') grdSet('grd-hvac', 'Cooling normally', 'hs-ok');
+      else if (act === 'heating' || act === 'preheating') grdSet('grd-hvac', 'Heating normally', 'hs-ok');
+      else if (act === 'idle') grdSet('grd-hvac', 'Idle', 'hs-ok');
+      else if (act === 'fan') grdSet('grd-hvac', 'Fan running', 'hs-ok');
+      else grdSet('grd-hvac', (st === 'heat_cool' ? 'auto' : st) + ' mode', 'hs-neutral');
     } else grdSet('grd-hvac', '—', 'hs-dim');
 
     // GARAGE — cover (ratgdo, if ever adopted), switch (SONOFF MINI DRY trigger relay,
@@ -14564,6 +14638,18 @@ function loadUtilities() {
             + '<span class="util-stat-unit">' + peakVal.toFixed(1) + ' kWh</span>';
         }
 
+        // LATEST HOUR (2026-12-22). There is no live power monitor, so "Now" was a dash for four months. This is
+        // the newest hour CEMC has posted, labelled with that hour: a measured figure, never an estimate of now.
+        // Hours CEMC has not posted yet come through as 0, and this house never uses 0, so skip them.
+        var newest = null;
+        hourly.forEach(function(item){ if (item.kwh > 0) newest = item; });
+        var nEl = document.getElementById('util-elec-now');
+        if (newest && nEl && !nEl.getAttribute('data-live')) {
+          var nT = new Date(newest.start), n1 = nT.getHours(), n2 = (n1 + 1) % 24, n12 = function(h){ return h % 12 || 12; };
+          nEl.innerHTML = newest.kwh.toFixed(1) + '<span class="util-stat-unit">kWh &middot; ' + n12(n1) + '-' + n12(n2) + ' ' + (n2 < 12 ? 'AM' : 'PM')
+            + (dayKeyOf(nT) === todayKey ? '' : ' ' + nT.toLocaleDateString([], { weekday: 'short' })) + '</span>';
+        }
+
         var yesterdayVal = null;
         daily.forEach(function(item){
           if (dayKeyOf(new Date(item.start)) === yesterdayKey) yesterdayVal = item.kwh;
@@ -14678,6 +14764,10 @@ function loadUtilities() {
     // rather than derived from one figure. Either may resolve first; renderCombined()
     // only writes once it has both.
     var _waterCycleGal = null, _sewerCycleGal = null;
+    // The sewer tile counts from the City's own start date, the table below it from the water company's, so the
+    // two figures differ on purpose. Say which date the tile starts from (2026-12-22).
+    var sinceEl = document.getElementById('util-sewer-since');
+    if (sinceEl) sinceEl.textContent = 'since ' + cycleStartFor(CITY_CYCLE_DAY).toLocaleDateString([], { month: 'short', day: 'numeric' });
     function renderCombined(){
       if (_waterCycleGal == null || _sewerCycleGal == null) return;
       var w = WATER_BASE + _waterCycleGal * WATER_PER_GAL;
@@ -15044,7 +15134,12 @@ function loadUtilities() {
     }
     var eNow = (num('sensor.electric_now') != null) ? 'sensor.electric_now'
              : (num('sensor.electric_power') != null) ? 'sensor.electric_power' : null;
-    if (eNow) { fill('util-elec-now', eNow, 2); live('elec'); }
+    if (eNow) {   // a live monitor takes the tile back from the SmartHub hour (loadElectricStats)
+      var nowLbl = document.getElementById('util-elec-now-lbl'); if (nowLbl) nowLbl.textContent = 'Now';
+      var nowEl = document.getElementById('util-elec-now'), nowU = nowEl && nowEl.querySelector('.util-stat-unit'); if (nowU) nowU.textContent = 'kW';
+      if (nowEl) nowEl.setAttribute('data-live', '1');
+      fill('util-elec-now', eNow, 2); live('elec');
+    }
     fill('util-elec-today', 'sensor.electric_today', 1);
     var eMonthEnt = findEntity('smarthub', 'month') || 'sensor.electric_month';
     var eMonth = num(eMonthEnt);

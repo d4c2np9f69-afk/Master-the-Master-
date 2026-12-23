@@ -1,4 +1,4 @@
-const CACHE_NAME = "hcc-v173";
+const CACHE_NAME = "hcc-v174";
 const CRITICAL_ASSETS = [
   "./",
   "./index.html",
