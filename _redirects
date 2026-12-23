@@ -1,0 +1,4 @@
+# Old addresses of two renamed documents. Cloudflare keeps serving a removed file from its cache for up to 7 days;
+# a redirect is answered first. Safe to delete after 2026-12-30.
+/docs/beehive/house_ready* /docs/beehive/house_checklist.md 302
+/docs/network/acer_tr* /docs/network/acer_off_network.md 302
