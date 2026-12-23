@@ -11,14 +11,12 @@
 
 ---
 
-# 🟢 2026-12-22 TUESDAY EVENING — CURRENT STATE (newest block, START HERE)
+# 🟢 2026-12-23 WEDNESDAY MORNING — CURRENT STATE (newest block, START HERE)
 
-**Written by session 5b8f82ba (claude.ai/code/session_01SN9ojanrCgdoAYmYk4VVuj). Full text and proof: `OPEN_ITEMS_CLOSED.md`, the 2026-12-22 sections. Jeff's own list: `JEFF_HANDS.md`.**
+**Written by session 5b8f82ba (claude.ai/code/session_01SN9ojanrCgdoAYmYk4VVuj). Full text and proof: `OPEN_ITEMS_CLOSED.md`, the 2026-12-22 and 12-23 sections. Jeff's own list: `JEFF_HANDS.md`.**
 
-## JOB 1 — Morning check: the backup in both places, and the gas meter
-1. HA `backup/info`: the newest automatic backup (5:23 AM) lists **both** `hassio.local` and `cloud.cloud`. `HCC-Audit.py` checks the cloud copy every hour (`cloud-backup` line).
-2. `HCC-Scripts\backup_sync.log` after 6:33 AM: `SAVED`, taken from `hassio.local`.
-3. Gas: since 12-09 no hour has been at zero; the hot water pump had run nonstop since that morning. It was switched off 12-22 5:40 PM. **Zero-gas hours after that = the pump was the cause** → write it in `UTILITIES_REFERENCE.md`. No zero hours = it was not; say so.
+## JOB 1 — ~~Morning check~~ DONE 12-23 9:08 AM
+The 5:23 AM backup is in `hassio.local` and `cloud.cloud`, 716,032,000 bytes each, no failed copy (`backup/info`); `backup_sync.log` 6:33 AM: downloaded. Gas: with the hot water pump off, hours with zero gas came back, so the pump was the cause (`UTILITIES_REFERENCE.md`).
 
 ## JOB 2 — #358, on 12-28
 The Windows task `HCC Leak Battery Window 7d (once 12-28)` sets both statistics helpers back to 7 days at 10:00 AM. Read its log, read both `_min_7d` sensors, close the row.
@@ -33,10 +31,13 @@ The Windows task `HCC Leak Battery Window 7d (once 12-28)` sets both statistics 
 - `hcc-v177` (12-23): AWAY MODE and TEST ALERTS now do what they say; garage, light, vacuum, clock, bench and TV buttons report a command the house did not confirm (`haSend()`); clock card shows the last real chime.
 - `hcc-v178` (12-23): opens on a weak signal from the copy saved on the device; every date and hour is house time wherever the phone is; cards say when Beehive did not answer or a reading is old; saves, backups and Refresh buttons say only what really happened.
 - `hcc-v179` (12-23): rain risk and the mow verdict use the coming hours instead of midnight to 5 AM; a device the house no longer accepts gets a LOG IN AGAIN notice.
-- Local branch `site-private` waits on Jeff's yes; never push it without one.
+- 12-23: #307 (garage inventory) closed. The Homebox backup test no longer fails on leftover thumbnails, three rejected copies accepted, and the audit watches both Acer backups (self-test 41/41).
+- Local branches `v180-ready` and `ship-line` wait on Jeff's answer; never push either without it. Steps: `HCC-secrets\private-docs`.
 - `hcc-v175`: Inventory stays in the app when the Acer is off, CAR shows only readings with their own send time, YARD says the engine is DOWN, STUDIO lists only doors and motion, burn card goes RED for a wind advisory on or due within 12 hours, WEATHER and STUDIO in two columns on the TV.
 
 ## Waiting, and on what
+Every open row's own line is at the top of MY LIST in `OPEN_ITEMS.md`.
+- **Homebox backup:** when the Acer is on the network, check that the first nightly pull says OK with the corrected test.
 - **#302 panic v2:** built and rehearsed on a local branch, NOT pushed. Goes live in daylight, Jeff pressing it himself. Order: `docs/beehive/PANIC_302_DEPLOY.md` on that branch.
 - **Keys + history to the second disk:** refused twice by Claude Code's permission check. Jeff's to allow.
 - **HA core 2026.12.3:** Jeff decides when. **#283:** the Verifier reset waits on his word. **#306:** the dealer. **#300:** the Acer.

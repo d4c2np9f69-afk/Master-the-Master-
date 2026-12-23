@@ -10,6 +10,11 @@ API, or by writing code — it is not his, and it does not belong in this file.
 
 **Every row was re-measured 2026-12-22, 4:48–5:00 PM CT, and names its command and reading,** Finished rows and all older history are word for word in `OPEN_ITEMS_DETAIL.md` under "12-22 JEFF_HANDS trim". Where a row says "then CLAUDE", the moment he does his part, the rest is mine — he does not have to come back and ask.
 
+**12-23, the quick ones, one word each:**
+1. #283: **reset**, or **leave it armed**. "Reset" means one reboot of the Beast.
+2. #109: the app counts $51.54 of irrigation sewer waste for a month when no water ran. **May CLAUDE lift the hold and fix that number?**
+3. OneDrive: **yes** or **no** to the morning copy (its row is below).
+
 **His queue, in order: life-safety, then data loss, then the rest:**
 
 | # | row | why here |
@@ -45,6 +50,8 @@ API, or by writing code — it is not his, and it does not belong in this file.
 | **#288** | **Plug a mic into the Lenovo's pink jack, then run `hcc-mic-on`.** ❓ Also needs a YES: cleaning 6 dead `[StreamOutputs]` plugins changes how his speaker sounds. | 12-22 16:49 (ssh Lenovo, `pactl list sources`): pink jack `analog-input-mic` = not available; active port is still `analog-input-internal-mic`. | Re-run the `volumedetect` differential on real signal. 🔴 I will not say it sounds good until a mic is in. |
 | **#282** | **3 plugs + one DMM reading, then at the Acer's own keyboard: `Studio-Voice-Check.ps1`, then `claude` → `/voice`.** | 12-22: not measurable today, Acer offline (ping `.159` = host unreachable, ssh timeout, 16:48). Even online, the binary hides `/voice` over SSH, so only his keyboard can show it. Mic level settled at 55 % (11-12). | Nothing until he has looked. |
 | **#295** | **Same trip as #282: does `/voice` appear at all?** | 12-22: not measurable today, Acer offline (ping `.159` = host unreachable, ssh timeout, 16:48). It is also gated by a server-side account flag (`allow_voice_mode`) that nothing local can turn on. | If it is off, the fallback is the claude.ai tab in Edge, already installed and permitted. Do NOT debug the Acer for this. |
+| **#307 labels** | **Load label paper (5160 size) and print `Sheet-2026-12-19-1021.pdf` and `Sheet-2026-12-19-1022.pdf`** from `Documents\HCC-Garage-Labels` on the Beast. | 12-23: both files are there; 49 labels, every code checked against its bin on 12-19. | Nothing, they are ready to stick on. |
+| **#307 Bin 11** | **Open the PPE tote (Bin 11) and send one photo of the inside.** | 12-23, database copy: Bin 11 has 0 items. | Enter every item with its own photo and tags. |
 | **#207** | **Plug in the 500 GB DEKYDA USB drive** (if he still wants a use for it). | 12-22 16:48 (Beast `Get-Disk`): ST2000DM006 1863 GB + ADATA SU650 224 GB, nothing else. | I size it and propose the use, $0. |
 
 ---
