@@ -177,7 +177,10 @@ try {
     }
     $latest = $automaticBackups | Sort-Object date -Descending | Select-Object -First 1
 
-    $agentId = ($latest.agents.PSObject.Properties | Select-Object -First 1).Name
+    # 2026-12-22: each backup now has TWO copies (hassio.local and cloud.cloud). "First" could be the
+    # cloud one, which would pull 700 MB back down through the internet. Always the Beehive's own copy.
+    $agentNames = @($latest.agents.PSObject.Properties.Name)
+    $agentId = if ($agentNames -contains 'hassio.local') { 'hassio.local' } else { $agentNames[0] }
     $expectedSize = $latest.agents.$agentId.size
     $dateStr = ([DateTimeOffset]$latest.date).ToString("yyyy-MM-dd")
     $destPath = Join-Path $destDir "HCC-Beehive-Backup-$dateStr.tar"

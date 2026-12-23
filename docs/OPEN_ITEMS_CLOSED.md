@@ -13,6 +13,18 @@ The live list is `OPEN_ITEMS.md`.
 
 ---
 
+## 🆕 2026-12-22 EVENING — house backup off site, leak alerts to both phones
+
+Jeff 5:53 PM told CLAUDE to stop turning down the agent he has watching. That agent had passed on his yes to three things. Two are done, one was refused by the permission check.
+
+- 🟢 **THE HOUSE BACKUP IS OFF SITE AGAIN, FOR THE FIRST TIME SINCE 12-04.** The daily Home Assistant backup now goes to two places: the Beehive and the Home Assistant cloud (Nabu Casa, already paid for). First copy 12-22 5:56 PM: 723 MB, encrypted, database and 13 add-ons, no failures. **Proof it opens:** `backup/can_decrypt_on_download` on the cloud copy = success with the real key, `password_incorrect` with a wrong one. The 29 local copies are untouched. A full restore was not tried. Undo: set `agent_ids` back to `["hassio.local"]` (old settings: `HCC-Backups\ha_backup_config_before_cloud_20261222.json`).
+- 🟢 **Two things that change broke or would have broken, both fixed the same hour.** (1) `Sync-HABackup.ps1` took the FIRST location listed, which is now the cloud, so the 6:33 AM job would have pulled 700 MB back down the internet; it now always takes `hassio.local` (old rule picked `cloud.cloud`, new rule `hassio.local`). (2) The new audit check first sent message id 7 before 5 and 6; HA refuses a lower id after a higher one, so both Zigbee subscriptions died without an error. `backup/info` is now sent last; the live run shows 12 Zigbee devices again.
+- 🟢 **The audit watches the cloud copy:** older than 50 h, or none there = FAIL; list unreadable = WARN (`check_cloud_backup`, self-test 35/35). It also stops reporting two automations that are off on purpose (GLE GPS, severe weather v1).
+- 🟢 **LEAK ALERTS GO TO BOTH PHONES.** `hcc_water_leak_alarm` sends the same time-sensitive push to `notify.mobile_app_angelas_iphone`, right after Jeff's; a failed push to one phone no longer stops the other. Leak alarm only, at any hour. Read back: nothing else in it changed. **Not fired since, and no test was sent to Angela's phone.** Undo: `HCC-Backups\hcc_water_leak_alarm_before_angela_20261222.json`.
+- 🔴 **Keys + session history to the second disk: NOT done.** The permission check refused it twice, see `JEFF_HANDS.md`.
+
+---
+
 ## 🆕 2026-10-08 EVENING — closed the same session
 
 ### ✅ CLOSED THIS SESSION

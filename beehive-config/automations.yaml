@@ -830,6 +830,16 @@
       data:
         push:
           interruption-level: time-sensitive
+    continue_on_error: true
+  - action: notify.mobile_app_angelas_iphone
+    data:
+      title: "\U0001F4A7 WATER LEAK DETECTED"
+      message: '{{ trigger.to_state.attributes.friendly_name | replace('' Water leak'','''')
+        }} is reporting WATER. Go look now.'
+      data:
+        push:
+          interruption-level: time-sensitive
+    continue_on_error: true
   mode: parallel
   max: 10
 - id: hcc_low_battery_alert

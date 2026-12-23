@@ -325,6 +325,7 @@ Not acted on in this pass:
     - Its last change was **12-11 9:29 AM CT** (home).
     - It has 49 rows since 10-31, including the states **Work** and **Barn**, with 10 changes in the last 7 days.
     - So the phone already sees both zones the three GLE-only automations need.
+- **💾 2026-12-22 — THE DAILY BACKUP HAS TWO PLACES NOW: `hassio.local` + `cloud.cloud`.** Any script reading `backup/info` must ask for `hassio.local` BY NAME: `cloud.cloud` is listed first. The websocket refuses a message id lower than one already sent, with no exception raised. → `OPEN_ITEMS_CLOSED.md` 2026-12-22 evening.
 - **💾 2026-12-12 ~11:30 CT — HA BACKUP CHAIN, MEASURED END TO END.** Read-only: no purge, no new backup.
   1. **Beehive (`backup/info`):** 28 backups, 3 of them automatic.
      - Newest: **`5d386a9c`, 12-12 5:38 AM CT, 740,198,400 B**, agent `hassio.local`, protected, no failed agents.
