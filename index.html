@@ -283,7 +283,7 @@ html,body{
 }
 .app-hdr-text{flex:1;min-width:0}
 .app-hdr-title{font-size:16px;font-weight:600;font-style:normal;font-family:var(--font);letter-spacing:-.2px;color:rgba(240,220,175,.92);line-height:1.05}
-.app-hdr-sub{font-size:9px;font-weight:600;letter-spacing:3px;color:rgba(212,175,55,.55);margin-top:2px;text-transform:uppercase}
+.app-hdr-sub{font-size:11px;font-weight:600;letter-spacing:2.1px;color:rgba(212,175,55,.55);margin-top:2px;text-transform:uppercase}
 
 /* ── HOUSE HERO (HOME section only) ─────────────────────────────────────── */
 .house-hero{
@@ -423,7 +423,7 @@ body.hmap-on .cart-fab{display:none !important}
   box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.12);
 }
 /* This panel sits on a photo, dark in BOTH themes, so status words here keep the bright colours. */
-.wx-hero-readout{--ok:#22c55e;--warn:#ffd24a;--bad:#ff6262}
+.wx-hero-readout{--ok:#22c55e;--warn:#ffd24a;--bad:#ff6262;--info:#38bdf8}
 .wx-hero-cell{min-width:0;text-align:center}
 .wx-hero-lbl{
   /* max raised so this keeps growing through web/TV widths instead of
@@ -433,12 +433,12 @@ body.hmap-on .cart-fab{display:none !important}
   /* Sized DOWN 2026-09-16 for the 6-wide/24-cell grid. Labels lost the letter
      spacing that was pushing "Lightning" and "Heat Stress" into an ellipsis at
      six across, and they are allowed to sit on one tight line. */
-  font-size:clamp(5.4px,.92vw,12px);font-weight:700;letter-spacing:.2px;text-transform:uppercase;
+  font-size:clamp(11px,.92vw,12px);font-weight:700;letter-spacing:.2px;text-transform:uppercase;
   color:rgba(247,229,196,.72);text-shadow:0 1px 6px rgba(0,0,0,.7);line-height:1.15;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .wx-hero-val{
-  font-size:clamp(9px,1.45vw,21px);font-weight:600;margin-top:1px;line-height:1.12;
+  font-size:clamp(11px,1.45vw,21px);font-weight:600;margin-top:1px;line-height:1.12;
   color:#f7f1e7;text-shadow:0 2px 10px rgba(0,0,0,.75);font-variant-numeric:tabular-nums;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
@@ -449,8 +449,9 @@ body.hmap-on .cart-fab{display:none !important}
 }
 @media (max-width:620px){
   .wx-hero-readout{grid-template-columns:repeat(3,1fr);gap:2px 2px;padding:6px 5px}
-  .wx-hero-lbl{font-size:6.4px;letter-spacing:.1px}
-  .wx-hero-val{font-size:11px}
+  .wx-hero-lbl{font-size:11px;letter-spacing:0.1px}
+  .wx-hero-val{font-size:12px}
+  .sec-hero-weather{min-height:352px}   /* eight rows of readable words under the big temperature */
 }
 /* max-height:none for the same reason as the car hero — the inlaid panel is
    positioned as a percentage of the container, so any clamp would make
@@ -483,7 +484,7 @@ body.hmap-on .cart-fab{display:none !important}
 .irr-hero-stat{min-width:0;text-align:center}
 .irr-hero-lbl{
   /* max raised so this keeps growing through web/TV widths — see wx-hero-lbl note above */
-  font-size:clamp(6.6px,1.45vw,18px);font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+  font-size:clamp(11px,1.45vw,18px);font-weight:700;letter-spacing:.5px;text-transform:uppercase;
   color:rgba(247,229,196,.75);text-shadow:0 1px 6px rgba(0,0,0,.75);line-height:1.2;
 }
 .irr-hero-val{
@@ -498,7 +499,7 @@ body.hmap-on .cart-fab{display:none !important}
   /* same 44px tap-target floor as the car controls — these had the same defect */
   min-height:44px;display:flex;align-items:center;justify-content:center;
   padding:clamp(5px,1.4vw,13px) clamp(2px,.6vw,7px);border-radius:clamp(8px,2vw,20px);
-  font-size:clamp(8.5px,1.8vw,22px);font-weight:700;font-family:inherit;cursor:pointer;line-height:1.2;
+  font-size:clamp(11px,1.8vw,22px);font-weight:700;font-family:inherit;cursor:pointer;line-height:1.2;
   background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:0 8px 20px rgba(0,0,0,.3);transition:.25s;
@@ -537,7 +538,7 @@ body.hmap-on .cart-fab{display:none !important}
   padding:16px 16px 14px;
 }
 .sec-hero-badge{
-  font-size:9px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
+  font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;
   color:rgba(220,195,145,.55);margin-bottom:4px;
 }
 .sec-hero-title{font-size:26px;font-weight:400;font-style:italic;font-family:var(--serif);color:rgba(240,220,175,.92);letter-spacing:.3px;line-height:1.1}
@@ -553,7 +554,7 @@ body.hmap-on .cart-fab{display:none !important}
 /* Weather hero condition row */
 .wx-hero-row{display:flex;align-items:flex-start;justify-content:space-between;width:100%}
 .wx-hero-cond{font-size:13px;font-weight:600;font-family:var(--serif);color:rgba(230,205,155,.85);letter-spacing:.3px;margin-top:4px}
-.wx-hero-loc{font-size:9px;font-weight:600;letter-spacing:2px;color:rgba(240,220,175,.92);text-transform:uppercase;margin-top:5px;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.wx-hero-loc{font-size:11px;font-weight:600;letter-spacing:1.1px;color:rgba(240,220,175,.92);text-transform:uppercase;margin-top:5px;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 /* Irrigation hero */
 .sec-hero-irr{background:#020c06}
 .sec-hero-irr .sec-hero-overlay{background:linear-gradient(to top,rgba(0,0,0,.72) 0%,rgba(0,0,0,.15) 55%,transparent 100%)}
@@ -598,7 +599,7 @@ body.hmap-on .cart-fab{display:none !important}
 .grd-hero-ico{font-size:clamp(11px,2.4vw,32px);line-height:1;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
 .grd-hero-lbl{
   /* max raised so this keeps growing through web/TV widths — see wx-hero-lbl note above */
-  font-size:clamp(6.2px,1.35vw,17px);font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+  font-size:clamp(11px,1.35vw,17px);font-weight:700;letter-spacing:.4px;text-transform:uppercase;
   color:rgba(247,229,196,.7);text-shadow:0 1px 6px rgba(0,0,0,.75);line-height:1.15;
 }
 /* 12-15: the colour rules below carry .grd-hero-readout so they out-rank html.light .hs-* (0,3,0 > 0,2,1);
@@ -606,9 +607,8 @@ body.hmap-on .cart-fab{display:none !important}
 /* fixed light-on-dark status colours — this sits on a permanently dark photo,
    so the theme-relative tokens the card version uses would go dark-on-dark in light mode */
 .grd-hero-cell .hs-val{
-  font-size:clamp(8px,1.75vw,23px);font-weight:700;line-height:1.15;margin:0;
-  text-shadow:0 1px 6px rgba(0,0,0,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
-  padding-bottom:.15em; /* overflow:hidden was shaving the tails off g and y */
+  font-size:clamp(11px,1.75vw,23px);font-weight:700;line-height:1.15;margin:0;
+  text-shadow:0 1px 6px rgba(0,0,0,.85);max-width:100%;overflow-wrap:break-word; /* wraps: "NOT REPORTING" was cut to "NOT REPOR..." */
 }
 .grd-hero-readout .grd-hero-cell .hs-dim{color:rgba(247,241,231,.6)}
 .grd-hero-readout .grd-hero-cell .hs-ok{color:#86efac}
@@ -627,11 +627,11 @@ body.hmap-on .cart-fab{display:none !important}
 .yard-hero-cell{min-width:0;text-align:center}
 .yard-hero-lbl{
   /* max raised so this keeps growing through web/TV widths — see wx-hero-lbl note above */
-  font-size:clamp(6.4px,1.4vw,18px);font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+  font-size:clamp(11px,1.4vw,18px);font-weight:700;letter-spacing:.5px;text-transform:uppercase;
   color:rgba(247,229,196,.72);text-shadow:0 1px 6px rgba(0,0,0,.75);line-height:1.2;
 }
 .yard-hero-val{
-  font-size:clamp(10.5px,2.1vw,28px);font-weight:600;margin-top:2px;line-height:1.15;
+  font-size:clamp(11px,2.1vw,28px);font-weight:600;margin-top:2px;line-height:1.15;
   color:#f7f1e7;text-shadow:0 2px 10px rgba(0,0,0,.8);font-variant-numeric:tabular-nums;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
@@ -695,18 +695,18 @@ body.hmap-on .cart-fab{display:none !important}
   /* moderate bump only -- these sit inside a fixed ~16%-of-photo screen area,
      unlike the other overlays, so there's less room before text overflows the
      dashboard screen itself. */
-  font-size:clamp(7px,1.75vw,21px);font-weight:700;letter-spacing:.2px;
+  font-size:clamp(11px,1.75vw,21px);font-weight:700;letter-spacing:.2px;
   font-variant-numeric:tabular-nums;white-space:nowrap;
   text-shadow:0 0 8px rgba(120,190,255,.75),0 1px 3px rgba(0,0,0,.9);
 }
 .car-screen-lbl{
-  font-size:clamp(4.6px,1.1vw,13px);font-weight:600;letter-spacing:.4px;text-transform:uppercase;
+  font-size:clamp(11px,1.1vw,13px);font-weight:600;letter-spacing:.4px;text-transform:uppercase;
   color:rgba(190,215,245,.8);margin-top:2px;white-space:nowrap;
   text-shadow:0 1px 3px rgba(0,0,0,.9);
 }
 .car-hero-lockrow{display:flex;justify-content:center}
 .car-hero-lockstate{
-  font-size:clamp(8px,1.7vw,20px);font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+  font-size:clamp(11px,1.7vw,20px);font-weight:700;letter-spacing:.6px;text-transform:uppercase;
   color:rgba(247,229,196,.8);text-shadow:0 1px 6px rgba(0,0,0,.8);
 }
 .car-hero-btns{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(5px,1.3vw,13px)}
@@ -718,7 +718,7 @@ body.hmap-on .cart-fab{display:none !important}
      missed tap. Don't let the clamp shrink these below 44 again. */
   min-height:44px;display:flex;align-items:center;justify-content:center;
   padding:clamp(6px,1.5vw,15px) clamp(2px,.6vw,7px);border-radius:clamp(8px,2vw,20px);
-  font-size:clamp(9.5px,2vw,22px);font-weight:700;font-family:inherit;cursor:pointer;line-height:1.2;
+  font-size:clamp(11px,2vw,22px);font-weight:700;font-family:inherit;cursor:pointer;line-height:1.2;
   background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:0 8px 20px rgba(0,0,0,.3);transition:.25s;
@@ -745,7 +745,7 @@ body.hmap-on .cart-fab{display:none !important}
 html.light .car-pick.active{background:rgba(90,101,119,.08)}
 .car-pick-icon{font-size:20px;line-height:1}
 .car-pick-name{font-size:13px;font-weight:800;letter-spacing:.5px}
-.car-pick-sub{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.car-pick-sub{font-size:11px;color:var(--muted);letter-spacing:0.1px;text-transform:uppercase}
 /* Car section sub-tabs (scoped to avoid YARD tab conflict) */
 #section-car .car-content{display:none;padding:16px 14px 72px}
 #section-car .car-content.active{display:block}
@@ -757,7 +757,7 @@ html.light .car-pick.active{background:rgba(90,101,119,.08)}
 .car-tabs::-webkit-scrollbar{display:none}
 .car-tab{
   flex:0 0 auto;padding:12px 13px;
-  font-size:10px;font-weight:900;letter-spacing:1.4px;
+  font-size:11px;font-weight:900;letter-spacing:0.95px;
   color:var(--muted);background:none;border:none;
   white-space:nowrap;border-bottom:3px solid transparent;
   transition:color .15s,border-color .15s;
@@ -768,12 +768,12 @@ html.light .car-tabs{background:#fff}
 .car-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .car-stat{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 12px;text-align:center}
 .car-stat-icon{font-size:22px;margin-bottom:4px}
-.car-age{display:block;font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:2px}
+.car-age{display:block;font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:2px}
 .car-stat-val{font-size:18px;font-weight:800;color:var(--text);font-family:var(--mono)}
-.car-stat-lbl{font-size:9px;font-weight:700;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase;margin-top:2px}
+.car-stat-lbl{font-size:11px;font-weight:700;letter-spacing:0.3px;color:var(--muted);text-transform:uppercase;margin-top:2px}
 .car-tire-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;max-width:280px;margin-left:auto;margin-right:auto}
 .car-tire{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);padding:10px;text-align:center}
-.car-tire-pos{font-size:9px;font-weight:800;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase}
+.car-tire-pos{font-size:11px;font-weight:800;letter-spacing:0.3px;color:var(--muted);text-transform:uppercase}
 .car-tire-val{font-size:16px;font-weight:800;color:var(--text);margin-top:2px}
 .yard-hero-title{
   font-family:var(--serif);
@@ -785,12 +785,12 @@ html.light .car-tabs{background:#fff}
 }
 .yard-hero-rule{width:44px;height:1px;background:rgba(212,175,55,.55);margin:4px 0 5px}
 .yard-hero-sub{
-  font-size:8.5px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;
+  font-size:11px;font-weight:600;letter-spacing:1.38px;text-transform:uppercase;
   color:rgba(220,185,120,.6);margin-bottom:7px;
 }
 .yard-hero-icons{
   display:flex;gap:10px;flex-wrap:wrap;
-  font-size:8.5px;font-weight:500;letter-spacing:.6px;color:rgba(210,175,110,.4);
+  font-size:11px;font-weight:500;letter-spacing:0px;color:rgba(210,175,110,.4);
 }
 /* Placeholder hero (when no photo yet) */
 .sec-hero-placeholder{
@@ -800,7 +800,7 @@ html.light .car-tabs{background:#fff}
   border-bottom:1px solid var(--border);
 }
 .sec-hero-placeholder-icon{font-size:40px;opacity:.4}
-.sec-hero-placeholder-label{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+.sec-hero-placeholder-label{font-size:11px;font-weight:800;letter-spacing:1.55px;color:var(--dim);text-transform:uppercase}
 
 /* ── CONTENT WRAPPER ────────────────────────────────────────────────────── */
 .content{padding:18px 14px 72px}
@@ -927,11 +927,11 @@ html.light .car-tabs{background:#fff}
    zero clipped elements, zero panel overflow, at all seven. */
 .lux-fp-temp-big{font-size:clamp(29px,7.4vw,52px);font-weight:600;line-height:1;letter-spacing:-.5px;font-family:var(--serif);color:var(--glass-text);text-shadow:var(--glass-glow)}
 .lux-fp-temp-set{font-size:clamp(23px,5.9vw,42px)}
-.lux-fp-temp-lbl{font-size:clamp(7.6px,1.95vw,13px);color:rgba(247,229,196,.58);letter-spacing:.6px;text-transform:uppercase;margin-top:2px}
+.lux-fp-temp-lbl{font-size:clamp(11px,1.95vw,13px);color:rgba(247,229,196,.58);letter-spacing:.6px;text-transform:uppercase;margin-top:2px}
 .lux-fp-set-row{display:flex;align-items:center;gap:clamp(3px,.8vw,6px)}
-.lux-adj-btn{background:rgba(249,115,22,.16);border:1px solid rgba(249,115,22,.28);border-radius:clamp(6px,1.6vw,12px);color:#ffb37a;font-size:clamp(9.6px,2.3vw,16px);padding:clamp(3px,.6vw,5px) clamp(5px,1.4vw,10px);line-height:1.5;font-weight:700;cursor:pointer;font-family:inherit;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 20px rgba(0,0,0,.25);transition:.25s}
+.lux-adj-btn{background:rgba(249,115,22,.16);border:1px solid rgba(249,115,22,.28);border-radius:clamp(6px,1.6vw,12px);color:#ffb37a;font-size:clamp(11px,2.3vw,16px);padding:clamp(3px,.6vw,5px) clamp(5px,1.4vw,10px);line-height:1.5;font-weight:700;cursor:pointer;font-family:inherit;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 20px rgba(0,0,0,.25);transition:.25s}
 .lux-fp-badges{display:flex;gap:clamp(4px,1vw,8px)}
-.lux-badge{font-size:clamp(7.7px,1.95vw,13px);font-weight:700;letter-spacing:.5px;padding:clamp(3px,.75vw,6px) clamp(6px,1.7vw,12px);border-radius:999px;border:1px solid;white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.lux-badge{font-size:clamp(11px,1.95vw,13px);font-weight:700;letter-spacing:.5px;padding:clamp(3px,.75vw,6px) clamp(6px,1.7vw,12px);border-radius:999px;border:1px solid;white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .lux-badge-cool{color:#7dd3fc;border-color:rgba(56,189,248,.35);background:rgba(56,189,248,.14)}
 .lux-badge-heat{color:#ffb37a;border-color:rgba(249,115,22,.35);background:rgba(249,115,22,.14)}
 .lux-badge-off{color:rgba(247,241,231,.7);border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.06)}
@@ -948,16 +948,16 @@ html.light .car-tabs{background:#fff}
   font-family:inherit;cursor:pointer;
 }
 .lux-mode-btn:hover,.lux-fan-btn:hover,.lux-refresh-btn:hover,.lux-adj-btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(0,0,0,.35)}
-.lux-mode-btn{padding:clamp(5px,1.35vw,11px) clamp(1px,.4vw,3px);color:rgba(247,241,231,.8);font-size:clamp(8px,2.05vw,14px);font-weight:700;line-height:1.3}
+.lux-mode-btn{padding:clamp(5px,1.35vw,11px) clamp(1px,.4vw,3px);color:rgba(247,241,231,.8);font-size:clamp(11px,2.05vw,14px);font-weight:700;line-height:1.3}
 .lux-mode-btn.lmb-active-cool{background:rgba(56,189,248,.18);border-color:rgba(56,189,248,.35);color:#7dd3fc}
 .lux-mode-btn.lmb-active-heat{background:rgba(249,115,22,.18);border-color:rgba(249,115,22,.35);color:#ffb37a}
 .lux-mode-btn.lmb-active-auto{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.35);color:#86efac}
 .lux-mode-btn.lmb-active-off{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:#fff}
 .lux-fan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(3px,.9vw,7px)}
-.lux-fan-btn{padding:clamp(5px,1.35vw,10px) clamp(1px,.4vw,3px);color:rgba(247,241,231,.65);font-size:clamp(7.3px,1.85vw,13px);font-weight:700}
+.lux-fan-btn{padding:clamp(5px,1.35vw,10px) clamp(1px,.4vw,3px);color:rgba(247,241,231,.65);font-size:clamp(11px,1.85vw,13px);font-weight:700}
 .lux-fan-btn.lux-fan-active{border-color:rgba(255,210,140,.4);color:var(--glass-warm);background:rgba(255,185,60,.14)}
-.lux-fp-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:clamp(7.2px,1.8vw,12px);color:rgba(247,229,196,.5);letter-spacing:.3px}
-.lux-refresh-btn{color:rgba(247,241,231,.8);font-size:clamp(7.6px,1.9vw,13px);font-weight:700;padding:clamp(4px,1.05vw,8px) clamp(6px,1.65vw,13px)}
+.lux-fp-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:clamp(11px,1.8vw,12px);color:rgba(247,229,196,.5);letter-spacing:.3px}
+.lux-refresh-btn{color:rgba(247,241,231,.8);font-size:clamp(11px,1.9vw,13px);font-weight:700;padding:clamp(4px,1.05vw,8px) clamp(6px,1.65vw,13px)}
 
 /* Weather patch — sits on the device's own screen, replacing the photo's
    baked-in fake weather readout with real outside temp / feels-like.
@@ -973,13 +973,13 @@ html.light .car-tabs{background:#fff}
   display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,16px);
   color:var(--glass-text);z-index:2;
 }
-.lux-wx-val{font-size:clamp(9px,2.3vw,16px);font-weight:600;line-height:1;font-family:var(--serif);text-shadow:var(--glass-glow)}
-.lux-wx-lbl{font-size:clamp(5px,1.25vw,9px);color:rgba(247,229,196,.55);letter-spacing:.4px;text-transform:uppercase;margin-top:1px}
+.lux-wx-val{font-size:clamp(11px,2.3vw,16px);font-weight:600;line-height:1;font-family:var(--serif);text-shadow:var(--glass-glow)}
+.lux-wx-lbl{font-size:11px;color:rgba(247,229,196,.55);letter-spacing:.4px;text-transform:uppercase;margin-top:1px}
 
 /* ── QUICK ACCESS (HOME section) ───────────────────────────────────────── */
 .quick-access-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
 .qa-btn{padding:14px 8px;border-radius:10px;font-size:12px;font-weight:900;font-family:inherit;letter-spacing:.5px;cursor:pointer;border:1px solid transparent;text-align:center}
-.qa-sub{display:block;font-size:10px;font-weight:600;opacity:.7;margin-top:3px;letter-spacing:.3px}
+.qa-sub{display:block;font-size:11px;font-weight:600;opacity:.7;margin-top:3px;letter-spacing:0.3px}
 .qa-btn-yard{border-color:rgba(224,28,28,.3);background:rgba(224,28,28,.08);color:#ff6060}
 .qa-btn-irr{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.08);color:#22c55e}
 /* ── CONNECTED ACCOUNTS HUB ──────────────────────────────────────────────── */
@@ -988,8 +988,8 @@ html.light .car-tabs{background:#fff}
 .acct-icon{font-size:19px;width:28px;text-align:center;flex-shrink:0}
 .acct-info{flex:1;min-width:0}
 .acct-name{font-size:13px;font-weight:800;color:var(--text);font-family:var(--serif)}
-.acct-desc{font-size:10px;color:var(--muted);margin-top:2px}
-.acct-badge{font-size:9px;font-weight:800;letter-spacing:1px;padding:3px 7px;border-radius:10px;flex-shrink:0;white-space:nowrap}
+.acct-desc{font-size:11px;color:var(--muted);margin-top:2px}
+.acct-badge{font-size:11px;font-weight:800;letter-spacing:0.1px;padding:3px 7px;border-radius:10px;flex-shrink:0;white-space:nowrap}
 .acct-badge-ok{background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3)}
 .acct-badge-no{background:rgba(180,180,180,.1);color:#999;border:1px solid rgba(180,180,180,.2)}
 .acct-form{display:none;background:rgba(0,0,0,.25);border-radius:10px;padding:12px;margin-bottom:6px}
@@ -1021,7 +1021,7 @@ html.light #bhyveEmailIn::placeholder, html.light #bhyvePassIn::placeholder,
 html.light #blinkPinInput::placeholder{color:var(--muted)}
 /* Beehive utility buttons */
 .btn-beehive{width:100%;padding:10px;border:1px solid rgba(74,158,255,.3);border-radius:10px;background:rgba(74,158,255,.07);color:#4a9eff;font-size:11px;font-weight:800;font-family:inherit;margin-bottom:10px;cursor:pointer;letter-spacing:.5px}
-.icon-btn{background:none;border:1px solid rgba(255,255,255,.15);border-radius:8px;color:var(--muted);padding:5px 10px;font-size:10px;font-weight:800;font-family:inherit;cursor:pointer}
+.icon-btn{background:none;border:1px solid rgba(255,255,255,.15);border-radius:8px;color:var(--muted);padding:5px 10px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
 
 /* ── TILES ──────────────────────────────────────────────────────────────── */
 .hcc-tile-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
@@ -1036,11 +1036,11 @@ html.light #blinkPinInput::placeholder{color:var(--muted)}
 .hcc-tile-add{border-style:dashed;border-color:rgba(74,158,255,.3);color:rgba(74,158,255,.6)}
 .hcc-tile-icon{font-size:26px;margin-bottom:6px;line-height:1}
 .hcc-tile-name{font-size:11px;font-weight:800;color:var(--text);letter-spacing:.4px}
-.hcc-tile-status{font-size:10px;color:var(--dim);margin-top:2px;font-weight:700;letter-spacing:.4px}
+.hcc-tile-status{font-size:11px;color:var(--dim);margin-top:2px;font-weight:700;letter-spacing:0px}
 
 /* ── MODULE LIST (security modules, safety modules) ─────────────────────── */
 .sec-label{
-  font-size:9px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;
+  font-size:11px;font-weight:800;letter-spacing:0.9px;text-transform:uppercase;
   color:var(--dim);margin-bottom:8px;
 }
 .hcc-module-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
@@ -1056,9 +1056,9 @@ html.light #blinkPinInput::placeholder{color:var(--muted)}
 .hcc-module-info{flex:1;min-width:0}
 .hcc-module-name{font-size:13px;font-weight:800;color:#eaeaf0}
 .hcc-module-desc{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.45}
-.hcc-badge-live{flex-shrink:0;background:rgba(34,197,94,.12);color:#22c55e;font-size:9px;font-weight:900;letter-spacing:1px;border-radius:5px;padding:3px 7px;border:1px solid rgba(34,197,94,.3)}
-.hcc-badge-next{flex-shrink:0;background:#0f2448;color:#4a9eff;font-size:9px;font-weight:900;letter-spacing:1px;border-radius:5px;padding:3px 7px;border:1px solid rgba(74,158,255,.35)}
-.hcc-badge-future{flex-shrink:0;background:rgba(255,255,255,.05);color:var(--dim);font-size:9px;font-weight:900;letter-spacing:1px;border-radius:5px;padding:3px 7px}
+.hcc-badge-live{flex-shrink:0;background:rgba(34,197,94,.12);color:#22c55e;font-size:11px;font-weight:900;letter-spacing:0.1px;border-radius:5px;padding:3px 7px;border:1px solid rgba(34,197,94,.3)}
+.hcc-badge-next{flex-shrink:0;background:#0f2448;color:#4a9eff;font-size:11px;font-weight:900;letter-spacing:0.1px;border-radius:5px;padding:3px 7px;border:1px solid rgba(74,158,255,.35)}
+.hcc-badge-future{flex-shrink:0;background:rgba(255,255,255,.05);color:var(--dim);font-size:11px;font-weight:900;letter-spacing:0.1px;border-radius:5px;padding:3px 7px}
 
 /* ── UTILITIES (Water / Gas / Electric meter cards, HOME) ───────────────── */
 .util-list{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
@@ -1155,7 +1155,7 @@ html.light #blinkPinInput::placeholder{color:var(--muted)}
    if we ever widen the column). */
 .util-overlay-bottom .util-head-prov{display:none}
 .util-overlay-bottom .util-chip{
-  margin:0;flex-shrink:0;font-size:clamp(6.5px,1.4vw,11px);padding:clamp(2px,.6vw,5px) clamp(5px,1.3vw,10px);
+  margin:0;flex-shrink:0;font-size:11px;padding:clamp(2px,.6vw,5px) clamp(5px,1.3vw,10px);
   background:rgba(255,255,255,.12);color:rgba(247,241,231,.85);border:1px solid rgba(255,255,255,.2);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
 }
@@ -1163,7 +1163,7 @@ html.light #blinkPinInput::placeholder{color:var(--muted)}
 .util-overlay-bottom .util-chip.est{background:rgba(56,189,248,.2);color:#7dd3fc;border-color:rgba(56,189,248,.4)}
 /* status line lives inside the bottom of the glass field */
 .util-overlay-bottom .util-foot{
-  margin:clamp(4px,1.1vw,8px) 0 0;font-size:clamp(6.6px,1.45vw,11px);
+  margin:clamp(4px,1.1vw,8px) 0 0;font-size:11px;
   color:rgba(247,229,196,.72);text-shadow:0 1px 6px rgba(0,0,0,.7);
   justify-content:center;text-align:center;line-height:1.2;
 }
@@ -1197,25 +1197,25 @@ html.light #blinkPinInput::placeholder{color:var(--muted)}
   display:flex;flex-direction:column;justify-content:center;
 }
 /* Guide item 12 — warm off-white with a soft glow, weight 600, not heavy bold. */
-.util-overlay-bottom .util-stat-label{color:rgba(247,229,196,.78);font-size:clamp(7.4px,1.6vw,12px);font-weight:700;letter-spacing:.6px;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.7);line-height:1.25;white-space:normal;overflow-wrap:break-word}
+.util-overlay-bottom .util-stat-label{color:rgba(247,229,196,.78);font-size:clamp(11px,1.6vw,12px);font-weight:700;letter-spacing:.6px;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.7);line-height:1.25;white-space:normal;overflow-wrap:break-word}
 .util-overlay-bottom .util-stat-val{color:var(--glass-text);font-size:clamp(13.5px,2.45vw,20px);font-weight:600;text-shadow:0 2px 10px rgba(0,0,0,.75),0 0 15px rgba(255,212,135,.2);margin-top:1px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:break-word}
 /* the unit drops to its own line so a long real reading ("19,340.5 gal") can
    never widen a cell past its column — the failure the first attempt at this
    design only ever saw with short placeholder values. */
-.util-overlay-bottom .util-stat-unit{display:block;margin:0;color:rgba(247,229,196,.55);font-size:clamp(7px,1.5vw,11px);font-weight:700;letter-spacing:.4px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.util-overlay-bottom .util-stat-unit{display:block;margin:0;color:rgba(247,229,196,.55);font-size:11px;font-weight:700;letter-spacing:.4px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 .util-body{padding:0 14px}  /* horizontal only, so the card collapses flat while its table is hidden */
 .util-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
 .util-head-name{font-size:13px;font-weight:800;color:var(--text);letter-spacing:.3px}
-.util-head-prov{font-size:10px;color:var(--muted);margin-top:1px}
-.util-chip{margin-left:auto;font-size:9px;font-weight:900;letter-spacing:1px;padding:3px 8px;border-radius:10px;white-space:nowrap;background:rgba(150,150,150,.14);color:var(--muted);border:1px solid var(--border)}
+.util-head-prov{font-size:11px;color:var(--muted);margin-top:1px}
+.util-chip{margin-left:auto;font-size:11px;font-weight:900;letter-spacing:0.1px;padding:3px 8px;border-radius:10px;white-space:nowrap;background:rgba(150,150,150,.14);color:var(--muted);border:1px solid var(--border)}
 .util-chip.live{background:rgba(34,197,94,.14);color:var(--ok,#22c55e);border-color:rgba(34,197,94,.35)}
 .util-chip.est{background:rgba(56,189,248,.14);color:var(--info,#38bdf8);border-color:rgba(56,189,248,.35)}
 .util-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .util-stat{background:rgba(150,150,150,.08);border:1px solid var(--border);border-radius:10px;padding:8px 4px;text-align:center}
-.util-stat-label{font-size:8.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--dim)}
+.util-stat-label{font-size:11px;font-weight:800;letter-spacing:0px;text-transform:uppercase;color:var(--dim)}
 .util-stat-val{font-size:15px;font-weight:800;color:var(--text);margin-top:3px;line-height:1.1;font-variant-numeric:tabular-nums}
-.util-stat-unit{font-size:8.5px;font-weight:700;color:var(--muted);margin-left:2px}
-.util-foot{font-size:10px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px}
+.util-stat-unit{font-size:11px;font-weight:700;color:var(--muted);margin-left:2px}
+.util-foot{font-size:11px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px}
 .util-foot .dot{width:7px;height:7px;border-radius:50%;background:#9a9a9a;flex-shrink:0}
 .util-foot.live .dot{background:var(--ok,#22c55e)}
 .util-foot.est .dot{background:var(--info,#38bdf8)}
@@ -1259,7 +1259,7 @@ html.light #blinkPinInput::placeholder{color:var(--muted)}
 .alexa-skill-icon{font-size:22px;flex-shrink:0;width:28px;text-align:center}
 .alexa-skill-info{flex:1;min-width:0}
 .alexa-skill-name{font-size:12px;font-weight:800;color:var(--text);font-family:var(--serif)}
-.alexa-skill-cmd{font-size:10px;color:var(--muted);font-style:italic;margin-top:2px}
+.alexa-skill-cmd{font-size:11px;color:var(--muted);font-style:italic;margin-top:2px}
 .alexa-enable-btn{padding:6px 12px;background:rgba(26,156,219,.18);border:1px solid rgba(26,156,219,.5);border-radius:20px;color:#4db8e8;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit;flex-shrink:0}
 .alexa-enable-btn:active{background:rgba(26,156,219,.35)}
 .alexa-enable-btn.active{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.5);color:#4ade80;cursor:default}
@@ -1322,7 +1322,7 @@ html.light .mapadj-btn{background:rgba(255,255,255,.10);border-color:rgba(255,25
 .tabs::-webkit-scrollbar{display:none}
 .tab{
   flex:0 0 auto;padding:12px 13px;
-  font-size:9.5px;font-weight:900;letter-spacing:1.8px;
+  font-size:11px;font-weight:900;letter-spacing:1.12px;
   color:var(--muted);background:none;border:none;
   white-space:nowrap;border-bottom:3px solid transparent;
   transition:color .15s,border-color .15s;
@@ -1339,9 +1339,9 @@ html.light .mapadj-btn{background:rgba(255,255,255,.10);border-color:rgba(255,25
 .wx-no{background:rgba(224,28,28,.08);border:1px solid rgba(224,28,28,.25);color:#ff7070}
 .wx-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
 .wx-card{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:10px}
-.wx-lbl{font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.wx-lbl{font-size:11px;font-weight:700;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted)}
 .wx-val{font-size:20px;font-weight:800;color:var(--text);margin-top:4px}
-.wx-note{font-size:10px;color:var(--muted);text-align:center;margin:4px 0 8px;min-height:13px;line-height:1.5}
+.wx-note{font-size:11px;color:var(--muted);text-align:center;margin:4px 0 8px;min-height:13px;line-height:1.5}
 /* ── Conditions legend (2026-08-20) ──────────────────────────────────────────
    Jeff asked for "a little legend with what the numbers mean". The tooltips that
    already existed are title= attributes, which only appear on hover — useless on
@@ -1356,7 +1356,7 @@ html.kiosk body{position:relative;left:0;top:0;transition:left 1.2s ease-in-out,
 #kioskBar{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.08)}
 #kioskProgress{height:100%;width:0;background:var(--gold);transition:width .25s linear,opacity .3s}
 #kioskChrome{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:12px;pointer-events:auto}
-#kioskPill{font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
+#kioskPill{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
   color:var(--text);opacity:.75;background:rgba(0,0,0,.55);border:1px solid var(--border);
   border-radius:999px;padding:6px 12px;white-space:nowrap;backdrop-filter:blur(6px)}
 html.light #kioskPill{background:rgba(255,255,255,.75)}
@@ -1376,17 +1376,17 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .sw-verdict{font-size:26px;font-weight:800;line-height:1.1;margin-bottom:4px}
 .sw-detail{font-size:11px;color:var(--text);opacity:.85;line-height:1.5;margin-bottom:12px}
 .sw-bal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.sw-win-lbl{font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text);opacity:.7;margin:0 0 5px}
-.sw-runoff{font-size:10px;color:var(--warn);line-height:1.45;margin:-6px 0 12px}
+.sw-win-lbl{font-size:11px;font-weight:800;letter-spacing:0.1px;text-transform:uppercase;color:var(--text);opacity:.7;margin:0 0 5px}
+.sw-runoff{font-size:11px;color:var(--warn);line-height:1.45;margin:-6px 0 12px}
 .sw-bal-cell{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:9px 8px;text-align:center;min-width:0}
-.sw-bal-lbl{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--text);opacity:.7}
+.sw-bal-lbl{font-size:11px;font-weight:700;letter-spacing:0px;text-transform:uppercase;color:var(--text);opacity:.7}
 .sw-bal-val{font-size:19px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
 .sw-zones{display:flex;flex-direction:column;gap:6px}
 .sw-zone{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--border2);
   border-radius:9px;padding:8px 11px;font-size:12px}
 .sw-zone-name{font-weight:700;color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sw-zone-run{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sw-zone-sub{font-size:10px;color:var(--text);opacity:.65;white-space:nowrap}
+.sw-zone-sub{font-size:11px;color:var(--text);opacity:.65;white-space:nowrap}
 .sw-zone.uncal .sw-zone-run{font-weight:600;opacity:.7;font-size:11px}
 /* Phone (390px is Jeff's iPhone): the one-line row squeezed zone names down to "Z1 Fron…"
    and dropped Z6's name entirely. The NAME is the first thing you need, so below 520px the
@@ -1397,7 +1397,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
   .sw-zone-run{flex:0 0 auto}
   .sw-zone-sub{flex:1 1 100%;white-space:normal}
 }
-.aqi-scale{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:10px;color:var(--text)}
+.aqi-scale{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:11px;color:var(--text)}
 .aqi-scale span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .aqi-scale i{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
 .wx-legend{margin-top:12px;border:1px solid var(--border2);border-radius:10px;background:var(--card2);overflow:hidden}
@@ -1414,20 +1414,20 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
    squashing — squashed cells were unreadable at 390px in testing. */
 .wx-legend-tbl{width:100%;border-collapse:collapse;font-size:11px;color:var(--text);display:block;overflow-x:auto;white-space:nowrap}
 .wx-legend-tbl th,.wx-legend-tbl td{text-align:left;padding:6px 12px;border-top:1px solid var(--border2);vertical-align:top}
-.wx-legend-tbl th{font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:var(--text);font-weight:800}
+.wx-legend-tbl th{font-size:11px;letter-spacing:0px;text-transform:uppercase;color:var(--text);font-weight:800}
 .wx-legend-tbl td:first-child{font-weight:700}
 .wx-legend-tbl tr td:nth-child(3){color:var(--ok)}
 .wx-legend-tbl tr td:nth-child(4){color:var(--warn)}
 .wx-legend-tbl tr td:nth-child(5){color:var(--bad)}
 .wx-legend-tbl td[colspan]{color:var(--text)!important;opacity:.85}
-.wx-legend-note{padding:10px 12px 12px;font-size:10px;line-height:1.6;color:var(--text);border-top:1px solid var(--border2);white-space:normal}
+.wx-legend-note{padding:10px 12px 12px;font-size:11px;line-height:1.6;color:var(--text);border-top:1px solid var(--border2);white-space:normal}
 .wu-badge{display:flex;align-items:center;gap:13px;background:linear-gradient(135deg,rgba(180,130,15,.22),rgba(212,175,55,.10));border:1.5px solid rgba(212,175,55,.45);border-radius:12px;padding:13px 15px;margin:12px 0 8px;position:relative;overflow:hidden}
 .wu-badge::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(212,175,55,.7),transparent)}
 .wu-badge-medal{font-size:36px;line-height:1;flex-shrink:0;filter:drop-shadow(0 2px 6px rgba(212,175,55,.5))}
 .wu-badge-body{flex:1;min-width:0}
 .wu-badge-title{font-size:14px;font-weight:800;color:var(--gold);font-family:var(--serif);letter-spacing:.4px}
 .wu-badge-station{font-size:11px;font-weight:700;color:var(--text);margin-top:3px;letter-spacing:.2px}
-.wu-badge-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.wu-badge-sub{font-size:11px;color:var(--muted);margin-top:2px}
 .wu-badge-stars{font-size:11px;color:rgba(212,175,55,.6);margin-top:4px;letter-spacing:2px}
 .wx-radar-wrap{border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#050508}
 
@@ -1440,29 +1440,29 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .spec-item{display:flex;align-items:center;gap:6px;cursor:default}
 .spec-item.clickable{cursor:pointer}
 .spec-icon{font-size:15px;flex-shrink:0}
-.spec-label{font-size:9px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;font-weight:700}
+.spec-label{font-size:11px;color:var(--muted);letter-spacing:0.3px;text-transform:uppercase;font-weight:700}
 .spec-val{font-size:11px;font-weight:800;color:var(--text)}
 .hour-meter-box{display:inline-block;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);border-radius:5px;padding:1px 5px}
 .hour-meter-num{font-size:16px;font-weight:900;color:#e8e8e8;letter-spacing:2px}
-.hour-meter-unit{font-size:8px;color:var(--muted);letter-spacing:1px;font-weight:700}
+.hour-meter-unit{font-size:11px;color:var(--muted);letter-spacing:0px;font-weight:700}
 .main-meter{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:16px;text-align:center;background:linear-gradient(180deg,#000,#080808);box-shadow:inset 0 2px 12px rgba(0,0,0,.9),0 0 16px rgba(224,28,28,.06);margin-bottom:12px}
-.meter-lbl{font-size:9px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;font-weight:700;margin-bottom:4px}
+.meter-lbl{font-size:11px;color:var(--muted);letter-spacing:0.6px;text-transform:uppercase;font-weight:700;margin-bottom:4px}
 .meter-num{font-size:40px;font-weight:900;color:#e8e8e8;letter-spacing:2px;line-height:1}
 .meter-unit{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:1px}
 .meter-display{display:flex;gap:10px;justify-content:center;margin-top:8px}
 .meter-next{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;padding:8px 12px;text-align:center}
-.meter-next-name{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.meter-next-name{font-size:11px;color:var(--muted);letter-spacing:0.1px;text-transform:uppercase;font-weight:700}
 .meter-next-val{font-size:15px;font-weight:800;color:var(--gold)}
-.meter-next-lbl{font-size:9px;color:var(--muted);letter-spacing:.8px;font-weight:600;text-transform:uppercase}
+.meter-next-lbl{font-size:11px;color:var(--muted);letter-spacing:0px;font-weight:600;text-transform:uppercase}
 .health-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
 .health-box{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:10px}
-.health-lbl{font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.health-lbl{font-size:11px;font-weight:700;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted)}
 .health-val{font-size:20px;font-weight:800;color:var(--text);margin-top:4px}
 .health-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:6px}
 .health-fill{height:100%;border-radius:3px}
 .stat-boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat-box{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:10px}
-.stat-lbl{font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.stat-lbl{font-size:11px;font-weight:700;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);margin-top:2px}
 .stat-num{font-size:20px;font-weight:800;color:var(--text)}
 #tab-parts .fbtn{min-height:40px}
 .vgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
@@ -1490,7 +1490,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 8px rgba(34,197,94,.6)}50%{box-shadow:0 0 14px rgba(34,197,94,.95)}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;padding:4px 0 10px}
-.lg{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);font-weight:600}
+.lg{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);font-weight:600}
 .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .sensor-grid{display:grid;grid-template-columns:1fr;gap:7px;margin-bottom:12px}
 .sensor-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}
@@ -1516,7 +1516,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .hero-img-wrap img{width:100%;max-height:220px;object-fit:contain;object-position:center;background:#000}
 /* History/log tables */
 .hist-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px}
-.hist-table th{font-size:10px;font-weight:800;letter-spacing:1px;color:#e6e6e8;padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}
+.hist-table th{font-size:11px;font-weight:800;letter-spacing:0.55px;color:#e6e6e8;padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}
 .hist-table td{padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}
 .td-date{color:#ccc;white-space:nowrap;font-size:11px;font-weight:700}
 .td-svc{color:var(--text);font-size:12px;font-weight:700}
@@ -1569,7 +1569,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .spec-section-hdr{font-size:11px;font-weight:800;letter-spacing:1.6px;color:var(--bad);text-transform:uppercase;padding:12px 0 4px;margin:0;font-family:var(--serif)}
 .log-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .log-icon{font-size:16px;flex-shrink:0;margin-top:1px}
-.log-date{font-size:10px;color:#ccc;font-weight:700;margin-bottom:2px}
+.log-date{font-size:11px;color:#ccc;font-weight:700;margin-bottom:2px}
 .log-title{font-size:13px;font-weight:800;color:var(--text)}
 .log-note{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.45}
 .log-entry{background:var(--card2);border:1px solid var(--border2);border-left:3px solid var(--border2);border-radius:10px;padding:10px;margin-bottom:7px}
@@ -1586,7 +1586,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .modal-ov.show{display:flex}
 .modal-box{background:linear-gradient(180deg,#111118,#0b0b12);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:20px 18px 36px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;box-shadow:0 -8px 40px rgba(0,0,0,.7)}
 .modal-title{font-size:15px;font-weight:900;letter-spacing:.5px;margin-bottom:16px;color:var(--text)}
-.mlabel{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;display:block}
+.mlabel{font-size:11px;font-weight:800;letter-spacing:0.55px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;display:block}
 .minput{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(224,0,0,.3);background:rgba(14,14,18,.97);color:#fff;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;margin-bottom:8px}
 .mselect{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(224,0,0,.3);background:rgba(14,14,18,.97);color:#fff;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;margin-bottom:8px}
 .mrow{display:flex;gap:8px;margin-bottom:8px}
@@ -1595,13 +1595,13 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .alert-body{flex:1;min-width:0}
 .alert-name{font-size:13px;font-weight:700}
 .alert-sub{font-size:11px;color:var(--muted);margin-top:1px}
-.pill{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.6px;padding:3px 8px;border-radius:10px;white-space:nowrap;background:rgba(150,150,150,.14);color:var(--muted);border:1px solid var(--border);flex-shrink:0}
+.pill{display:inline-block;font-size:11px;font-weight:900;letter-spacing:0px;padding:3px 8px;border-radius:10px;white-space:nowrap;background:rgba(150,150,150,.14);color:var(--muted);border:1px solid var(--border);flex-shrink:0}
 .pill-ok{background:rgba(34,197,94,.14);color:var(--ok,#22c55e);border-color:rgba(34,197,94,.35)}
 .pill-warn{background:rgba(255,210,74,.14);color:var(--warn,#ffd24a);border-color:rgba(255,210,74,.35)}
 .pill-bad{background:rgba(255,98,98,.14);color:var(--bad,#ff6262);border-color:rgba(255,98,98,.35)}
 /* Footer */
 .footer{background:#030306;border-top:1px solid rgba(255,255,255,.05);padding:12px;text-align:center}
-.footer p{font-size:9px;letter-spacing:2px;color:#2a2a34;font-weight:700;text-transform:uppercase}
+.footer p{font-size:11px;letter-spacing:1.1px;color:#2a2a34;font-weight:700;text-transform:uppercase}
 /* irrUsage bar */
 #irrUsage .bar-bg{background:rgba(255,255,255,.08);border-radius:4px;height:6px;overflow:hidden;margin-top:4px}
 #irrUsage .bar-fill{height:100%;background:var(--green);border-radius:4px}
@@ -1612,8 +1612,8 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .irr-btn-clear{background:rgba(34,197,94,.08);color:#5fe08a;border-color:rgba(34,197,94,.3)}
 .irr-btn-delay{background:var(--card);color:var(--muted);border-color:var(--border);font-size:11px;padding:8px}
 /* Irrigation card inline helpers */
-.irr-conn{font-size:10px;font-weight:800;letter-spacing:1px;margin-left:6px}
-.irr-next-run{font-size:10px;color:var(--muted);text-align:center;margin:8px 0 2px;min-height:14px}
+.irr-conn{font-size:11px;font-weight:800;letter-spacing:0.55px;margin-left:6px}
+.irr-next-run{font-size:11px;color:var(--muted);text-align:center;margin:8px 0 2px;min-height:14px}
 /* Zone cards — large visual tiles */
 .zone-card{display:flex;flex-direction:row;align-items:stretch;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden;background:var(--card2)}
 .zone-card.active{border-color:#22c55e;box-shadow:0 0 12px rgba(34,197,94,.15)}
@@ -1622,10 +1622,10 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .zone-body{flex:1;padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
 .zone-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2px;gap:4px}
 .zone-name{font-weight:900;font-size:13px;color:var(--text);flex:1;min-width:0}
-.zone-badge{font-size:8px;font-weight:900;letter-spacing:.8px;border-radius:4px;padding:2px 5px;border:1px solid;white-space:nowrap;flex-shrink:0}
+.zone-badge{font-size:11px;font-weight:900;letter-spacing:0px;border-radius:4px;padding:2px 5px;border:1px solid;white-space:nowrap;flex-shrink:0}
 .zone-badge-active{color:#22c55e;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.1)}
 .zone-badge-idle{color:var(--muted);border-color:var(--border);background:transparent}
-.zone-sub{font-size:9px;color:var(--muted);margin-bottom:4px;letter-spacing:.2px}
+.zone-sub{font-size:11px;color:var(--muted);margin-bottom:4px;letter-spacing:0.2px}
 .zone-footer{display:flex;align-items:center;gap:6px}
 .zone-run-btn{flex:1;padding:6px 4px;border-radius:6px;background:rgba(74,163,255,.08);border:1px solid rgba(74,163,255,.3);color:#4aa3ff;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:.3px}
 /* Cart FAB */
@@ -1671,7 +1671,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .cv-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px;color:var(--muted);border-bottom:1px solid var(--border)}
 .cv-row:last-child{border-bottom:none}
 .cv-row b{color:var(--text);font-weight:700}
-.cv-note{font-size:10px;color:var(--muted);line-height:1.5;opacity:.85}
+.cv-note{font-size:11px;color:var(--muted);line-height:1.5;opacity:.85}
 /* Camera section banner + big tiles (mockup-style) */
 /* hero-cameras.jpg was a 1300x2042 PORTRAIT mock-up of the app's own UI — a
    fake "ALL SYSTEMS READY" panel plus six empty dummy camera tiles that sat
@@ -1727,7 +1727,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
    match the button chips. */
 a.hive-chip{text-decoration:none;color:inherit}
 .hive-chip-icon{font-size:18px;line-height:1}
-.hive-chip-lbl{font-size:8.5px;font-weight:800;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.hive-chip-lbl{font-size:11px;font-weight:800;letter-spacing:0px;color:var(--muted);text-transform:uppercase;white-space:nowrap}
 .hive-chip .hive-dot{width:6px;height:6px;border-radius:50%;position:absolute;top:6px;right:6px}
 .hive-chip.hc-beehive{grid-column:1/-1;flex-direction:row;padding:12px;background:linear-gradient(135deg,rgba(212,175,55,.16),rgba(212,175,55,.06));border-color:rgba(212,175,55,.4)}
 .hive-chip.hc-beehive .hive-chip-icon{font-size:20px}
@@ -1774,25 +1774,25 @@ html.light .grd-light-toggle.on{background:rgba(21,128,61,.12);color:#15803d;bor
   background:linear-gradient(90deg,rgba(212,175,55,.16),rgba(212,175,55,0))}
 .wx-show-t{font-family:var(--serif);font-size:15px;font-weight:800;letter-spacing:1.3px;
   color:var(--gold);display:flex;align-items:center;text-transform:uppercase}
-.wx-show-s{font-size:9px;font-weight:800;letter-spacing:1px;color:rgba(212,175,55,.62)}
+.wx-show-s{font-size:11px;font-weight:800;letter-spacing:0.1px;color:rgba(212,175,55,.62)}
 .wx-live{width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:9px;
   box-shadow:0 0 0 3px rgba(239,68,68,.2);animation:pulseDot 2s ease-in-out infinite}
 .wx-show-body{padding:12px 14px 14px}
 .wx-radar-shell{border-radius:11px;overflow:hidden;border:1px solid rgba(212,175,55,.18);
   box-shadow:inset 0 2px 14px rgba(0,0,0,.5)}
 .wx-show-btns{display:flex;gap:8px;margin-top:10px}
-.wx-show-note{font-size:9.5px;color:var(--muted);text-align:center;margin-top:8px;letter-spacing:.3px}
+.wx-show-note{font-size:11px;color:var(--muted);text-align:center;margin-top:8px;letter-spacing:0.3px}
 /* 10-day tiles */
 .fc-day{min-width:84px;border-radius:12px;padding:11px 7px 9px;text-align:center;flex-shrink:0;
   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
   border:1px solid rgba(255,255,255,.09);transition:transform .15s}
 .fc-day:active{transform:scale(.97)}
-.fc-day-name{font-size:9px;font-weight:800;letter-spacing:1px;color:var(--muted);
+.fc-day-name{font-size:11px;font-weight:800;letter-spacing:.3px;color:var(--muted);
   font-family:var(--serif);text-transform:uppercase}
 .fc-day-icon{font-size:27px;margin:6px 0 3px;line-height:1}
 .fc-day-hi{font-size:19px;font-weight:800;color:var(--text);font-family:var(--serif);line-height:1.1}
 .fc-day-lo{font-size:11.5px;color:var(--muted);margin-top:1px;font-weight:700}
-.fc-day-cond{font-size:9px;color:var(--muted);margin-top:4px;line-height:1.3}
+.fc-day-cond{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.3}
 /* the week's temperature shape — each day's lo..hi placed on a shared scale.
    This is what makes it read as a real weather app instead of a list. */
 .fc-bar{position:relative;height:4px;border-radius:2px;margin:7px 2px 1px;
@@ -1830,7 +1830,7 @@ html.light .fc-today .fc-day-name{color:#8a6d12}
 .nws-alert-item{border-radius:10px;padding:11px 13px;margin-bottom:6px;border:1px solid}
 .nws-alert-item:last-child{margin-bottom:0}
 .nws-ae{font-size:12px;font-weight:800;letter-spacing:.3px;font-family:var(--serif);display:flex;align-items:center;gap:6px}
-.nws-ah{font-size:10px;margin-top:4px;opacity:.82;line-height:1.4}
+.nws-ah{font-size:11px;margin-top:4px;opacity:.82;line-height:1.4}
 .al-warning{background:rgba(220,38,38,.18);border-color:rgba(220,38,38,.5)}
 .al-warning .nws-ae,.al-warning .nws-ah{color:#fca5a5}
 .al-watch{background:rgba(234,88,12,.16);border-color:rgba(234,88,12,.45)}
@@ -1873,13 +1873,13 @@ html.light .fc-today .fc-day-name{color:#8a6d12}
 .nws-ok-dot{width:10px;height:10px;border-radius:50%;background:#22c55e;flex-shrink:0;
   box-shadow:0 0 0 3px rgba(34,197,94,.18)}
 .nws-ok-txt{font-size:12px;font-weight:700;color:#4ade80;font-family:var(--serif);line-height:1.4}
-.nws-ok-sub{font-size:10px;color:var(--muted);margin-top:2px;font-weight:600}
+.nws-ok-sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:600}
 .nws-stale .nws-ok-dot{background:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.18)}
 .nws-stale .nws-ok-txt{color:#cbd5e1}
 /* "What to do" — NWS's own instruction text, the part the radio reads aloud */
 .nws-instr{margin-top:7px;padding:9px 11px;border-radius:8px;background:rgba(0,0,0,.28);
   border:1px solid rgba(255,255,255,.09)}
-.nws-instr-h{font-size:9px;font-weight:800;letter-spacing:.7px;opacity:.75;margin-bottom:4px}
+.nws-instr-h{font-size:11px;font-weight:800;letter-spacing:0px;opacity:.75;margin-bottom:4px}
 .nws-instr-b{font-size:11px;line-height:1.5;white-space:pre-wrap}
 .nws-facts{font-size:12px;font-weight:700;line-height:1.45;margin:5px 0 3px}
 html.light .nws-alert-card.nws-clear{background:#fff;border:1px solid rgba(34,197,94,.35);
@@ -1902,8 +1902,8 @@ html.light .nws-instr{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.1)}
 .emg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
 .emg-btn{display:block;text-align:center;text-decoration:none;padding:11px 8px;border-radius:9px;
   font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;line-height:1.3}
-.emg-sub{display:block;font-size:9px;font-weight:600;opacity:.75;margin-top:2px;letter-spacing:.2px}
-.emg-h{font-size:9px;font-weight:800;letter-spacing:.9px;color:var(--muted);margin:13px 0 0}
+.emg-sub{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:2px;letter-spacing:0.2px}
+.emg-h{font-size:11px;font-weight:800;letter-spacing:0px;color:var(--muted);margin:13px 0 0}
 .emg-h:first-of-type{margin-top:6px}
 .emg-blue  {background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:#38bdf8}
 .emg-red   {background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.35); color:#fca5a5}
@@ -1920,7 +1920,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 .wx-alert-dot.show{display:block}
 @keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.7}}
 /* ── Notification enable button ── */
-.wx-notif-btn{padding:6px 12px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:8px;color:#22c55e;font-size:10px;font-weight:800;font-family:inherit;cursor:pointer}
+.wx-notif-btn{padding:6px 12px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:8px;color:#22c55e;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
 .wx-notif-btn.granted{background:rgba(34,197,94,.2);border-color:rgba(34,197,94,.55);color:#4ade80}
 .wx-notif-btn.denied{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3);color:#fca5a5;cursor:default}
 /* ── Home alert strip ── */
@@ -1939,7 +1939,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 .cast-step{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-bottom:1px solid rgba(212,175,55,.12)}
 .cast-step .n{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:rgba(212,175,55,.18);border:1px solid rgba(212,175,55,.4);color:var(--gold);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .cast-step .t{font-size:12.5px;color:var(--text);line-height:1.4}
-.cast-note{font-size:10.5px;color:var(--muted);margin-top:12px;line-height:1.5}
+.cast-note{font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5}
 .cast-close{width:100%;margin-top:16px;padding:12px;background:rgba(212,175,55,.15);border:1px solid rgba(212,175,55,.4);border-radius:10px;color:var(--gold);font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
 
 /* ── SPLASH SCREEN ─────────────────────────────────────────────────────────── */
@@ -1993,6 +1993,23 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   .lux-mode-btn,.lux-fan-btn,.lux-refresh-btn{min-height:36px}
   .lux-refresh-btn{min-width:36px}
   .util-banner-call{min-height:36px}
+  /* 11 px words on the photos (2026-12-23): the room comes from a wider panel, normal capitals and
+     thinner gaps, never from the numbers. readable-text-test.js fills them with the longest real values. */
+  .car-screen-word{display:none}   /* 60 px of dashboard: "412 mi" over "100%" */
+  .car-screen-lbl{margin-top:0}
+  .car-screen-cluster{top:31%;height:12%}
+  .car-screen-centre{top:31.4%;height:11.4%}
+  .ts-photo .lux-photo-wrap{aspect-ratio:1320/1000}   /* a little taller; the crop comes off the left, under the panel */
+  .ts-photo .lux-photo-wrap img{object-position:right}
+  .lux-fp-panel{width:59%;padding:6px 5px;gap:3px}   /* stops short of the name printed on the photo */
+  .lux-fp-badges{flex-wrap:wrap}
+  .lux-badge{letter-spacing:0;padding:2px 6px}
+  .lux-fp-temp-lbl{letter-spacing:.2px}
+  .util-overlay-bottom{left:3%;width:48%;top:3%;bottom:3%;gap:4px}
+  .util-overlay-bottom .util-stats{grid-auto-rows:auto;align-content:space-evenly;padding:5px 4px}
+  .util-overlay-bottom .util-stat-label{text-transform:none;letter-spacing:0;line-height:1.15}
+  .util-overlay-bottom .util-stat-unit{letter-spacing:0;line-height:1.15}
+  .util-overlay-bottom .util-foot{margin-top:2px}
 }
 
 /* ── HOME ON THE TV: two columns (2026-12-22) ─────────────────────────────
@@ -2058,8 +2075,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
      perfect on all platforms." */
   .zone-photo,.zone-photo-empty{width:130px;min-width:130px;height:130px}
   .zone-name{font-size:15px}
-  .zone-badge{font-size:9px;padding:3px 6px}
-  .zone-sub{font-size:10px}
+  .zone-badge{font-size:11px;padding:3px 6px}
+  .zone-sub{font-size:11px}
   .zone-run-btn{font-size:12px;padding:8px 6px}
 }
 @media(min-width:1200px){
@@ -2084,7 +2101,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   .sec-hero-car{aspect-ratio:1320/880}
   .app-hdr{padding:14px 28px}
   .app-hdr-title{font-size:22px}
-  .app-hdr-sub{font-size:10px;letter-spacing:4px}
+  .app-hdr-sub{font-size:11px;letter-spacing:3.55px}
   .app-hdr-badge{padding:7px 14px;font-size:14px;border-radius:8px}
   .sec-nav{justify-content:center}
   .snav-btn{min-width:120px;font-size:10px;letter-spacing:2px;padding:14px 12px 12px}
@@ -2098,7 +2115,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   .splash-status .splash-stat .ss-label,.splash-status .splash-stat .ss-val{font-size:14px}
   .zone-photo,.zone-photo-empty{width:160px;min-width:160px;height:160px}
   .zone-name{font-size:16px}
-  .zone-badge{font-size:10px;padding:3px 7px}
+  .zone-badge{font-size:11px;padding:3px 7px}
   .zone-sub{font-size:11px}
   .zone-run-btn{font-size:13px;padding:9px 6px}
 }
@@ -2277,9 +2294,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
           <div class="wx-hero-loc">White House, TN &bull; 37188</div>
         </div>
         <div style="text-align:right;padding-bottom:6px">
-          <div style="font-size:9px;font-weight:600;letter-spacing:1.5px;color:rgba(240,220,175,.92);text-shadow:0 1px 4px rgba(0,0,0,.8);text-transform:uppercase;margin-bottom:4px;font-family:var(--serif)">Station</div>
+          <div style="font-size:11px;font-weight:600;letter-spacing:0.6px;color:rgba(240,220,175,.92);text-shadow:0 1px 4px rgba(0,0,0,.8);text-transform:uppercase;margin-bottom:4px;font-family:var(--serif)">Station</div>
           <div style="font-size:11px;font-weight:600;color:rgba(240,220,175,.8);font-family:var(--serif)">&#127894; KTNWHITE21</div>
-          <div style="font-size:9px;font-weight:700;color:rgba(232,200,96,.95);text-shadow:0 1px 4px rgba(0,0,0,.8);letter-spacing:.5px;margin-top:2px;font-family:var(--serif)">WU Recognized</div>
+          <div style="font-size:11px;font-weight:700;color:rgba(232,200,96,.95);text-shadow:0 1px 4px rgba(0,0,0,.8);letter-spacing:0px;margin-top:2px;font-family:var(--serif)">WU Recognized</div>
         </div>
       </div>
       <!-- Full live conditions readout, inlaid on the photo (Jeff, 08-06:
@@ -2426,7 +2443,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div>
     <div class="car-screen car-screen-centre" id="carScreenCentre">
       <div class="car-screen-val" id="carScrRange">--</div>
-      <div class="car-screen-lbl">Range &bull; <span id="carScrFuel">--</span></div>
+      <div class="car-screen-lbl"><span class="car-screen-word">Range &bull; </span><span id="carScrFuel">--</span></div>
     </div>
     <div class="car-hero-controls" id="carHeroControls">
       <div class="car-hero-lockrow">
@@ -2575,7 +2592,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div id="haTokenPrompt" style="display:none;background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.25);border-radius:12px;padding:14px;margin-bottom:10px">
       <div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:6px">&#128273; Connect to Beehive</div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Create a Long-Lived Token in Home Assistant to unlock cameras &amp; home status.</div>
-      <div style="font-size:10px;color:var(--muted);margin-bottom:8px">In Beehive: tap your username (bottom left) &rarr; Security &rarr; Long-Lived Access Tokens &rarr; Create Token &rarr; copy it</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">In Beehive: tap your username (bottom left) &rarr; Security &rarr; Long-Lived Access Tokens &rarr; Create Token &rarr; copy it</div>
       <input id="haTokenInput" type="password" placeholder="Paste token here&hellip;" class="minput" style="width:100%;box-sizing:border-box;border:1px solid rgba(212,175,55,.3);border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:8px;font-family:inherit">
       <button id="haTokenBtn" onclick="saveHaToken()" style="width:100%;padding:10px;background:linear-gradient(135deg,#5a3e00,#3a2800);border:1px solid rgba(212,175,55,.4);border-radius:8px;color:rgba(212,175,55,.95);font-size:11px;font-weight:800;letter-spacing:.5px;cursor:pointer">&#128275; CONNECT TO BEEHIVE</button>
       <div id="haTokenStatus" style="font-size:11px;text-align:center;margin-top:8px;min-height:16px"></div>
@@ -2777,7 +2794,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
       <button onclick="saveLuxCreds()" style="width:100%;padding:11px;background:rgba(249,115,22,.15);border:1px solid rgba(249,115,22,.4);border-radius:8px;color:#f97316;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;letter-spacing:.5px">&#127777;&#65039; Connect Thermostat</button>
       <div id="luxCredsMsg" style="font-size:11px;margin-top:8px;text-align:center;min-height:18px;color:var(--muted)"></div>
-      <div style="font-size:10px;color:var(--muted);margin-top:10px;border-top:1px solid rgba(220,195,145,.1);padding-top:10px">Use the same email and password as the LUX Connected Home app on your phone.</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px;border-top:1px solid rgba(220,195,145,.1);padding-top:10px">Use the same email and password as the LUX Connected Home app on your phone.</div>
     </div>
 
     <!-- ── UTILITIES (Water / Gas / Electric) — live once Beehive meter reader is online ── -->
@@ -2964,7 +2981,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       .mail-stat { text-align:center; padding:9px 4px; border-radius:11px;
                    border:1px solid var(--line,rgba(255,255,255,.10)); }
       .mail-stat b { display:block; font-size:16px; font-weight:900; }
-      .mail-stat span { font-size:10px; letter-spacing:.7px; color:var(--muted); text-transform:uppercase; }
+      .mail-stat span { font-size:11px; letter-spacing:0.25px; color:var(--muted); text-transform:uppercase; }
       #mailRecent { font-size:11px; color:var(--muted); margin-top:8px; line-height:1.7; word-break:break-word; }
       /* "You've got mail" -- Jeff's picture, 2026-08-27. Hidden unless mail is actually in.
          It fires ONCE on arrival (mailPop) then settles into a slow breathe, so a card left
@@ -3077,7 +3094,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_angela_arriving" data-label="Angela 15 min out" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Angela&hellip;</button>
       </div>
       <div style="font-size:11px;color:var(--muted);margin:6px 0 0">Each switch shows what is set NOW &mdash; green = on. Tap it to flip.</div>
-      <div style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin:10px 0 6px">Test a chime</div>
+      <div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1.05px;text-transform:uppercase;margin:10px 0 6px">Test a chime</div>
       <div class="grd-actions" id="clockTests">
         <button type="button" class="btn-full btn-gray" onclick="clockTest('quarter')">&#128276; :15</button>
         <button type="button" class="btn-full btn-gray" onclick="clockTest('half')">&#128276; :30</button>
@@ -3229,37 +3246,37 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div id="beehiveCard" class="hcc-cta-card" style="border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.03);margin-top:16px">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
         <span id="beehiveDot" style="width:10px;height:10px;border-radius:50%;background:#444;flex-shrink:0;transition:background .3s"></span>
-        <div style="flex:1">
+        <div style="flex:1;min-width:0;overflow-wrap:anywhere">
           <div id="beehiveTitle" style="font-size:13px;font-weight:800;color:var(--text)">Beehive — Checking&hellip;</div>
-          <div id="beehiveVersion" style="font-size:10px;color:var(--muted);margin-top:1px">Home Assistant</div>
+          <div id="beehiveVersion" style="font-size:11px;color:var(--muted);margin-top:1px">Home Assistant</div>
         </div>
         <button onclick="checkBeehive(true)" class="icon-btn">&#128260;</button>
       </div>
       <button onclick="openBeehive()" class="btn-beehive" id="openBeehiveBtn">OPEN BEEHIVE &#8599;</button>
 
-      <button id="beehiveSetupToggle" onclick="var s=document.getElementById('beehiveSetupSteps');var open=s.style.display!=='none';s.style.display=open?'none':'block';this.textContent=open?'▼ Show setup instructions':'▲ Hide setup instructions';" style="background:none;border:none;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:6px 0 4px;cursor:pointer;width:100%;text-align:left">▼ Show setup instructions</button>
+      <button id="beehiveSetupToggle" onclick="var s=document.getElementById('beehiveSetupSteps');var open=s.style.display!=='none';s.style.display=open?'none':'block';this.textContent=open?'▼ Show setup instructions':'▲ Hide setup instructions';" style="background:none;border:none;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:0.55px;text-transform:uppercase;padding:6px 0 4px;cursor:pointer;width:100%;text-align:left">▼ Show setup instructions</button>
       <div id="beehiveSetupSteps" style="display:none">
-        <div style="font-size:10px;font-weight:800;color:var(--dim);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:10px">HOW TO ACTIVATE BEEHIVE</div>
+        <div style="font-size:11px;font-weight:800;color:var(--dim);letter-spacing:0.75px;text-transform:uppercase;margin-bottom:10px">HOW TO ACTIVATE BEEHIVE</div>
         <div style="display:flex;gap:10px;margin-bottom:10px;align-items:flex-start">
-          <div style="width:20px;height:20px;border-radius:50%;background:#1a5fb4;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">1</div>
+          <div style="width:20px;height:20px;border-radius:50%;background:#1a5fb4;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">1</div>
           <div style="flex:1">
-            <div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:4px">At the <code style="background:rgba(255,255,255,.1);padding:1px 5px;border-radius:4px;font-size:10px">ha &gt;</code> screen — run these two commands:</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:4px">At the <code style="background:rgba(255,255,255,.1);padding:1px 5px;border-radius:4px;font-size:11px">ha &gt;</code> screen — run these two commands:</div>
             <div onclick="copyCmd(this,'ha addons install a0d7b954_ssh')" style="font-family:monospace;font-size:11px;background:#0d1117;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:7px 10px;color:#4aff9e;cursor:pointer;margin-bottom:4px;word-break:break-all" title="Tap to copy">ha addons install a0d7b954_ssh</div>
             <div onclick="copyCmd(this,'ha addons start a0d7b954_ssh')" style="font-family:monospace;font-size:11px;background:#0d1117;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:7px 10px;color:#4aff9e;cursor:pointer;word-break:break-all" title="Tap to copy">ha addons start a0d7b954_ssh</div>
           </div>
         </div>
         <div style="display:flex;gap:10px;margin-bottom:10px;align-items:flex-start">
-          <div style="width:20px;height:20px;border-radius:50%;background:#1a5fb4;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">2</div>
+          <div style="width:20px;height:20px;border-radius:50%;background:#1a5fb4;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">2</div>
           <div style="flex:1">
             <div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:4px">Open Beehive &rarr; Settings &rarr; Add-ons &rarr; Terminal &rarr; OPEN</div>
             <button onclick="openBeehive('/hassio/addon/a0d7b954_ssh/info')" class="btn-beehive">OPEN BEEHIVE &#8599;</button>
           </div>
         </div>
         <div style="display:flex;gap:10px;align-items:flex-start">
-          <div style="width:20px;height:20px;border-radius:50%;background:#1a5fb4;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">3</div>
+          <div style="width:20px;height:20px;border-radius:50%;background:#1a5fb4;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">3</div>
           <div style="flex:1">
             <div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:4px">In the Terminal — paste this and hit Enter:</div>
-            <div onclick="copyCmd(this,'wget -qO- https://toro1-5rz.pages.dev/setup | bash')" style="font-family:monospace;font-size:10px;background:#0d1117;border:1px solid rgba(74,158,255,.3);border-radius:6px;padding:7px 10px;color:#4aff9e;cursor:pointer;word-break:break-all" title="Tap to copy">wget -qO- https://toro1-5rz.pages.dev/setup | bash</div>
+            <div onclick="copyCmd(this,'wget -qO- https://toro1-5rz.pages.dev/setup | bash')" style="font-family:monospace;font-size:11px;background:#0d1117;border:1px solid rgba(74,158,255,.3);border-radius:6px;padding:7px 10px;color:#4aff9e;cursor:pointer;word-break:break-all" title="Tap to copy">wget -qO- https://toro1-5rz.pages.dev/setup | bash</div>
           </div>
         </div>
       </div>
@@ -3312,11 +3329,11 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="card nws-alert-card nws-clear" id="wxAlertsShell" style="padding:14px">
         <div class="card-title nws-alert-title">
           <span id="wxAlertsTitle">&#9203; Checking NWS alerts&hellip;</span>
-          <span class="nws-alert-sub" style="font-size:9px;font-weight:700;letter-spacing:.5px">ROBERTSON &amp; SUMNER CO &bull; TNZ007 &bull; OHX</span>
+          <span class="nws-alert-sub" style="font-size:11px;font-weight:700;letter-spacing:0px">ROBERTSON &amp; SUMNER CO &bull; TNZ007 &bull; OHX</span>
         </div>
         <div id="wxAlertsList"></div>
         <div class="nws-foot" style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap;gap:8px">
-          <div style="font-size:9px;color:var(--muted)" id="wxAlertsMeta">weather.gov &bull; auto-refreshes every 5 min</div>
+          <div style="font-size:11px;color:var(--muted)" id="wxAlertsMeta">weather.gov &bull; auto-refreshes every 5 min</div>
           <button class="wx-notif-btn" id="wxNotifBtn" onclick="enableAlertNotifs()">🔔 Alert Notifications</button>
         </div>
       </div>
@@ -3393,7 +3410,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div class="card cat-weather" id="wxEmergencyCard">
       <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
         <span>&#128680; Emergency Audio &amp; Info</span>
-        <span style="font-size:9px;font-weight:700;letter-spacing:.5px;color:var(--muted)">WHITE HOUSE, TN</span>
+        <span style="font-size:11px;font-weight:700;letter-spacing:0px;color:var(--muted)">WHITE HOUSE, TN</span>
       </div>
 
       <div style="font-size:11px;color:var(--muted);line-height:1.5;margin:8px 0 2px">
@@ -3491,7 +3508,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <div>
           <div style="font-size:16px;font-weight:800;font-family:var(--serif);color:var(--text)">jlo301</div>
           <div style="font-size:11px;color:#22c55e;margin-top:3px">&#10003; Verified NWS-Trained Storm Spotter</div>
-          <div style="font-size:10px;color:var(--muted);margin-top:2px">Spotter Network &bull; Indian Ridge</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">Spotter Network &bull; Indian Ridge</div>
         </div>
       </div>
       <ul class="spec-list">
@@ -3520,7 +3537,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div class="card cat-weather" id="mpingCard">
       <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
         <span>&#127783; Submit a Precip Report &bull; mPING / NOAA</span>
-        <span style="font-size:9px;color:var(--muted);letter-spacing:.4px">jlo301</span>
+        <span style="font-size:11px;color:var(--muted);letter-spacing:0px">jlo301</span>
       </div>
 
       <div style="font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0 12px">
@@ -3698,7 +3715,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
       <button onclick="saveBhyveCreds()" style="width:100%;padding:11px;background:rgba(212,175,55,.15);border:1px solid rgba(212,175,55,.4);border-radius:8px;color:#d4af37;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;letter-spacing:.5px">&#127807; Connect B-Hyve</button>
       <div id="bhyveCredsMsg" style="font-size:11px;margin-top:8px;text-align:center;min-height:18px;color:var(--muted)"></div>
-      <div style="font-size:10px;color:var(--muted);margin-top:10px;border-top:1px solid rgba(220,195,145,.1);padding-top:10px">Already using Beehive? Enter your HA token in HOME &mdash; zones appear automatically when Beehive is online.</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px;border-top:1px solid rgba(220,195,145,.1);padding-top:10px">Already using Beehive? Enter your HA token in HOME &mdash; zones appear automatically when Beehive is online.</div>
     </div>
 
   </div>
@@ -3723,7 +3740,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
           <div class="spec-label">Hour Meter</div>
           <div class="hour-meter-box"><div class="hour-meter-num" id="hdrHours">--</div></div>
           <div class="hour-meter-unit">HRS</div>
-          <div id="hdrHoursCal" style="display:none;font-size:8px;color:var(--muted);line-height:1.15;margin-top:1px"></div>
+          <div id="hdrHoursCal" style="display:none;font-size:11px;color:var(--muted);line-height:1.15;margin-top:1px"></div>
         </div>
       </div>
       <div class="spec-item"><div class="spec-icon">&#10084;</div><div><div class="spec-label">Condition</div><div class="spec-val" id="hdrCond">--</div></div></div>
@@ -3769,9 +3786,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div class="card-title">&#127807; Ready to Mow?</div>
     <div id="readyBanner" class="wx-banner wx-load wx-banner-lg">&#8987; Checking&hellip;</div>
     <div id="readyReasons"></div>
-    <div style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin:12px 0 6px">System Health</div>
+    <div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.75px;text-transform:uppercase;margin:12px 0 6px">System Health</div>
     <div class="health-grid" id="healthGrid" style="grid-template-columns:repeat(4,1fr);margin-bottom:0"></div>
-    <div style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin:14px 0 6px">Conditions</div>
+    <div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.75px;text-transform:uppercase;margin:14px 0 6px">Conditions</div>
     <div class="wx-grid">
       <div class="wx-card"><div class="wx-lbl">Rain Risk</div><div class="wx-val" id="wxRisk">--</div></div>
       <div class="wx-card"><div class="wx-lbl">Soil Condition</div><div class="wx-val" id="wxSoil">--</div></div>
@@ -3793,8 +3810,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
          site feed returns a full 24-hour hourly series, so the chart costs nothing extra. -->
     <div id="aqiChartWrap" style="display:none;margin-top:12px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
-        <div style="font-size:10px;font-weight:700;color:var(--text);letter-spacing:1.2px;text-transform:uppercase">Air Quality &mdash; last 24 h</div>
-        <div id="aqiChartSrc" style="font-size:10px;color:var(--text)"></div>
+        <div style="font-size:11px;font-weight:700;color:var(--text);letter-spacing:0.75px;text-transform:uppercase">Air Quality &mdash; last 24 h</div>
+        <div id="aqiChartSrc" style="font-size:11px;color:var(--text)"></div>
       </div>
       <div id="aqiChart" style="width:100%;overflow-x:auto"></div>
       <!-- EPA AQI scale, always visible under the chart so the bar colors mean something
@@ -3910,22 +3927,22 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div class="card-title">&#128295; Service Status &bull; Driven by Hour Meter</div>
     <div id="alertsCard" style="display:none">
       <div id="alertsList"></div>
-      <div style="font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:800;text-transform:uppercase;margin:10px 0 8px;padding-top:9px;border-top:1px solid var(--border)">&#9201; Upcoming Schedule</div>
+      <div style="font-size:11px;letter-spacing:0.6px;color:var(--muted);font-weight:800;text-transform:uppercase;margin:10px 0 8px;padding-top:9px;border-top:1px solid var(--border)">&#9201; Upcoming Schedule</div>
     </div>
     <div id="countdownList"></div>
   </div>
   <div class="card cat-gps">
-    <div class="card-title">&#128506; Yard Map &bull; Cumulative Coverage <span id="mapCoverBadge" style="display:none;font-size:10px;font-weight:600;color:var(--ok);margin-left:6px">&#127807; Building</span></div>
+    <div class="card-title">&#128506; Yard Map &bull; Cumulative Coverage <span id="mapCoverBadge" style="display:none;font-size:11px;font-weight:600;color:var(--ok);margin-left:6px">&#127807; Building</span></div>
     <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.5">Records <strong>automatically</strong> from the sensor box's first GPS fix to its last &mdash; nothing to start or stop, and the app doesn't need to be open. Every mow adds to a permanent map: <strong style="color:var(--ok)">green</strong> is ground covered over time, <strong style="color:var(--bad)">red</strong> is your latest mow. With satellite on it's real imagery of your property, oriented <strong>true north</strong> and aligned automatically &mdash; nothing to line up.</div>
     <div id="trackPauseNote" style="display:none;font-size:11px;color:var(--warn);margin-bottom:8px;font-weight:600">&#9208; GPS tracking is paused &mdash; nothing is being added to the map.</div>
     <div style="position:relative">
       <canvas id="yardMap" style="width:100%;height:clamp(320px,52vw,500px);display:block;border-radius:8px"></canvas>
     </div>
-    <div id="yardMapMsg" style="font-size:10px;color:var(--muted);text-align:center;margin-top:6px">No GPS track yet &mdash; it&rsquo;ll appear after your first mow with the sensor installed.</div>
-    <div id="yardCoverStats" style="font-size:10px;color:var(--muted);text-align:center;margin-top:4px"></div>
-    <div id="mapAttrib" style="display:none;font-size:9px;color:var(--dim);text-align:center;margin-top:3px">Imagery: USGS The National Map (public domain)</div>
+    <div id="yardMapMsg" style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">No GPS track yet &mdash; it&rsquo;ll appear after your first mow with the sensor installed.</div>
+    <div id="yardCoverStats" style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px"></div>
+    <div id="mapAttrib" style="display:none;font-size:11px;color:var(--dim);text-align:center;margin-top:3px">Imagery: USGS The National Map (public domain)</div>
     <div id="mapAlignPad" style="margin-top:10px;border-radius:8px;padding:9px">
-      <div id="mapPadLabel" style="font-size:10px;letter-spacing:1px;font-weight:700;margin-bottom:7px;text-align:center">FRAME THE MAP (always true north)</div>
+      <div id="mapPadLabel" style="font-size:11px;letter-spacing:0.55px;font-weight:700;margin-bottom:7px;text-align:center">FRAME THE MAP (always true north)</div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
         <span id="mapRotBtns" style="display:contents">
         <button class="mapadj-btn" onclick="mapAdjust('rot',-5)" title="Rotate left">&#8634;</button>
@@ -3988,7 +4005,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </div>
   <div class="card cat-history">
     <div class="card-title">&#128203; Complete Maintenance History</div>
-    <div style="font-size:10px;color:var(--muted);margin-bottom:9px">Restoration record + every service you log, newest first. <span style="color:#5b9bd5">&#9679;</span> = logged in app</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:9px">Restoration record + every service you log, newest first. <span style="color:#5b9bd5">&#9679;</span> = logged in app</div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
     <table class="hist-table hist-stack">
       <thead><tr><th>Date</th><th>Service / Repair</th><th>Part #</th><th>Cost</th><th>Notes</th></tr></thead>
@@ -3998,7 +4015,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </div>
   <div class="card cat-history" id="mowSeasonCard" style="display:none">
     <div class="card-title">&#127942; Mowing Season &bull; Year by Year</div>
-    <div style="font-size:10px;color:var(--muted);margin-bottom:9px">Mows are the same list as Mows on Record on the dashboard. Hours, miles and longest run come from the sensor box, not the hour meter. The box had already run 5.5 hours when it saved its first run on Aug 11, 2026. Mows from before that are in its hours and miles, but only the ones logged by hand are in the count.</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:9px">Mows are the same list as Mows on Record on the dashboard. Hours, miles and longest run come from the sensor box, not the hour meter. The box had already run 5.5 hours when it saved its first run on Aug 11, 2026. Mows from before that are in its hours and miles, but only the ones logged by hand are in the count.</div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
     <table class="hist-table">
       <thead><tr><th>Season</th><th>Mows</th><th>Box Hours</th><th>Box Miles</th><th>First / Last</th><th>Longest</th></tr></thead>
@@ -4008,7 +4025,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </div>
   <div class="card cat-history">
     <div class="card-title">&#128202; Mow Sensor History &bull; Auto-Recorded</div>
-    <div style="font-size:10px;color:var(--muted);margin-bottom:9px">Every engine run, saved by the box the moment the engine stops. Compare RPM and distance from mow to mow to spot a change. A run under 6 minutes is a start or a test: it is marked, and it is not counted as a mow.</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:9px">Every engine run, saved by the box the moment the engine stops. Compare RPM and distance from mow to mow to spot a change. A run under 6 minutes is a start or a test: it is marked, and it is not counted as a mow.</div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
     <table class="hist-table">
       <thead><tr><th>Date</th><th>This Run</th><th>Box Hours</th><th>Peak RPM</th><th>Avg RPM</th><th>Distance</th></tr></thead>
@@ -4018,9 +4035,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </div>
   <div class="card cat-history">
     <div class="card-title">&#128300; Full Sensor Log &bull; Every Reading</div>
-    <div style="font-size:10px;color:var(--muted);margin-bottom:9px">Every single reading the sensor box has ever sent &mdash; battery, RPM, GPS, pitch/roll, vibration, shocks, WiFi, temp &mdash; not just mow summaries. Loaded on demand since it can be a lot of data.</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:9px">Every single reading the sensor box has ever sent &mdash; battery, RPM, GPS, pitch/roll, vibration, shocks, WiFi, temp &mdash; not just mow summaries. Loaded on demand since it can be a lot of data.</div>
     <button class="btn-full btn-gray" onclick="loadFullSensorLog()" id="sensorLogLoadBtn">&#128300; Load Full Sensor Log</button>
-    <div id="sensorLogStatus" style="font-size:10px;color:var(--muted);margin-top:6px"></div>
+    <div id="sensorLogStatus" style="font-size:11px;color:var(--muted);margin-top:6px"></div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:9px" id="sensorLogTableWrap">
     <table class="hist-table" id="sensorLogTable" style="display:none">
       <thead><tr><th>Date</th><th>Src</th><th>Hrs</th><th>Batt</th><th>RPM Pk/Avg</th><th>Dist Tot/Sess</th><th>Speed</th><th>Lat,Lon</th><th>Pitch/Roll</th><th>Vibe</th><th>Shocks</th><th>WiFi</th><th>Temp</th><th>Other / raw</th></tr></thead>
@@ -4072,7 +4089,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 
 <!-- UPGRADES TAB -->
 <div id="tab-upgrades" class="content">
-  <p style="font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-bottom:10px;font-weight:700">PERFORMANCE MODS &amp; UPGRADES &mdash; TIMEMASTER 21200</p>
+  <p style="font-size:11px;color:var(--muted);letter-spacing:1.05px;margin-bottom:10px;font-weight:700">PERFORMANCE MODS &amp; UPGRADES &mdash; TIMEMASTER 21200</p>
   <div id="upgradesList" class="parts-grid"></div>
 </div>
 
@@ -4085,7 +4102,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div style="font-size:16px;font-weight:400;font-style:italic;font-family:var(--serif);color:var(--text);letter-spacing:.5px">Toro TimeMaster</div>
       <div style="font-size:11px;font-weight:800;color:var(--bad);letter-spacing:1px;border:1px solid rgba(224,28,28,.4);border-radius:6px;padding:3px 8px">MODEL 21200</div>
     </div>
-    <div style="font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.3px">S/N&nbsp;&nbsp;401338948 &nbsp;&bull;&nbsp; Purchased Apr 11, 2018 &nbsp;&bull;&nbsp; Restored May 2026</div>
+    <div style="font-size:11px;color:var(--muted);font-weight:600;letter-spacing:0.3px">S/N&nbsp;&nbsp;401338948 &nbsp;&bull;&nbsp; Purchased Apr 11, 2018 &nbsp;&bull;&nbsp; Restored May 2026</div>
   </div>
 
   <div class="tv-2col"><div class="tv-col"><!-- two columns at 1200px and up, see HOME -->
@@ -4424,8 +4441,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="card-title">&#128222; Assistance</div>
 
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
-        <a href="tel:18003671700" class="btn-full btn-gray" style="text-decoration:none;text-align:center;display:block">&#128222; Mercedes-Benz Roadside Assistance<br><span style="font-size:10px;font-weight:400;opacity:.7">1-800-367-1700 (24/7)</span></a>
-        <a href="tel:18003674747" class="btn-full btn-gray" style="text-decoration:none;text-align:center;display:block">&#128222; Mercedes-Benz Customer Service<br><span style="font-size:10px;font-weight:400;opacity:.7">1-800-FOR-MERC (367-4747)</span></a>
+        <a href="tel:18003671700" class="btn-full btn-gray" style="text-decoration:none;text-align:center;display:block">&#128222; Mercedes-Benz Roadside Assistance<br><span style="font-size:11px;font-weight:400;opacity:.7">1-800-367-1700 (24/7)</span></a>
+        <a href="tel:18003674747" class="btn-full btn-gray" style="text-decoration:none;text-align:center;display:block">&#128222; Mercedes-Benz Customer Service<br><span style="font-size:11px;font-weight:400;opacity:.7">1-800-FOR-MERC (367-4747)</span></a>
       </div>
 
       <ul class="spec-list" style="margin-top:14px">
@@ -4604,7 +4621,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 
   <!-- ── DOOR + MOTION, READ-ONLY ─────────────────────────────────────── -->
   <div class="card" id="studioDoorCard" style="display:none">
-    <div class="card-title">&#128682; Garage Door &amp; Motion <span style="font-size:10px;color:var(--muted);font-weight:600">READ-ONLY</span></div>
+    <div class="card-title">&#128682; Garage Door &amp; Motion <span style="font-size:11px;color:var(--muted);font-weight:600">READ-ONLY</span></div>
     <div id="studioDoorRows"></div>
     <button class="btn-full btn-gray" style="margin-top:10px" onclick="hccSection('home',document.getElementById('snav-home'));setTimeout(function(){hccScroll('garageCard')},60)">&#128737;&#65039; OPEN / CLOSE ON GUARDIAN &#8594;</button>
     <div style="font-size:11px;color:var(--muted);margin-top:8px">
@@ -5379,7 +5396,7 @@ function updateDashboard(){
         +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">'
         +'<div style="font-size:12px;font-weight:600;color:var(--text);font-family:var(--serif)">'+t.icon+' '+t.name+'</div>'
         +m.pill+'</div>'+m.bar
-        +'<div class="svc-line" style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:3px">'+m.line+'</div>'
+        +'<div class="svc-line" style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:3px">'+m.line+'</div>'
         +'</div>';
     }).join('');
   }
@@ -5437,7 +5454,7 @@ function renderServices(){
       var m=svcMeter(r);
       out+='<div class="card svc-row" data-svc="'+r.key+'" style="margin-bottom:8px">';
       out+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:14px;font-weight:700">'+r.icon+' '+r.name+'</div>'+(perMow?'<span class="pill">EVERY MOW</span>':m.pill)+'</div>';
-      out+='<div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:6px" class="svc-line">'+(perMow?m.last:m.line)+'</div>';
+      out+='<div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:4px" class="svc-line">'+(perMow?m.last:m.line)+'</div>';
       if(!perMow) out+='<div style="margin-bottom:8px">'+m.bar+'</div>';
       out+='<div style="display:flex;gap:6px">';
       out+='<a href="'+r.video+'" target="_blank" rel="noopener" style="flex:1;min-height:40px;padding:9px;border-radius:8px;'+video+';font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none">&#9654; Video</a>';
@@ -5729,7 +5746,7 @@ function loadFullSensorLog(){
             +'<td>'+fmt(pick(e,ALIAS.shocks))+'</td>'
             +'<td>'+fmt(pick(e,ALIAS.wifi),0,'dBm')+'</td>'
             +'<td>'+fmt(pick(e,ALIAS.temp),0,'&deg;F')+'</td>'
-            +'<td style="font-size:9px;color:var(--muted)">'+(other.length?other.join(' · '):'—')+'</td>'
+            +'<td style="font-size:11px;color:var(--muted)">'+(other.length?other.join(' · '):'—')+'</td>'
             +'</tr>';
         }).join('');
       }
@@ -5945,7 +5962,7 @@ function renderAqiChart(d){
   var bw=(W-L-6)/n, lbls='';
   // The bars stretch to fill the card; the words must not (12-22: squashed on the phone, stretched
   // on the TV), so labels are HTML laid over the drawing.
-  function lab(x,y,s){ lbls+='<span style="position:absolute;font-size:10px;line-height:1;white-space:nowrap;color:var(--muted);left:'+(x/W*100).toFixed(2)+'%;top:'+y.toFixed(0)+'px">'+s+'</span>'; }
+  function lab(x,y,s){ lbls+='<span style="position:absolute;font-size:11px;line-height:1;white-space:nowrap;color:var(--muted);left:'+(x/W*100).toFixed(2)+'%;top:'+y.toFixed(0)+'px">'+s+'</span>'; }
   var svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none" role="img" aria-label="24 hour air quality index">';
   // 50 / 100 reference lines — the GOOD and MODERATE thresholds
   [50,100].forEach(function(y){
@@ -6584,8 +6601,8 @@ function renderBurn(){
       var col=statusColor(r[2]);
       return '<div style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span style="font-size:14px;flex-shrink:0">'+r[0]+'</span><span style="font-size:12px;color:'+col+';font-weight:600;line-height:1.4">'+r[1]+'</span></div>';
     }).join('')
-    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:9px;font-weight:700"><span style="color:var(--ok)">&#128994; GREEN safe</span><span style="color:var(--warn)">&#128993; YELLOW caution</span><span style="color:var(--bad)">&#128681; RED not advised</span><span style="color:var(--muted)">&#127988; BLACK no burn</span></div>'
-    +'<div style="font-size:9px;color:var(--muted);margin-top:6px">Drivers: wind, humidity, fuel moisture, heat &amp; NWS fire weather. '+(model?'Your station&rsquo;s outdoor sensors are silent, so these are Open-Meteo forecast numbers, read ':'From your station, measured ')+atTxt+'. Always check local burn bans/permits; keep water &amp; a tool on hand.</div>';
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:11px;font-weight:700"><span style="color:var(--ok)">&#128994; GREEN safe</span><span style="color:var(--warn)">&#128993; YELLOW caution</span><span style="color:var(--bad)">&#128681; RED not advised</span><span style="color:var(--muted)">&#127988; BLACK no burn</span></div>'
+    +'<div style="font-size:11px;color:var(--muted);margin-top:6px">Drivers: wind, humidity, fuel moisture, heat &amp; NWS fire weather. '+(model?'Your station&rsquo;s outdoor sensors are silent, so these are Open-Meteo forecast numbers, read ':'From your station, measured ')+atTxt+'. Always check local burn bans/permits; keep water &amp; a tool on hand.</div>';
   }
 }
 var IRR={active:null,lastWatered:null,nextStart:null,loaded:false,connected:null,lastConnected:null};
@@ -6713,7 +6730,7 @@ function renderNwsAlerts(alerts, ok){
       var facts=[nwsFact(a.description,'WHAT'),nwsFact(a.description,'WHEN')].filter(Boolean);
       return '<div class="nws-alert-item '+cls+'">'
         +'<div class="nws-ae">'+ico+'<span>'+escHtml(a.event||'Alert')+'</span>'
-        +'<span style="margin-left:auto;font-size:9px;letter-spacing:.5px;opacity:.7">'+escHtml((a.severity||'')+(a.urgency?' · '+a.urgency:''))+'</span>'
+        +'<span style="margin-left:auto;font-size:11px;letter-spacing:0px;opacity:.7">'+escHtml((a.severity||'')+(a.urgency?' · '+a.urgency:''))+'</span>'
         +'</div>'
         +(hl?'<div class="nws-ah">'+escHtml(hl.substring(0,180))+'</div>':'')
         +(instr&&facts.length?'<div class="nws-facts">'+facts.map(function(t){ return escHtml(nwsClip(t,260)); }).join('<br>')+'</div>':'')
@@ -6964,12 +6981,12 @@ function renderUsage(){
     rows+='<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Zone '+s+' &bull; '+gpm+' GPM &times; '+min+'m</span><span style="font-weight:700">'+gal+' gal &bull; <span style="color:#4ade80">'+fmtD(gal*perGal)+'</span></span></div>';
   });
   var weekly=cycle*IRR_DAYS_WK, monthly=weekly*4.33, waterOnlyMo=monthly*RATE_WATER;
-  el.innerHTML='<div style="font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:800;text-transform:uppercase;margin:10px 0 6px;padding-top:8px;border-top:1px solid var(--border)">💧 Water Usage &amp; Cost (est.)</div>'
+  el.innerHTML='<div style="font-size:11px;letter-spacing:0.6px;color:var(--muted);font-weight:800;text-transform:uppercase;margin:10px 0 6px;padding-top:8px;border-top:1px solid var(--border)">💧 Water Usage &amp; Cost (est.)</div>'
     +rows
     +'<div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0 2px;font-weight:800"><span>Per cycle</span><span><span style="color:#4aa3ff">'+cycle+' gal</span> &bull; <span style="color:#4ade80">'+fmtD(cycle*perGal)+'</span></span></div>'
     +'<div style="display:flex;justify-content:space-between;font-size:11px;padding:2px 0"><span style="color:var(--muted)">Weekly (~'+IRR_DAYS_WK+' days)</span><span style="font-weight:700">~'+weekly+' gal &bull; <span style="color:#4ade80">'+fmtD(weekly*perGal)+'</span></span></div>'
     +'<div style="display:flex;justify-content:space-between;font-size:11px;padding:2px 0"><span style="color:var(--muted)">Monthly</span><span style="font-weight:700;color:#4ade80">~'+fmtD(monthly*perGal)+'</span></div>'
-    +'<div style="font-size:9px;color:#888;margin-top:6px;line-height:1.55">WHUD 2026: water $0.00908 + sewer $0.01011/gal. 💡 <b>Irrigation water never enters the sewer</b> — ask WHUD about <b>seasonal sewer averaging</b> (or an irrigation meter) to drop the sewer half: water-only would be ~'+fmtD(waterOnlyMo)+'/mo. Flow est. from Hunter MP charts at 180°; your 82 psi confirms no pressure shortfall.</div>';
+    +'<div style="font-size:11px;color:#888;margin-top:6px;line-height:1.55">WHUD 2026: water $0.00908 + sewer $0.01011/gal. 💡 <b>Irrigation water never enters the sewer</b> — ask WHUD about <b>seasonal sewer averaging</b> (or an irrigation meter) to drop the sewer half: water-only would be ~'+fmtD(waterOnlyMo)+'/mo. Flow est. from Hunter MP charts at 180°; your 82 psi confirms no pressure shortfall.</div>';
 }
 
 // --- B-hyve CONTROL (PIN-gated) — start/stop zones + rain delay ---
@@ -8429,19 +8446,19 @@ function showModal(type, preKey){
     mc.innerHTML='<div class="modal-title">&#127807; LOG MOW SESSION</div>'
       +'<label class="mlabel">Current Hour Meter Reading</label>'
       +'<input class="minput" id="mi-hrs" type="number" step="0.1" value="'+S.hours.toFixed(1)+'">'
-      +'<div style="font-size:10px;color:var(--muted);margin-bottom:8px">Current: '+S.hours.toFixed(1)+' hrs &mdash; enter new total</div>'
+      +'<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Current: '+S.hours.toFixed(1)+' hrs &mdash; enter new total</div>'
       +'<label class="mlabel">Notes</label>'
       +'<input class="minput" id="mi-note" value="Full yard" placeholder="Full yard, front only...">'
       +'<label class="mlabel">&#128694; Miles Walked (Apple Watch)</label>'
       +'<input class="minput" id="mi-miles" type="number" step="0.1" value="4.0">'
-      +'<div style="font-size:10px;color:var(--muted);margin-bottom:8px">Auto-filled to 4.0 mi for a full yard &mdash; edit for partial mows</div>'
+      +'<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Auto-filled to 4.0 mi for a full yard &mdash; edit for partial mows</div>'
       +'<div class="mbtns"><button class="mbtn primary" onclick="saveMow()">&#128190; Save Mow</button><button class="mbtn secondary" onclick="closeModal()">Cancel</button></div>';
   } else if(type==='hours'){
     mc.innerHTML='<div class="modal-title">&#9201; MASTER HOUR CALIBRATION</div>'
       +'<div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5">Set the <b>true</b> engine hours from the mower&rsquo;s physical hour meter. It is saved to the server, so your phone, the wall iPad and every other device show the same number, and the box&rsquo;s engine time is added on top from here. Use it any time the app and the meter disagree.</div>'
       +'<label class="mlabel">True Hour Meter Reading</label>'
       +'<input class="minput" id="mi-newhrs" type="number" step="0.1" inputmode="decimal" value="'+S.hours.toFixed(1)+'">'
-      +'<div style="font-size:10px;color:var(--muted);margin-bottom:8px">App currently shows: '+S.hours.toFixed(1)+' hrs &middot; read the real number off the mower and enter it here'+(S.hoursCalibratedAt?(' &middot; last set by hand '+new Date(S.hoursCalibratedAt).toLocaleDateString([],{timeZone:'America/Chicago'})):'')+'</div>'
+      +'<div style="font-size:11px;color:var(--muted);margin-bottom:8px">App currently shows: '+S.hours.toFixed(1)+' hrs &middot; read the real number off the mower and enter it here'+(S.hoursCalibratedAt?(' &middot; last set by hand '+new Date(S.hoursCalibratedAt).toLocaleDateString([],{timeZone:'America/Chicago'})):'')+'</div>'
       +'<div class="mbtns"><button class="mbtn primary" onclick="saveHours()">&#128190; Set Master Hours</button><button class="mbtn secondary" onclick="closeModal()">Cancel</button></div>';
   } else if(type==='editlog'){
     var entry=S.log.find(function(x){ return x.id===preKey; });
@@ -8485,7 +8502,7 @@ function showModal(type, preKey){
       +'<label class="mlabel">&#128247; Photo (optional)</label>'
       +'<input type="file" id="mi-svcphoto" accept="image/*" style="font-size:12px;color:var(--muted);width:100%;margin-bottom:4px" onchange="previewPhoto(this,\'svcPhotoPrev\')">'
       +'<div id="svcPhotoPrev" style="margin-bottom:8px"></div>'
-      +'<div style="font-size:9px;color:#666;margin-bottom:4px">Photo is auto-shrunk to save space</div>'
+      +'<div style="font-size:11px;color:#666;margin-bottom:4px">Photo is auto-shrunk to save space</div>'
       +'<div class="mbtns"><button class="mbtn primary" onclick="saveSvc()">&#128190; Save</button><button class="mbtn secondary" onclick="closeModal()">Cancel</button></div>';
   } else if(type==='cart'){
     var cartHtml='<div class="modal-title">&#128722; PARTS CART</div>';
@@ -8493,7 +8510,7 @@ function showModal(type, preKey){
       cartHtml+='<p style="color:var(--muted);text-align:center;padding:20px">Cart is empty. Add parts from the Parts tab.</p>';
     } else {
       cartHtml+=S.cart.map(function(p,i){
-        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)"><div><div style="font-size:13px;font-weight:700;color:#fff">'+p.name+'</div><div style="font-size:10px;color:var(--muted)">'+p.oem+' &middot; '+p.price+'</div></div><button onclick="removeFromCart('+i+')" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer">&#10005;</button></div>';
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)"><div><div style="font-size:13px;font-weight:700;color:#fff">'+p.name+'</div><div style="font-size:11px;color:var(--muted)">'+p.oem+' &middot; '+p.price+'</div></div><button onclick="removeFromCart('+i+')" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer">&#10005;</button></div>';
       }).join('');
       var q=encodeURIComponent(S.cart.map(function(c){ return c.oem; }).join(' '));
       cartHtml+='<a href="https://www.amazon.com/s?k='+q+'" target="_blank" rel="noopener" class="btn-full btn-red" style="margin-top:12px;display:block;text-align:center;text-decoration:none">&#128722; Shop All on Amazon</a>';
@@ -8788,7 +8805,7 @@ function renderInvestment(){
       html+='<div style="margin-top:8px">'+purchases.slice().reverse().map(function(p){
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">'
           +'<div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--text);font-family:var(--serif)">'+p.name+'</div>'
-          +'<div style="font-size:10px;color:var(--muted)">'+p.date+(p.note?' &middot; '+p.note:'')+'</div></div>'
+          +'<div style="font-size:11px;color:var(--muted)">'+p.date+(p.note?' &middot; '+p.note:'')+'</div></div>'
           +'<div style="font-size:13px;font-weight:700;color:var(--green);font-family:var(--mono);margin:0 10px">'+fmt(p.cost)+'</div>'
           +'<button aria-label="Delete purchase" onclick="deletePurchase(\''+p.id+'\')" style="min-width:40px;min-height:40px;background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer">&#10005;</button>'
           +'</div>';
@@ -10072,7 +10089,7 @@ setInterval(loadAlerts, 5*60*1000);
       ctx.lineWidth=2; ctx.shadowColor='rgba(0,0,0,.9)'; ctx.shadowBlur=4;
       ctx.beginPath(); ctx.moveTo(nx,ny+18); ctx.lineTo(nx,ny+2); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(nx,ny-3); ctx.lineTo(nx-4.5,ny+5); ctx.lineTo(nx+4.5,ny+5); ctx.closePath(); ctx.fill();
-      ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='top';
+      ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='top';
       ctx.fillText('N',nx,ny+20);
       // Scale bar, bottom-left — pick a round metre length that fits ~70px.
       var targets=[5,10,20,25,50,100,200], px=70, best=targets[0];
@@ -10230,24 +10247,21 @@ setInterval(loadAlerts, 5*60*1000);
     ctx.fillRect(0,h-bh,w,2);
     // Items
     var items=[
-      {icon:'HOME',label:'Home',val:info.home?'Set':'—',col:'#d4af37'},
-      {icon:'DIST',label:'Dist',val:info.dist+'mi',col:'#7ee787'},
-      {icon:'TIME',label:'Time',val:info.time,col:'#7ee787'},
-      {icon:'MPH', label:'Speed',val:info.mph+'mph',col:'#7ee787'},
-      {icon:'GPS', label:'GPS',val:'±'+info.acc+'m',col:'#4da3ff'},
+      {icon:'HOME',val:info.home?'Set':'—',col:'#d4af37'},
+      {icon:'DIST',val:info.dist+'mi',col:'#7ee787'},
+      {icon:'TIME',val:info.time,col:'#7ee787'},
+      {icon:'MPH', val:info.mph+'mph',col:'#7ee787'},
+      {icon:'GPS', val:'±'+info.acc+'m',col:'#4da3ff'},
     ];
     var iw=w/items.length;
     for(var i=0;i<items.length;i++){
       var ix=i*iw+iw/2;
       ctx.fillStyle=items[i].col;
-      ctx.font='bold 8px monospace'; ctx.textAlign='center';
-      ctx.fillText(items[i].icon,ix,h-bh+13);
+      ctx.font='bold 11px monospace'; ctx.textAlign='center';   // the word is said once: it stood under the value again at 8px
+      ctx.fillText(items[i].icon,ix,h-bh+14);
       ctx.fillStyle='rgba(255,255,255,0.9)';
       ctx.font='bold 12px monospace';
-      ctx.fillText(items[i].val,ix,h-bh+28);
-      ctx.fillStyle='rgba(150,180,150,0.6)';
-      ctx.font='8px sans-serif';
-      ctx.fillText(items[i].label,ix,h-bh+40);
+      ctx.fillText(items[i].val,ix,h-bh+29);
     }
     // Progress bar
     ctx.fillStyle='rgba(60,60,60,0.6)';
@@ -10255,7 +10269,7 @@ setInterval(loadAlerts, 5*60*1000);
     ctx.fillStyle='#cc0000';
     ctx.fillRect(8,h-10,(w-16)*info.progress,5);
     // Progress text
-    ctx.fillStyle='#d4af37'; ctx.font='8px monospace'; ctx.textAlign='right';
+    ctx.fillStyle='#d4af37'; ctx.font='11px monospace'; ctx.textAlign='right';
     ctx.fillText(Math.round(info.progress*100)+'%',w-8,h-11);
   }
 
@@ -10303,8 +10317,8 @@ setInterval(loadAlerts, 5*60*1000);
         ctx.font='18px serif'; ctx.textAlign='center';
         ctx.fillText('📍',hp[0].x,hp[0].y+6);
         ctx.shadowBlur=0;
-        ctx.fillStyle='rgba(212,175,55,0.8)'; ctx.font='bold 8px sans-serif';
-        ctx.fillText('HOME',hp[0].x,hp[0].y+16);
+        ctx.fillStyle='rgba(212,175,55,0.8)'; ctx.font='bold 11px sans-serif';
+        ctx.fillText('HOME',hp[0].x,hp[0].y+18);
       }
     }
     // Live mower icon at current position
@@ -10900,7 +10914,7 @@ function fireTvRender(tv) {
     h += '</div>';
   }
 
-  h += '<div style="text-align:center;margin-top:12px"><button onclick="fireTvOpen()" class="btn-full btn-gray" style="max-width:140px;margin:0 auto;font-size:10px;padding:7px 12px">&#128260; Refresh</button></div>';
+  h += '<div style="text-align:center;margin-top:12px"><button onclick="fireTvOpen()" class="btn-full btn-gray" style="max-width:140px;margin:0 auto;font-size:11px;padding:7px 12px">&#128260; Refresh</button></div>';
 
   grdShow('&#128250; Viewing Room', h);
 }
@@ -10996,7 +11010,7 @@ function appleTvRender(tv) {
   h += '</div>';
 
   // app launcher — this is the bit that saves the iPad
-  h += '<div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;margin:16px 0 8px">Open on the Apple TV</div>';
+  h += '<div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;margin:16px 0 8px">Open on the Apple TV</div>';
   h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">';
   for (var i = 0; i < ATV_APPS.length; i++) {
     var ap = ATV_APPS[i];
@@ -11005,7 +11019,7 @@ function appleTvRender(tv) {
   h += '</div>';
 
   h += '<div id="atvMsg" style="text-align:center;font-size:12px;color:var(--muted);margin-top:12px;min-height:16px"></div>';
-  h += '<div style="text-align:center;margin-top:6px"><button onclick="appleTvOpen()" class="btn-full btn-gray" style="max-width:140px;margin:0 auto;font-size:10px;padding:7px 12px">&#128260; Refresh</button></div>';
+  h += '<div style="text-align:center;margin-top:6px"><button onclick="appleTvOpen()" class="btn-full btn-gray" style="max-width:140px;margin:0 auto;font-size:11px;padding:7px 12px">&#128260; Refresh</button></div>';
 
   grdShow('&#128250; Apple TV', h);
 }
@@ -11513,7 +11527,7 @@ function hiveShowVoice(){
       + '</div>';
   }
   h+='<div style="margin-top:12px;padding:9px 12px;background:rgba(26,156,219,.07);border:1px solid rgba(26,156,219,.18);border-radius:8px">'
-    + '<div style="font-size:10px;font-weight:800;color:rgba(77,184,232,.8);letter-spacing:.8px;margin-bottom:3px">QUICK COMMANDS</div>'
+    + '<div style="font-size:11px;font-weight:800;color:rgba(77,184,232,.8);letter-spacing:0.35px;margin-bottom:3px">QUICK COMMANDS</div>'
     + '<div style="font-size:11px;color:var(--muted);line-height:1.7">'
     + '&#8220;Alexa, set the thermostat to 70&#8221;<br>'
     + '&#8220;Alexa, what&#x27;s the temperature inside?&#8221;<br>'
@@ -12139,7 +12153,7 @@ function loadCameras() {
       grid.innerHTML = '<div style="background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.2);border-radius:12px;padding:14px;margin-bottom:6px">'
         + '<div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:6px">&#128247; Blink — Enter Verification Code</div>'
         + '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.55">Blink sent a code to your email/phone. Enter it below to finish connecting to Beehive.</div>'
-        + '<div style="font-size:10px;color:var(--muted);margin-bottom:8px">If you haven\'t added Blink yet: Beehive &rarr; Settings &rarr; Devices &rarr; Add Integration &rarr; Blink</div>'
+        + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px">If you haven\'t added Blink yet: Beehive &rarr; Settings &rarr; Devices &rarr; Add Integration &rarr; Blink</div>'
         + '<input id="blinkPinInput" type="tel" inputmode="numeric" maxlength="8" placeholder="Enter PIN code&hellip;" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,.4);border:1px solid rgba(212,175,55,.3);border-radius:8px;padding:9px 12px;color:#ede8df;font-size:14px;margin-bottom:8px;font-family:inherit;letter-spacing:4px;text-align:center">'
         + '<button onclick="blinkSendPin()" style="width:100%;padding:10px;background:linear-gradient(135deg,#5a3e00,#3a2800);border:1px solid rgba(212,175,55,.4);border-radius:8px;color:rgba(212,175,55,.95);font-size:11px;font-weight:700;letter-spacing:.5px;cursor:pointer">&#128273; SEND VERIFICATION CODE TO BEEHIVE</button>'
         + '<div id="blinkPinStatus" style="font-size:11px;text-align:center;margin-top:8px;min-height:16px"></div>'
@@ -12550,7 +12564,7 @@ function loadClips(camFilter) {
     if (clips.length === 0) {
       grdShow('&#127909; Saved Clips', '<div class="clip-empty">&#127909;<br><br>No clips saved yet.'
         + (camFilter ? '<br><br>Tap <b>SAVE CLIP</b> on this camera after a motion event.' : '<br><br>Tap a camera &rarr; <b>SAVE CLIP</b> to start saving.')
-        + '<br><br><span style="font-size:10px">Clips save to Beehive &rarr; Media &rarr; blink</span></div>');
+        + '<br><br><span style="font-size:11px">Clips save to Beehive &rarr; Media &rarr; blink</span></div>');
       return;
     }
     clips.sort(function(a,b) { return (b.title||'').localeCompare(a.title||''); });
@@ -12566,7 +12580,7 @@ function loadClips(camFilter) {
         + '<span class="clip-play">&#9654;&#65039;</span></div>';
     });
     body += '</div>';
-    body += '<div style="text-align:center;margin-top:10px;font-size:10px;color:var(--muted)">' + clips.length + ' clip' + (clips.length !== 1 ? 's' : '') + ' on Beehive</div>';
+    body += '<div style="text-align:center;margin-top:10px;font-size:11px;color:var(--muted)">' + clips.length + ' clip' + (clips.length !== 1 ? 's' : '') + ' on Beehive</div>';
     var heading = '&#127909; Saved Clips';
     if (camFilter) {
       var cn = (camFilter.replace('camera.','').replace(/_/g,' ')).replace(/^\w|\s\w/g, function(c){ return c.toUpperCase(); });
@@ -12580,7 +12594,7 @@ function loadClips(camFilter) {
     if (detail.indexOf('404') > -1 || detail.indexOf('not_found') > -1) {
       msg = '&#127909;<br><br>No blink clips folder on Beehive yet.<br><br>Save your first clip: tap a camera &rarr; <b>SAVE CLIP</b>.';
     } else {
-      msg = '&#127909;<br><br>Couldn\'t browse clips on Beehive.<br><br><span style="font-size:10px">' + detail + '</span>';
+      msg = '&#127909;<br><br>Couldn\'t browse clips on Beehive.<br><br><span style="font-size:11px">' + detail + '</span>';
     }
     grdShow('&#127909; Saved Clips', '<div class="clip-empty">' + msg + '</div>');
   });
@@ -12886,12 +12900,12 @@ function renderSmokeCard(states){
       nm = String(nm).replace(/\s+(Smoke|CO|Carbon Monoxide)?\s*(Alarm|Detector)$/i, '');
     }
     var kind = /_hardwire_smoke_alarm$/.test(eid)
-      ? ' <span style="font-size:10px;color:var(--muted)">every alarm on the chain</span>' : '';
+      ? ' <span style="font-size:11px;color:var(--muted)">every alarm on the chain</span>' : '';
     var bat = hccSmokeBattery(states, d);
     var batTxt = '';
     if (bat){
       var lowB = Number(bat.state) <= 20;
-      batTxt = ' <span style="font-size:10px;color:' + (lowB ? 'var(--bad)' : 'var(--muted)') + '">'
+      batTxt = ' <span style="font-size:11px;color:' + (lowB ? 'var(--bad)' : 'var(--muted)') + '">'
              + (lowB ? '&#9888;&#65039; ' : '') + bat.state + '%</span>';
     }
     var since = '';
@@ -12911,7 +12925,7 @@ function renderSmokeCard(states){
     rows += '<li><span class="sk">' + nm + kind + batTxt + '</span>'
           + '<span class="sv"><span class="' + (on ? 's-bad' : (stale ? 's-warn' : 's-ok')) + '">'
           + (on ? (co ? 'CO ALARM' : 'SMOKE ALARM') : (stale ? 'Was clear' : 'Clear')) + '</span>'
-          + (since ? ' <span style="font-size:10px;color:var(--muted)">' + since + '</span>' : '')
+          + (since ? ' <span style="font-size:11px;color:var(--muted)">' + since + '</span>' : '')
           + '</span></li>';
   });
   if (list){ list.innerHTML = rows; list.style.display = ''; }
@@ -12972,7 +12986,7 @@ function renderSmokeCard(states){
     var when = new Date(Date.now() + d2r * 86400000), ds = '';
     try { ds = when.toLocaleDateString(undefined, {timeZone:'America/Chicago',  month: 'short', year: 'numeric' }); } catch(e){ ds = ''; }
     put('Replace by', (ds ? ds : d2r + ' d')
-      + ' <span style="font-size:10px;color:var(--muted)">' + (d2r / 365.25).toFixed(1) + ' yr</span>',
+      + ' <span style="font-size:11px;color:var(--muted)">' + (d2r / 365.25).toFixed(1) + ' yr</span>',
       d2r < 180 ? 's-warn' : 's-ok');
   }
 
@@ -12980,7 +12994,7 @@ function renderSmokeCard(states){
   // as diagnostic because it is the one most likely to trip on cooking -- which is exactly why
   // the siren and the hero chip both reject it.
   var tms = hccSmokeSib(states, base, 'binary_sensor', '_too_much_smoke');
-  if (tms) put('Excess smoke <span style="font-size:10px;color:var(--muted)">diagnostic</span>',
+  if (tms) put('Excess smoke <span style="font-size:11px;color:var(--muted)">diagnostic</span>',
                tms.state === 'on' ? 'Detected' : 'None', tms.state === 'on' ? 's-warn' : 's-ok');
 
   var hush = hccSmokeSib(states, base, 'binary_sensor', '_smoke_hushed');
@@ -13093,7 +13107,7 @@ function renderDoorsCard(states){
     var batTxt = '';
     if (bat && /^\d+$/.test(String(bat.state))){
       var lowFlag = (low && low.state === 'on') || (rlow && rlow.state === 'on');
-      batTxt = ' <span style="font-size:10px;color:' + (lowFlag ? 'var(--bad)' : 'var(--muted)') + '">'
+      batTxt = ' <span style="font-size:11px;color:' + (lowFlag ? 'var(--bad)' : 'var(--muted)') + '">'
              + (lowFlag ? '&#9888;&#65039; ' : '') + bat.state + '%</span>';
     }
     var since = '';
@@ -13108,7 +13122,7 @@ function renderDoorsCard(states){
     }
     rows += '<li><span class="sk">' + nm + batTxt + '</span>'
           + '<span class="sv"><span class="' + ((open || hccNoData(d)) ? 's-warn' : 's-ok') + '">' + (open ? 'OPEN' : hccNoData(d) ? 'NO DATA' : 'Closed') + '</span>'
-          + (since ? ' <span style="font-size:10px;color:var(--muted)">' + since + '</span>' : '')
+          + (since ? ' <span style="font-size:11px;color:var(--muted)">' + since + '</span>' : '')
           + '</span></li>';
   });
   if (list){ list.innerHTML = rows; list.style.display = ''; }
@@ -13640,7 +13654,7 @@ function loadLights(){
         var sw = states.filter(function(s){ return s.entity_id.indexOf('switch.') === 0; }).map(function(s){ return s.entity_id; });
         var li = states.filter(function(s){ return s.entity_id.indexOf('light.') === 0; }).map(function(s){ return s.entity_id; });
         hint.innerHTML = 'No <b>light.</b> or <b>switch.</b> devices found yet. Add a smart plug to Beehive and it shows up here automatically.'
-          + '<div style="margin-top:8px;font-size:10px;color:var(--dim);word-break:break-all;line-height:1.5">'
+          + '<div style="margin-top:8px;font-size:11px;color:var(--dim);word-break:break-all;line-height:1.5">'
           + '&#128269; Diagnostic &mdash; Beehive returned <b>' + states.length + '</b> entities.<br>'
           + 'switch.*: ' + (sw.length ? sw.join(', ') : '<i>none</i>') + '<br>'
           + 'light.*: ' + (li.length ? li.join(', ') : '<i>none</i>') + '</div>';
@@ -14544,14 +14558,14 @@ function loadUtilities() {
         + '</tr>';
     }
     el.style.display = '';
-    el.innerHTML = '<div style="font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:800;text-transform:uppercase;margin:0 0 6px;padding-top:8px;border-top:1px solid var(--border)">Billing History</div>'
+    el.innerHTML = '<div style="font-size:11px;letter-spacing:0.6px;color:var(--muted);font-weight:800;text-transform:uppercase;margin:0 0 6px;padding-top:8px;border-top:1px solid var(--border)">Billing History</div>'
       + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">'
       + '<thead><tr style="border-bottom:2px solid var(--border)">'
-      + '<th style="padding:4px 6px;font-size:10px;text-align:left;color:var(--muted)">Cycle</th>'
-      + '<th style="padding:4px 6px;font-size:10px;text-align:right;color:var(--muted)">Gal</th>'
-      + '<th style="padding:4px 6px;font-size:10px;text-align:right;color:var(--muted)">Water</th>'
-      + '<th style="padding:4px 6px;font-size:10px;text-align:right;color:var(--muted)">Sewer</th>'
-      + '<th style="padding:4px 6px;font-size:10px;text-align:right;color:var(--bad)">Irr. Waste</th>'
+      + '<th style="padding:4px 6px;font-size:11px;text-align:left;color:var(--muted)">Cycle</th>'
+      + '<th style="padding:4px 6px;font-size:11px;text-align:right;color:var(--muted)">Gal</th>'
+      + '<th style="padding:4px 6px;font-size:11px;text-align:right;color:var(--muted)">Water</th>'
+      + '<th style="padding:4px 6px;font-size:11px;text-align:right;color:var(--muted)">Sewer</th>'
+      + '<th style="padding:4px 6px;font-size:11px;text-align:right;color:var(--bad)">Irr. Waste</th>'
       + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
       + (totalWaste > 0 ? '<div style="margin-top:8px;padding:8px 10px;border-radius:var(--radius);background:rgba(255,98,98,.10);border:1px solid rgba(255,98,98,.25);font-size:12px;font-weight:700;color:var(--text)">Total sewer overcharge tracked: <span style="color:var(--bad)">' + fmt(totalWaste) + '</span></div>' : '');
   }
@@ -14817,7 +14831,7 @@ function loadUtilities() {
           var chip = document.getElementById('util-elec-chip');
           if (chip) { chip.textContent = 'LIVE'; chip.classList.remove('est'); chip.classList.add('live'); }
           var foot = document.getElementById('util-elec-foot');
-          if (foot) { foot.classList.remove('est'); foot.classList.add('live'); foot.innerHTML = '<span class="dot"></span> Today/Yesterday/Peak Hour live from SmartHub hourly statistics'; }
+          if (foot) { foot.classList.remove('est'); foot.classList.add('live'); foot.innerHTML = '<span class="dot"></span> Live from SmartHub, hour by hour'; }
         }
 
         renderElectricHistory(daily, todayKey, dayKeyOf);
@@ -14850,7 +14864,7 @@ function loadUtilities() {
           + '</tr>';
       }).join('');
       el.style.display = '';
-      el.innerHTML = '<div style="font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:800;text-transform:uppercase;margin:0 0 6px;padding-top:8px;border-top:1px solid var(--border)">Last 7 Days</div>'
+      el.innerHTML = '<div style="font-size:11px;letter-spacing:0.6px;color:var(--muted);font-weight:800;text-transform:uppercase;margin:0 0 6px;padding-top:8px;border-top:1px solid var(--border)">Last 7 Days</div>'
         + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tbody>' + barsHtml + '</tbody></table></div>';
     }
     // Fast synchronous estimate from the fixed weekly schedule -- used immediately so the
