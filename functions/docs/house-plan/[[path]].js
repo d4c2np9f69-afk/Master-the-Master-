@@ -14,19 +14,13 @@
 // real ones: Cloudflare applies _redirects to files a Function asks it for as well.
 import { FILES } from '../../../docs/house-plan/served.js';
 import { PAGES } from '../../../docs/new-look/pages.js';   // two new front pages to try: new-a and new-b
+import { getKV, mapKey, signedIn } from '../../api/_login.js';
 
 const PASS = '__Secure-hcc-map', GOOD_FOR = 10 * 60;   // seconds
 const BASE = '/docs/house-plan/';
 const HEAD = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin' };
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8' };
 const say = (o, status, more) => new Response(JSON.stringify(o), { status, headers: { ...HEAD, 'Content-Type': 'application/json', ...more } });
-
-const getKV = (env) => (env && (env.HCC_KV || env.MOWER_KV)) || null;
-async function logins(kv) {
-  const out = [];
-  for (const k of ['ctrl_token', 'mower_ctrl_token']) { const v = await kv.get(k); if (v && v.length >= 16) out.push(v); }
-  return out;
-}
 
 const bytes = (s) => new TextEncoder().encode(s);
 const key = (login, use) => crypto.subtle.importKey('raw', bytes(login), { name: 'HMAC', hash: 'SHA-256' }, false, [use]);
@@ -41,8 +35,8 @@ async function goodPass(kv, request) {
   const left = Number(m[1]) - Date.now() / 1000;
   if (left <= 0 || left > GOOD_FOR) return false;
   const sig = Uint8Array.from(m[2].match(/../g), (x) => parseInt(x, 16));
-  for (const l of await logins(kv)) if (await crypto.subtle.verify('HMAC', await key(l, 'verify'), sig, bytes('house-map ' + m[1]))) return true;
-  return false;
+  const k = await mapKey(kv);
+  return !!k && crypto.subtle.verify('HMAC', await key(k, 'verify'), sig, bytes('house-map ' + m[1]));
 }
 
 // The page somebody sees without a pass. In the app it is in the HMAP tab, so LOG IN opens the app's own login box.
@@ -86,8 +80,8 @@ async function answer({ request, env, params }) {
 
   if (request.method === 'POST' && !name) {
     const tok = request.headers.get('X-HCC-Ctrl');
-    if (typeof tok !== 'string' || tok.length < 16 || !(await logins(kv)).includes(tok)) return say({ error: 'family login required' }, 401);
-    return say({ ok: true, seconds: GOOD_FOR }, 200, { 'Set-Cookie': `${PASS}=${await makePass(tok)}; Max-Age=${GOOD_FOR}; Path=/docs/house-plan; Secure; HttpOnly; SameSite=Strict` });
+    if (!(await signedIn(kv, tok))) return say({ error: 'family login required' }, 401);
+    return say({ ok: true, seconds: GOOD_FOR }, 200, { 'Set-Cookie': `${PASS}=${await makePass(await mapKey(kv))}; Max-Age=${GOOD_FOR}; Path=/docs/house-plan; Secure; HttpOnly; SameSite=Strict` });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return say({ error: 'reading only' }, 405);
   // Its own files are named from the folder, so the address must end in a slash.

@@ -14,6 +14,7 @@
 //
 // Usage: node scripts/private-ids-render-test.js [--shots <dir>]
 const fs = require('fs');
+const pretend = require('./pretend-store.js');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { ORIGIN, fromDisk, watchLoads } = require('./lib/disk-origin');
@@ -46,7 +47,7 @@ const store = () => {
     'mow_trk:5': JSON.stringify({ pts: walk(60) }),
     sensor_log: JSON.stringify([{ date: '2026-11-04T20:48:30.000Z', hours: 8, battery: 12.9, lat: 10, lon: 20.5 }]),
   };
-  return { get: async (k) => (k in m ? m[k] : null), put: async () => { throw new Error('a page read must not write'); } };
+  return { m: { set: (k, v) => { m[k] = v; } }, get: async (k) => (k in m ? m[k] : null), put: async () => { throw new Error('a page read must not write'); } };
 };
 const STATES = [
   { entity_id: 'sensor.other_brand_range', state: '5', attributes: { vin: 'NOTTHISCAR0000000' } },
@@ -57,6 +58,7 @@ async function open(browser, api, { signedIn = false, noFunction = false, haDown
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
   const page = await ctx.newPage(), errors = [], hits = [], sent = [];
   const kv = store(), env = { MOWER_KV: kv, PRIVATE_IDS: JSON.stringify({ ford_vin: TRUCK, station: STATION }) };
+  const login = pretend.login(kv);
   page.on('pageerror', (e) => errors.push(e.message));
   if (signedIn) await page.addInitScript(([t]) => { if (window !== window.top) return; localStorage.setItem('ha_token', 'x'.repeat(40)); localStorage.setItem('ctrl_token', t); }, [FAMILY]);
   await page.route('**/*', async (rt) => {
@@ -75,7 +77,7 @@ async function open(browser, api, { signedIn = false, noFunction = false, haDown
     if (u.pathname === '/api/hours' && q.method() === 'GET') return real(api.hours);
     // Cloudflare answers a path with no function with the page itself and status 200.
     if (u.pathname === '/api/private') return noFunction ? rt.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!DOCTYPE html><title>app</title>' }) : real(api.priv);
-    if (u.pathname === '/api/auth') return J({ ok: true, ha_token: 'x'.repeat(40), ctrl_token: FAMILY });
+    if (u.pathname === '/api/auth') return rt.fulfill(login(q.postData()));
     if (u.pathname === '/api/ha') {
       if (haDown) return J({ error: 'down' }, 502);
       const p = u.searchParams.get('path') || '';
@@ -173,7 +175,7 @@ const n = (a, s) => a.hits.filter((h) => h === s).length;
       const a = await open(browser, api);
       await a.page.evaluate(() => { ['weather', 'yard'].forEach((i) => hccSection(i, null)); }); await a.page.waitForTimeout(900);
       const before = await a.read();
-      await a.page.evaluate(() => { document.getElementById('splashPass').value = 'not a real password'; splashLogin(); });
+      await a.page.evaluate(() => { splashLogin(); }); await pretend.type(a.page, '4071');
       await a.page.waitForFunction(() => (window._lastTrack || []).length === 60, { timeout: 10000 }).catch(() => {});
       await a.page.waitForTimeout(600);
       const s = await a.read();

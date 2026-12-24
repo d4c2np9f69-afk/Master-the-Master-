@@ -3,6 +3,8 @@
 // POST: controls thermostat — body: { email, password, action, heat_sp?, cool_sp?, value? }
 // Actions: set_sp, set_mode (heat/cool/auto/off), set_fan (on/auto)
 
+import { signedIn } from './_login.js';
+
 const CLIENT_ID = 'b335ca43-3bde-4406-b281-8816afb7cc91';
 const REDIRECT_URI = 'connecteddevicesjci.luxmobile://connecteddevicesjci/path';
 const SCOPE = 'https://connecteddevicesjci.onmicrosoft.com/mobile/user_impersonation https://connecteddevicesjci.onmicrosoft.com/mobile/read_write offline_access openid';
@@ -19,29 +21,13 @@ const MODE_MAP = { 0: 'off', 1: 'heat', 2: 'cool', 3: 'auto' };
 // gate an unauthenticated POST here changes the thermostat using Jeff's own
 // stored credentials. The LUX died in a power surge on 09-15 so there is no
 // device to act on today — but the ecobee replaces it, and the hole would have
-// been waiting when it did. Same pattern as hours.js / irrigation control.
-async function sha256Hex(s) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
+// been waiting when it did. The check itself is in _login.js, one for every
+// function. `password` in this body is the LUX one, so the family password is
+// not taken here; the app sends the key it got at login.
 async function ctrlAuthorised(env, body) {
-  const kv = env.HCC_KV || env.MOWER_KV || null;
-  if (!kv) return false;
-  const { password, token, ctrl_token } = body || {};
-  if (typeof token === 'string' && token) {
-    const want = await kv.get('mower_ctrl_token');
-    if (want && want.length >= 16 && token === want) return true;
-  }
-  if (typeof ctrl_token === 'string' && ctrl_token) {
-    const want = await kv.get('ctrl_token');
-    if (want && want.length >= 16 && ctrl_token === want) return true;
-  }
-  if (typeof password === 'string' && password) {
-    const stored = await kv.get('auth_hash');
-    if (stored && (await sha256Hex(password)) === stored) return true;
-  }
-  return false;
+  const { token, ctrl_token } = body || {};
+  // A store that does not answer is a "no", not an error page.
+  try { return await signedIn(getKV(env), ctrl_token) || await signedIn(getKV(env), token); } catch (_) { return false; }
 }
 const MODE_TO_INT = { off: 0, heat: 1, cool: 2, auto: 3 };
 

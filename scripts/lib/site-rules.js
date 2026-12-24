@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const REPO = path.join(__dirname, '..', '..');
 
 // The app, and nothing else. _redirects and _headers are read by Cloudflare and never served.
-const OPEN = [/^index\.html$/, /^manifest\.json$/, /^service-worker\.js$/, /^reset-login\.html$/, /^fonts\//, /^icons\//, /^images\//,
+const OPEN = [/^index\.html$/, /^manifest\.json$/, /^service-worker\.js$/, /^fonts\//, /^icons\//, /^images\//,
   /^_(redirects|headers)$/];
 const isOpen = (f) => OPEN.some((r) => r.test(f));
 const tracked = (repo) => execFileSync('git', ['ls-files', '-z'], { cwd: repo || REPO, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\0').filter(Boolean);

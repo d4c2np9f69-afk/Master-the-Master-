@@ -844,6 +844,19 @@ html.light .car-tabs{background:#fff}
 .jump-row::-webkit-scrollbar{display:none}
 .try-row{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:8px 8px 8px 14px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);font-size:15px}.try-row[hidden],.kiosk .try-row{display:none}
 .try-row b{flex:1}.try-row a{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:var(--card2);color:var(--text);font-weight:700;text-decoration:none}
+.fam-say{font-size:20px;font-weight:700;text-align:center;margin:6px 0 10px;color:var(--text)}
+.fam-msg{min-height:20px;text-align:center;margin:8px 0}
+.fam-dots{display:flex;justify-content:center;gap:18px;margin:12px 0}
+.fam-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--text);box-sizing:border-box}
+.fam-dots i.on{background:var(--text)}
+.fam-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:330px;margin:0 auto 14px}
+.fam-pad button{min-height:64px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--text);font-family:inherit;font-size:26px;font-weight:700;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.fam-pad button:active{background:var(--border)}
+.fam-pad button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.fam-big{text-align:center;margin:8px 0 12px}
+.fam-code{font-size:44px;letter-spacing:8px;white-space:nowrap;color:var(--text)}
+#famBox .btn-full+.btn-full{margin-top:10px}
+.fam-ask{border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin:10px 0}
 .jump-btn{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--text);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
 @media(min-width:768px){
   .jump-row{flex-wrap:wrap;margin:0 0 18px;padding:0;overflow:visible}
@@ -2019,10 +2032,6 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
 .splash-enter:active{border-color:rgba(212,175,55,.8);box-shadow:0 4px 30px rgba(0,0,0,.4),0 0 25px rgba(212,175,55,.2)}
 .splash-enter .chevron{font-size:1.1em}
 .splash-login-box{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(280px,80vw);pointer-events:auto}
-.splash-input{width:100%;box-sizing:border-box;padding:12px 16px;background:rgba(0,0,0,.5);border:1px solid rgba(221,182,106,.35);border-radius:10px;color:#EED39C;font-size:15px;font-family:inherit;text-align:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);outline:none}
-.splash-input::placeholder{color:rgba(238,211,156,.35)}
-.splash-input:focus{border-color:rgba(221,182,106,.7);box-shadow:0 0 12px rgba(212,175,55,.15)}
-.splash-login-msg{font-size:12px;min-height:18px;text-align:center}
 .splash-guest{font-size:clamp(12px,3vw,15px);color:rgba(238,211,156,.4);cursor:pointer;margin-top:16px;letter-spacing:.3px;pointer-events:auto;transition:color .2s}
 .splash-guest:hover{color:rgba(238,211,156,.7)}
 .splash-bottom{width:100%;flex-shrink:0}
@@ -2300,9 +2309,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     </div>
     <div class="splash-mid">
       <div class="splash-login-box" id="splashLoginBox">
-        <input id="splashPass" type="password" placeholder="Family password" class="splash-input" onkeydown="if(event.key==='Enter')splashLogin()">
         <button onclick="splashLogin()" class="splash-enter" style="width:100%;justify-content:center">LOG IN</button>
-        <div id="splashLoginMsg" class="splash-login-msg"></div>
       </div>
       <div class="splash-guest" onclick="dismissSplash()">Enter as Guest &#x203A;</div>
     </div>
@@ -2666,10 +2673,13 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     <!-- Token prompt — shown when Beehive online but no token yet -->
     <div id="haTokenPrompt" style="display:none;background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.25);border-radius:12px;padding:14px;margin-bottom:10px">
       <div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:6px">&#128273; Connect to Beehive</div>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Create a Long-Lived Token in Home Assistant to unlock cameras &amp; home status.</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Log in to see cameras &amp; home status.</div>
+      <button type="button" class="btn-full btn-green" onclick="famAsk(FAM_TITLE,'Log in to connect this device to the house.')">LOG IN</button>
+      <details style="margin-top:4px"><summary style="font-size:12px;color:var(--muted);cursor:pointer;min-height:40px;line-height:40px">Use a Home Assistant token instead</summary>
       <div style="font-size:11px;color:var(--muted);margin-bottom:8px">In Beehive: tap your username (bottom left) &rarr; Security &rarr; Long-Lived Access Tokens &rarr; Create Token &rarr; copy it</div>
       <input id="haTokenInput" type="password" placeholder="Paste token here&hellip;" class="minput" style="width:100%;box-sizing:border-box;border:1px solid rgba(212,175,55,.3);border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:8px;font-family:inherit">
       <button id="haTokenBtn" onclick="saveHaToken()" style="width:100%;padding:10px;background:linear-gradient(135deg,#5a3e00,#3a2800);border:1px solid rgba(212,175,55,.4);border-radius:8px;color:#f0d78c;font-size:11px;font-weight:800;letter-spacing:.5px;cursor:pointer">&#128275; CONNECT TO BEEHIVE</button>
+      </details>
       <div id="haTokenStatus" style="font-size:11px;text-align:center;margin-top:8px;min-height:16px"></div>
     </div>
 
@@ -3207,6 +3217,10 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
         <button type="button" class="hive-chip" id="projFilesBtn" onclick="projFiles()" title="The project's documents and scripts (family login)">
           <span class="hive-chip-icon">&#128193;</span>
           <span class="hive-chip-lbl">PROJECT FILES</span>
+        </button>
+        <button type="button" class="hive-chip" id="famLoginBtn" onclick="famHome()" title="Log in, let a device in, or change the PIN">
+          <span class="hive-chip-icon">&#128274;</span>
+          <span class="hive-chip-lbl">FAMILY LOGIN</span>
         </button>
         <div class="hive-chip hc-voice" onclick="hiveShowVoice()" title="Alexa voice skills">
           <span class="hive-chip-icon">&#128266;</span>
@@ -9044,75 +9058,173 @@ function dismissSplash(){
   setTimeout(function(){ el.remove(); }, 600);
   try{ sessionStorage.setItem('hcc_splash','1'); }catch(e){}
 }
-// The one place a family password is sent. Used by the first screen and by the FAMILY LOGIN popup.
-//   -> { ok:true } with this device's two tokens saved, or { ok:false, say:'what to show' }
-function famLogin(pw){
-  return fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})})
-    .then(function(r){return r.json().then(function(d){return {status:r.status,d:d};});})
-    .then(function(a){
-      var d=a.d;
-      if(d.ok&&d.ha_token){
-        safeSetItem('ha_token',d.ha_token);
-        // #184: the control token proves this device's owner typed the family
-        // password. /api/climate POST and /api/irrigation/control demand it.
-        if(d.ctrl_token){ safeSetItem('ctrl_token',d.ctrl_token); }
-        signedOutNote(false);
-        return {ok:true};
-      }
-      return {ok:false,say:d.error==='not_setup'?'Login not set up yet':d.error==='sign_ins_paused'?'New sign-ins are paused. Ask Jeff.':a.status===401?'Wrong password':'Login is not answering. Try again.'};
-    })
-    .catch(function(){ return {ok:false,say:'Connection error \u2014 try again'}; });
-}
 // Everything that was waiting for a login.
 function famLoaded(){
+  var box=document.getElementById('haTokenPrompt'); if(box) box.style.display='none';
   checkBeehive(false);loadCameras();loadHomeStatus();loadUtilities();loadGuardian();loadLights();loadGarage();loadMail();loadVacuum();loadClock();loadHouseExtras();loadCar();acctRefreshStatus();
   PRIV=null;privLoad();mowerSync(false);
 }
-// FAMILY LOGIN in a popup, for a device that is past the first screen. `then` runs once it is in.
-var FAM_THEN=null;
-function famAsk(title,why,then){
-  FAM_THEN=then||null;
-  grdShow(title,'<p class="pf-note">'+why+'</p>'
-    +'<input id="famPass" class="acct-input" type="password" autocomplete="current-password" placeholder="Family password" aria-label="Family password" style="min-height:44px" onkeydown="if(event.key===\'Enter\')famGo()">'
-    +'<button type="button" id="famBtn" class="btn-full btn-green" onclick="famGo()">LOG IN</button>'
-    +'<div id="famMsg" role="status" class="pf-note" style="margin-top:10px"></div>');
-}
-function famGo(){
-  var inp=document.getElementById('famPass'),btn=document.getElementById('famBtn'),msg=document.getElementById('famMsg');
-  if(!inp||!btn||btn.disabled) return;
-  if(!inp.value.trim()){ msg.style.color='var(--bad)'; msg.textContent='Enter the family password'; return; }
-  btn.disabled=true; btn.textContent='CHECKING\u2026';
-  famLogin(inp.value.trim()).then(function(res){
-    if(!res.ok){ msg.style.color='var(--bad)'; msg.textContent=res.say; btn.disabled=false; btn.textContent='LOG IN'; return; }
-    famLoaded();
-    var next=FAM_THEN; FAM_THEN=null;
-    if(next) next(); else grdClose();
+// FAMILY LOGIN, one popup, the same steps on a phone, a tablet, a computer and the TV: type the 4-digit PIN, wait for an OK
+// from a device that is already in, and stay in. How it works is at the top of functions/api/_login.js. `then` runs once
+// this device is in.
+var FAM_TITLE='&#128274; Family Login', FAM_THEN=null, FAM_TIMER=null;
+// This device's own key, made here once: "d.<number>.<secret>". The number is made from the secret and is no secret.
+function famKey(){
+  var k=localStorage.getItem('fam_key');
+  if(/^d\.[2-9A-HJKMNP-TV-X]{12}\.[0-9a-f]{64}$/.test(k||'')) return Promise.resolve(k);
+  var s=Array.from(crypto.getRandomValues(new Uint8Array(32))).map(function(x){ return ('0'+x.toString(16)).slice(-2); }).join('');
+  return crypto.subtle.digest('SHA-256',new TextEncoder().encode('hcc-phone '+s)).then(function(d){
+    k='d.'+Array.from(new Uint8Array(d).slice(0,12)).map(function(x){ return '23456789ABCDEFGHJKMNPQRSTVWX'[x%28]; }).join('')+'.'+s;
+    safeSetItem('fam_key',k); return k;
   });
 }
-
-function splashLogin(){
-  var inp=document.getElementById('splashPass');
-  var msg=document.getElementById('splashLoginMsg');
-  if(!inp||!inp.value.trim()){if(msg){msg.style.color='#ff6262';msg.textContent='Enter the family password';}return;}
-  var btn=document.querySelector('#splashLoginBox .splash-enter');
-  if(btn){btn.textContent='Checking…';btn.style.opacity='.6';btn.style.pointerEvents='none';}
-  famLogin(inp.value.trim())
-    .then(function(res){
-      if(res.ok){
-        localStorage.setItem('hcc_theme','dark');
-        document.documentElement.classList.remove('light');
-        syncThemeBtn();
-        if(msg){msg.style.color='#22c55e';msg.textContent='Welcome home!';}
-        setTimeout(function(){
-          dismissSplash();
-          famLoaded();
-        },600);
-      } else {
-        if(msg){msg.style.color='#ff6262';msg.textContent=res.say;}
-        if(btn){btn.textContent='LOG IN';btn.style.opacity='1';btn.style.pointerEvents='';}
-      }
-    });
+function famName(){
+  var u=navigator.userAgent;
+  return /iPhone/.test(u)?'iPhone':/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/\bTV\b|AFT|BRAVIA|SMART-TV/i.test(u)?'TV':/Android/.test(u)?(/Mobile/.test(u)?'Android phone':'Android tablet'):/Windows/.test(u)?'Windows PC':/Macintosh/.test(u)?'Mac':'Device';
 }
+//   -> the site's answer with its status, or { status:0 } when there was none
+function famCall(action,more){
+  return famKey().then(function(k){
+    return fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({action:action,key:k},more))});
+  }).then(function(r){ return r.json().then(function(d){ d.status=r.status; return d; }); }).catch(function(){ return {status:0}; });
+}
+function famBody(html){ var b=document.getElementById('famBox'); if(b) b.innerHTML=html; return b; }
+function famSay(text,ok){ var m=document.getElementById('famMsg'); if(m){ m.style.color=ok?'var(--ok)':'var(--bad)'; m.textContent=text; } }
+// The three digits both screens show, so the right device gets the OK. Made from the device's number.
+function famCode(n){ var v=0; for(var i=0;i<4;i++) v=v*28+'23456789ABCDEFGHJKMNPQRSTVWX'.indexOf(n[i]); return '<b class="fam-code">'+('00'+v%1000).slice(-3)+'</b>'; }
+function famOpen(){ var b=document.getElementById('famBox'), m=document.getElementById('grdModal'); return !!b&&m.classList.contains('show')&&!document.hidden; }
+function famLater(f,tries){ clearTimeout(FAM_TIMER); if(tries>0) FAM_TIMER=setTimeout(function(){ if(document.getElementById('famBox')&&document.getElementById('grdModal').classList.contains('show')) famOpen()?f(tries-1):famLater(f,tries); },7000); }
+
+function famAsk(title,why,then){
+  FAM_THEN=then||null;
+  grdShow(title,(why?'<p class="pf-note" id="famWhy">'+why+'</p>':'')+'<div id="famBox"><p class="pf-note">One moment…</p></div>');
+  famLook();
+}
+function famHome(){ famAsk(FAM_TITLE,'',null); }
+function famLook(){
+  return famCall('here').then(function(d){
+    if(d.error==='not_let_in') return d.first?famChoose(true,true):famPin(true);
+    if(d.state==='pin') return famPin(false);
+    if(d.state==='choose') return famChoose(true,false);
+    if(d.state==='in') return famIn(false);
+    famBody('<p class="pf-note" id="famMsg" role="status" style="color:var(--bad)">The login is not answering.</p><button type="button" id="famBtn" class="btn-full btn-green" onclick="famLook()">TRY AGAIN</button>');
+  });
+}
+// 1. The number pad: tap, mouse, number keys, or a TV remote's arrows. The fourth digit sends it, there is no button to find.
+var FAM_PAD=null;
+function famPad(say,why,done,back){
+  FAM_PAD={pin:'',done:done};
+  famBody('<p class="fam-say" id="famSay">'+say+'</p><div class="fam-dots" id="famDots" role="img" aria-label="0 of 4 digits"><i></i><i></i><i></i><i></i></div><div id="famMsg" role="status" class="pf-note fam-msg">'+(why||'')+'</div>'
+    +'<div class="fam-pad" id="famPad">'+['1','2','3','4','5','6','7','8','9','','0','DEL'].map(function(k){ return k?'<button type="button" data-k="'+k+'" onclick="famKeyed(\''+k+'\')"'+(k==='DEL'?' aria-label="Delete the last digit"':'')+'>'+(k==='DEL'?'&#9003;':k)+'</button>':'<span></span>'; }).join('')+'</div>'
+    +(back?'<button type="button" class="btn-full btn-gray" onclick="famLook()">BACK</button>':''));
+  var five=document.querySelector('#famPad [data-k="5"]'); if(five) five.focus({preventScroll:true});
+}
+function famKeyed(k){
+  var p=FAM_PAD, dots=document.getElementById('famDots'); if(!p||!dots||p.pin.length>3) return;
+  p.pin=k==='DEL'?p.pin.slice(0,-1):p.pin+k; if(k!=='DEL') document.getElementById('famMsg').textContent='';
+  for(var i=0;i<4;i++) dots.children[i].className=i<p.pin.length?'on':''; dots.setAttribute('aria-label',p.pin.length+' of 4 digits');
+  if(p.pin.length===4) setTimeout(function(){ if(FAM_PAD===p) p.done(p.pin); },150);
+}
+document.addEventListener('keydown',function(e){
+  var pad=document.getElementById('famPad'), m=document.getElementById('grdModal'); if(!pad||!m.classList.contains('show')||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(/^[0-9]$/.test(e.key)){ e.preventDefault(); return famKeyed(e.key); }
+  if(e.key==='Backspace'||e.key==='Delete'){ e.preventDefault(); return famKeyed('DEL'); }
+  var step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3}[e.key]; if(!step) return;
+  var all=Array.from(pad.children), at=all.indexOf(document.activeElement); if(at<0) return;
+  var to=at+step; if(to===9) to=step===3?10:step===1?10:8;   // the empty corner beside the 0
+  if(!all[to]||(Math.abs(step)===1&&Math.floor(to/3)!==Math.floor(at/3))) return;   // off the edge: the page's own buttons
+  e.preventDefault(); all[to].focus();
+});
+function famPin(asks,why){ famPad('Family PIN',why,function(pin){ asks?famWait(pin,'pin',80):famSend('pin',pin); }); }
+// first: nobody has chosen a PIN yet, or this device was let in to choose a new one. asks: it still needs the OK.
+function famChoose(first,asks,why){
+  famPad(first?'Choose the family\u2019s PIN':'New PIN',why,function(pin){
+    famPad('The same PIN again','',function(again){
+      if(again!==pin) return famChoose(first,asks,'The two were not the same. Start again.');
+      asks?famWait(pin,'set_pin',80):famSend('set_pin',pin);
+    },!first);
+  },!first);
+}
+// 2. Waiting for an OK. The same screen whether the PIN was right or wrong: the site does not look at it before the OK.
+function famWait(pin,action,tries){
+  FAM_PAD=null;
+  return famKey().then(function(k){
+    if(!document.getElementById('famWait')) famBody('<p class="fam-say" id="famWait">Waiting for an OK</p><div class="fam-big">'+famCode(k.split('.')[1])+'</div>'
+      +(action==='set_pin'?'<p class="pf-note" style="text-align:center">The first device gets its OK from the house computer. Tell Claude these three digits.</p>'
+        :'<p class="pf-note" style="text-align:center">On a device that is already in, open <b>301 GUARDIAN &rsaquo; FAMILY LOGIN</b> and tap <b>LET THIS DEVICE IN</b> next to the same three digits.</p>')
+      +'<div id="famMsg" role="status" class="pf-note fam-msg">This goes on by itself. It can take a minute or two.</div>');
+    return famCall('ask',{name:famName()});
+  }).then(function(d){
+    if(d.error==='too_many_ask') famSay('Too many devices are waiting. Trying again.'); else if(!d.status) famSay('The login is not answering. Trying again.'); else famSay('This goes on by itself. It can take a minute or two.',true);
+    famLater(function(left){ famCall('here').then(function(h){
+      if(h.state==='in') return famIn(true);
+      if(h.state==='pin'&&action==='pin'||h.state==='choose'&&action==='set_pin') return famSend(action,pin);
+      if(h.state) return famLook();
+      if(left) famWait(pin,action,left); else famLook();
+    }); },tries);
+  });
+}
+function famSend(action,pin){
+  FAM_PAD=null; famSay('One moment\u2026',true);
+  famCall(action,{pin:pin}).then(function(d){
+    if(d.state==='in') return famSure(action==='set_pin',15);
+    if(d.error==='not_let_in'&&action==='pin') return famWait(pin,action,80);
+    if(d.error==='not_let_in'||d.error==='choose_pin') return famLook();
+    var min=Math.ceil((d.wait||60)/60), why=d.error==='wrong_pin'?'Wrong PIN.'+(d.left<=5?' '+d.left+' more and this device needs a new OK.':''):d.error==='too_many'?'Too many wrong tries. Try again in '+(min===1?'a minute':min+' minutes')+'.':'The login is not answering. Try again.';
+    if(action==='pin') famPin(false,why); else famChoose(true,false,why);
+    famSay(why);
+  });
+}
+// The store can take up to a minute to show what was just saved. The page goes on once it does.
+function famSure(saved,tries){
+  famCall('here').then(function(h){ if(h.state==='in'||!tries) return famIn(true,saved); famSay('The PIN is right. Almost there\u2026',true); setTimeout(function(){ famSure(saved,tries-1); },5000); });
+}
+// 3. In. The key goes where the page has always looked for its two tokens; the site turns it into the house token.
+function famIn(fresh,saved){
+  return famKey().then(function(k){
+    if(localStorage.getItem('ha_token')!==k||localStorage.getItem('ctrl_token')!==k){ safeSetItem('ha_token',k); safeSetItem('ctrl_token',k); fresh=true; }
+    if(fresh){ var row=document.getElementById('tryRow'); if(row&&!document.documentElement.classList.contains('kiosk')) row.hidden=false; signedOutNote(false,true); signedOutNote(false); famLoaded(); }
+    var next=FAM_THEN; FAM_THEN=null; if(next) return next();
+    famBody('<ul class="spec-list"><li><span class="sk">This device</span><span class="sv" id="famState" style="color:var(--ok)">In</span></li></ul><div id="famMsg" role="status" class="pf-note"></div><div id="famAsks"></div><div id="famDevs"></div>'
+      +'<button type="button" class="btn-full btn-gray" onclick="famChoose(false,false)">CHANGE THE PIN</button><button type="button" class="btn-full btn-gray" onclick="famLeave()">LOG OUT ON THIS DEVICE</button>');
+    if(saved) famSay('The PIN is saved, and this device is in.',true);
+    return famList(80);
+  });
+}
+var FAM_SURE='', FAM_DID={};   // what was just tapped here: the list can be a minute behind
+function famList(tries){
+  return famCall('family').then(function(d){
+    var asks=document.getElementById('famAsks'), devs=document.getElementById('famDevs'); if(!asks) return;
+    if(d.error==='not_let_in') return famLook();
+    if(!d.devices){ famSay('The login is not answering. Trying again.'); return famLater(famList,tries); }
+    var row=function(x,btns){ return '<div class="hs-row" style="gap:10px;flex-wrap:wrap"><span class="hs-label">'+escHtml(x.name||'Device')+'</span>'+btns+'</div>'; }, tap=function(what,x,t,c){ return '<button type="button" class="'+(c||'jump-btn')+'" onclick="famDo(\''+what+'\',\''+x.number+'\')">'+t+'</button>'; };
+    var known=function(x){ return /^[0-9A-Z]{12}$/.test(x.number); }; d.asks=d.asks.filter(function(x){ return known(x)&&!FAM_DID[x.number]; }); d.devices=d.devices.filter(function(x){ return known(x)&&FAM_DID[x.number]!=='remove'; });
+    asks.innerHTML=d.asks.length?d.asks.map(function(x){ return '<div class="fam-ask"><p class="fam-say">'+escHtml(x.name||'Device')+' wants in</p><div class="fam-big">'+famCode(x.number)+'</div><p class="pf-note" style="text-align:center">Only if that device shows the same three digits.</p>'+tap('let_in',x,'LET THIS DEVICE IN','btn-full btn-green')+tap('refuse',x,'NO','btn-full btn-gray')+'</div>'; }).join('')
+      :'<p class="pf-note">To add a device, open loewenhome.com on it, tap LOG IN and type the PIN. It shows up here by itself.</p>';
+    devs.innerHTML='<p class="pf-note"><b>Devices</b></p>'+d.devices.sort(function(a,b){ return b.me-a.me||b.since-a.since; }).map(function(x){
+      return row(x,'<span class="hs-val" style="text-align:right">'+(x.me?'this one':x.in?'since '+new Date(x.since*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Chicago'}):'PIN not typed yet')+'</span>'+(x.me?'':tap('remove',x,FAM_SURE===x.number?'TAP AGAIN':'REMOVE'))); }).join('');
+    famLater(famList,tries);
+  });
+}
+function famDo(what,number){
+  if(what==='remove'&&FAM_SURE!==number){ FAM_SURE=number; setTimeout(function(){ if(FAM_SURE===number) FAM_SURE=''; },8000); return famList(80); }
+  FAM_SURE='';
+  famCall(what,{number:number}).then(function(d){
+    famSay(!d.ok?'That did not work. Try again.':what==='let_in'?'Let in. It goes on by itself, in a minute or two.':what==='remove'?'Removed. It is out in about two minutes.':'Refused.',d.ok);
+    if(d.ok){ FAM_DID[number]=what; setTimeout(function(){ delete FAM_DID[number]; },120000); famList(80); }
+  });
+}
+function famLeave(){
+  famCall('leave').then(function(d){
+    if(!d.ok) return famSay('The login is not answering. Try again.');
+    localStorage.removeItem('ha_token'); localStorage.removeItem('ctrl_token');
+    try{ sessionStorage.removeItem('hcc_splash'); }catch(e){}
+    location.reload();
+  });
+}
+// The first screen's LOG IN: the same popup, on top of the page.
+function splashLogin(){ var el=document.getElementById('splashScreen'); if(el) el.style.transition='none';   // gone at once: no fading words over the number pad
+  dismissSplash(); famAsk(FAM_TITLE,'',grdClose); }
 function splashStatus(){
   fetch('/api/weather',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(w){
     if(w&&w.temp!=null){var c=document.getElementById('splClimate');if(c)c.textContent=Math.round(w.temp)+'°F';}
@@ -9144,10 +9256,7 @@ function splashStatus(){
 (function(){
   var el=document.getElementById('splashScreen');
   if(!el) return;
-  if(sessionStorage.getItem('hcc_relogin')){   // LOG IN AGAIN was tapped, maybe with a house key that still works
-    sessionStorage.removeItem('hcc_relogin');
-    splashStatus();
-  } else if(sessionStorage.getItem('hcc_splash')){
+  if(sessionStorage.getItem('hcc_splash')){
     el.remove();
   } else if(localStorage.getItem('ha_token')){
     el.remove();
@@ -9330,10 +9439,13 @@ setInterval(loadAlerts, 5*60*1000);
 
   window.mowerSync = function(manual){
     if(manual) setMsg('Syncing\u2026');
+    var sentKey=getCtrlToken();
     fetch(MOWER_ENDPOINT, {cache:'no-store', headers:ctrlHeaders()})
       .then(function(r){ return r.json(); })
       .then(function(d){
         if(!d || d.ok===false || d.error) throw new Error('no reading in the reply');   // an error is not a reading
+        // The one call every device makes on its own with its control key: the server says when it refused it.
+        if(sentKey===getCtrlToken()) signedOutNote(d.key_refused===true, true);
         var isStub = (d.source === 'stub');
         var isHeartbeat = (d.source === 'heartbeat' || d.engine_running === false);
         // 2026-12-10 FAKE-GREEN FIX: everything below is the LAST payload the server stored.
@@ -10696,6 +10808,10 @@ function invWhere() {   // -> Promise<{home, known, down}>, cached 2 min
 function invAutoOpen() {   // the tab was TAPPED: at home, go straight into Homebox
   invWhere().then(function(w){ var sec = document.getElementById('section-inv'); if (w.home && !w.down && sec && sec.classList.contains('active')) location.assign(HOMEBOX_URL); });
 }
+function invLogin(why) {   // no login on this device, or one that no longer counts: say so, and offer it right here
+  document.getElementById('invSum').textContent = why;
+  document.getElementById('invList').innerHTML = '<button type="button" id="invLoginBtn" class="btn-full btn-green" onclick="famAsk(FAM_TITLE,\'Log in to see the saved inventory.\',function(){grdClose();invOpen();})">LOG IN</button>';
+}
 function invOpen() {
   window.scrollTo(0, 0);
   var where = document.getElementById('invWhere');
@@ -10710,16 +10826,19 @@ function invOpen() {
   });
   if (window._invItems) { invRender(); return; }
   var tok = getCtrlToken();
-  if (!tok) { document.getElementById('invSum').textContent = 'Log in to the app on this device to see the saved copy.'; return; }
-  document.getElementById('invSum').textContent = 'Loading the saved copy…';
+  if (!tok) { invLogin('Log in on this device to see the saved copy.'); return; }
+  document.getElementById('invSum').textContent = 'Loading the saved copy…'; document.getElementById('invList').innerHTML = '';
   fetch('/api/inventory', { headers: { 'X-HCC-Ctrl': tok }, cache: 'no-store' })
-    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(r){ if (r.status === 401) throw new Error('login'); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(d){
       var it = d && d.items; it = Array.isArray(it) ? it : Object.keys(it || {}).map(function(k){ var o = it[k]; if (o && !o.id) o.id = k; return o; });
       window._invItems = it.filter(function(o){ return o && !o.archived; });
       window._invUpdated = (d && d.updated) || null; invRender();
     })
-    .catch(function(e){ document.getElementById('invSum').textContent = 'Could not load the saved copy (' + e.message + ').'; });
+    .catch(function(e){
+      if (e.message === 'login') { invLogin('This device has to log in again to see the saved copy.'); return; }
+      document.getElementById('invSum').textContent = 'Could not load the saved copy (' + e.message + ').';
+    });
 }
 function invRender() {
   var items = window._invItems; if (!items) return;
@@ -12380,20 +12499,25 @@ function houseRefused(token) {
       });
   }, 4000);
 }
-function signedOutNote(on) {
-  houseRefused.sure = on;
-  // Logged in before 2026-09-15 = a house key and no control key. The comment at getCtrlToken() said such a device logs
-  // in once more, but nothing ever asked it to: it said "Command failed: unauthorized" for good.
-  var noKey = !!getHaToken() && !getCtrlToken();
+// Logged in before 2026-09-15 = a house key and no control key. The device can look, but not steer.
+function noCtrlKey() { return !!getHaToken() && !getCtrlToken(); }
+// Three reasons to log in again: the house refuses its key (nothing works), the site refuses the control key (right
+// after the earlier login ended, or when this device was removed), or there never was a control key. signedOutNote(on) is about the first,
+// signedOutNote(on, true) about the second, and each call looks at the third.
+function signedOutNote(on, key) {
+  if (key) signedOutNote.key = on; else houseRefused.sure = on;
   var el = document.getElementById('signedOutNote'); if (!el) return;
-  el.style.display = on || noKey ? 'flex' : 'none';
-  document.getElementById('signedOutWhy').textContent = on ? "The house no longer accepts this device's sign-in."
+  el.style.display = houseRefused.sure || signedOutNote.key || noCtrlKey() ? 'flex' : 'none';
+  document.getElementById('signedOutWhy').textContent = houseRefused.sure ? "The house no longer accepts this device's sign-in."
+    : signedOutNote.key ? 'The login is new. This device has to be let in once.'
     : 'Log in once more on this device for the thermostat, the sprinklers and the parts list.';
 }
 function signInAgain() {
-  // Only a key the house refuses is thrown away. One that works stays, so a login that fails costs nothing.
-  if (houseRefused.sure) { localStorage.removeItem('ha_token'); localStorage.removeItem('ctrl_token'); }
-  try { sessionStorage.removeItem('hcc_splash'); sessionStorage.setItem('hcc_relogin', '1'); } catch (e) {}
+  // Only a key the house refuses is thrown away. One that works stays, and the box opens on top of the page, so a
+  // login that fails costs nothing.
+  if (!houseRefused.sure) { famAsk(FAM_TITLE, ''); return; }
+  localStorage.removeItem('ha_token'); localStorage.removeItem('ctrl_token');
+  try { sessionStorage.removeItem('hcc_splash'); } catch (e) {}
   location.reload();
 }
 signedOutNote(false);

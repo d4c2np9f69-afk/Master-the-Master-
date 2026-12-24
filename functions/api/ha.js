@@ -8,9 +8,11 @@
 // request to the Nabu Casa remote URL from the edge — no CORS, no mixed content, and a
 // generous server-side timeout instead of a fragile browser one.
 //
-// The token is NOT stored here — the browser passes it per-request (same-origin, https) and
-// we relay it. To avoid being an open proxy, we only forward to Jeff's Nabu Casa host and
+// A device sends its own key (functions/api/_login.js) and houseAuth() puts the house token in its
+// place, so the token never reaches the device. A house token sent as such is passed on as it is. To avoid being an open proxy, we only forward to Jeff's Nabu Casa host and
 // only to /api/ paths.
+
+import { getKV, houseAuth } from './_login.js';
 
 const ALLOWED_HOSTS = ['kmtpozwheqwww9t5uxhhvzzso1tvagro.ui.nabu.casa'];
 const DEFAULT_BASE = 'https://kmtpozwheqwww9t5uxhhvzzso1tvagro.ui.nabu.casa';
@@ -34,7 +36,10 @@ export async function onRequest(context) {
   if (!ALLOWED_HOSTS.includes(target.hostname)) target = new URL(DEFAULT_BASE);
 
   const fwdHeaders = {};
-  const auth = request.headers.get('Authorization');
+  let auth;
+  try { auth = await houseAuth(getKV(context.env), request.headers.get('Authorization')); }
+  catch (_) { return Response.json({ error: 'login_store_down' }, { status: 503 }); }
+  if (auth === null && request.headers.get('Authorization')) return Response.json({ message: 'this device is not let in' }, { status: 401 });
   if (auth) fwdHeaders['Authorization'] = auth;
 
   const init = { method: request.method, headers: fwdHeaders };

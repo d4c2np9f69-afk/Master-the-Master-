@@ -30,7 +30,8 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail) => { if (ok) { pass++; console.log('  ok   ' + name); } else { fail++; console.log('  FAIL ' + name + (detail !== undefined ? '  -> ' + String(detail).slice(0, 400) : '')); } };
 const some = (a) => a.length + (a.length ? ': ' + a.slice(0, 5).join('  ') : '');
 
-const FAMILY = 'test-family-login-0123456789', MAINT = 'test-maintenance-0123456789', HOUSE = 'test-home-assistant-token-0123456789', PW = 'made-up-for-this-test';
+const pretend = require('./pretend-store.js');
+const FAMILY = 'test-family-login-0123456789', MAINT = 'test-maintenance-0123456789', HOUSE = 'test-home-assistant-token-0123456789', PW = '4071';
 const enc = (n) => n.split('/').map(encodeURIComponent).join('/');
 const ask = (n) => '/api/files' + (n ? '?p=' + enc(n) : '');
 const as = (t) => ({ headers: { 'X-HCC-Ctrl': t } });
@@ -218,7 +219,7 @@ async function browserPart(kv, names, last) {
   const BOX = '/opt/node22/lib/node_modules/playwright', EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
   let chromium; try { ({ chromium } = require(BOX)); } catch (_) { ({ chromium } = require('playwright')); }
   const site = makeSite({ repo: REPO, kv });
-  const signIn = (b) => { const good = JSON.parse(b || '{}').password === PW; return { status: good ? 200 : 401, contentType: 'application/json', body: JSON.stringify(good ? { ok: true, ha_token: HOUSE, ctrl_token: kv.m.get('ctrl_token') } : { error: 'invalid' }) }; };
+  const signIn = pretend.login(kv);
   const as_is = new Set(read().list.files.filter((f) => f[5] === '' || f[5] === 'zipped').map((f) => f[0])), pick = (re, max) => names.filter((n) => as_is.has(n) && re.test(n) && last.get(n).length < max).sort((a, b) => a.length - b.length)[0];
   const MD = pick(/^docs\/[^/]+\.md$/, 40000), HTML = pick(/^docs\/(?!house-plan\/).*\.html$/, 400000), PIC = pick(/^docs\/.*\.(jpg|png)$/, 3e6), PDF = pick(/^docs\/.*\.pdf$/, 3e6), SHEET = pick(/\.xlsx$/, 3e6);
   const by = (re) => read().list.files.filter((f) => re.test(f[5])).sort((a, b) => a[4] - b[4])[0][0], MASKED = by(/^blanked/), SMALL = by(/^smaller$/);
@@ -252,9 +253,9 @@ async function browserPart(kv, names, last) {
       await btn.click(); await page.waitForTimeout(200);
       check('signed out it asks for the login, and asks the server for nothing', /Log in to see the project files/.test(await body().textContent()) && files() === 0, files());
       await shot('login');
-      await page.fill('#famPass', 'not the one'); await page.click('#famBtn'); await page.waitForTimeout(400);
-      check('a wrong password says so and opens nothing', /Wrong password/.test(await page.textContent('#famMsg')) && files() === 0, await page.textContent('#famMsg'));
-      await page.fill('#famPass', PW); await page.click('#famBtn'); await page.waitForSelector('#grdModalBody .pf-row', { timeout: 8000 });
+      signIn.out(); await pretend.type(page, '1111'); await page.waitForTimeout(400);
+      check('a wrong PIN says so and opens nothing', /Wrong PIN/.test(await page.textContent('#famMsg')) && files() === 0, await page.textContent('#famMsg'));
+      await pretend.type(page, PW); await page.waitForSelector('#grdModalBody .pf-row', { timeout: 8000 });
       check('the right one opens the list, by folder', (await row('docs').count()) === 1 && (await row('scripts').count()) === 1);
       await shot('list');
       const small = await page.evaluate(() => [...document.querySelectorAll('#grdModalBody .pf-row, #grdModalBody button')].filter((e) => e.getBoundingClientRect().height < 40).length);
@@ -280,13 +281,13 @@ async function browserPart(kv, names, last) {
       await go(PIC); check('a picture shows', await page.evaluate(() => { const i = document.querySelector('#pfView img'); return i.complete && i.naturalWidth > 20 && i.getBoundingClientRect().width <= innerWidth; }), PIC); await shot('picture');
       await go(PDF); check('a PDF opens in the box', await page.evaluate(() => /^blob:/.test(document.querySelector('#pfView iframe').src)), PDF); await shot('pdf');
 
-      kv.m.set('ctrl_token', 'changed-' + FAMILY);                   // the login was changed somewhere else
-      await page.evaluate(() => projDir('')); await row('docs').click(); await page.locator('#grdModalBody .pf-row[data-p="' + MD + '"]').click(); await page.waitForSelector('#famPass', { timeout: 8000 });
-      check('after the login was changed elsewhere it asks again', /Log in to see the project files/.test(await body().textContent()));
-      await page.fill('#famPass', PW); await page.click('#famBtn'); await page.waitForSelector('#pfView pre', { timeout: 8000 });
+      signIn.out();                                                    // the device was removed somewhere else
+      await page.evaluate(() => projDir('')); await row('docs').click(); await page.locator('#grdModalBody .pf-row[data-p="' + MD + '"]').click(); await page.waitForSelector('#famPad', { timeout: 8000 });
+      check('after the device was removed elsewhere it asks again', /Log in to see the project files/.test(await body().textContent()));
+      await pretend.type(page, PW); await page.waitForSelector('#pfView pre', { timeout: 8000 });
       check('and then carries on with the same file', (await page.evaluate(() => document.querySelector('#pfView pre').textContent.length)) > 50);
-      kv.m.set('ctrl_token', FAMILY); await page.evaluate((t) => localStorage.setItem('ctrl_token', t), FAMILY);
-      check('the login and the password are never in an address', !asked.some((a) => a.includes(FAMILY) || a.includes(PW) || /token|password/i.test(a)), asked.filter((a) => /token|password/i.test(a)).join(' '));
+      const mine = await page.evaluate(() => localStorage.getItem('ctrl_token'));
+      check('the login is never in an address', !asked.some((a) => a.includes(mine) || a.includes(FAMILY) || /token|password/i.test(a)), asked.filter((a) => /token|password/i.test(a)).join(' '));
       check('no new window, and no page errors', !(await page.evaluate(() => window.__opened)) && errors.length === 0, errors.join(' | '));
       await page.evaluate(() => grdClose());
       await page.evaluate(() => hccSection('car', null)); await page.waitForTimeout(700); const priv = await page.evaluate(() => [...document.querySelectorAll('[data-priv]')].map((e) => e.textContent));
@@ -297,9 +298,9 @@ async function browserPart(kv, names, last) {
       await page.evaluate(() => hccSection('hmap', document.getElementById('snav-hmap')));
       check('HMAP, signed in: the map opens by itself', await until(() => !!document.getElementById('back-app') && document.body.classList.contains('embedded') && document.querySelectorAll('svg *').length > 50)); await page.waitForTimeout(800); await shot('map');
       check('the pass is not in an address, and scripts cannot read it', !asked.some((a) => /hcc-map|\d{10}\.[0-9a-f]{20}/.test(a)) && !/hcc-map/.test(await page.evaluate(() => document.cookie)));
-      await ctx.clearCookies(); await page.evaluate(() => { localStorage.removeItem('ctrl_token'); document.getElementById('hmapFrame').src = '/docs/house-plan/?embed=1&again'; });
+      signIn.out(); await ctx.clearCookies(); await page.evaluate(() => { localStorage.removeItem('ctrl_token'); document.getElementById('hmapFrame').src = '/docs/house-plan/?embed=1&again'; });
       check('signed out: it says to log in, and shows no map', await until(() => /Log in to see the house map/.test(document.body.innerText) && document.querySelectorAll('svg').length === 0)); await shot('map-login');
-      await map().click('#go'); await page.fill('#famPass', PW); await page.click('#famBtn');
+      await map().click('#go'); await pretend.type(page, PW);
       check('LOG IN there uses the app\'s own box, and then the map opens', await until(() => document.querySelectorAll('svg *').length > 50));
       check('and the box is gone', !(await page.evaluate(() => /open|show|active/.test(document.getElementById('grdModal').className.replace('modal-ov', '')))));
       check('no page errors with the map', errors.length === 0, errors.join(' | '));

@@ -13,6 +13,8 @@
 
 import { PARTS, LIST } from '../../docs/family-copy/index.js';
 
+import { signedIn } from './_login.js';
+
 function getKV(env) { return (env && (env.HCC_KV || env.MOWER_KV)) || null; }
 
 const HEAD = {
@@ -24,15 +26,6 @@ const HEAD = {
   'Content-Security-Policy': "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'",
 };
 const json = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { ...HEAD, 'Content-Type': 'application/json' } });
-
-async function authorised(kv, tok) {
-  if (typeof tok !== 'string' || !tok) return false;
-  for (const k of ['ctrl_token', 'mower_ctrl_token']) {
-    const want = await kv.get(k);
-    if (want && want.length >= 16 && tok === want) return true;
-  }
-  return false;
-}
 
 // Pictures and PDFs keep their type. Everything else is text, web pages too: the app decides how to show them.
 const TYPES = { pdf: 'application/pdf', zip: 'application/zip', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
@@ -54,7 +47,7 @@ async function answer({ request, env }) {
   const kv = getKV(env);
   if (!kv) return json({ error: 'storage not bound' }, 500);
   // First, and the same answer for a file that exists and one that does not.
-  if (!(await authorised(kv, request.headers.get('X-HCC-Ctrl')))) return json({ error: 'family login required' }, 401);
+  if (!(await signedIn(kv, request.headers.get('X-HCC-Ctrl')))) return json({ error: 'family login required' }, 401);
 
   const url = new URL(request.url);
   const asked = url.searchParams.getAll('p');

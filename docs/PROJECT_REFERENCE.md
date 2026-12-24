@@ -586,13 +586,14 @@ icons/                            — icon-192.png, icon-512.png
 
 ## Family Login (`functions/api/auth.js`)
 
-Lets Jeff/family log in with just a shared password instead of pasting an HA token per device. Server holds the real HA token; app only ever handles the password.
+One 4-digit family PIN, the same steps on a phone, a tablet, a computer and the TV (since hcc-v186). How it works and why is at the top of `functions/api/_login.js`.
 
-- `POST /api/auth {"action":"setup","password":"...","ha_token":"..."}` — **one-time only**, hashes (SHA-256) and stores `auth_hash`/`auth_ha_token` in the `MOWER_KV`/`HCC_KV` KV namespace. Refuses to run again if `auth_hash` exists (`{"error":"already_setup"}` — expected, not a bug).
-- `POST /api/auth {"password":"..."}` — normal login, compares hash, returns `{"ok":true,"ha_token":"..."}`.
-- **Setup already done and verified working (2026-07-21).** Do not re-run `action:"setup"`.
-- **To reset/rotate:** delete `auth_hash` (and `auth_ha_token` if rotating) from KV via the Cloudflare dashboard, then re-run setup with new values.
-- The actual password/token are intentionally NOT recorded in this repo — only hashed in KV. If they ever need changing, ask Jeff directly.
+- A new device: LOG IN, type the PIN, wait for an OK. On a device that is in: 301 GUARDIAN > FAMILY LOGIN > LET THIS DEVICE IN, next to the same three digits. It stays in after that. REMOVE, CHANGE THE PIN and LOG OUT are on the same page.
+- A device without the OK gets the same answer for every PIN. Five wrong tries are free, then it waits, and after ten it needs a new OK.
+- Each device has its own key, saved as `ha_token` and `ctrl_token`. The HA token stays on the server: `/api/ha` and `/api/ha-stats` put it in. A removed device is out of the house in about two minutes.
+- From Jeff's PC: `node scripts/family-login.mjs list`, `let-in <three digits>`, `remove <number>`. `let-in <three digits> --first` lets a device choose a new PIN, which is the way back when nobody knows it.
+- 🔴 **NEVER DELETE `auth_hash` FROM KV, and never delete `ctrl_token`.** They look unused, but they are parked on purpose (`functions/api/_login.js`).
+- The actual password/token are intentionally NOT recorded in this repo. If they ever need changing, ask Jeff directly.
 
 ---
 

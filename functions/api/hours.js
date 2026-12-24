@@ -2,6 +2,8 @@
 // GET  → returns latest sensor data (from KV) or zeroed stub
 // POST → stores reading from ESP32, forwards to Beehive HA webhook
 
+import { signedIn, isPC } from './_login.js';
+
 // KV binding: Cloudflare Pages may expose it as HCC_KV or MOWER_KV depending
 // on how the binding was named in the dashboard. Try both so either works.
 function getKV(env) {
@@ -150,16 +152,10 @@ function meterHoursFrom(cal, boxHours) {
 }
 
 // set_hours is a reading, not a hardware change, so it also takes the app's family-login
-// ctrl_token (minted by auth.js, same check as climate.js). Kept to this one command: the
-// box-control commands stay on the password / maintenance token only.
-async function meterAuthorised(kv, body) {
-  if (await ctrlAuthorised(kv, body)) return true;
-  const ct = body && body.ctrl_token;
-  if (kv && typeof ct === 'string' && ct) {
-    const want = await kv.get('ctrl_token');
-    if (want && want.length >= 16 && ct === want) return true;
-  }
-  return false;
+// key (same check as climate.js). The box-control commands do not: they stay on the
+// password / maintenance token only.
+async function meterAuthorised(kv, body, request) {
+  return await signedIn(kv, body && body.ctrl_token) || await ctrlAuthorised(kv, body, request);
 }
 
 // ---- ONE-TIME HISTORY REPAIR, 2026-11-05 ------------------------------------------------
@@ -289,38 +285,27 @@ async function loadCtrl(kv) {
   } catch (_) { return emptyCtrl(); }
 }
 
-async function sha256Hex(s) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
 // Issuing a command or changing config needs authorisation. The sensor's own
 // uploads stay unauthenticated (the box has nowhere safe to hold a secret), but
 // nothing that CHANGES the box is open to whoever finds the URL.
 //
 // Two accepted paths, deliberately:
-//   password — the family login, the same SHA-256 hash auth.js stores under
-//              `auth_hash`. This is the path the app UI uses, so Jeff can re-zero
-//              the tilt himself from his phone without a second credential.
+//   token    — the key of Jeff's PC (_login.js). A phone's key is not enough.
 //   token    — a maintenance token in KV under `mower_ctrl_token`. Exists so a
 //              maintenance session can drive the box from a terminal WITHOUT
 //              anyone having to hand over or type the family password. Kept in
 //              C:\Users\jeffl\HCC-secrets\ on the PC, never in this repo (public).
 // Either alone is sufficient. Rotating one never locks out the other, which
 // matters the day one of them is compromised or forgotten.
-async function ctrlAuthorised(kv, body) {
+async function ctrlAuthorised(kv, body, request) {
   if (!kv) return false;
-  const { password, token } = body || {};
+  const { token } = body || {};
   if (typeof token === 'string' && token) {
     const want = await kv.get('mower_ctrl_token');
     // Length check first so a missing/blank KV value can never authorise.
     if (want && want.length >= 16 && token === want) return true;
   }
-  if (typeof password === 'string' && password) {
-    const stored = await kv.get('auth_hash');
-    if (stored && (await sha256Hex(password)) === stored) return true;
-  }
-  return false;
+  return isPC(kv, token);
 }
 
 // Clamp a requested config patch to the limits above. Returns the accepted values
@@ -743,19 +728,15 @@ function redact(o) {
 //   no header, or a wrong one          -> the same reply with every position taken out, and
 //                                         position_hidden: true so the page can say why the
 //                                         map is empty instead of drawing an empty box
+//   a wrong one, and the store could be read -> key_refused: true as well: this device has to
+//                                         log in again (the app shows that on every tab)
 // Same check as /api/plan and /api/inventory. KV is read for it only when a header is sent, so
 // the anonymous readers cost no extra read. POST (the box) does not come through here.
 async function familySignedIn(kv, request) {
-  let tok = null;
-  try { tok = request.headers.get('X-HCC-Ctrl'); } catch (_) {}
-  if (!kv || typeof tok !== 'string' || tok.length < 16) return false;
   try {
-    for (const k of ['ctrl_token', 'mower_ctrl_token']) {
-      const want = await kv.get(k);
-      if (want && want.length >= 16 && tok === want) return true;
-    }
-  } catch (_) {}
-  return false;
+    const key = request.headers.get('X-HCC-Ctrl');
+    return await signedIn(kv, key) ? 'yes' : key && kv ? 'refused' : '';
+  } catch (_) { return ''; }   // not known: positions stay hidden, and no device is told to log in again
 }
 
 // A key is split into its words before it is tested, so lastLat, gpsLon, lat1, latE7 and last-lat
@@ -811,7 +792,7 @@ export async function onRequestGet({ env, request }) {
   const kv = getKV(env);
   const family = await familySignedIn(kv, request);
   // The ONE way a reply leaves this handler, so a new branch cannot forget the check.
-  const reply = (o) => Response.json(family ? o : { ...withoutPosition(o), position_hidden: true });
+  const reply = (o) => Response.json(family === 'yes' ? o : { ...withoutPosition(o), position_hidden: true, ...(family && { key_refused: true }) });
 
   // ?log=1 — the full raw reading-by-reading history, fetched on demand only
   // (not part of the normal sync payload, so routine syncs stay small/fast).
@@ -945,7 +926,7 @@ export async function onRequestPost({ request, env }) {
   // stays a local, confirmed action.
   if (body.__cmd === 'pause_tracking') {
     if (!kv) return Response.json({ ok: false, error: 'no_kv' }, { status: 503 });
-    if (!(await meterAuthorised(kv, body))) {
+    if (!(await meterAuthorised(kv, body, request))) {
       return Response.json({ ok: false, error: 'unauthorised' }, { status: 401 });
     }
     await kv.put(COVERAGE_PAUSED_KEY, body.value ? '1' : '0');
@@ -960,7 +941,7 @@ export async function onRequestPost({ request, env }) {
   // A meter reading from the app (Set Hours / Log Mow). See METER_CAL_KEY.
   if (body.__cmd === 'set_hours') {
     if (!kv) return Response.json({ ok: false, error: 'no_kv' }, { status: 503 });
-    if (!(await meterAuthorised(kv, body))) {
+    if (!(await meterAuthorised(kv, body, request))) {
       return Response.json({ ok: false, error: 'unauthorised' }, { status: 401 });
     }
     const meter = Number(body.meter);
@@ -977,11 +958,11 @@ export async function onRequestPost({ request, env }) {
 
   // ---- Control-channel endpoints (authorised; never sent by the sensor box) ----
   // These change what the hardware does, so the app's saved login is not
-  // enough: they take the maintenance token or the app password. See ctrlAuthorised for why there are two accepted credentials.
+  // enough: they take the maintenance token or the key of Jeff's PC. See ctrlAuthorised for why there are two accepted credentials.
   if (body.__cmd === 'ctrl_status' || body.__cmd === 'set_cfg' ||
       body.__cmd === 'queue_cmd'   || body.__cmd === 'cancel_cmd') {
     if (!kv) return Response.json({ ok: false, error: 'no_kv' }, { status: 503 });
-    if (!(await ctrlAuthorised(kv, body))) {
+    if (!(await ctrlAuthorised(kv, body, request))) {
       return Response.json({ ok: false, error: 'unauthorised' }, { status: 401 });
     }
     const ctrl = await loadCtrl(kv);

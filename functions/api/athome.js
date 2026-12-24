@@ -7,11 +7,13 @@
 // so the answer comes from here: the caller's public IP compared with the house's.
 //
 // The house's IP is reported by the house itself: the Beast's task "HCC Home IP Beacon" POSTs every
-// 10 minutes with the family ctrl_token, and this stores the address it arrived from.
+// 10 minutes with the family login key, and this stores the address it arrived from.
 //   GET                          -> { ok, home: true|false, known: true|false }
 //                                   known=false: no beacon in the last 2 h, so home is unknowable
 //   POST { ctrl_token }          -> { ok, stored: true }    (family only)
 // The IP itself is never returned: the repo and the site are public.
+
+import { signedIn } from './_login.js';
 
 const KEY = 'home_ip';
 const FRESH_MS = 2 * 60 * 60 * 1000;
@@ -20,12 +22,6 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 
 function getKV(env) { return env.HCC_KV || env.MOWER_KV || null; }
 const callerIp = (request) => (request.headers.get('CF-Connecting-IP') || '').trim();
-
-async function authorised(kv, tok) {
-  if (typeof tok !== 'string' || tok.length < 16) return false;
-  const want = await kv.get('ctrl_token');
-  return !!(want && want.length >= 16 && tok === want);
-}
 
 export async function onRequestGet({ request, env }) {
   const kv = getKV(env); if (!kv) return json({ ok: false, error: 'no_kv' }, 500);
@@ -38,7 +34,7 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   const kv = getKV(env); if (!kv) return json({ ok: false, error: 'no_kv' }, 500);
   let body = {}; try { body = await request.json(); } catch (_) { return json({ ok: false, error: 'bad_json' }, 400); }
-  if (!(await authorised(kv, body && body.ctrl_token))) return json({ ok: false, error: 'unauthorised' }, 401);
+  if (!(await signedIn(kv, body && body.ctrl_token))) return json({ ok: false, error: 'unauthorised' }, 401);
   const ip = callerIp(request); if (!ip) return json({ ok: false, error: 'no_ip' }, 400);
   await kv.put(KEY, JSON.stringify({ ip, at: Date.now() }));
   return json({ ok: true, stored: true });

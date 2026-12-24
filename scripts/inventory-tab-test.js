@@ -12,7 +12,7 @@
 //   - SWIPING onto INVENTORY at home does NOT leave the app
 //   - the house map no longer loads the inventory module (plan-inv.js)
 //   - the athome API: GET compares IPs, POST needs the family token, a stale beacon = unknown
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), pretend = require('./pretend-store.js');
 const { pathToFileURL } = require('url');
 const REPO = path.join(__dirname, '..');
 const { chromium, devices } = require(path.join(REPO, 'node_modules', 'playwright'));
@@ -34,11 +34,14 @@ const ITEMS = { a: { name: 'Sperry DM-8700 multimeter', room: 'garage', spot: 'B
 
 async function open(browser, where, opts = {}) {
   const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block' }, opts.device || { viewport: { width: 1536, height: 864 } }));
-  const seen = { hb: [], writes: 0 };
+  const seen = { hb: [], writes: 0, keys: [] };
+  const login = pretend.login(); let key = opts.key;
   await ctx.route('**/*', async (rt) => {
     const rq = rt.request(), u = new URL(rq.url());
     if (rq.url().startsWith(HB)) { seen.hb.push(rq.url()); return rt.fulfill({ status: 200, contentType: 'text/html', body: '<title>Homebox</title>HOMEBOX' }); }
     if (u.origin !== ORIGIN) return rt.abort();
+    if (opts.key && u.pathname === '/api/auth') { const a = login(rq.postData()); if (/"in"/.test(a.body)) key = JSON.parse(rq.postData()).key; return rt.fulfill(a); }
+    if (opts.key && u.pathname === '/api/inventory' && rq.method() === 'GET') { seen.keys.push(rq.headers()['x-hcc-ctrl'] || ''); if (rq.headers()['x-hcc-ctrl'] !== key) return rt.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"family login required"}' }); }
     if (rq.method() !== 'GET') { if (/^\/api\/(inventory|athome)/.test(u.pathname)) seen.writes++; /* /api/ha POSTs are the app's HA reads */ return rt.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); }
     if (u.pathname === '/api/athome') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(where) });
     if (u.pathname === '/api/inventory') return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, items: ITEMS, updated: '2026-12-15T19:40:00Z' }) });
@@ -47,7 +50,7 @@ async function open(browser, where, opts = {}) {
     if (u.pathname.startsWith('/api/')) return rt.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
     return rt.fulfill(fromDisk(u.pathname));
   });
-  await ctx.addInitScript(() => { try { localStorage.setItem('ctrl_token', 'family-ctrl-token-0123456789abcdef'); localStorage.setItem('ha_token', 'x'); } catch (e) {} });
+  await ctx.addInitScript((k) => { try { if (k) localStorage.setItem('ctrl_token', k); localStorage.setItem('ha_token', 'x'); } catch (e) {} }, opts.stored === undefined ? 'family-ctrl-token-0123456789abcdef' : opts.stored);
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.goto(ORIGIN + '/index.html', { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => typeof window.hccSection === 'function' && typeof window.invOpen === 'function', null, { timeout: 15000 });
@@ -104,6 +107,19 @@ async function open(browser, where, opts = {}) {
     ok((await o.pg.getAttribute('#invOpenHb', 'href')) === HB, 'the Open Homebox button points at Homebox', await o.pg.getAttribute('#invOpenHb', 'href'));
     ok(o.errs.length === 0 && o.seen.writes === 0, 'away: no page errors, nothing written to the inventory or the home beacon', { errs: o.errs, w: o.seen.writes });
     await o.ctx.close();
+
+    // ── no login on this device, or one the site no longer takes: a button right here (2026-12-23) ──
+    for (const [who, stored, says] of [['no login', '', /Log in on this device/], ['an old login', 'an-old-family-key-0123456789abcdef', /has to log in again/]]) {
+      o = await open(browser, { ok: true, home: false, known: true }, { device: devices['iPhone 13'], stored, key: 'the-new-family-key-0123456789abcdef' });
+      await o.pg.click('#snav-inv'); await o.pg.waitForTimeout(800);
+      const said = await o.pg.locator('#invSum').innerText(), b = await o.pg.locator('#invLoginBtn').boundingBox();
+      ok(says.test(said) && !!b && b.height >= 40, `${who}: it says so and has a LOG IN button big enough to tap`, { said, b });
+      ok(o.seen.keys.length === (stored ? 1 : 0), `${who}: ${stored ? 'asked once' : 'the list is not asked for without a login'}`, o.seen.keys);
+      await o.pg.tap('#invLoginBtn'); await pretend.type(o.pg, '4071'); await o.pg.waitForTimeout(1300);
+      ok((await o.pg.$$eval('#invList .inv-it', (e) => e.length)) === 3 && (await o.pg.locator('#invLoginBtn').count()) === 0, `${who}: after the login the list is there and the button is gone`);
+      ok(!(await o.pg.locator('#famPad').isVisible()) && o.errs.length === 0, `${who}: the login box is closed, no page errors`, o.errs);
+      await o.ctx.close();
+    }
 
     // ── UNKNOWN ─────────────────────────────────────────────────────────
     o = await open(browser, { ok: true, home: false, known: false });

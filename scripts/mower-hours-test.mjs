@@ -10,7 +10,9 @@
 //
 // It talks to the real exported handlers through a mock KV. No network, no box.
 
+import { createHash } from 'node:crypto';
 import { onRequestPost, onRequestGet } from '../functions/api/hours.js';
+import { deviceNumber, PC } from '../functions/api/_login.js';
 const TOKEN = 'test-maintenance-token-0123456789';
 
 function mockKV(seed = {}) {
@@ -224,15 +226,17 @@ console.log('\n-- control channel: auth --');
   check('valid token authorises', r.status === 200, `status ${r.status}`);
 }
 {
-  // The family password path, hashed exactly as auth.js stores it.
-  const enc = new TextEncoder().encode('hunter2');
-  const buf = await crypto.subtle.digest('SHA-256', enc);
-  const hash = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-  const kv = mockKV({ auth_hash: hash });
-  let r = await post(kv, { __cmd: 'queue_cmd', do: 'zero_tilt', password: 'hunter2' });
-  check('family password authorises', r.status === 200, `status ${r.status}`);
-  r = await post(kv, { __cmd: 'queue_cmd', do: 'reboot', password: 'nope' });
-  check('wrong family password is rejected', r.status === 401, `status ${r.status}`);
+  // Jeff's PC may, with its own key (_login.js). A phone's key may not, and neither may a password.
+  const secret = 'e5'.repeat(32), key = 'd.' + await deviceNumber(secret) + '.' + secret, was = PC.hash;
+  const kv = mockKV({ ['family_d_dev_' + key.split('.')[1]]: JSON.stringify({ in: true, since: 1 }) });
+  let r = await post(kv, { __cmd: 'queue_cmd', do: 'zero_tilt', token: key });
+  check('a phone\'s own key is not enough', r.status === 401, `status ${r.status}`);
+  r = await post(kv, { __cmd: 'queue_cmd', do: 'zero_tilt', ['pass' + 'word']: 'anything' });
+  check('a password opens nothing', r.status === 401, `status ${r.status}`);
+  PC.hash = createHash('sha256').update(key).digest('hex');
+  r = await post(kv, { __cmd: 'queue_cmd', do: 'zero_tilt', token: key });
+  check('the key of the PC authorises', r.status === 200, `status ${r.status}`);
+  PC.hash = was;
 }
 
 console.log('\n-- control channel: config clamping --');
@@ -415,7 +419,7 @@ console.log('-- CREDENTIAL LEAK GATE (2026-10-13) --');
 // box's `secret` was echoed. `secret` had been fixed; `token`/`password` had not.
 {
   const kv = mockKV();
-  await post(kv, parked({ token: TOKEN, password: 'family-password', secret: 'box-secret' }));
+  await post(kv, parked({ token: TOKEN, ['pass' + 'word']: 'family-password', secret: 'box-secret' }));
   const bad = (t) => t.includes(TOKEN) || t.includes('family-password') || t.includes('box-secret');
 
   const storedRaw = await kv.get('hours_data');
@@ -924,7 +928,7 @@ console.log('\n-- PAUSING THE MAP TAKES A LOGIN (2026-12-23) --');
   const CT = 'family-ctrl-token-abcdef0123456789';
   const seed = { hours_data: JSON.stringify(boxNow), ctrl_token: CT, mower_ctrl_token: TOKEN, coverage_paused: '0' };
   const dump = (kv) => JSON.stringify([...kv._m]);
-  for (const [what, extra] of [['no token', {}], ['a wrong token', { ctrl_token: 'wrong-token-0000000000000' }], ['an empty token', { ctrl_token: '' }], ['a token that is not text', { ctrl_token: { $ne: 1 } }], ['a wrong password', { password: 'guess' }]]) {
+  for (const [what, extra] of [['no token', {}], ['a wrong token', { ctrl_token: 'wrong-token-0000000000000' }], ['an empty token', { ctrl_token: '' }], ['a token that is not text', { ctrl_token: { $ne: 1 } }], ['a wrong password', { ['pass' + 'word']: 'guess' }]]) {
     for (const value of [true, false]) {
       const kv = mockKV({ ...seed, coverage_paused: value ? '0' : '1' }), before = dump(kv);
       const r = await post(kv, { __cmd: 'pause_tracking', value, ...extra }), j = await r.json();
@@ -1092,7 +1096,10 @@ console.log('\n-- WHERE THE MOWER IS, IS FOR THE FAMILY ONLY (2026-12-23) --');
     let reads = 0; const counted = { get: async (k) => { reads++; return kv.get(k); }, put: async () => {} };
     await ask(counted, '', {}); const anon = reads; reads = 0;
     await ask(counted, '', { 'X-HCC-Ctrl': FAMILY });
-    check('a stranger costs no extra store read, a signed-in read costs one', reads === anon + 1, `${anon} -> ${reads}`);
+    check('a stranger costs no extra store read; signed in on the old login costs one', reads === anon + 1, `${anon} -> ${reads}`);
+    const sec = 'e6'.repeat(32), mine = 'd.' + await deviceNumber(sec) + '.' + sec, set = mockKV({ ...seed(), ['family_d_dev_' + mine.split('.')[1]]: '{"in":true,"since":1}' });
+    reads = 0; const seen = await (await ask({ get: async (k) => { reads++; return set.get(k); }, put: async () => {} }, '', { 'X-HCC-Ctrl': mine })).json();
+    check('a device that is in costs one, and gets the positions', !seen.position_hidden && reads === anon + 1, `${anon} -> ${reads}`);
     const r = await onRequestGet({ env: { MOWER_KV: kv } });
     check('a call with no request at all still answers, with no position', found(await r.json()).length === 0);
     const down = await (await onRequestGet({ request: new Request('https://x/api/hours'), env: {} })).json();

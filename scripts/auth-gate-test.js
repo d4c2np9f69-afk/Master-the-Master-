@@ -19,10 +19,10 @@
  *   1. Each control-class POST calls ctrlAuthorised().
  *   2. The gate is reached BEFORE the endpoint logs in to the vendor. A check
  *      that runs after the credentials have already been used is decoration.
- *   3. The gate compares against KV (auth_hash / ctrl_token), not a constant.
+ *   3. The gate asks functions/api/_login.js, and nothing else reads the stored login.
  *   4. No server endpoint reads a credential out of a query string.
  *   5. The app never builds a URL carrying a password.
- *   6. /api/auth mints a ctrl_token, and the app stores it — otherwise the gate
+ *   6. A device that logs in gets through (its own key, stored as ctrl_token) — otherwise the gate
  *      is closed to the family too, and the next session "fixes" it by removing
  *      the gate. (That is not hypothetical: index.html line ~6529 still carries
  *      the comment "Gate removed 2026-08-20" from exactly that sequence.)
@@ -46,6 +46,7 @@ const climate  = read('functions/api/climate.js');
 const control  = read('functions/api/irrigation/control.js');
 const irrIndex = read('functions/api/irrigation/index.js');
 const authFn   = read('functions/api/auth.js');
+const loginFn  = read('functions/api/_login.js');
 const app      = read('index.html');
 
 // ── 1 + 2. the gate exists AND runs before the vendor login ────────────────
@@ -64,13 +65,14 @@ for (const ep of endpoints) {
 }
 
 // ── 3. the gate is real: it compares to something stored in KV ─────────────
-for (const [name, src] of [['climate.js', climate], ['control.js', control]]) {
-  check(name + ' gate compares against KV, not a constant',
-    /kv\.get\(\s*['"](auth_hash|ctrl_token|mower_ctrl_token)['"]\s*\)/.test(src));
-  check(name + ' rejects a blank KV value (length check present)',
-    /length\s*>=\s*16/.test(src),
-    'a missing KV key could otherwise authorise');
-}
+// 2026-12-23: the comparison moved to functions/api/_login.js, the one place that knows where the login is kept.
+// scripts/new-login-test.mjs runs it, blank and missing values too. Here: every function asks it, and none reads the
+// old names by itself, because after a change of the password those hold a value that must match nobody.
+for (const [name, src] of [['climate.js', climate], ['control.js', control]])
+  check(name + ' asks _login.js who is signed in', /import \{[^}]*\bsignedIn\b[^}]*\} from '\.\.?\/_login\.js'/.test(src) && /await signedIn\(/.test(src));
+const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
+const readers = walk('functions').filter((f) => f.endsWith('.js') && f !== 'functions/api/_login.js' && /\.get\(\s*['"](auth_\w+|ctrl_token|family_login\w*)['"]/.test(read(f)));
+check('no other function reads the stored login by itself', readers.length === 0, readers.join(', '));
 
 // ── 4 + 5. no credential may travel in a URL — ENFORCED as of 2026-09-15 23:40 (#186)
 // These three were TRACKED-not-enforced for about twenty minutes, deferred because the fix
@@ -104,8 +106,11 @@ check('irrigation/index.js keeps REQUEST-first precedence (the stale-env bug)',
   /reqEmail\s*\|\|\s*env\.BHYVE_EMAIL/.test(irrIndex));
 
 // ── 6. the family can still get in ────────────────────────────────────────
-check('/api/auth mints a ctrl_token at family login', /ctrl_token/.test(authFn));
-check('the app stores the ctrl_token it is handed',   /safeSetItem\('ctrl_token'/.test(app));
+// Since hcc-v186 nothing is handed out: the device makes its own key, and a right PIN after an OK marks it as in.
+check('/api/auth goes through _login.js', /from '\.\/_login\.js'/.test(authFn));
+check('a right PIN marks the device as in', /h: d\.h, in: true/.test(loginFn));
+check('the app saves its own key only through famIn', (app.match(/safeSetItem\('ctrl_token',k\)/g) || []).length === 1 && /function famIn\([^]{0,300}safeSetItem\('ctrl_token',k\)/.test(app));
+check('the app stores the key it sends',   /safeSetItem\('ctrl_token'/.test(app));
 check('the app sends ctrl_token on a control POST',   /payload\.ctrl_token\s*=/.test(app));
 
 if (failed) {

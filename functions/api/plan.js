@@ -15,6 +15,8 @@
 //     log       { msg }                         a log line on its own
 // The log keeps the last 60 entries (the artifact version kept 60 too).
 
+import { signedIn } from './_login.js';
+
 const KEY = 'plan_v1';
 const MAX_DEVICES = 2000;
 const MAX_REGISTERS = 200;
@@ -24,15 +26,6 @@ const cors = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: cors });
 
 function getKV(env) { return env.HCC_KV || env.MOWER_KV || null; }
-
-async function authorised(kv, tok) {
-  if (typeof tok !== 'string' || tok.length < 16) return false;
-  for (const k of ['ctrl_token', 'mower_ctrl_token']) {
-    const want = await kv.get(k);
-    if (want && want.length >= 16 && tok === want) return true;
-  }
-  return false;
-}
 
 async function load(kv) {
   const raw = await kv.get(KEY);
@@ -78,7 +71,7 @@ function cleanRegister(src) {
 export async function onRequestGet({ request, env }) {
   const kv = getKV(env);
   if (!kv) return json({ error: 'storage not bound' }, 500);
-  if (!(await authorised(kv, request.headers.get('X-HCC-Ctrl')))) return json({ error: 'family login required' }, 401);
+  if (!(await signedIn(kv, request.headers.get('X-HCC-Ctrl')))) return json({ error: 'family login required' }, 401);
   try { const d = await load(kv); return json({ ok: true, updated: d.updated, devices: d.devices, registers: d.registers, log: d.log }); }
   catch (e) { return json({ error: e.message }, 500); }
 }
@@ -87,7 +80,7 @@ export async function onRequestPost({ request, env }) {
   const kv = getKV(env);
   if (!kv) return json({ error: 'storage not bound' }, 500);
   let body; try { body = await request.json(); } catch (_) { return json({ error: 'bad json' }, 400); }
-  if (!(await authorised(kv, body && body.ctrl_token))) return json({ error: 'family login required' }, 401);
+  if (!(await signedIn(kv, body && body.ctrl_token))) return json({ error: 'family login required' }, 401);
 
   let d; try { d = await load(kv); } catch (e) { return json({ error: e.message }, 500); }
   const now = new Date().toISOString();

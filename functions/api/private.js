@@ -13,19 +13,12 @@
 // Missing, or not readable as JSON: a clean answer with nothing in it, and the page says "Not saved yet".
 // The Mercedes VIN is not here: Home Assistant already has it, and the page reads it from there.
 
+import { signedIn } from './_login.js';
+
 const hdr = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: hdr });
 
 function getKV(env) { return (env && (env.HCC_KV || env.MOWER_KV)) || null; }
-
-async function authorised(kv, tok) {
-  if (typeof tok !== 'string' || tok.length < 16) return false;
-  for (const k of ['ctrl_token', 'mower_ctrl_token']) {
-    const want = await kv.get(k);
-    if (want && want.length >= 16 && tok === want) return true;
-  }
-  return false;
-}
 
 const text = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
 const num = (v, max) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= max ? v : null);
@@ -33,7 +26,7 @@ const num = (v, max) => (typeof v === 'number' && Number.isFinite(v) && Math.abs
 export async function onRequestGet({ request, env }) {
   const kv = getKV(env);
   if (!kv) return json({ error: 'storage not bound' }, 500);
-  if (!(await authorised(kv, request.headers.get('X-HCC-Ctrl')))) return json({ error: 'family login required' }, 401);
+  if (!(await signedIn(kv, request.headers.get('X-HCC-Ctrl')))) return json({ error: 'family login required' }, 401);
   let d = {};
   try { d = JSON.parse(env.PRIVATE_IDS) || {}; } catch (_) { /* not set, or a typo in it */ }
   const vin = text(d.ford_vin, 17), st = d.station || {};

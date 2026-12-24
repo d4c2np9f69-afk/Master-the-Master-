@@ -1,5 +1,6 @@
 // /api/irrigation/control — POST: controls B-Hyve zones (start/stop/rain_delay)
-// Body: { action, station?, minutes?, hours?, ctrl_token | password | token }
+// Body: { action, station?, minutes?, hours?, ctrl_token | token }
+import { signedIn } from '../_login.js';
 const API_BASE = 'https://api.orbitbhyve.com/v1';
 
 // ── CONTROL AUTHORISATION — OPEN_ITEMS #184's twin, closed 2026-09-15 ────────
@@ -9,37 +10,19 @@ const API_BASE = 'https://api.orbitbhyve.com/v1';
 // deployment credentials and start a zone, stop a zone, or set a rain delay on
 // the real controller — from anywhere, with no password.
 //
-// Same shape as ctrlAuthorised() in functions/api/hours.js, deliberately: one
-// pattern for every control-class endpoint. Accepts the maintenance token, the
-// ctrl_token minted by /api/auth at family login, or the family password itself.
-// The length check comes first so a missing or blank KV value can never
-// authorise — that is the trap hours.js already documents.
+// The check itself is in functions/api/_login.js, one for every control-class
+// endpoint. It takes the key a device got at family login (ctrl_token) or a
+// maintenance token, and a missing or blank KV value can never authorise.
+// `password` in this body is the B-Hyve one; the family password is not taken here.
 //
 // This cannot break the irrigation UI: the app drives zones through
 // /api/irrigation's session-token + browser WebSocket path and never posts here.
 // This endpoint is the direct-POST door, and it is the one that was standing open.
-async function sha256Hex(s) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
 async function ctrlAuthorised(env, body) {
   const kv = env.HCC_KV || env.MOWER_KV || null;
-  if (!kv) return false;
-  const { password, token, ctrl_token } = body || {};
-  if (typeof token === 'string' && token) {
-    const want = await kv.get('mower_ctrl_token');
-    if (want && want.length >= 16 && token === want) return true;
-  }
-  if (typeof ctrl_token === 'string' && ctrl_token) {
-    const want = await kv.get('ctrl_token');
-    if (want && want.length >= 16 && ctrl_token === want) return true;
-  }
-  if (typeof password === 'string' && password) {
-    const stored = await kv.get('auth_hash');
-    if (stored && (await sha256Hex(password)) === stored) return true;
-  }
-  return false;
+  const { token, ctrl_token } = body || {};
+  // A store that does not answer is a "no", not an error page.
+  try { return await signedIn(kv, ctrl_token) || await signedIn(kv, token); } catch (_) { return false; }
 }
 
 const LOGIN_HEADERS = {

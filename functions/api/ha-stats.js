@@ -14,6 +14,8 @@
 // with the wrong name on day one; see docs/utilities/electric_smarthub_data_upgrade_2026-08-06.md
 // "Coworker follow-up, live HA verification" for the full trace.
 
+import { getKV, houseAuth } from './_login.js';
+
 const ALLOWED_HOSTS = ['kmtpozwheqwww9t5uxhhvzzso1tvagro.ui.nabu.casa'];
 const DEFAULT_BASE = 'https://kmtpozwheqwww9t5uxhhvzzso1tvagro.ui.nabu.casa';
 const WS_TIMEOUT_MS = 15000;
@@ -34,7 +36,9 @@ export async function onRequest(context) {
     return Response.json({ error: 'period must be hour or day' }, { status: 400 });
   }
 
-  const auth = request.headers.get('Authorization');
+  let auth;
+  try { auth = await houseAuth(getKV(context.env), request.headers.get('Authorization')); }
+  catch (_) { return Response.json({ error: 'login_store_down' }, { status: 503 }); }
   if (!auth) return Response.json({ error: 'missing Authorization' }, { status: 401 });
 
   let base = request.headers.get('X-HA-Base') || DEFAULT_BASE;

@@ -12,8 +12,6 @@
 /index.html /index.html 200
 /manifest.json /manifest.json 200
 /service-worker.js /service-worker.js 200
-/reset-login /reset-login 200
-/reset-login.html /reset-login.html 200
 
 # the house plan is answered by a Function that checks the login (functions/docs/house-plan). This line only adds
 # the slash at the end; without that Function the plan is closed like the rest.
