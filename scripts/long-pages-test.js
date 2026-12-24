@@ -26,6 +26,7 @@ const check = (name, ok, got) => { if (ok) { pass++; console.log('  ok   ' + nam
 
 const CELLS = { people: 'guardianCard', water: 'utilWater', electric: 'utilElectric', gas: 'utilGas', hvac: 'tstatCard', garage: 'garageCard', doors: 'doorsCard', devices: 'guardianCard', smoke: 'smokeCard' };
 const JUMPS = { Alarms: 'smokeCard', Doors: 'doorsCard', Thermostat: 'tstatCard', Meters: 'utilHdr', Lights: 'lightsCard', Garage: 'garageCard', Vacuum: 'vacuumCard', Clock: 'clockCard' };
+const WX_JUMPS = { '10-Day': 'wxForecastCard', Scanners: 'wxEmergencyCard', Burning: 'burnCard', Station: 'wxStationCard', Spotter: 'wxSpotterCard' };
 const NEEDS_HOUSE = ['Alarms', 'Doors', 'Garage', 'Vacuum', 'Clock'];
 
 // ---- a made-up house
@@ -170,6 +171,30 @@ const tap = async (pg, el) => { if (!el) return false; await el.click(); await s
       const hail = async (d) => { api.hail = d; await pg.evaluate(() => loadLightning()); await pg.waitForTimeout(400); return pg.evaluate(() => { const e = document.getElementById('wxHail'); return [e.textContent, e.title]; }); };
       const h1 = await hail({ hail: true }), h2 = await hail({});
       check(`${at}: the hail tooltip goes away when the value goes back to "--"`, h1[0] === 'REPORTED' && h1[1] !== '' && h2[0] === '--' && h2[1] === '', [h1, h2]);
+
+      // ---- WEATHER: the same kind of row, under the warnings; the kitchen iPad and the TV do without, there the radar comes first
+      const wx = () => pg.evaluate(() => { hccSection('weather', document.getElementById('snav-weather')); const r = document.getElementById('wxJumpRow'), b = [...r.querySelectorAll('button')].filter((x) => x.offsetParent), t = (id) => document.getElementById(id).getBoundingClientRect().top;
+        return { names: b.map((x) => x.textContent.trim()), low: Math.min(...b.map((x) => x.getBoundingClientRect().height)), order: b.length ? [t('wxAlertsCard'), r.getBoundingClientRect().top, t('wxRadarCard')] : [] }; });
+      const w = await wx(); await still(pg);
+      if (width >= 900) check(`${at} WEATHER: no row of buttons, the radar comes first`, !w.names.length, w);
+      else {
+        check(`${at} WEATHER: one button for each card, under the warnings and above the radar, 44 px or taller`, w.names.join() === Object.keys(WX_JUMPS).join() && w.low >= 44 && w.order[0] < w.order[1] && w.order[1] < w.order[2], w);
+        for (const [label, id] of Object.entries(WX_JUMPS)) {
+          await toTop(pg);
+          const did = await tap(pg, await pg.$(`#wxJumpRow button:text-is("${label}")`)), l = await landed(pg, id);
+          check(`${at} WEATHER: ${label} lands on ${id}`, did && l.ok, did ? l : 'no such button');
+        }
+        if (SHOTS) { await toTop(pg); await pg.screenshot({ path: path.join(SHOTS, `long-${name}-weather-top.png`) }); }
+        await pg.setViewportSize({ width: 1024, height: 768 }); const k = await wx(); await pg.setViewportSize({ width, height });
+        check(`${at} WEATHER: turned to the kitchen iPad's 1024, the row is gone`, !k.names.length, k.names);
+      }
+
+      // ---- the bar of tabs sticks to the very top, with no strip of page showing above it
+      for (const [tab, bar] of [['yard', '.tabs'], ['car', '.car-tabs']]) {
+        const top = await pg.evaluate(async ([tab, bar]) => { hccSection(tab, document.getElementById('snav-' + tab)); const s = document.getElementById('section-' + tab), old = s.style.minHeight; s.style.minHeight = '5000px'; scrollTo(0, 2500);
+          await new Promise((r) => setTimeout(r, 200)); const b = [...s.querySelectorAll(bar)].find((e) => e.offsetParent), y = b ? Math.round(b.getBoundingClientRect().top) : 'no bar'; s.style.minHeight = old; scrollTo(0, 0); return y; }, [tab, bar]);
+        check(`${at} ${tab.toUpperCase()}: the bar of tabs sticks to the very top`, top === 0, top);
+      }
 
       // ---- HISTORY and PARTS
       for (const [tab, list, what, top] of [['history', 'histBody', 'entries', 'histCard'], ['parts', 'partsList', 'parts', 'partFind']]) {

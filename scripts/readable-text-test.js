@@ -46,12 +46,7 @@ console.log('as written');
 check(`no text size under ${MIN} px in the page`, !small.length, `${small.length}: ${small.slice(0, 6).join(' | ')}`);
 
 // ---- 2. as shown ---------------------------------------------------------------------------------
-const nav = (s, id) => `hccSection('${s}',document.getElementById('snav-${id || s}'))`;
-const TABS = [['home', nav('home')], ['hmap', nav('hmap')], ['inventory', nav('inv')], ['weather', nav('weather')], ['irrigation', nav('irrigation', 'yard')],
-  ...['dashboard', 'services', 'history', 'parts', 'diagnostics', 'upgrades', 'specs'].map((t) => ['yard ' + t, `${nav('yard')};document.querySelector('.tabcat-${t}').click()`]),
-  ...['status', 'diag', 'maint', 'trip', 'assist', 'settings'].map((t, i) => ['car ' + t, `${nav('car')};carSwitchVehicle('merc');document.querySelectorAll('#car-merc-tabs .car-tab')[${i}].click()`]),
-  ...['status', 'specs', 'maint', 'mods'].map((t, i) => ['truck ' + t, `${nav('car')};carSwitchVehicle('ford');document.querySelectorAll('#car-ford-tabs .car-tab')[${i}].click()`]),
-  ['studio', nav('studio')], ['guardian', `hccSection('guardian',document.getElementById('snav-guardian')||document.getElementById('snav-home'))`]];
+const TABS = require('./lib/all-tabs');
 
 // The longest values these places really show.
 const LONG = {

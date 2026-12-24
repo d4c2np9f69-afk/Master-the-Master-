@@ -103,8 +103,12 @@ const HERO = ['wxHeroAir', 'wxHeroLtg'];
       const rows = (id) => [...document.querySelectorAll('#' + id + ' tr')].map((r) => [...r.cells].map((c) => c.textContent.trim()));
       const el = document.getElementById('totalMows');
       return { total: +el.textContent, label: el.nextElementSibling.textContent, season: rows('mowSeasonBody'), runs: rows('mowSensorHistBody'),
-        map: document.getElementById('yardCoverStats').textContent + document.getElementById('yardMapMsg').textContent, last: S.log.find((x) => x.type === 'mow').title };
+        map: document.getElementById('yardCoverStats').textContent + document.getElementById('yardMapMsg').textContent, last: S.log.find((x) => x.type === 'mow').title,
+        hist: rows('histBody').map((r) => [r[0], r[1].replace(/^\W+/, ''), r[4]]),
+        recent: [...document.querySelectorAll('#recentActivity .log-entry')].map((e) => [e.querySelector('.log-date').textContent.trim(), e.querySelector('.log-title').textContent.trim(), (e.querySelector('.log-note') || { textContent: '' }).textContent.trim()]) };
     });
+    // 2026-12-23: Recent Activity stopped at May 31 while HISTORY, one tap away, had two engines after it, and neither showed the box's mows.
+    const mowRows = (x) => x.hist.filter((r) => /^(Mow #\d|Mowed the yard)/.test(r[1])).length;
     let c = await counts();
     const sum = (x) => x.season.reduce((n, r) => n + (+r[1]), 0);
     must('6 mows on record: 3 by hand (May) and 3 by the box', c.total === 6, c.total);
@@ -113,10 +117,14 @@ const HERO = ['wxHeroAir', 'wxHeroLtg'];
     must('the yard map counts the box\'s 3 mows and says that is what it counts', /\b3 mows recorded by the sensor box/.test(c.map), c.map);
     must('the run list keeps all 5 runs and marks the 2 that were not mows', c.runs.length === 5 && c.runs.filter((r) => /not a mow/.test(r.join(' '))).length === 2, c.runs);
     must('the dashboard number says what it counts', /record/i.test(c.label), c.label);
+    must('HISTORY lists every mow the dashboard counts', mowRows(c) === c.total, [mowRows(c), c.total]);
+    must('Recent Activity is the top five of HISTORY, word for word', c.recent.length === 5 && JSON.stringify(c.recent) === JSON.stringify(c.hist.slice(0, 5)), [c.recent, c.hist.slice(0, 5)]);
+    must('and so it holds the engines and the box\'s last mow with its minutes', /engine installed/.test(c.recent[0][1]) && c.recent.some((r) => r[0] === '2026-11-03' && /^36 min/.test(r[2])), c.recent);
     await a.pg.evaluate(() => { showModal('mow'); document.getElementById('mi-hrs').value = '16.6'; saveMow(); });
     await a.pg.waitForTimeout(500);
     c = await counts();
     must('logging a mow moves both to 7, and it is titled Mow #7', c.total === 7 && sum(c) === 7 && c.last === 'Mow #7', { total: c.total, season: sum(c), title: c.last });
+    must('and HISTORY and Recent Activity with them', mowRows(c) === 7 && c.recent.some((r) => r[1] === 'Mow #7'), [mowRows(c), c.recent]);
     must('no page errors (counts)', a.errs.length === 0, a.errs);
     await a.close();
 

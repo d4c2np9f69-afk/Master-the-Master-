@@ -103,6 +103,7 @@ export async function onRequestGet() {
     level: 'ok',
     detail: '',
     observedBy: [],
+    wind: [],     // the nearest airports' wind, to tell a calm day from a wind sensor that stopped turning
     nearestMi: null,
     hail: null,   // null = nobody could look. Never false: the HAIL tile shows false as a green NONE.
     alert: null,
@@ -140,6 +141,7 @@ export async function onRequestGet() {
       const ageMin = isFinite(t) ? (now - t) / 60000 : Infinity;
       if (ageMin < newestAgeMin) newestAgeMin = ageMin;
       if (ageMin > STALE_MIN) continue;
+      if (typeof m.wspd === 'number' && dist < 45) out.wind.push({ id: m.icaoId || '', mi: Math.round(dist), mph: Math.round(m.wspd * 1.15078), gust: typeof m.wgst === 'number' ? Math.round(m.wgst * 1.15078) : null });
 
       const p = parseMetar(m.rawOb);
       out.hail = out.hail === true || p.hail;
@@ -160,6 +162,7 @@ export async function onRequestGet() {
     }
 
     hits.sort((a, b) => a.mi - b.mi);
+    out.wind = out.wind.sort((a, b) => a.mi - b.mi).slice(0, 6);
     out.observedBy = hits.slice(0, 5);
     if (hits.length) out.nearestMi = hits[0].mi;
 

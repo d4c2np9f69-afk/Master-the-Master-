@@ -26,9 +26,10 @@ const RELAY = { temp: 51, dewpt: 38, humidity: 61, windSpeed: 4, windGust: 6, pr
   const browser = await chromium.launch();
   try {
     const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
-    let mode = 'up';
+    let mode = 'up'; const asked = [];
     await ctx.route('**/api/**', (rt) => {
       const u = new URL(rt.request().url()), hp = u.searchParams.get('path') || '';
+      asked.push(u.pathname);
       const json = (b, s) => rt.fulfill({ status: s || 200, contentType: 'application/json', body: JSON.stringify(b) });
       if (u.pathname === '/api/weather') return json(RELAY);
       if (u.pathname !== '/api/ha') return json({});
@@ -56,7 +57,7 @@ const RELAY = { temp: 51, dewpt: 38, humidity: 61, windSpeed: 4, windGust: 6, pr
     let r = await read();
     must('the house answers: smoke, doors, garage and station say live', ['smokeConn', 'doorsConn', 'garageConn'].every((k) => /LIVE/.test(r[k])) && /live from the console/.test(r.wxStationNote), r);
     must('and nothing is greyed out', r.stale.length === 0, r.stale);
-    must('the clock card is there', r.shown && /Chiming/.test(r.clockBanner), r.clockBanner);
+    must('the clock card is there', r.shown && /Chiming|Quiet until/.test(r.clockBanner), r.clockBanner);
     must('the station\'s own reading is on the weather page', /^50/.test(r.wxTemp), r.wxTemp);
 
     mode = 'down'; r = await read();
@@ -75,6 +76,24 @@ const RELAY = { temp: 51, dewpt: 38, humidity: 61, windSpeed: 4, windGust: 6, pr
 
     mode = 'up'; r = await read();
     must('the house is back: LIVE again, nothing greyed, notes back to normal', r.stale.length === 0 && ['smokeConn', 'doorsConn', 'garageConn'].every((k) => /LIVE/.test(r[k])) && /live from the console/.test(r.wxStationNote) && !/not answering/.test(r.smokeNote + r.doorsNote + r.garageNote + r.guardianBanner + r['util-water-foot']), r);
+
+    // The house answers, the garage door does not: until 2026-12-23 that was a green CLOSED (the test was "not open").
+    const cell = (i) => pg.evaluate((id) => { const e = document.getElementById(id); return e.textContent.trim() + ' ' + e.className; }, i), door = HOUSE.find((s) => s.entity_id === 'cover.garage_door'), smoke = HOUSE.find((s) => /smoke_alarm$/.test(s.entity_id));
+    for (const st of ['unavailable', 'unknown']) { door.state = st; r = await read(); const c = await cell('grd-garage');
+      must('garage door ' + st + ': not CLOSED, not green, and the banner says so', /NOT REPORTING.*hs-warn/.test(c) && /Garage door not reporting/.test(r.guardianBanner) && !/^closed$/i.test(r.garageState), [c, r.guardianBanner, r.garageState]); }
+    door.state = 'open'; r = await read(); must('garage door open: OPEN in amber', /^OPEN .*hs-warn/.test(await cell('grd-garage')) && /Garage open/.test(r.guardianBanner), [await cell('grd-garage'), r.guardianBanner]);
+    door.state = 'closed'; smoke.state = 'unavailable'; r = await read();
+    must('a smoke alarm nobody hears from: the banner is not PROTECTED', /Smoke alarm not reporting/.test(r.guardianBanner) && /hs-warn/.test(await cell('grd-smoke')), [r.guardianBanner, await cell('grd-smoke')]);
+    smoke.state = 'off'; r = await read(); must('both back: closed, clear, protected', /^CLOSED .*hs-ok/.test(await cell('grd-garage')) && /PROTECTED/.test(r.guardianBanner), [await cell('grd-garage'), r.guardianBanner]);
+
+    // The checks above call the cards themselves. In the app the minute tick does, and until 2026-12-23 it asked "is the
+    // house there?" first and left the banner, smoke, doors and meters alone when the answer was no: PROTECTED, for good.
+    const look = () => pg.evaluate(() => ['guardianBanner', 'smokeConn', 'doorsConn', 'util-water-chip'].map((i) => document.getElementById(i).textContent.replace(/\s+/g, ' ').trim()));
+    const tick = async () => { await pg.evaluate(() => { haStatesInvalidate(); hccTick(); }); await pg.waitForTimeout(2500); return look(); };
+    mode = 'down'; let l = await tick(); must('the app\'s own minute tick notices that the house is gone', /not answering/.test(l[0]) && /OFFLINE/.test(l[1]) && /OFFLINE/.test(l[2]) && l[3] === 'NOT LIVE', l);
+    mode = 'up'; l = await tick(); must('and that it is back', /PROTECTED/.test(l[0]) && /LIVE/.test(l[1]) && /LIVE/.test(l[2]), l);
+    asked.length = 0; await pg.evaluate(() => { _hccLastTick = 0; document.dispatchEvent(new Event('visibilitychange')); }); await pg.waitForTimeout(1500);
+    must('the app comes back to the front: the warnings, the weather and the strikes are read again at once', ['/api/alerts', '/api/weather', '/api/lightning'].every((x) => asked.includes(x)), asked);
 
     // Home Assistant goes on serving the last numbers from a sensor whose radio died.
     const old = new Date(Date.now() - 3 * 3600000).toISOString();

@@ -22,7 +22,7 @@ function openPage(code, { clock, fields } = {}) {
   const now = clock ? new Date(clock).getTime() : Date.now(), els = {};
   class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
   const el = (id) => els[id] || (els[id] = { id, value: (fields || {})[id] || '', innerHTML: '', textContent: '', style: {}, className: '',
-    classList: { add() {}, remove() {}, toggle() {} }, querySelectorAll: () => [], appendChild() {}, addEventListener() {}, setAttribute() {}, focus() {} });
+    classList: { add() {}, remove() {}, toggle() {} }, querySelectorAll: () => [], appendChild() {}, addEventListener() {}, setAttribute() {}, removeAttribute() {}, focus() {} });
   const w = { Date: Clock, console, setTimeout() {}, clearTimeout() {}, navigator: {}, File: class {}, Blob: class {},
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, alert: (m) => { throw new Error('alert: ' + m); },
     document: { getElementById: el, querySelector: () => null, querySelectorAll: () => [], body: el('body'), createElement: el } };

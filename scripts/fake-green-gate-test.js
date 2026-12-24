@@ -135,6 +135,10 @@ if (fs.existsSync(CHIME)) {
   const clk = (h, m) => ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM');
   const want = f && u ? 'Silent ' + clk(+f[1], +f[2]) + ' &ndash; ' + ((+u[1] % 12) || 12) + (+u[1] < 12 ? ' AM' : ' PM') : null;
   must('clock card quiet hours match chime_listener.py (' + want + ')', !!want && app.indexOf('id="clockNote">' + want) >= 0);
+  // 2026-12-23: the note was right and the buttons under it still said "7 AM weather": the clock moved to 8 AM on 11-17.
+  must('the card\'s own quiet test uses the same hours', !!f && !!u && app.includes('m >= ' + +f[1] + ' * 60 + ' + +f[2] + ' || m < ' + +u[1] + ' * 60;'));
+  const soon = [...app.matchAll(/data-label="([^"]*?(\d+) AM[^"]*)"/g)].filter((x) => +x[2] < +u[1]).map((x) => x[1]);
+  must('no clock button names an hour when the clock is silent' + (soon.length ? ' (' + soon.join(', ') + ')' : ''), /data-label="8 AM weather"/.test(app) && !soon.length);
 } else console.log('SKIP clock quiet-hours check (chime_listener.py lives on the Beast only)');
 
 console.log(fails ? `\n${fails} FAKE-GREEN CHECK(S) FAILED` : '\nALL FAKE-GREEN CHECKS PASS');

@@ -1,7 +1,7 @@
 
 // Extract the REAL functions out of index.html (brace-matched) and run them against REAL HA states.
 const fs = require('fs');
-const src = fs.readFileSync('index.html', 'utf8');
+const src = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
 function extract(name){
   const sig = '\nfunction ' + name + '(';
   const start = src.indexOf(sig);

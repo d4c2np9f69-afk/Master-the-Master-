@@ -136,7 +136,9 @@ html.light{
      4.60:1 on the page background. Dark mode's --warn is untouched. */
   --warn:#96600f;
   --bad:#c21b1b;
-  --info:#0277b6;
+  /* darkened 12-23 from #0277b6, which measured 4.0:1 on the tinted buttons (YARD's WEATHER, OPEN BEEHIVE). */
+  --info:#0369a1;
+  --blue:#1d5fae;
   --green:#15803d;
   --red:#b03a2e;
   /* section accents (nav underline + card-title bars) */
@@ -200,7 +202,7 @@ html.light .mselect{background:#f5f5f7;border:1px solid #d9d9de;color:#1c1c1e;}
 html.light .mbtn.secondary{background:#f0f0f3;color:#3a3a3c;border:1px solid #e3e3e8!important;}
 /* Footer tagline strip → light (was a dark island at the bottom) */
 html.light .footer{background:#faf7f1;border-top-color:var(--border);}
-html.light .footer p{color:#9a917f;}
+html.light .footer p{color:var(--muted);}
 /* WU 'recognized' stars readable on white */
 html.light .wu-badge-stars{color:var(--gold);}
 html.light .hour-meter-box{background:#23201a;border-color:rgba(0,0,0,.25);} /* keep LCD look */
@@ -209,7 +211,7 @@ html.light .sensor-row > span:first-child{color:#241f17;}
 html.light .hist-table th{color:#2e2820;}
 html.light .diag-desc,html.light .upg-desc{color:#3a342a;}
 html.light .hs-neutral{color:#241f17;}
-html.light .hs-label{color:rgba(40,32,20,.6);}
+html.light .hs-label{color:var(--muted);}
 html.light .hs-ok{color:var(--ok);} /* the bright green is too pale to read on the white popup */
 html.light .wx-load{background:rgba(60,45,15,.05);}     /* faint banner bg on white */
 /* status-tinted text → darker so it reads on the light tinted panels */
@@ -218,14 +220,15 @@ html.light .wx-no,html.light .sensor-alert.bad,html.light .readiness-row.bad,htm
 html.light .wx-go{color:#15803d;}
 /* NWS alert card headings on light tinted panels */
 html.light .al-warning .nws-ae,html.light .al-warning .nws-ah{color:#b91c1c;}
-html.light .al-watch .nws-ae,html.light .al-watch .nws-ah{color:#c2410c;}
-html.light .al-advisory .nws-ae,html.light .al-advisory .nws-ah{color:#a16207;}
+html.light .al-watch .nws-ae,html.light .al-watch .nws-ah{color:#9a3412;}
+html.light .al-advisory .nws-ae,html.light .al-advisory .nws-ah{color:#854d0e;}
+html.light .nws-ah,html.light .nws-sev{opacity:1}
 html.light .al-other .nws-ae,html.light .al-other .nws-ah{color:#475569;}
 /* NWS alerts card → clean white in light mode (matches the other cards) */
 html.light .nws-alert-card{background:#fff;border:1px solid rgba(220,38,38,.3);box-shadow:0 2px 10px rgba(180,30,30,.06);}
 html.light .nws-alert-title{color:#b91c1c;}
-html.light .nws-alert-sub{color:rgba(185,28,28,.6);}
-html.light .home-alert-strip-text{color:#b91c1c;}
+html.light .nws-alert-sub{color:#b91c1c;}
+html.light .home-alert-strip-text{color:#991b1b;}
 html.light .spec-list li{border-bottom-color:rgba(70,55,25,.12);}
 html.light .td-date,html.light .log-date{color:#5a5246;}  /* history dates were #ccc */
 /* Style A — white chrome (header + section nav) so the app is white top-to-bottom */
@@ -769,7 +772,7 @@ html.light .car-pick.active{background:rgba(90,101,119,.08)}
 .car-tabs{
   display:flex;gap:0;background:var(--surface);border-bottom:1px solid var(--border);
   overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
-  position:sticky;top:58px;z-index:100;
+  position:sticky;top:env(safe-area-inset-top);z-index:100;
 }
 .car-tabs::-webkit-scrollbar{display:none}
 .car-tab{
@@ -833,10 +836,10 @@ html.light .car-tabs{background:#fff}
   margin-bottom:18px;
   box-shadow:0 4px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);
 }
-/* Where a jump stops (hccScroll): clear of the phone's clock, and in YARD under the tab bar, which sticks at 58px. */
-.card,.util-card,#utilHdr{scroll-margin-top:calc(env(safe-area-inset-top) + 10px)}
-#section-yard .card,#partFind{scroll-margin-top:116px}
-/* 301 GUARDIAN's row of jump buttons: one line that slides on a phone, all in view from a tablet up. */
+/* Where a jump stops (hccScroll): clear of the phone's clock, and in YARD under the tab bar, which sticks right below it. */
+.card,.util-card,.wx-show,#utilHdr{scroll-margin-top:calc(env(safe-area-inset-top) + 10px)}
+#section-yard .card,#partFind{scroll-margin-top:calc(env(safe-area-inset-top) + 58px)}
+/* The row of jump buttons on 301 GUARDIAN and WEATHER: one line that slides on a phone, all in view from a tablet up. */
 .jump-row{display:flex;gap:8px;margin:0 -14px 16px;padding:0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .jump-row::-webkit-scrollbar{display:none}
 .jump-btn{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--text);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
@@ -844,6 +847,8 @@ html.light .car-tabs{background:#fff}
   .jump-row{flex-wrap:wrap;margin:0 0 18px;padding:0;overflow:visible}
   .jump-btn{flex:1 1 auto;padding:0 8px}
 }
+/* The kitchen iPad (1024) shows WEATHER all day, and there the radar comes first. */
+@media(min-width:900px){.jump-row.jump-narrow{display:none}}
 /* Shows after two screens of scrolling. Bottom left: the cart button has the right corner, messages sit at 80px. */
 .top-btn{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(20px,calc(env(safe-area-inset-bottom) + 2px));z-index:390;height:44px;min-width:44px;padding:0 16px;border:1px solid var(--border);border-radius:22px;background:var(--card);color:var(--text);box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
 .jump-btn:active,.top-btn:active{background:var(--card2)}
@@ -1055,7 +1060,7 @@ html.light #luxEmailIn::placeholder, html.light #luxPassIn::placeholder,
 html.light #bhyveEmailIn::placeholder, html.light #bhyvePassIn::placeholder,
 html.light #blinkPinInput::placeholder{color:var(--muted)}
 /* Beehive utility buttons */
-.btn-beehive{width:100%;padding:10px;border:1px solid rgba(74,158,255,.3);border-radius:10px;background:rgba(74,158,255,.07);color:#4a9eff;font-size:11px;font-weight:800;font-family:inherit;margin-bottom:10px;cursor:pointer;letter-spacing:.5px}
+.btn-beehive{width:100%;padding:10px;border:1px solid rgba(74,158,255,.3);border-radius:10px;background:rgba(74,158,255,.07);color:var(--blue);font-size:11px;font-weight:800;font-family:inherit;margin-bottom:10px;cursor:pointer;letter-spacing:.5px}
 .icon-btn{background:none;border:1px solid rgba(255,255,255,.15);border-radius:8px;color:var(--muted);padding:5px 10px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
 
 /* ── TILES ──────────────────────────────────────────────────────────────── */
@@ -1352,7 +1357,7 @@ html.light .mapadj-btn{background:rgba(255,255,255,.10);border-color:rgba(255,25
   display:flex;background:var(--bg);
   border-bottom:1px solid var(--border);
   overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
-  position:sticky;top:58px;z-index:100;
+  position:sticky;top:env(safe-area-inset-top);z-index:100;
 }
 .tabs::-webkit-scrollbar{display:none}
 .tab{
@@ -1636,7 +1641,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .pill-bad{background:rgba(255,98,98,.14);color:var(--bad,#ff6262);border-color:rgba(255,98,98,.35)}
 /* Footer */
 .footer{background:#030306;border-top:1px solid rgba(255,255,255,.05);padding:12px;text-align:center}
-.footer p{font-size:11px;letter-spacing:1.1px;color:#2a2a34;font-weight:700;text-transform:uppercase}
+.footer p{font-size:11px;letter-spacing:1.1px;color:var(--muted);font-weight:700;text-transform:uppercase}
 /* irrUsage bar */
 #irrUsage .bar-bg{background:rgba(255,255,255,.08);border-radius:4px;height:6px;overflow:hidden;margin-top:4px}
 #irrUsage .bar-fill{height:100%;background:var(--green);border-radius:4px}
@@ -1662,7 +1667,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .zone-badge-idle{color:var(--muted);border-color:var(--border);background:transparent}
 .zone-sub{font-size:11px;color:var(--muted);margin-bottom:4px;letter-spacing:0.2px}
 .zone-footer{display:flex;align-items:center;gap:6px}
-.zone-run-btn{flex:1;padding:6px 4px;border-radius:6px;background:rgba(74,163,255,.08);border:1px solid rgba(74,163,255,.3);color:#4aa3ff;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:.3px}
+.zone-run-btn{flex:1;padding:6px 4px;border-radius:6px;background:rgba(74,163,255,.08);border:1px solid rgba(74,163,255,.3);color:var(--blue);font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:.3px}
 /* Cart FAB */
 .cart-fab{display:none;position:fixed;bottom:20px;right:16px;z-index:400;align-items:center;gap:8px;min-height:44px;
   background:linear-gradient(135deg,#1a1a28,#0d0d18);border:1px solid rgba(74,158,255,.35);border-radius:50px;padding:10px 18px;
@@ -1797,7 +1802,7 @@ button.hive-chip .hive-chip-lbl{white-space:normal}
 .grd-light-toggle{min-width:58px;min-height:36px;padding:5px 14px;border-radius:14px;font-size:11px;font-weight:800;letter-spacing:.5px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--muted)}
 .grd-light-toggle.on{background:rgba(34,197,94,.16);color:var(--ok);border-color:rgba(34,197,94,.45)}
 html.light .grd-light-toggle{background:rgba(40,32,20,.05)}
-html.light .grd-light-toggle.on{background:rgba(21,128,61,.12);color:#15803d;border-color:rgba(21,128,61,.4)}
+html.light .grd-light-toggle.on{background:rgba(21,128,61,.12);color:var(--ok);border-color:rgba(21,128,61,.4)}
 /* ── NEXRAD Radar ── */
 .wx-radar-leaflet{height:280px;border-radius:10px;overflow:hidden;background:#111;position:relative}
 .radar-ctrl{display:flex;gap:6px;margin-top:8px}
@@ -1819,7 +1824,7 @@ html.light .grd-light-toggle.on{background:rgba(21,128,61,.12);color:#15803d;bor
   background:linear-gradient(90deg,rgba(212,175,55,.16),rgba(212,175,55,0))}
 .wx-show-t{font-family:var(--serif);font-size:15px;font-weight:800;letter-spacing:1.3px;
   color:var(--gold);display:flex;align-items:center;text-transform:uppercase}
-.wx-show-s{font-size:11px;font-weight:800;letter-spacing:0.1px;color:rgba(212,175,55,.62)}
+.wx-show-s{font-size:11px;font-weight:800;letter-spacing:0.1px;color:rgba(212,175,55,.8)}
 .wx-live{width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:9px;
   box-shadow:0 0 0 3px rgba(239,68,68,.2);animation:pulseDot 2s ease-in-out infinite}
 .wx-show-body{padding:12px 14px 14px}
@@ -1852,14 +1857,14 @@ html.light .wx-show{background:#fff;border:1px solid rgba(180,150,60,.3);
   box-shadow:0 4px 18px rgba(90,70,20,.09)}
 html.light .wx-show-head{background:linear-gradient(90deg,rgba(212,175,55,.14),rgba(212,175,55,0));
   border-bottom-color:rgba(180,150,60,.26)}
-html.light .wx-show-t{color:#8a6d12}
-html.light .wx-show-s{color:#96792a}
+html.light .wx-show-t{color:var(--gold)}
+html.light .wx-show-s{color:var(--gold)}
 html.light .wx-radar-shell{border-color:rgba(0,0,0,.12);box-shadow:none}
 html.light .fc-day{background:linear-gradient(180deg,#fbfaf7,#f3f1ea);border-color:rgba(70,55,25,.16)}
 html.light .fc-bar{background:rgba(0,0,0,.09)}
 html.light .fc-today{border-color:rgba(180,150,60,.7)!important;
   background:linear-gradient(180deg,rgba(212,175,55,.2),rgba(212,175,55,.07))!important}
-html.light .fc-today .fc-day-name{color:#8a6d12}
+html.light .fc-today .fc-day-name{color:var(--gold)}
 .fc-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .fc-scroll::-webkit-scrollbar{display:none}
 /* (superseded 2026-08-29) The original .fc-day / .fc-today rules lived here and,
@@ -1875,7 +1880,9 @@ html.light .fc-today .fc-day-name{color:#8a6d12}
 .nws-alert-item{border-radius:10px;padding:11px 13px;margin-bottom:6px;border:1px solid}
 .nws-alert-item:last-child{margin-bottom:0}
 .nws-ae{font-size:12px;font-weight:800;letter-spacing:.3px;font-family:var(--serif);display:flex;align-items:center;gap:6px}
-.nws-ah{font-size:11px;margin-top:4px;opacity:.82;line-height:1.4}
+.nws-ah{font-size:11px;margin-top:4px;line-height:1.4}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}   /* the browser's own grey is too faint on our fields, by day and by night */
+.nws-sev{margin-left:auto;font-size:11px;letter-spacing:0;opacity:.8}
 .al-warning{background:rgba(220,38,38,.18);border-color:rgba(220,38,38,.5)}
 .al-warning .nws-ae,.al-warning .nws-ah{color:#fca5a5}
 .al-watch{background:rgba(234,88,12,.16);border-color:rgba(234,88,12,.45)}
@@ -1887,7 +1894,7 @@ html.light .fc-today .fc-day-name{color:#8a6d12}
 /* NWS alerts card shell (dark mode = subtle red-tinted; light mode override above) */
 .nws-alert-card{border-color:rgba(239,68,68,.45);background:rgba(40,0,0,.4)}
 .nws-alert-title{color:#fca5a5}
-.nws-alert-sub{color:rgba(252,165,165,.55)}
+.nws-alert-sub{color:rgba(252,165,165,.8)}
 /* ── ALL-CLEAR state (2026-08-29) ──
    The card used to be display:none whenever nothing was active, so on a calm day
    the WEATHER section looked like it had no emergency feature at all. It is now
@@ -1930,10 +1937,11 @@ html.light .fc-today .fc-day-name{color:#8a6d12}
 html.light .nws-alert-card.nws-clear{background:#fff;border:1px solid rgba(34,197,94,.35);
   box-shadow:0 2px 10px rgba(20,120,60,.06)}
 html.light .nws-alert-card.nws-clear .nws-alert-title{color:#15803d}
-html.light .nws-alert-card.nws-clear .nws-alert-sub{color:rgba(21,128,61,.65)}
+html.light .nws-alert-card.nws-clear .nws-alert-sub{color:var(--ok)}
 html.light .nws-ok-txt{color:#15803d}
 html.light .nws-alert-card.nws-stale{background:#fff;border:1px solid rgba(100,116,139,.35);box-shadow:none}
 html.light .nws-alert-card.nws-stale .nws-alert-title,
+html.light .nws-alert-card.nws-stale .nws-alert-sub,
 html.light .nws-stale .nws-ok-txt{color:#475569}
 html.light .nws-instr{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.1)}
 /* ── Emergency audio / links (replaced the dead TuneIn NOAA button 08-29) ──
@@ -1947,7 +1955,7 @@ html.light .nws-instr{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.1)}
 .emg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
 .emg-btn{display:block;text-align:center;text-decoration:none;padding:11px 8px;border-radius:9px;
   font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;line-height:1.3}
-.emg-sub{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:2px;letter-spacing:0.2px}
+.emg-sub{display:block;font-size:11px;font-weight:600;opacity:.88;margin-top:2px;letter-spacing:0.2px}
 .emg-h{font-size:11px;font-weight:800;letter-spacing:0px;color:var(--muted);margin:13px 0 0}
 .emg-h:first-of-type{margin-top:6px}
 .emg-blue  {background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:#38bdf8}
@@ -1955,11 +1963,14 @@ html.light .nws-instr{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.1)}
 .emg-green {background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.35); color:#4ade80}
 .emg-purple{background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.35);color:#a78bfa}
 .emg-amber {background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#fbbf24}
+.emg-orange{background:rgba(249,115,22,.15);border:1px solid rgba(249,115,22,.4); color:#fb923c}
 html.light .emg-blue  {background:rgba(2,132,199,.07); border-color:rgba(2,132,199,.35); color:#0369a1}
 html.light .emg-red   {background:rgba(185,28,28,.06); border-color:rgba(185,28,28,.32); color:#b91c1c}
 html.light .emg-green {background:rgba(21,128,61,.06); border-color:rgba(21,128,61,.32); color:#15803d}
 html.light .emg-purple{background:rgba(109,40,217,.06);border-color:rgba(109,40,217,.3); color:#6d28d9}
 html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,14,.3);  color:#92400e}
+html.light .emg-orange{background:rgba(194,65,12,.07); border-color:rgba(194,65,12,.35); color:#9a3412}
+html.light .emg-sub{opacity:1}   /* these colors are only just dark enough at full strength */
 /* ── Alert badge dot on nav ── */
 .wx-alert-dot{position:absolute;top:5px;right:7px;width:8px;height:8px;border-radius:50%;background:#ef4444;display:none;box-shadow:0 0 0 2px var(--bg),0 0 8px rgba(239,68,68,.9);animation:pulseDot 2s ease-in-out infinite}
 .wx-alert-dot.show{display:block}
@@ -1968,6 +1979,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 .wx-notif-btn{padding:6px 12px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:8px;color:#22c55e;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
 .wx-notif-btn.granted{background:rgba(34,197,94,.2);border-color:rgba(34,197,94,.55);color:#4ade80}
 .wx-notif-btn.denied{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3);color:#fca5a5;cursor:default}
+html.light .wx-notif-btn{color:var(--ok)}
+html.light .wx-notif-btn.denied{color:var(--bad)}
 /* ── Home alert strip ── */
 .home-alert-strip{display:none;border-radius:10px;padding:10px 13px;margin-bottom:10px;background:rgba(220,38,38,.16);border:1px solid rgba(220,38,38,.45);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .home-alert-strip.show{display:flex;align-items:center;gap:10px}
@@ -2652,7 +2665,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Create a Long-Lived Token in Home Assistant to unlock cameras &amp; home status.</div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:8px">In Beehive: tap your username (bottom left) &rarr; Security &rarr; Long-Lived Access Tokens &rarr; Create Token &rarr; copy it</div>
       <input id="haTokenInput" type="password" placeholder="Paste token here&hellip;" class="minput" style="width:100%;box-sizing:border-box;border:1px solid rgba(212,175,55,.3);border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:8px;font-family:inherit">
-      <button id="haTokenBtn" onclick="saveHaToken()" style="width:100%;padding:10px;background:linear-gradient(135deg,#5a3e00,#3a2800);border:1px solid rgba(212,175,55,.4);border-radius:8px;color:rgba(212,175,55,.95);font-size:11px;font-weight:800;letter-spacing:.5px;cursor:pointer">&#128275; CONNECT TO BEEHIVE</button>
+      <button id="haTokenBtn" onclick="saveHaToken()" style="width:100%;padding:10px;background:linear-gradient(135deg,#5a3e00,#3a2800);border:1px solid rgba(212,175,55,.4);border-radius:8px;color:#f0d78c;font-size:11px;font-weight:800;letter-spacing:.5px;cursor:pointer">&#128275; CONNECT TO BEEHIVE</button>
       <div id="haTokenStatus" style="font-size:11px;text-align:center;margin-top:8px;min-height:16px"></div>
     </div>
 
@@ -2850,7 +2863,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <input id="luxEmailIn" type="email" autocomplete="email" placeholder="LUX account email" style="width:100%;box-sizing:border-box;padding:10px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(249,115,22,.3);border-radius:8px;color:var(--text);font-size:13px;font-family:inherit;outline:none;-webkit-appearance:none">
         <input id="luxPassIn" type="password" autocomplete="current-password" placeholder="LUX account password" style="width:100%;box-sizing:border-box;padding:10px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(249,115,22,.3);border-radius:8px;color:var(--text);font-size:13px;font-family:inherit;outline:none;-webkit-appearance:none">
       </div>
-      <button onclick="saveLuxCreds()" style="width:100%;padding:11px;background:rgba(249,115,22,.15);border:1px solid rgba(249,115,22,.4);border-radius:8px;color:#f97316;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;letter-spacing:.5px">&#127777;&#65039; Connect Thermostat</button>
+      <button class="emg-orange" onclick="saveLuxCreds()" style="width:100%;padding:11px;border-radius:8px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;letter-spacing:.5px">&#127777;&#65039; Connect Thermostat</button>
       <div id="luxCredsMsg" style="font-size:11px;margin-top:8px;text-align:center;min-height:18px;color:var(--muted)"></div>
       <div style="font-size:11px;color:var(--muted);margin-top:10px;border-top:1px solid rgba(220,195,145,.1);padding-top:10px">Use the same email and password as the LUX Connected Home app on your phone.</div>
     </div>
@@ -3142,11 +3155,11 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="grd-actions">
         <button type="button" class="btn-full btn-gray" id="clockBtn" onclick="clockToggle('input_boolean.grandfather_clock')" disabled>Clock&hellip;</button>
         <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_quarter_chimes" data-label="Quarter chimes (:15/:45)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Quarter chimes&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_morning_weather" data-label="7 AM weather" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>7 AM weather&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_anthem" data-label="7 AM anthem" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Anthem&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_holidays" data-label="Holidays (7 AM)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Holidays&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_morning_weather" data-label="8 AM weather" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>8 AM weather&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_anthem" data-label="8 AM anthem" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Anthem&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_holidays" data-label="Holidays (8 AM)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Holidays&hellip;</button>
         <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_noon_temperatures" data-label="Noon temperatures" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Noon temps&hellip;</button>
-        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_house_status" data-label="House status (9/3/9)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>House status&hellip;</button>
+        <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_house_status" data-label="House status (9, 12, 3, 6, 9)" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>House status&hellip;</button>
         <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_night_forecast" data-label="10 PM forecast + moon" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>10 PM forecast&hellip;</button>
         <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_speak_warnings" data-label="Spoken warnings" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Warnings&hellip;</button>
         <button type="button" class="btn-full btn-gray" data-clocksw="input_boolean.grandfather_clock_angela_arriving" data-label="Angela 15 min out" onclick="clockToggle(this.getAttribute('data-clocksw'))" disabled>Angela&hellip;</button>
@@ -3401,6 +3414,15 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
     </div>
 
+    <!-- 2026-12-23: six phone screens. Under the warnings, because those come first (Jeff). Not on the kitchen iPad or the TV. -->
+    <nav class="jump-row jump-narrow" id="wxJumpRow" aria-label="Jump to a card on this page">
+      <button type="button" class="jump-btn" data-card="wxForecastCard" onclick="hccScroll('wxForecastCard')">10-Day</button>
+      <button type="button" class="jump-btn" data-card="wxEmergencyCard" onclick="hccScroll('wxEmergencyCard')">Scanners</button>
+      <button type="button" class="jump-btn" data-card="burnCard" onclick="hccScroll('burnCard')">Burning</button>
+      <button type="button" class="jump-btn" data-card="wxStationCard" onclick="hccScroll('wxStationCard')">Station</button>
+      <button type="button" class="jump-btn" data-card="wxSpotterCard" onclick="hccScroll('wxSpotterCard')">Spotter</button>
+    </nav>
+
     <!-- Two columns at 1200px and up (.tv-2col, see HOME); below that these wrappers do nothing. 2026-12-22 -->
     <div class="tv-2col"><div class="tv-col">
     <!-- ══════ LIVE RADAR — promoted to the top of WEATHER 2026-08-29 ══════
@@ -3569,7 +3591,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <div class="spotter-icon">&#127786;&#65039;</div>
         <div>
           <div style="font-size:16px;font-weight:800;font-family:var(--serif);color:var(--text)">jlo301</div>
-          <div style="font-size:11px;color:#22c55e;margin-top:3px">&#10003; Verified NWS-Trained Storm Spotter</div>
+          <div style="font-size:11px;color:var(--ok);margin-top:3px">&#10003; Verified NWS-Trained Storm Spotter</div>
           <div style="font-size:11px;color:var(--muted);margin-top:2px">Spotter Network &bull; White House, TN</div>
         </div>
       </div>
@@ -3581,12 +3603,12 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">NWS Office</span><span class="sv">OHX &bull; Nashville</span></li>
       </ul>
       <div style="display:flex;gap:8px;margin-top:12px">
-        <a href="https://www.spotternetwork.org/" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);border-radius:8px;color:#22c55e;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#128506; Spotter Network</a>
-        <a data-priv-link="station" hidden target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);border-radius:8px;color:#38bdf8;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#128202; PWS Data</a>
+        <a class="emg-green" href="https://www.spotternetwork.org/" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px;border-radius:8px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#128506; Spotter Network</a>
+        <a class="emg-blue" data-priv-link="station" hidden target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px;border-radius:8px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#128202; PWS Data</a>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px">
-        <a href="https://apps.apple.com/us/app/mping/id584383400" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px;background:rgba(249,115,22,.2);border:1px solid rgba(249,115,22,.5);border-radius:8px;color:#fb923c;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#127783; Report to mPING &#8599;</a>
-        <a href="#wxEmergencyCard" onclick="var e=document.getElementById('wxEmergencyCard');if(e){e.scrollIntoView({behavior:'smooth',block:'center'});}return false;" style="flex:1;text-align:center;text-decoration:none;padding:10px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.3);border-radius:8px;color:#a78bfa;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#128680; Emergency Audio</a>
+        <a class="emg-orange" href="https://apps.apple.com/us/app/mping/id584383400" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px;border-radius:8px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#127783; Report to mPING &#8599;</a>
+        <a class="emg-purple" href="#wxEmergencyCard" onclick="var e=document.getElementById('wxEmergencyCard');if(e){e.scrollIntoView({behavior:'smooth',block:'center'});}return false;" style="flex:1;text-align:center;text-decoration:none;padding:10px;border-radius:8px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#128680; Emergency Audio</a>
       </div>
       <!-- 2026-08-29: the old button here pointed at TuneIn for KIG79 and had rotted
            into a paid-app landing page. The claim it carried — "plays the free live
@@ -3607,8 +3629,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         straight to NOAA/OU. Opens the official mPING app where you tap the type and hit submit.
       </div>
 
-      <a href="https://apps.apple.com/us/app/mping/id584383400" target="_blank" rel="noopener" class="btn-full"
-        style="display:block;text-align:center;text-decoration:none;background:rgba(249,115,22,.15);border:1px solid rgba(249,115,22,.4);border-radius:10px;padding:13px;color:#fb923c;font-size:14px;font-weight:800;font-family:var(--serif);letter-spacing:.5px">
+      <a href="https://apps.apple.com/us/app/mping/id584383400" target="_blank" rel="noopener" class="emg-orange btn-full"
+        style="display:block;text-align:center;text-decoration:none;border-radius:10px;padding:13px;font-size:14px;font-weight:800;font-family:var(--serif);letter-spacing:.5px">
         &#127783; Open mPING App to Report &#8599;
       </a>
 
@@ -3641,6 +3663,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <a data-priv-link="station" hidden target="_blank" rel="noopener" class="btn-full btn-gray" style="margin-top:10px;display:block;text-align:center;text-decoration:none">&#128202; Open Station Dashboard</a>
       <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadWeather()">&#128260; Refresh Weather</button>
       <div id="wxStationNote" class="wx-note"></div>
+      <div id="wxWindNote" class="wx-note" style="color:var(--warn)" hidden></div>
     </div>
 
     <!-- BRUSH BURN CONDITIONS -->
@@ -3775,7 +3798,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <input id="bhyveEmailIn" type="email" autocomplete="email" placeholder="B-Hyve email" style="width:100%;box-sizing:border-box;padding:10px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(212,175,55,.3);border-radius:8px;color:var(--text);font-size:13px;font-family:inherit;outline:none;-webkit-appearance:none">
         <input id="bhyvePassIn" type="password" autocomplete="current-password" placeholder="B-Hyve password" style="width:100%;box-sizing:border-box;padding:10px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(212,175,55,.3);border-radius:8px;color:var(--text);font-size:13px;font-family:inherit;outline:none;-webkit-appearance:none">
       </div>
-      <button onclick="saveBhyveCreds()" style="width:100%;padding:11px;background:rgba(212,175,55,.15);border:1px solid rgba(212,175,55,.4);border-radius:8px;color:#d4af37;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;letter-spacing:.5px">&#127807; Connect B-Hyve</button>
+      <button onclick="saveBhyveCreds()" style="width:100%;padding:11px;background:rgba(212,175,55,.15);border:1px solid rgba(212,175,55,.4);border-radius:8px;color:var(--gold);font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;letter-spacing:.5px">&#127807; Connect B-Hyve</button>
       <div id="bhyveCredsMsg" style="font-size:11px;margin-top:8px;text-align:center;min-height:18px;color:var(--muted)"></div>
       <div style="font-size:11px;color:var(--muted);margin-top:10px;border-top:1px solid rgba(220,195,145,.1);padding-top:10px">Already using Beehive? Enter your HA token in HOME &mdash; zones appear automatically when Beehive is online.</div>
     </div>
@@ -3906,8 +3929,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <tr><td>Dew on Grass</td><td>Whether the blades are wet</td><td>DRY</td><td>&mdash;</td><td>WET</td></tr>
         <tr><td>Rain Next 90m</td><td>Peak chance / total inches, 15-min steps</td><td>none coming</td><td>possible</td><td>likely or falling</td></tr>
         <tr><td>Rain 24&ndash;48h</td><td>Chance / inches over that window</td><td>under 30%</td><td>30&ndash;60%</td><td>over 60%</td></tr>
-        <tr><td>Rain Today <span style="opacity:.6">(hero)</span></td><td>Total at YOUR gauge, midnight to midnight</td><td colspan="3">Not a forecast &mdash; the rain that actually fell on the yard</td></tr>
-        <tr><td>Rain 7 Days <span style="opacity:.6">(hero)</span></td><td>Rolling week at your gauge vs what turf needs</td><td>1.0&ndash;1.5&quot; on target</td><td>0.75&ndash;1.0&quot; a little short</td><td>under 0.75&quot; water needed</td></tr>
+        <tr><td>Rain Today <span style="color:var(--muted)">(hero)</span></td><td>Total at YOUR gauge, midnight to midnight</td><td colspan="3">Not a forecast &mdash; the rain that actually fell on the yard</td></tr>
+        <tr><td>Rain 7 Days <span style="color:var(--muted)">(hero)</span></td><td>Rolling week at your gauge vs what turf needs</td><td>1.0&ndash;1.5&quot; on target</td><td>0.75&ndash;1.0&quot; a little short</td><td>under 0.75&quot; water needed</td></tr>
         <tr><td>Heat Stress</td><td>Heat index, for you and the turf</td><td>under 80&deg;F</td><td>80&ndash;103&deg;F</td><td>over 103&deg;F</td></tr>
         <tr><td>Air Quality</td><td>EPA AQI category, worst pollutant</td><td>Good, 0&ndash;50</td><td>Moderate, 51&ndash;150</td><td>Unhealthy, 151+</td></tr>
         <tr><td>Lightning</td><td>Distance to the NEAREST strike in 30 min</td><td>over 30 mi</td><td>15&ndash;30 mi</td><td>under 15 mi</td></tr>
@@ -4067,7 +4090,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </div>
   <div class="card cat-history" id="histCard">
     <div class="card-title">&#128203; Complete Maintenance History</div>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:9px">Restoration record + every service you log, newest first. <span style="color:#5b9bd5">&#9679;</span> = logged in app</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:9px">Restoration record, every service you log and every mow the sensor box saved, newest first. <span style="color:#5b9bd5">&#9679;</span> = logged in app</div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
     <table class="hist-table hist-stack">
       <thead><tr><th>Date</th><th>Service / Repair</th><th>Part #</th><th>Cost</th><th>Notes</th></tr></thead>
@@ -4505,8 +4528,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="card-title">&#128222; Assistance</div>
 
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
-        <a href="tel:18003671700" class="btn-full btn-gray" style="text-decoration:none;text-align:center;display:block">&#128222; Mercedes-Benz Roadside Assistance<br><span style="font-size:11px;font-weight:400;opacity:.7">1-800-367-1700 (24/7)</span></a>
-        <a href="tel:18003674747" class="btn-full btn-gray" style="text-decoration:none;text-align:center;display:block">&#128222; Mercedes-Benz Customer Service<br><span style="font-size:11px;font-weight:400;opacity:.7">1-800-FOR-MERC (367-4747)</span></a>
+        <a href="tel:18003671700" class="btn-full btn-gray" style="text-decoration:none;text-align:center;display:block">&#128222; Mercedes-Benz Roadside Assistance<br><span style="font-size:12px;font-weight:600">1-800-367-1700 (24/7)</span></a>
+        <a href="tel:18003674747" class="btn-full btn-gray" style="text-decoration:none;text-align:center;display:block">&#128222; Mercedes-Benz Customer Service<br><span style="font-size:11px;font-weight:400">1-800-FOR-MERC (367-4747)</span></a>
       </div>
 
       <ul class="spec-list" style="margin-top:14px">
@@ -5372,7 +5395,7 @@ function isMowRun(hrs){ return typeof hrs==='number' && hrs>=0.1; }
 // Today (or any moment) as YYYY-MM-DD on the clock on the wall. 2026-12-22: five places took the day
 // from toISOString(), which is UTC, so anything saved after 6 PM in winter (7 PM in summer) was dated tomorrow.
 function localDay(d){ var p=houseParts(d); return p.y+'-'+('0'+(p.m+1)).slice(-2)+'-'+('0'+p.d).slice(-2); }
-// HOUSE TIME (2026-12-23). The phone can be in Ohio; the house is not. Read an hour ahead, "electric today",
+// HOUSE TIME (2026-12-23). A phone can be set to any zone; the house has one. Read an hour ahead, "electric today",
 // the peak hour and the billing cycles were counted from the phone's midnight, and a 10 PM chime said 11 PM.
 // So: never getHours()/getDate()/new Date(y,m,d) for the house. Ask these. m is 0-11, like getMonth().
 function houseParts(t){
@@ -5406,12 +5429,15 @@ function boxMows(){
 }
 // The 2 in the restoration record, the ones typed into this device's log, and every box mow that no
 // typed entry already covers (within 36 h; the wall iPad never typed one).
-function mowsOnRecord(){
+function boxOnlyMows(){
   var typed = S.log.filter(function(x){ return x.type==='mow'; });
-  var box = boxMows().filter(function(e){
+  return boxMows().filter(function(e){
     var t=Date.parse(e.date);
     return !typed.some(function(x){ var u=mowDay(x.date).getTime(); return isFinite(u) && Math.abs(u-t)<=36*3600*1000; });
   });
+}
+function mowsOnRecord(){
+  var typed = S.log.filter(function(x){ return x.type==='mow'; }), box = boxOnlyMows();
   return RESTORATION.filter(function(r){ return /^Mow #/.test(r.title); }).concat(typed, box).map(function(x){ return {date:x.date}; });
 }
 function totalMowCount(){ return mowsOnRecord().length; }
@@ -5487,17 +5513,7 @@ function updateDashboard(){
   if(al) al.innerHTML=alertsNow.map(function(a){
     return '<div class="alert-item"><div class="alert-icon">'+a.icon+'</div><div class="alert-body"><div class="alert-name">'+a.name+'</div><div class="alert-sub">'+svcLeft(a)+'</div></div><span class="pill '+(a.st==='DUE SOON'?'pill-warn':'pill-bad')+'">'+a.st+'</span></div>';
   }).join('');
-  var ra=document.getElementById('recentActivity');
-  if(ra){
-    if(!S.log.length){
-      ra.innerHTML='<p style="color:var(--muted);font-size:12px;padding:8px 0">No sessions logged yet. Use LOG MOW to add entries.</p>';
-    } else {
-      ra.innerHTML=S.log.slice(0,5).map(function(x){
-        var c=x.type==='mow'?'#22c55e':x.type==='restoration'?'#ffd24a':'#5b9bd5';
-        return '<div class="log-entry" style="border-left-color:'+c+'"><div class="log-date">'+x.date+' &bull; '+(typeof x.hrs==='number'?x.hrs.toFixed(1):'\u2014')+' hrs</div><div class="log-title">'+x.title+'</div>'+(x.note?'<div class="log-note">'+x.note+'</div>':'')+(x.gain?'<div class="log-gain">'+x.gain+'</div>':'')+'</div>';
-      }).join('');
-    }
-  }
+  renderRecentActivity();
 }
 
 function renderServices(){
@@ -5624,28 +5640,32 @@ function renderLog(filter){
   }).join('');
 }
 
-// Combined history: fixed restoration record + logged session entries, newest first
+// The mower's one history, newest first: the restoration record, what was typed into the log, and the mows the
+// sensor box saved. HISTORY and the dashboard's Recent Activity both read it. Until 2026-12-23 Recent Activity
+// read the typed log alone and stopped at May 31, past two engines and three mows.
+function mowerHistory(){
+  var rows=RESTORATION.map(function(r){ return {date:r.date,title:r.title,part:r.part,cost:r.cost,note:r.note,kind:/^Mow #/.test(r.title)?'mow':'record'}; });
+  (S.log||[]).forEach(function(x){
+    rows.push({ date:x.date, title:x.title, part:'&#8212;', cost:(x.cost&&x.cost>0)?'$'+x.cost.toFixed(2):'&#8212;',
+      note:(x.note||'')+(x.hrs!=null?' &middot; '+x.hrs.toFixed(1)+' hrs':''), kind:x.type==='mow'?'mow':'service', logged:true });
+  });
+  boxOnlyMows().forEach(function(e){
+    rows.push({ date:localDay(e.date), title:'Mowed the yard', part:'&#8212;', cost:'&#8212;', kind:'mow',
+      note:Math.round(e.run*60)+' min'+(e.m>=161?' &middot; '+(e.m/1609.344).toFixed(1)+' mi':'')+' &middot; recorded by the sensor box' });
+  });
+  return rows.sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; });   // YYYY-MM-DD sorts as text
+}
+function renderRecentActivity(){
+  var ra=document.getElementById('recentActivity'); if(!ra) return;
+  ra.innerHTML=mowerHistory().slice(0,5).map(function(r){
+    var c=r.kind==='mow'?'var(--ok)':r.kind==='service'?'#5b9bd5':'var(--gold)';
+    return '<div class="log-entry" style="border-left-color:'+c+'"><div class="log-date">'+r.date+'</div><div class="log-title">'+r.title+'</div>'+(r.note?'<div class="log-note">'+r.note+'</div>':'')+'</div>';
+  }).join('');
+}
 function renderHistory(){
   var tb=document.getElementById('histBody');
   if(!tb) return;
-  var rows=[];
-  // Restoration record (fixed)
-  RESTORATION.forEach(function(r){
-    rows.push({date:r.date,title:r.title,part:r.part,cost:r.cost,note:r.note,logged:false});
-  });
-  // Logged session entries
-  (S.log||[]).forEach(function(x){
-    rows.push({
-      date:x.date,
-      title:x.title,
-      part:'&#8212;',
-      cost:(x.cost&&x.cost>0)?'$'+x.cost.toFixed(2):'&#8212;',
-      note:(x.note||'')+(x.hrs!=null?' &middot; '+x.hrs.toFixed(1)+' hrs':''),
-      logged:true
-    });
-  });
-  // Sort newest first by date string (YYYY-MM-DD sorts correctly)
-  rows.sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; });
+  var rows=mowerHistory();
   tb.innerHTML=rows.map(function(r){
     var dot=r.logged?'<span style="color:#5b9bd5">&#9679; </span>':'';
     var val=function(v){ return (v==='\u2014'||v==='&#8212;'||v==='-'||v==null)?'':v; };   // no part or price = empty, not a dash
@@ -5752,7 +5772,7 @@ var MOW_HISTORY=null;
 function renderMowCounts(history){
   if(Array.isArray(history)) MOW_HISTORY=history;
   var el=document.getElementById('totalMows'); if(el) el.textContent=totalMowCount();
-  if(MOW_HISTORY) renderMowSeasons(MOW_HISTORY);
+  if(MOW_HISTORY){ renderMowSeasons(MOW_HISTORY); renderHistory(); renderRecentActivity(); }   // the box's mows are in both lists
 }
 
 // FULL SENSOR LOG — every single reading (live + heartbeat) the box has ever
@@ -6114,6 +6134,45 @@ function loadFire(){
 // but prefixed "FCST:" so a prediction can never again be mistaken for an observation.
 var _wxLtgForecast = null;
 var LTG_STALE_MIN = 45;   // no strike in this long = not "happening now"
+// ── IS THE WIND SENSOR STILL TURNING? (2026-12-23) ──
+// That day our cups all but stopped around 4 AM, in a Wind Advisory. The station went on sending 0 mph, so this page said
+// "Calm" for 19 hours and the burn card gave the wind a green tick, while every airport around had 10 to 20 mph.
+// Near 0 counts as calm only if the airports agree. Checked on every hour since October 1: with real wind around us (3 of the 4
+// nearest airports at 8 mph, gusts of 20) ours stayed under 1.5 mph for hours on Nov 27-29, Dec 4-7 and Dec 23, and
+// from the same directions it reads 6 to 14 on a good day. Stuck cups still creep: 0.7 mph is not a reading.
+var WIND_AIR = null, WIND_STUCK = null, WIND_CREEP = 1.5;   // what blows around us; since when ours has been stuck; mph
+function windAround(list){
+  var b = (list || []).slice(0, 4).filter(function(x){ return x && x.mph >= 8; }); if (b.length < 3) return null;
+  var m = b.map(function(x){ return x.mph; });
+  return { lo: Math.min.apply(null, m), hi: Math.max.apply(null, m), gust: Math.max.apply(null, b.map(function(x){ return x.gust || x.mph; })) };
+}
+// The first hour of the near zeros up to now, if there are three hours of them or more.
+function windZeroSince(hours){
+  var i = hours.length; while (i && hours[i - 1].max != null && hours[i - 1].max < WIND_CREEP) i--;
+  return hours.length - i >= 3 && Date.now() - new Date(hours[hours.length - 1].start) < 3 * 3600000 ? new Date(hours[i].start) : null;
+}
+function windCheck(list){
+  WIND_AIR = windAround(list); var kept = localStorage.getItem('hcc_wind_stuck');   // a calm evening does not repair it
+  var say = function(since){ WIND_STUCK = since; if (since) localStorage.setItem('hcc_wind_stuck', since.toISOString()); windPaint(); };
+  if (!kept && !(WIND_AIR && (WIND_AIR.gust >= 20 || WIND_AIR.lo >= 10))) return say(null);
+  haStatsFetch('sensor.my_weather_station_wind_speed', new Date(Date.now() - 240 * 3600000).toISOString(), new Date().toISOString(), 'hour')
+    .then(function(r){ if (!r.ok) throw new Error('stats ' + r.status); return r.json(); })
+    .then(function(d){ var h = (d.statistics || []).slice().sort(function(a, b){ return new Date(a.start) - new Date(b.start); }); if (!h.length) return say(null);
+      var since = windZeroSince(h); if (!since) localStorage.removeItem('hcc_wind_stuck'); say(since); })
+    .catch(function(){ say(null); });
+}
+function windSay(){
+  if (!WIND_STUCK) return '';
+  var o = { timeZone: 'America/Chicago', hour: 'numeric' }; if (localDay(WIND_STUCK) !== localDay()) { o.month = 'short'; o.day = 'numeric'; }
+  return 'WIND SENSOR STUCK: it has hardly turned since ' + WIND_STUCK.toLocaleString('en-US', o) + (WIND_AIR ? ', the airports around us have ' + WIND_AIR.lo + ' to ' + WIND_AIR.hi + ' mph' : '');
+}
+function windZero(){ return WIND_STUCK ? '<span style="color:#ffd24a">Stuck</span>' : 'Calm'; }
+function windSpeed(v, unit){ return v * 1 === 0 || (WIND_STUCK && v < WIND_CREEP) ? windZero() : v + (unit || ''); }
+function windPaint(){
+  ['wxWindSpd', 'wxHeroGust'].forEach(function(id){ var e = document.getElementById(id); if (e) e.innerHTML = e.innerHTML.replace(WIND_STUCK ? /^(<span[^>]*>Stuck<\/span>|Calm|(0(\.\d+)?|1(\.[0-4]\d*)?)(?= |$)( mph)?)/ : /^<span[^>]*>Stuck<\/span>/, windZero()); });
+  var n = document.getElementById('wxWindNote'); if (n) { n.textContent = windSay(); n.hidden = !WIND_STUCK; }
+  if (typeof renderBurn === 'function') renderBurn();
+}
 function loadLightning(){
   function setc(id,val,color){ var e=document.getElementById(id); if(e){ e.innerHTML=val; e.style.color=color||''; } }
   // Mirror every lightning verdict onto the hero cell as well.
@@ -6194,6 +6253,7 @@ function loadLightning(){
     .then(function(r){ clearTimeout(tmo); if(!r.ok) throw new Error('lightning '+r.status); return r.json(); })
     .catch(function(){ clearTimeout(tmo); return null; });
 
+  metar.then(function(d){ if(d&&d.ok&&d.wind) windCheck(d.wind); });
   metar.then(function(d){
     var e=document.getElementById('wxHail');
     if(!e) return;
@@ -6443,7 +6503,7 @@ function loadStation(){
       // Every one of these three values was already present in `s` and simply had no writer
       // here - stRender() set them, and stRender() only runs when the console's own outdoor
       // feed is live. So any time the station is dark the cells stayed blank for no reason.
-      if(s.windSpeed!=null) set('wxWindSpd', s.windSpeed*1===0 ? 'Calm' : s.windSpeed+' mph');
+      if(s.windSpeed!=null) set('wxWindSpd', windSpeed(s.windSpeed,' mph'));
       if(feels!=null){
         var hlv=heatStress(feels);
         setc('wxHeroHeat', hlv[0], hlv[1]);
@@ -6495,7 +6555,7 @@ function loadStation(){
       }
       if(s.windGust!=null){
         var g=Math.round(s.windGust);
-        set('wxHeroGust', g===0?'Calm':g+' mph');
+        set('wxHeroGust', windSpeed(g,' mph'));
       }
       // Station note
       var note=document.getElementById('wxStationNote');
@@ -6594,8 +6654,8 @@ function renderWaterNeed(){
   var rr=document.getElementById('wxRain7'); if(rr) rr.innerHTML=(rate!=null?(rate===0?'None':rate.toFixed(2)+' in/hr'):'&mdash;');
   var dc=document.getElementById('wxDroughtCat');
   if(dc){
-    if(DROUGHT.loaded){
-      var dcol=DROUGHT.category==='None'?'#22c55e':DROUGHT.category==='D0'?'#ffd24a':DROUGHT.category==='D1'?'#ff8c42':'#ff6262';
+    if(DROUGHT.loaded&&DROUGHT.label){
+      var dcol=statusColor(DROUGHT.category==='None'?'ok':DROUGHT.category==='D0'||DROUGHT.category==='D1'?'warn':'bad');
       dc.innerHTML=DROUGHT.label; dc.style.color=dcol;
     } else { dc.innerHTML='&mdash;'; }
   }
@@ -6635,6 +6695,8 @@ function renderBurn(){
   var at=model?new Date(STATION.readAt||NaN):houseTime(STATION.obsTimeLocal), old=!(Date.now()-at<3600000);
   var atTxt=isNaN(at)?'at an unknown time':'at '+at.toLocaleTimeString([],{timeZone:'America/Chicago', hour:'numeric', minute:'2-digit'})+(localDay(at)===localDay()?'':' on '+at.toLocaleDateString([],{timeZone:'America/Chicago',month:'short',day:'numeric'}));
   if(old){ windRaw=null; gustRaw=null; }
+  var stuck=!model&&!(windRaw>=WIND_CREEP)&&!(gustRaw>=WIND_CREEP)&&(windRaw!=null||gustRaw!=null)&&(WIND_AIR||WIND_STUCK);   // our 0 against what blows around us
+  if(stuck){ windRaw=null; gustRaw=null; }
   var windKnown=(windRaw!=null||gustRaw!=null);
   var wind=Math.round(windRaw||0), gust=Math.round(gustRaw||0);
   var hum=(STATION.humidity!=null)?Math.round(Number(STATION.humidity)):null;
@@ -6645,7 +6707,8 @@ function renderBurn(){
   var windAlert=(ALERTS||[]).filter(function(a){ return a&&/wind advisory|high wind/i.test(a.event||''); })[0];
   var score=0, rows=[];
   // Wind — #1 driver of ember spread
-  if(!windKnown){ score+=2; rows.push(['&#10068;','Wind UNKNOWN — '+(old?'the last reading was '+atTxt:'station not reporting')+'. Do not treat as calm.','warn']); }
+  if(stuck){ score+=WIND_AIR&&(WIND_AIR.hi>=18||WIND_AIR.gust>=25)?3:2; rows.push(['&#10068;','Wind UNKNOWN — our wind sensor hardly turns'+(WIND_AIR?', the airports around us have '+WIND_AIR.lo+' to '+WIND_AIR.hi+' mph, gusts '+WIND_AIR.gust:', for hours now')+'. Do not treat as calm.','bad']); }
+  else if(!windKnown){ score+=2; rows.push(['&#10068;','Wind UNKNOWN — '+(old?'the last reading was '+atTxt:'station not reporting')+'. Do not treat as calm.','warn']); }
   else if(gust>=25||wind>=18){ score+=3; rows.push(['&#128168;','Wind dangerous — '+wind+' mph, gusts '+gust,'bad']); }
   else if(gust>=18||wind>=12){ score+=2; rows.push(['&#128168;','Wind high — '+wind+' mph, gusts '+gust+' (embers carry)','warn']); }
   else if(gust>=12||wind>=8){ score+=1; rows.push(['&#128168;','Wind moderate — '+wind+' mph, gusts '+gust,'warn']); }
@@ -6816,11 +6879,11 @@ function renderNwsAlerts(alerts, ok){
       var facts=[nwsFact(a.description,'WHAT'),nwsFact(a.description,'WHEN')].filter(Boolean);
       return '<div class="nws-alert-item '+cls+'">'
         +'<div class="nws-ae">'+ico+'<span>'+escHtml(a.event||'Alert')+'</span>'
-        +'<span style="margin-left:auto;font-size:11px;letter-spacing:0px;opacity:.7">'+escHtml((a.severity||'')+(a.urgency?' · '+a.urgency:''))+'</span>'
+        +'<span class="nws-sev">'+escHtml((a.severity||'')+(a.urgency?' · '+a.urgency:''))+'</span>'
         +'</div>'
         +(hl?'<div class="nws-ah">'+escHtml(hl.substring(0,180))+'</div>':'')
         +(instr&&facts.length?'<div class="nws-facts">'+facts.map(function(t){ return escHtml(nwsClip(t,260)); }).join('<br>')+'</div>':'')
-        +(area?'<div class="nws-ah" style="opacity:.6">&#128205; '+escHtml(area)+'</div>':'')
+        +(area?'<div class="nws-ah">&#128205; '+escHtml(area)+'</div>':'')
         +(body?'<div class="nws-instr"><div class="nws-instr-h">'+lbl+'</div>'
                +'<div class="nws-instr-b">'+escHtml(nwsClip(body,700))+'</div></div>':'')
         +'</div>';
@@ -7937,7 +8000,7 @@ function stRender(d){
   set('stOutdoor', out != null ? out + '&deg;F' + (outH != null ? ' &bull; ' + outH + '% RH' : '')
                                  + (feels != null && Math.abs(feels - out) >= 2 ? ' &bull; feels ' + feels + '&deg;' : '') : '--');
   var w = n(d && d.wind), g = n(d && d.gust), wd = n(d && d.wind_dir, 0), mg = n(d && d.max_gust);
-  set('stWind', w != null ? (w * 1 === 0 && (g == null || g * 1 === 0) ? 'Calm' : w + ' mph' + (g != null && g * 1 > 0 ? ' &bull; gust ' + g : '') + (wd != null ? ' &bull; ' + wd + '&deg;' : ''))
+  set('stWind', w != null ? (windSpeed(Math.max(w, g || 0)) === windZero() ? windZero() : w + ' mph' + (g != null && g * 1 > 0 ? ' &bull; gust ' + g : '') + (wd != null ? ' &bull; ' + wd + '&deg;' : ''))
                             + (mg != null && mg * 1 > 0 ? ' &bull; max ' + mg : '') : '--');
   // Dew point is the honest comfort number — it is why 79°F can feel like 80°F here. Above ~70 is
   // the "sticky" threshold, which is exactly when the A/C is working hardest.
@@ -8051,14 +8114,14 @@ function stRender(d){
     if (outH  != null) hset('wxHumidity', Math.round(outH) + '%');
 
     // ROW 2 — wind and pressure.
-    if (w != null) hset('wxWindSpd', w * 1 === 0 ? 'Calm' : w + ' mph');
+    if (w != null) hset('wxWindSpd', windSpeed(w, ' mph'));
     if (wd != null) {
       var CARD16 = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
       hset('wxWindDir', Math.round(wd) + '&deg; ' + CARD16[Math.round((wd % 360) / 22.5) % 16]);
     }
     // Gust now / max today in one cell - same reading, two timescales.
     if (g != null || mg != null) {
-      hset('wxHeroGust', (g == null ? '--' : (g * 1 === 0 ? 'Calm' : g))
+      hset('wxHeroGust', (g == null ? '--' : windSpeed(g))
                        + (mg != null ? ' / ' + mg : '') + ' mph');
     }
     // Pressure, the indoor pair, the observation clock and the station note all moved
@@ -8588,7 +8651,7 @@ function showModal(type, preKey){
       +'<label class="mlabel">&#128247; Photo (optional)</label>'
       +'<input type="file" id="mi-svcphoto" accept="image/*" style="font-size:12px;color:var(--muted);width:100%;margin-bottom:4px" onchange="previewPhoto(this,\'svcPhotoPrev\')">'
       +'<div id="svcPhotoPrev" style="margin-bottom:8px"></div>'
-      +'<div style="font-size:11px;color:#666;margin-bottom:4px">Photo is auto-shrunk to save space</div>'
+      +'<div style="font-size:11px;color:var(--muted);margin-bottom:4px">Photo is auto-shrunk to save space</div>'
       +'<div class="mbtns"><button class="mbtn primary" onclick="saveSvc()">&#128190; Save</button><button class="mbtn secondary" onclick="closeModal()">Cancel</button></div>';
   } else if(type==='cart'){
     var cartHtml='<div class="modal-title">&#128722; PARTS CART</div>';
@@ -8596,7 +8659,7 @@ function showModal(type, preKey){
       cartHtml+='<p style="color:var(--muted);text-align:center;padding:20px">Cart is empty. Add parts from the Parts tab.</p>';
     } else {
       cartHtml+=S.cart.map(function(p,i){
-        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)"><div><div style="font-size:13px;font-weight:700;color:#fff">'+p.name+'</div><div style="font-size:11px;color:var(--muted)">'+p.oem+' &middot; '+p.price+'</div></div><button onclick="removeFromCart('+i+')" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer">&#10005;</button></div>';
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)"><div><div style="font-size:13px;font-weight:700;color:var(--text)">'+p.name+'</div><div style="font-size:11px;color:var(--muted)">'+p.oem+' &middot; '+p.price+'</div></div><button onclick="removeFromCart('+i+')" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer">&#10005;</button></div>';
       }).join('');
       var q=encodeURIComponent(S.cart.map(function(c){ return c.oem; }).join(' '));
       cartHtml+='<a href="https://www.amazon.com/s?k='+q+'" target="_blank" rel="noopener" class="btn-full btn-red" style="margin-top:12px;display:block;text-align:center;text-decoration:none">&#128722; Shop All on Amazon</a>';
@@ -8765,7 +8828,7 @@ function previewPhoto(input, prevId){
   if(!file){ pendingPhoto=null; if(prev) prev.innerHTML=''; return; }
   if(prev) prev.innerHTML='<span style="font-size:11px;color:var(--muted)">Processing photo...</span>';
   shrinkImage(file, function(dataUrl){
-    if(!dataUrl){ if(prev) prev.innerHTML='<span style="font-size:11px;color:#ff6262">Could not read photo</span>'; pendingPhoto=null; return; }
+    if(!dataUrl){ if(prev) prev.innerHTML='<span style="font-size:11px;color:var(--bad)">Could not read photo</span>'; pendingPhoto=null; return; }
     pendingPhoto=dataUrl;
     if(prev) prev.innerHTML='<img src="'+dataUrl+'" style="max-width:100%;max-height:160px;border-radius:8px;border:1px solid var(--border)">';
   });
@@ -9295,7 +9358,7 @@ setInterval(loadAlerts, 5*60*1000);
           var calAt=Date.parse(d.meter_cal.at); if(isFinite(calAt)) S.hoursCalibratedAt=calAt;
         }
         if(typeof S!=='undefined' && Array.isArray(d.history)){
-          S.sensorMowHist = d.history.map(function(e){ return {date:e.date, run:(typeof e.hours_mow==='number'?e.hours_mow:null)}; });
+          S.sensorMowHist = d.history.map(function(e){ return {date:e.date, run:(typeof e.hours_mow==='number'?e.hours_mow:null), m:Math.round(mowDistM(e))}; });
         }
         var total = meterHrs!==null ? Math.round(meterHrs*10)/10 : Math.round((baseHrs + sensorHrs)*10)/10;
         var changed = false;
@@ -9998,8 +10061,8 @@ setInterval(loadAlerts, 5*60*1000);
       if(days>=1){
         msg='&#9888;&#65039; GPS tracking has been paused for '+days+' day'+(days===1?'':'s')
           +' (since '+new Date(st).toLocaleDateString([],{timeZone:'America/Chicago'})+') &mdash; no mowing has been mapped in that time. Tap Resume if that wasn\'t intended.';
-        n.style.color='#ff9a3c';
-      } else { n.style.color='#ffb454'; }
+        n.style.color='var(--warn)';
+      } else { n.style.color='var(--warn)'; }
     }
     n.innerHTML=msg;
   }
@@ -10580,7 +10643,7 @@ function homeJump(id) {
 }
 // A jump button shows only while its card does. Cards are shown and hidden in many places, so watch the cards.
 (function jumpRow() {
-  [].forEach.call(document.querySelectorAll('#jumpRow [data-card]'), function(b){
+  [].forEach.call(document.querySelectorAll('.jump-row [data-card]'), function(b){
     var card = document.getElementById(b.getAttribute('data-card'));
     function sync(){ b.hidden = card.style.display === 'none'; }
     sync(); new MutationObserver(sync).observe(card, { attributes: true, attributeFilter: ['style'] });
@@ -11926,6 +11989,7 @@ function checkBeehive(manual) {
       if (hd2)   hd2.style.background = '#e01c1c';
       if (title) { title.textContent = 'Beehive Offline'; title.style.color = 'var(--bad)'; }
       if (ver)   ver.textContent = token ? 'Not reachable — check Beehive / Nabu Casa' : 'Paste your token below to connect';
+      if (token) { loadGuardian(); loadUtilities(); }   // 12-23: only beehiveOnline() did, so the banner went on saying PROTECTED
       if (!token) {
         var p = document.getElementById('haTokenPrompt'); if (p) p.style.display = 'block';
         var il = document.getElementById('beehiveTokenInline'); if (il) il.style.display = 'block';
@@ -11982,7 +12046,7 @@ function hccTick(){
 }
 setInterval(hccTick, HCC_TICK_MS);
 document.addEventListener('visibilitychange', function(){
-  if (!document.hidden && Date.now() - _hccLastTick >= HCC_TICK_MS) hccTick();
+  if (!document.hidden && Date.now() - _hccLastTick >= HCC_TICK_MS) { hccTick(); loadAlerts(); loadWeather(); loadLightning(); }   // the last three have slow timers of their own
 });
 setInterval(loadWeather, 5*60*1000);
 
@@ -12365,7 +12429,7 @@ function saveHaToken() {
   var status = document.getElementById('haTokenStatus');
   // Save immediately so it works even when traveling (no home WiFi)
   if (!safeSetItem('ha_token', token)) {
-    if (status) { status.innerHTML = '<span style="color:#ff6262">Save failed — storage full</span>'; }
+    if (status) { status.innerHTML = '<span style="color:var(--bad)">Save failed — storage full</span>'; }
     return;
   }
   acctRefreshStatus();
@@ -12396,7 +12460,7 @@ function saveHaToken() {
         var msg = err.message === 'unauthorized'
           ? '❌ Token rejected — create a new Long-Lived Token in Beehive and paste it here'
           : '✅ Token saved — Beehive will connect automatically on home WiFi';
-        status.innerHTML = '<span style="color:' + (err.message === 'unauthorized' ? '#e05555' : '#22c55e') + '">' + msg + '</span>';
+        status.innerHTML = '<span style="color:' + (err.message === 'unauthorized' ? 'var(--bad)' : 'var(--ok)') + '">' + msg + '</span>';
       }
     });
 }
@@ -12407,11 +12471,11 @@ function saveHaTokenInline() {
   var token = inp.value.trim();
   var status = document.getElementById('haTokenInlineStatus');
   if (!safeSetItem('ha_token', token)) {
-    if (status) status.innerHTML = '<span style="color:#ff6262">Save failed — storage full</span>';
+    if (status) status.innerHTML = '<span style="color:var(--bad)">Save failed — storage full</span>';
     return;
   }
   acctRefreshStatus();
-  if (status) status.innerHTML = '<span style="color:#ffd24a">Verifying&hellip;</span>';
+  if (status) status.innerHTML = '<span style="color:var(--warn)">Verifying&hellip;</span>';
   haFetch('/api/', { signal: AbortSignal.timeout(25000) })
     .then(function(r) {
       if (r.status === 401) throw new Error('unauthorized');
@@ -12420,7 +12484,7 @@ function saveHaTokenInline() {
     })
     .then(function(d) {
       if (d && (d.message === 'API running.' || d.version)) {
-        if (status) status.innerHTML = '<span style="color:#22c55e">&#9989; Connected! Loading cameras &amp; home data&hellip;</span>';
+        if (status) status.innerHTML = '<span style="color:var(--ok)">&#9989; Connected! Loading cameras &amp; home data&hellip;</span>';
         var il = document.getElementById('beehiveTokenInline');
         if (il) setTimeout(function(){ il.style.display = 'none'; }, 1500);
         var prompt = document.getElementById('haTokenPrompt');
@@ -12442,8 +12506,8 @@ function saveHaTokenInline() {
     .catch(function(err) {
       if (status) {
         var msg = err.message === 'unauthorized'
-          ? '<span style="color:#e05555">&#10060; Token rejected &mdash; create a NEW token in Beehive and paste it</span>'
-          : '<span style="color:#22c55e">&#9989; Token saved &mdash; will connect when on home WiFi</span>';
+          ? '<span style="color:var(--bad)">&#10060; Token rejected &mdash; create a NEW token in Beehive and paste it</span>'
+          : '<span style="color:var(--ok)">&#9989; Token saved &mdash; will connect when on home WiFi</span>';
         status.innerHTML = msg;
       }
       if (err.message === 'unauthorized') localStorage.removeItem('ha_token');
@@ -13025,7 +13089,7 @@ function loadHomeStatus() {
     if (!html) html = '<div style="font-size:11px;color:var(--muted)">No smart home entities found yet</div>';
     rows.innerHTML = html;
   })
-  .catch(function(){ if (rows) rows.innerHTML='<div style="font-size:11px;color:#ff6262">Status unavailable — check token</div>'; });
+  .catch(function(){ if (rows) rows.innerHTML='<div style="font-size:11px;color:var(--bad)">Status unavailable — check token</div>'; });
 }
 
 // ── HOME GUARDIAN ─────────────────────────────────────────────────────────
@@ -13480,7 +13544,7 @@ function renderDoorsCard(states){
 function loadGuardian(){
   if (!getHaToken()) { grdPlaceholder(); return; }
   var setup = document.getElementById('guardianSetupCard'); if (setup) setup.style.display = 'none';
-  grdConn('●', '#ffd24a');
+  grdConn('●', 'var(--warn)');
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(function(states){
@@ -13621,10 +13685,12 @@ function loadGuardian(){
         try { sMin = Math.round((Date.now() - new Date(sLs.state).getTime()) / 60000); } catch(e){}
       }
       var sOffline = (sOn && sOn.state === 'off') || (sLost && sLost.state === 'on');
+      // 2026-12-23: a smoke alarm nobody can hear from is a reason to look, so the banner says it too.
+      var sQuiet = sOffline ? 'Offline' : sUnavail ? 'Not updating' : sMin !== null && sMin > 26 * 60 ? 'No check-in' : '';
       if (sOffline) grdSet('grd-smoke', 'Offline', 'hs-warn');
-      else if (sUnavail) grdSet('grd-smoke', 'Not updating', 'hs-warn');
-      else if (sMin !== null && sMin > 26 * 60) grdSet('grd-smoke', 'No check-in', 'hs-warn');
+      else if (sQuiet) grdSet('grd-smoke', sQuiet, 'hs-warn');
       else grdSet('grd-smoke', 'Clear', 'hs-ok');
+      if (sQuiet) warnReasons.push('Smoke alarm not reporting: ' + sQuiet);
     }
     else grdSet('grd-smoke', 'Sensor pending', 'hs-dim');
     renderSmokeCard(states);
@@ -13663,9 +13729,11 @@ function loadGuardian(){
     // NOT door position -- never treat it as open/closed. See garagePick()/loadGarage().
     var gPick = garagePick(states);
     if (gPick.cover || gPick.sw || gPick.sensor){
-      var knownOpen = gPick.cover ? (gPick.cover.state === 'open')
-        : (gPick.sensor ? garageSensorIsOpen(gPick.sensor) : null);
-      if (knownOpen === null){ grdSet('grd-garage', 'Installed', 'hs-neutral'); }
+      // 2026-12-23: a door that sends nothing read as a green CLOSED. Only a real "closed" may say CLOSED.
+      var gSt = gPick.cover ? String(gPick.cover.state || '') : !gPick.sensor ? 'relay' : hccNoData(gPick.sensor) ? '' : garageSensorIsOpen(gPick.sensor) ? 'open' : 'closed';
+      var knownOpen = /^(open|opening|closing)$/.test(gSt);
+      if (gSt === 'relay'){ grdSet('grd-garage', 'Installed', 'hs-neutral'); }
+      else if (!knownOpen && gSt !== 'closed'){ grdSet('grd-garage', 'NOT REPORTING', 'hs-warn'); warnReasons.push('Garage door not reporting'); }
       else {
         grdSet('grd-garage', knownOpen ? 'OPEN' : 'CLOSED', knownOpen ? 'hs-warn' : 'hs-ok');
         if (knownOpen) warnReasons.push('Garage open');
@@ -13723,7 +13791,7 @@ function loadGuardian(){
     if (alertReasons.length) grdBanner('wx-no', '&#128721; ALERT &mdash; ' + alertReasons.join(' &middot; '));
     else if (warnReasons.length) grdBanner('wx-caution', '&#9888;&#65039; ATTENTION &mdash; ' + warnReasons.join(' &middot; '));
     else grdBanner('wx-go', '&#128737;&#65039; PROTECTED');
-    grdConn('● LIVE', '#22c55e');
+    grdConn('● LIVE', 'var(--ok)');
   })
   .catch(function(e){
     grdBanner('wx-caution', /HTTP 40[13]/.test(e && e.message)
@@ -14385,11 +14453,11 @@ function loadGarage(preFetchedStates){
     if (coverBtns) coverBtns.style.display = 'none';
     if (switchBtns) switchBtns.style.display = sw ? '' : 'none';
 
-    var posOpen = sensor ? garageSensorIsOpen(sensor) : null;
+    var posOpen = sensor && !hccNoData(sensor) ? garageSensorIsOpen(sensor) : null;
     if (icon) icon.innerHTML = '&#128663;';
     if (posOpen === true) { if (label) { label.textContent = 'OPEN'; label.style.color = 'var(--warn)'; } }
     else if (posOpen === false) { if (label) { label.textContent = 'CLOSED'; label.style.color = 'var(--ok)'; } }
-    else { if (label) { label.textContent = sw ? 'Ready' : '--'; label.style.color = 'var(--muted)'; } }
+    else { if (label) { label.textContent = sensor ? 'NOT REPORTING' : sw ? 'Ready' : '--'; label.style.color = 'var(--muted)'; } }
 
     if (changed){
       var src = sensor || sw;
@@ -14398,7 +14466,7 @@ function loadGarage(preFetchedStates){
     }
     if (specs){
       var swName = sw ? ((sw.attributes && sw.attributes.friendly_name) || sw.entity_id) : ((sensor.attributes && sensor.attributes.friendly_name) || sensor.entity_id);
-      var posTxt = posOpen === true ? 'Open' : posOpen === false ? 'Closed' : (sw ? 'Unknown &mdash; add a door sensor' : '--');
+      var posTxt = posOpen === true ? 'Open' : posOpen === false ? 'Closed' : (sensor ? 'Sensor not reporting' : sw ? 'Unknown &mdash; add a door sensor' : '--');
       specs.innerHTML = '<li><span class="sk">Name</span><span class="sv">' + swName + '</span></li>'
         + '<li><span class="sk">Position</span><span class="sv">' + posTxt + '</span></li>'
         + '<li><span class="sk">Connection</span><span class="sv">Local (Matter)</span></li>';
@@ -14544,7 +14612,8 @@ function loadHouseExtras(){
 // clock is on, but with the quarter chimes off nothing plays at :15 or :45. See clockLastChime().
 var CLOCK_IDS = ['input_boolean.grandfather_clock', 'input_boolean.grandfather_clock_quarter_chimes', 'automation.hcc_grandfather_clock',
                  'input_boolean.grandfather_clock_morning_weather'];
-// 6 AM weather (Jeff 2026-09-24 23:26): Jenny reads today's forecast after the 6 o'clock strikes.
+// Morning weather (Jeff 2026-09-24 23:26): Jenny reads today's forecast after the strikes. 8 AM since 2026-11-17
+// (it began at 6, then 7; the buttons said 7 until 2026-12-23). The entity keeps its first name.
 var CLOCK_WEATHER_AUTO = 'automation.hcc_grandfather_clock_6_am_weather_spoken_after_the_chime';
 // 10 PM overnight forecast + moon, holidays, spoken NWS/lightning warnings, Angela 15 min out
 // (Jeff 2026-09-24 23:35-23:44). Each has its own switch; rendered generically from data-clocksw.
@@ -14563,6 +14632,14 @@ function clockRenderSwitches(){
   });
 }
 // The time of the last chime that played: with the quarters off, a :15 or :45 run was silent, so step back to the :00 or :30.
+// The speaker plays nothing from 10:10 PM to 8 AM except alarms (Jeff 2026-11-17; chime_listener.py quiet_now()),
+// so at night the card may not say it is chiming, nor a test say it will be heard.
+function clockQuietNow(){ var p = houseParts(), m = p.h * 60 + p.min; return m >= 22 * 60 + 10 || m < 8 * 60; }
+function clockQuietTest(){
+  if (!clockQuietNow()) return false;
+  if (typeof toast === 'function') toast('🔇 The clock is silent until 8 AM. Try the test then.');
+  return true;
+}
 function clockLastChime(triggered, quartersOn){
   if (!triggered) return null;
   var t = new Date(triggered);
@@ -14588,7 +14665,7 @@ function loadClock(){
     var lastTxt = last ? ' &middot; last chime ' + last.toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric', minute:'2-digit'}) : '';
     if (banner){
       banner.className = 'wx-banner ' + (hccNoData(clock) ? 'wx-caution' : on ? 'wx-go' : 'wx-load');
-      banner.innerHTML = hccNoData(clock) ? '&#9888;&#65039; Clock switch not reporting to Beehive (' + clock.state + ')' : ((on ? '&#128368;&#65039; Chiming &mdash; ' + (qOn ? 'every quarter hour' : 'hour and half hour')
+      banner.innerHTML = hccNoData(clock) ? '&#9888;&#65039; Clock switch not reporting to Beehive (' + clock.state + ')' : ((on ? (clockQuietNow() ? '&#127769; Quiet until 8 AM' : '&#128368;&#65039; Chiming &mdash; ' + (qOn ? 'every quarter hour' : 'hour and half hour'))
                              : '&#128263; Clock is OFF') + lastTxt);
     }
     hccLiveBadge(conn, [clock]);
@@ -14601,17 +14678,19 @@ function loadClock(){
 function clockToggle(entity){
   haSend('/api/services/input_boolean/toggle', { entity_id: entity }, 'Clock setting').then(function(){ setTimeout(loadClock, 800); });
 }
-// Weather test = run the real 6 AM automation now (skip its conditions): forecast -> sentence -> Jenny.
+// Weather test = run the real 8 AM automation now (skip its conditions): forecast -> sentence -> Jenny.
 function clockWeatherTest(auto){
+  if (clockQuietTest()) return;
   haFetch('/api/services/automation/trigger', { method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ entity_id: auto || CLOCK_WEATHER_AUTO, skip_condition: true }) })
   .then(function(r){ if (typeof toast === 'function') toast(r.ok ? '🗣️ Speaking in ~10 s — listen by the clock' : '⚠ Beehive refused the test'); })
   .catch(function(){ if (typeof toast === 'function') toast('⚠ Couldn’t reach Beehive'); });
 }
 // Anthem test (Jeff 2026-09-29 08:27: "it needs to be a separate button for each"). The Weather test runs
-// the 7 AM automation, which now adds the anthem ONLY on its scheduled 07:00 trigger; this button plays the
+// the 8 AM automation, which adds the anthem ONLY on its scheduled trigger; this button plays the
 // anthem alone: hcc_speak with a prelude and no text, which chime_listener.py plays without speaking.
 function clockAnthemTest(){
+  if (clockQuietTest()) return;
   haFetch('/api/events/hcc_speak', { method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ text: '', prelude: 'anthem.wav' }) })
   .then(function(r){ if (typeof toast === 'function') toast(r.ok ? '🎺 Anthem sent — listen by the clock' : '⚠ Beehive refused the test'); })

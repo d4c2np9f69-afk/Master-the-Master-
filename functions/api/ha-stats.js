@@ -99,7 +99,7 @@ function fetchStatistics(wsUrl, authHeader, statisticId, startTime, endTime, per
               end_time: endTime,
               statistic_ids: [statisticId],
               period: period,
-              types: ['sum', 'state']
+              types: ['sum', 'state', 'mean', 'min', 'max']
             }));
           } else if (msg.type === 'result' && msg.id === msgId) {
             if (msg.success) finish(resolve, (msg.result && msg.result[statisticId]) || []);

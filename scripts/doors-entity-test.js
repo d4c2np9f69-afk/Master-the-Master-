@@ -1,6 +1,6 @@
 
 const fs=require('fs');
-const src=fs.readFileSync('index.html','utf8');
+const src=fs.readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
 function extract(name){
   const start=src.indexOf('\nfunction '+name+'(');
   if(start<0) throw new Error('MISSING: '+name);

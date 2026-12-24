@@ -32,8 +32,9 @@ The Windows task `HCC Leak Battery Window 7d (once 12-28)` sets both statistics 
 - `hcc-v178` (12-23): opens on a weak signal from the copy saved on the device; every date and hour is house time wherever the phone is; cards say when Beehive did not answer or a reading is old; saves, backups and Refresh buttons say only what really happened.
 - `hcc-v179` (12-23): rain risk and the mow verdict use the coming hours instead of midnight to 5 AM; a device the house no longer accepts gets a LOG IN AGAIN notice.
 - `hcc-v179b` (12-23): a device last logged in before 2026-09-15 is asked to log in once more for the thermostat, the sprinklers and the parts list.
+- `hcc-v184` (12-23): a silent garage door or smoke alarm is named and never reads CLOSED or clear; with Home Assistant away the banner says so within a minute instead of PROTECTED; coming back to the app reads the warnings at once; a stuck wind sensor reads "Stuck", not "Calm", and the burn card counts it as unknown; every word on every tab passes the contrast check by day and by night; the clock card shows house time and "Quiet until 8 AM"; one list of mows everywhere; jump buttons on WEATHER; the tab bar stays in view.
 - 12-23: #307 (garage inventory) closed. The Homebox backup test no longer fails on leftover thumbnails, three rejected copies accepted, and the audit watches both Acer backups (self-test 41/41).
-- Local branches `v180-ready` and `ship-line` wait on Jeff's answer; never push either without it. Steps: `HCC-secrets\private-docs`.
+- Steps for the site's sign-in: `HCC-secrets\private-docs\START_HERE.md`.
 - `hcc-v175`: Inventory stays in the app when the Acer is off, CAR shows only readings with their own send time, YARD says the engine is DOWN, STUDIO lists only doors and motion, burn card goes RED for a wind advisory on or due within 12 hours, WEATHER and STUDIO in two columns on the TV.
 
 ## Waiting, and on what

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// THE HOUSE'S CLOCK, NOT THE PHONE'S (2026-12-23). With the phone in Ohio, "electric today" counted from midnight
+// THE HOUSE'S CLOCK, NOT THE PHONE'S (2026-12-23). On a phone set to another zone "electric today" counted from midnight
 // Eastern, so from 11 PM to midnight at the house it had already started tomorrow; the peak hour, the gas cycle and
-// every time on the screen were an hour off. Runs the page's OWN functions on phones in Ohio, Tokyo and at home.
+// every time on the screen were an hour off. Runs the page's OWN functions on phones set to three zones.
 //   node scripts/house-time-test.js [folder holding another index.html]
 const { spawnSync } = require('child_process'), fs = require('fs'), path = require('path');
 const DIR = process.argv[2] ? path.resolve(process.argv[2]) : path.join(__dirname, '..');
@@ -37,7 +37,7 @@ if (Intl.DateTimeFormat().resolvedOptions().timeZone !== process.env.HOUSE_PHONE
 const { readPage, openPage } = require('./lib/page-functions');
 const code = readPage(DIR, ['var CLOCK_IDS', 'var RESTORATION']);
 const at = (utc, fields) => { const p = openPage(code, { clock: utc, fields }); Object.assign(p.w, { Intl, renderAll() {}, renderInvestment() {}, pushMeterReading() {}, pendingPhoto: null }); return p; };
-const LATE = '2026-12-23T05:30:00Z';                       // 11:30 PM on 12-22 at the house, already the 23rd in Ohio
+const LATE = '2026-12-23T05:30:00Z';                       // 11:30 PM on 12-22 at the house, already the 23rd one zone east
 let p = at(LATE);
 ok('11:30 PM at the house is still 12-22', p.w.localDay(), '2026-12-22');
 p = at(LATE, { 'mi-hrs': '11.2', 'mi-note': 'x' }); p.w.saveMow();

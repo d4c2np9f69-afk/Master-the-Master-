@@ -102,6 +102,16 @@ for (const [label, raws, how] of [['the feed is down', [], { down: true }], ['no
 }
 check('a watch does not hide a storm that is seen', (await runWith([CASES[0][1]], { event: 'Tornado Watch' })).status, 'OVERHEAD');
 
+// ---- the wind at the airports, to catch a wind sensor of ours that stopped turning ----
+console.log('\nWIND\n');
+{
+  const orig = globalThis.fetch, at = (id, dLat, wspd, wgst, age = 0) => ({ icaoId: id, lat: HOME.lat + dLat, lon: HOME.lon, wspd, wgst, reportTime: new Date(Date.now() - age * 60000).toISOString(), rawOb: QUIET });
+  globalThis.fetch = async (url) => ({ ok: true, json: async () => String(url).includes('aviationweather')
+    ? [at('FAR', 0.9, 30), at('B', 0.3, 10, 20), at('A', 0.1, 0), at('NONE', 0.05, null), at('OLD', 0.02, 40, 50, 200), at('C', 0.4, 13, null)] : { features: [] } });
+  const w = (await (await onRequestGet()).json()).wind; globalThis.fetch = orig;
+  check('nearest first, in mph, without the far one, the old one and the one that sends no wind', JSON.stringify(w.map((x) => [x.id, x.mph, x.gust])), '[["A",0,null],["B",12,23],["C",15,null]]');
+}
+
 // ---- 3. the feed that hangs (2026-12-23) ----
 // The FAA's server took over 1 s on 6 of 14 calls, one of them over 20 s. The page stops waiting at 12 s and shows "--".
 console.log('\nSLOW FEED\n');
