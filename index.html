@@ -585,6 +585,20 @@ body.hmap-on .cart-fab{display:none !important}
   box-shadow:0 20px 60px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.12);
 }
 .grd-hero-cell{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px}
+/* Each cell is a button to its card (2026-12-23). It has to look like the plain cell it was, so everything a
+   browser adds to a button is taken off. ::after carries the tap area into the gaps between the cells. */
+button.grd-hero-cell{-webkit-appearance:none;appearance:none;margin:0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;justify-content:flex-start;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.grd-hero-cell::after{content:'';position:absolute;top:-3px;right:0;bottom:-3px;left:0;border-radius:10px}
+button.grd-hero-wide::after{top:calc(clamp(4px,1vw,12px) * -1);bottom:calc(clamp(6px,1.6vw,16px) * -1)}
+/* On a phone the three rows need a little more air to be 44px each: the photo ends right under the last one. */
+@media(max-width:767px){
+  .grd-hero-readout{row-gap:max(6px,1vw)}
+  button.grd-hero-cell.grd-hero-wide{min-height:36px}
+  button.grd-hero-wide::after{top:-3px}
+}
+button.grd-hero-cell:active::after{background:rgba(255,255,255,.2)}
+button.grd-hero-cell:focus-visible{outline:none}
+button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)}
 /* SMOKE & CO is the 9th check and takes the whole last row (Jeff, 2026-10-18).
    The first 8 fill two clean rows of 4; a 9th cell on its own would leave a ragged
    row, so this one spans the grid and lays out horizontally instead of stacking.
@@ -819,6 +833,24 @@ html.light .car-tabs{background:#fff}
   margin-bottom:18px;
   box-shadow:0 4px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);
 }
+/* Where a jump stops (hccScroll): clear of the phone's clock, and in YARD under the tab bar, which sticks at 58px. */
+.card,.util-card,#utilHdr{scroll-margin-top:calc(env(safe-area-inset-top) + 10px)}
+#section-yard .card,#partFind{scroll-margin-top:116px}
+/* 301 GUARDIAN's row of jump buttons: one line that slides on a phone, all in view from a tablet up. */
+.jump-row{display:flex;gap:8px;margin:0 -14px 16px;padding:0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.jump-row::-webkit-scrollbar{display:none}
+.jump-btn{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--text);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
+@media(min-width:768px){
+  .jump-row{flex-wrap:wrap;margin:0 0 18px;padding:0;overflow:visible}
+  .jump-btn{flex:1 1 auto;padding:0 8px}
+}
+/* Shows after two screens of scrolling. Bottom left: the cart button has the right corner, messages sit at 80px. */
+.top-btn{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(20px,calc(env(safe-area-inset-bottom) + 2px));z-index:390;height:44px;min-width:44px;padding:0 16px;border:1px solid var(--border);border-radius:22px;background:var(--card);color:var(--text);box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
+.jump-btn:active,.top-btn:active{background:var(--card2)}
+.jump-btn:focus-visible,.top-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* HISTORY and PARTS open with ten lines and a "Show all" button (fewOrAll). On paper everything prints. */
+@media screen{.few>:nth-child(n+11){display:none}}
+@media print{.jump-row,.top-btn{display:none}}
 .card-title{
   font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;
   font-family:var(--font);
@@ -2419,15 +2451,15 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
            (Jeff, 08-06). MOVED from the Home Guardian card, not copied.
            9th added 2026-10-18: SMOKE & CO, for the Kidde hardwired alarms. -->
       <div class="grd-hero-readout" id="grdHeroReadout">
-        <div class="grd-hero-cell"><span class="grd-hero-ico">&#128101;</span><span class="grd-hero-lbl">People</span><span class="hs-val hs-dim grd-hero-val" id="grd-people">&mdash;</span></div>
-        <div class="grd-hero-cell"><span class="grd-hero-ico">&#128167;</span><span class="grd-hero-lbl">Water</span><span class="hs-val hs-dim grd-hero-val" id="grd-water">&mdash;</span></div>
-        <div class="grd-hero-cell"><span class="grd-hero-ico">&#9889;</span><span class="grd-hero-lbl">Electric</span><span class="hs-val hs-dim grd-hero-val" id="grd-electric">&mdash;</span></div>
-        <div class="grd-hero-cell"><span class="grd-hero-ico">&#128293;</span><span class="grd-hero-lbl">Gas</span><span class="hs-val hs-dim grd-hero-val" id="grd-gas">&mdash;</span></div>
-        <div class="grd-hero-cell"><span class="grd-hero-ico">&#127777;&#65039;</span><span class="grd-hero-lbl">HVAC</span><span class="hs-val hs-dim grd-hero-val" id="grd-hvac">&mdash;</span></div>
-        <div class="grd-hero-cell"><span class="grd-hero-ico">&#128663;</span><span class="grd-hero-lbl">Garage</span><span class="hs-val hs-dim grd-hero-val" id="grd-garage">&mdash;</span></div>
-        <div class="grd-hero-cell"><span class="grd-hero-ico">&#128682;</span><span class="grd-hero-lbl">Doors</span><span class="hs-val hs-dim grd-hero-val" id="grd-doors">&mdash;</span></div>
-        <div class="grd-hero-cell"><span class="grd-hero-ico">&#128225;</span><span class="grd-hero-lbl">Devices</span><span class="hs-val hs-dim grd-hero-val" id="grd-devices">&mdash;</span></div>
-        <div class="grd-hero-cell grd-hero-wide"><span class="grd-hero-ico">&#128680;</span><span class="grd-hero-lbl">Smoke &amp; CO</span><span class="hs-val hs-dim grd-hero-val" id="grd-smoke">&mdash;</span></div>
+        <button type="button" class="grd-hero-cell" onclick="homeJump('guardianCard')"><span class="grd-hero-ico">&#128101;</span><span class="grd-hero-lbl">People</span><span class="hs-val hs-dim grd-hero-val" id="grd-people">&mdash;</span></button>
+        <button type="button" class="grd-hero-cell" onclick="homeJump('utilWater')"><span class="grd-hero-ico">&#128167;</span><span class="grd-hero-lbl">Water</span><span class="hs-val hs-dim grd-hero-val" id="grd-water">&mdash;</span></button>
+        <button type="button" class="grd-hero-cell" onclick="homeJump('utilElectric')"><span class="grd-hero-ico">&#9889;</span><span class="grd-hero-lbl">Electric</span><span class="hs-val hs-dim grd-hero-val" id="grd-electric">&mdash;</span></button>
+        <button type="button" class="grd-hero-cell" onclick="homeJump('utilGas')"><span class="grd-hero-ico">&#128293;</span><span class="grd-hero-lbl">Gas</span><span class="hs-val hs-dim grd-hero-val" id="grd-gas">&mdash;</span></button>
+        <button type="button" class="grd-hero-cell" onclick="homeJump('tstatCard')"><span class="grd-hero-ico">&#127777;&#65039;</span><span class="grd-hero-lbl">HVAC</span><span class="hs-val hs-dim grd-hero-val" id="grd-hvac">&mdash;</span></button>
+        <button type="button" class="grd-hero-cell" onclick="homeJump('garageCard')"><span class="grd-hero-ico">&#128663;</span><span class="grd-hero-lbl">Garage</span><span class="hs-val hs-dim grd-hero-val" id="grd-garage">&mdash;</span></button>
+        <button type="button" class="grd-hero-cell" onclick="homeJump('doorsCard')"><span class="grd-hero-ico">&#128682;</span><span class="grd-hero-lbl">Doors</span><span class="hs-val hs-dim grd-hero-val" id="grd-doors">&mdash;</span></button>
+        <button type="button" class="grd-hero-cell" onclick="homeJump('guardianCard')"><span class="grd-hero-ico">&#128225;</span><span class="grd-hero-lbl">Devices</span><span class="hs-val hs-dim grd-hero-val" id="grd-devices">&mdash;</span></button>
+        <button type="button" class="grd-hero-cell grd-hero-wide" onclick="homeJump('smokeCard')"><span class="grd-hero-ico">&#128680;</span><span class="grd-hero-lbl">Smoke &amp; CO</span><span class="hs-val hs-dim grd-hero-val" id="grd-smoke">&mdash;</span></button>
       </div>
     </div>
   </div>
@@ -2504,6 +2536,18 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
 <div id="section-home" class="hcc-section active"><!-- #357 phase 2 (Jeff 12-15 13:33 "Yes build it and make it live"): HOME + GUARDIAN = ONE tab, "301 GUARDIAN". Order per docs/app/phase2_guardian_merge_overlap.md. -->
 
   <div class="content">
+
+    <!-- 2026-12-23: this page is eleven phone screens long. Each button shows only while its card does (jumpRow, in the script). -->
+    <nav class="jump-row" id="jumpRow" aria-label="Jump to a card on this page">
+      <button type="button" class="jump-btn" data-card="smokeCard" onclick="homeJump('smokeCard')">Alarms</button>
+      <button type="button" class="jump-btn" data-card="doorsCard" onclick="homeJump('doorsCard')">Doors</button>
+      <button type="button" class="jump-btn" data-card="tstatCard" onclick="homeJump('tstatCard')">Thermostat</button>
+      <button type="button" class="jump-btn" data-card="utilHdr" onclick="homeJump('utilHdr')">Meters</button>
+      <button type="button" class="jump-btn" data-card="lightsCard" onclick="homeJump('lightsCard')">Lights</button>
+      <button type="button" class="jump-btn" data-card="garageCard" onclick="homeJump('garageCard')">Garage</button>
+      <button type="button" class="jump-btn" data-card="vacuumCard" onclick="homeJump('vacuumCard')">Vacuum</button>
+      <button type="button" class="jump-btn" data-card="clockCard" onclick="homeJump('clockCard')">Clock</button>
+    </nav>
 
     <!-- .tv-2col / .tv-col: two columns at 1200px and up, invisible to phones (left column first, so the
          stacked order is exactly what it was). 2026-12-22 -->
@@ -2812,7 +2856,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div>
 
     <!-- ── UTILITIES (Water / Gas / Electric) — live once Beehive meter reader is online ── -->
-    <div class="sec-hdr" style="margin-top:16px">
+    <div class="sec-hdr" id="utilHdr" style="margin-top:16px">
       <span class="sec-hdr-icon">&#128200;</span>
       <span class="sec-hdr-label">Utilities</span>
     </div>
@@ -2820,7 +2864,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div class="util-list" id="utilitiesList">
 
       <!-- WATER -->
-      <div class="util-card util-w">
+      <div class="util-card util-w" id="utilWater">
         <div class="util-banner">
           <img src="./images/util-water.jpg" alt="White House Utilities water meter" loading="lazy">
           <a class="util-banner-call" href="tel:6156724110" aria-label="Call White House Utility District customer service">&#128222; CALL</a>
@@ -2852,7 +2896,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
 
       <!-- GAS -->
-      <div class="util-card util-g">
+      <div class="util-card util-g" id="utilGas">
         <div class="util-banner">
           <img src="./images/util-gas.jpg" alt="Spire Energy gas meter" loading="lazy">
           <a class="util-banner-call" href="tel:8007527504" aria-label="Call Spire Energy customer service">&#128222; CALL</a>
@@ -2879,7 +2923,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     </div><div class="tv-col">
     <div class="util-list">
       <!-- ELECTRIC -->
-      <div class="util-card util-e">
+      <div class="util-card util-e" id="utilElectric">
         <div class="util-banner">
           <img src="./images/util-electric.jpg" alt="Cumberland Electric (CEMC) meter" loading="lazy">
           <a class="util-banner-call" href="tel:8009872362" aria-label="Call Cumberland Electric CEMC customer service">&#128222; CALL</a>
@@ -4021,7 +4065,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <button class="btn-full btn-green" style="margin-top:6px" onclick="showModal('purchase')">&#128722; Log a Purchase</button>
     <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">Tracks only what you log here &bull; your restoration history below is unchanged</div>
   </div>
-  <div class="card cat-history">
+  <div class="card cat-history" id="histCard">
     <div class="card-title">&#128203; Complete Maintenance History</div>
     <div style="font-size:11px;color:var(--muted);margin-bottom:9px">Restoration record + every service you log, newest first. <span style="color:#5b9bd5">&#9679;</span> = logged in app</div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
@@ -4030,6 +4074,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <tbody id="histBody"></tbody>
     </table>
     </div>
+    <button type="button" class="btn-full btn-gray" id="histBodyAll" style="min-height:44px" onclick="fewOrAllTap('histBody','histCard')" hidden></button>
   </div>
   <div class="card cat-history" id="mowSeasonCard" style="display:none">
     <div class="card-title">&#127942; Mowing Season &bull; Year by Year</div>
@@ -4094,6 +4139,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <button class="fbtn" id="cartShowBtn" style="display:none" onclick="showModal('cart')">&#128722; Cart (<span id="cartCount2">0</span>)</button>
   </div>
   <div id="partsList" class="parts-grid"></div>
+  <button type="button" class="btn-full btn-gray" id="partsListAll" style="min-height:44px;margin-top:12px" onclick="fewOrAllTap('partsList','partFind')" hidden></button>
 </div>
 
 <!-- DIAGNOSTICS TAB -->
@@ -4696,6 +4742,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
   </div>
 </div><!-- /section-studio -->
 
+
+<button type="button" class="top-btn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to the top" hidden>&#8593; Top</button>
 
 <!-- CART FAB -->
 <button class="cart-fab" id="cartFab" onclick="showModal('cart')">&#128722;<span id="cartCount">0</span></button>
@@ -5508,6 +5556,24 @@ function renderParts(filter){
       +'<button class="cart-btn '+(inCart?'incart':'add')+'" onclick="addToCart('+i+')">'+(inCart?'&#10003; In Cart':'+ Add to Cart')+'</button></div></div>';
   }).join('');
   pl.innerHTML=out||'<div class="part-none">No part matches &ldquo;'+escHtml(q)+'&rdquo;.</div>';
+  fewOrAll('partsList', q ? 0 : PARTS.length, 'parts');   // a search always shows everything it found
+}
+
+// The long lists open with ten lines and a "Show all" button. Every line is on the page either way, so it all prints
+// and the find box looks through all of it; the class only hides the rest. Remembered until the app is closed.
+function fewOrAll(id, total, what){
+  var list=document.getElementById(id), btn=document.getElementById(id+'All'), all=false;
+  if(!list||!btn) return;
+  try{ all=sessionStorage.getItem('hcc_all_'+id)==='1'; }catch(e){}
+  list.classList.toggle('few', total>10 && !all);
+  btn.hidden=total<=10;
+  btn.textContent=all ? 'Show the first 10' : 'Show all '+total+' '+what;
+}
+function fewOrAllTap(id, top){
+  var all=document.getElementById(id).classList.contains('few');   // folded now, so this tap opens it
+  try{ sessionStorage.setItem('hcc_all_'+id, all?'1':'0'); }catch(e){}
+  if(id==='partsList') renderParts(partFilter); else renderHistory();
+  if(!all) hccScroll(top);   // folding from the bottom would leave you past the end of the page
 }
 
 function renderDiag(){
@@ -5585,6 +5651,7 @@ function renderHistory(){
     var val=function(v){ return (v==='\u2014'||v==='&#8212;'||v==='-'||v==null)?'':v; };   // no part or price = empty, not a dash
     return '<tr><td class="td-date">'+r.date+'</td><td class="td-svc">'+dot+r.title+'</td><td class="td-part">'+val(r.part)+'</td><td class="td-cost">'+val(r.cost)+'</td><td class="td-note">'+r.note+'</td></tr>';
   }).join('');
+  fewOrAll('histBody', rows.length, 'entries');
 }
 
 // 2026-09-24: a mow's real distance. The box's dist_session_m restarts whenever the
@@ -6130,7 +6197,7 @@ function loadLightning(){
   metar.then(function(d){
     var e=document.getElementById('wxHail');
     if(!e) return;
-    if(!d || typeof d.hail!=='boolean'){ setc('wxHail','--',''); return; }
+    if(!d || typeof d.hail!=='boolean'){ setc('wxHail','--',''); e.title=''; return; }
     setc('wxHail', d.hail?'REPORTED':'NONE', d.hail?COLORS.bad:COLORS.ok);
     e.title = d.hail
       ? 'Hail in a nearby METAR observation — check vehicles'
@@ -10480,7 +10547,50 @@ function hccScroll(id) {
   if (!el) return;
   try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   catch (e) { el.scrollIntoView(true); }
+  hccHold(el);
 }
+// Cards further up may still be waiting for their answer, and each one that opens pushes the card you asked for down
+// the page (Safari does not keep the place by itself). So once the scroll has stopped, put the card back where it
+// landed whenever it is pushed, for as long as the slowest answer may take (25 s). Anything else that scrolls the page
+// ends it: a finger, the wheel, a key, or a tap on the iPhone's clock, which the page is never told about.
+function hccHold(el) {
+  var me = hccHold.now = {}, until = Date.now() + 25000, y = -1, since = 0, landed = false;
+  if (!hccHold.wired) {
+    hccHold.wired = true;
+    ['touchstart', 'mousedown', 'wheel', 'keydown'].forEach(function(ev){ window.addEventListener(ev, function(){ hccHold.now = null; }, { passive: true }); });
+  }
+  (function look() {
+    if (hccHold.now !== me || Date.now() > until || !el.offsetParent) return;
+    var off = el.getBoundingClientRect().top - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0), here = window.pageYOffset;
+    if (here !== y) {
+      if (landed && Math.abs(off) > 2) return;
+      y = here; since = Date.now();
+    } else if (landed || Date.now() - since > 150) {
+      landed = true;
+      if (Math.abs(off) > 2) { window.scrollTo(0, y + off); y = window.pageYOffset; }
+    }
+    requestAnimationFrame(look);
+  })();
+}
+// The cells on the house photo and the row of buttons under it. A card that is not showing (no login, no such device)
+// has no place to go to, so the tap goes to Home Guardian, which says what is wrong.
+function homeJump(id) {
+  var el = document.getElementById(id);
+  hccScroll(el && el.offsetParent ? id : 'guardianCard');
+}
+// A jump button shows only while its card does. Cards are shown and hidden in many places, so watch the cards.
+(function jumpRow() {
+  [].forEach.call(document.querySelectorAll('#jumpRow [data-card]'), function(b){
+    var card = document.getElementById(b.getAttribute('data-card'));
+    function sync(){ b.hidden = card.style.display === 'none'; }
+    sync(); new MutationObserver(sync).observe(card, { attributes: true, attributeFilter: ['style'] });
+  });
+})();
+// TOP shows after two screens of scrolling, on every tab but the map and the inventory.
+window.addEventListener('scroll', function(){
+  var sec = document.querySelector('.hcc-section.active');
+  document.getElementById('topBtn').hidden = window.pageYOffset <= 2 * window.innerHeight || !sec || /-(hmap|inv)$/.test(sec.id);
+}, { passive: true });
 
 // HMAP / INVENTORY tab (#357): load the map once, size it to the screen below the tab bar.
 function hmapSize() {

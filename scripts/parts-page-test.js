@@ -151,6 +151,7 @@ const LOOK = ([name, card]) => {
         document.getElementById('snav-yard').click();
       });
       await pg.evaluate(OPEN, 'parts');
+      if (await pg.$('#partsListAll')) await pg.click('#partsListAll');   // opens with ten since 2026-12-23; here every card is measured
       await pg.waitForTimeout(500);
       const v = await pg.evaluate(LOOK, ['parts', '.part-card']);
       console.log(`        ${at}: ${v.height} px tall, ${v.columns} across`);

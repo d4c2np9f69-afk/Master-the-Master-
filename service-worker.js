@@ -1,4 +1,4 @@
-const CACHE_NAME = "hcc-v182";
+const CACHE_NAME = "hcc-v183";
 // How long to wait for the page itself before showing the copy saved on this device.
 const PAGE_WAIT_MS = 4000;
 const CRITICAL_ASSETS = [

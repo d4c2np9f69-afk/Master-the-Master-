@@ -93,6 +93,8 @@ Every hero — including any NEW section — MUST use the shared hero-grade modu
 
 **Section Kit — build every new section from these, no bespoke markup:** `.sec-hero` + `<img>`; `.card` + `.card-title` (`.cat-<accent>`); spec rows `<ul class="spec-list"><li><span class="sk">Label</span><span class="sv">Value</span></li></ul>`; status banners `.wx-banner`/`.wx-load`/`.wx-go`/`.wx-caution`/`.wx-no`; buttons `.btn-full`+`.btn-gray`/`.btn-green`/`.btn-red`; external links use a real `<a target="_blank" rel="noopener">` styled as a button, NOT `window.open` (no-op in installed iOS PWA).
 
+**Long pages (2026-12-23):** a new card on 301 GUARDIAN gets a button in `#jumpRow` (`data-card` = the card's id; the button hides with the card). Go to a card with `hccScroll(id)`, never a bare `scrollIntoView` (it also holds the place while late cards open). A list that can pass ten lines opens with ten: `fewOrAll(id, total, what)` plus a button `<id>All`. Test: `scripts/long-pages-test.js`.
+
 **Theme:** toggle in header, `toggleTheme()`, persists in `localStorage.hcc_theme` (default light). Implemented as `html.light{…}` overriding only the design tokens — drive all text/borders from tokens (`var(--text)` etc.), **never hardcode a light text color** on a card (vanishes in light mode).
 
 **Typography:** ONE font everywhere — `--font` and `--serif` both point at the Apple system stack. Never reintroduce a serif or second font family.
