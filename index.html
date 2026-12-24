@@ -8915,7 +8915,7 @@ function splashLogin(){
           checkBeehive(false);loadCameras();loadHomeStatus();loadUtilities();loadGuardian();loadLights();loadGarage();loadMail();loadVacuum();loadClock();loadHouseExtras();loadCar();acctRefreshStatus();
         },600);
       } else {
-        if(msg){msg.style.color='#ff6262';msg.textContent=res.data.error==='not_setup'?'Login not set up yet':'Wrong password';}
+        if(msg){msg.style.color='#ff6262';msg.textContent=res.data.error==='not_setup'?'Login not set up yet':res.data.error==='sign_ins_paused'?'New sign-ins are paused. Ask Jeff.':res.status===401?'Wrong password':'Login is not answering. Try again.';}
         if(btn){btn.textContent='LOG IN';btn.style.opacity='1';btn.style.pointerEvents='';}
       }
     })

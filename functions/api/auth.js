@@ -2,6 +2,25 @@
 // POST {password}           → validates against KV hash, returns HA token
 // POST {action:"setup", password, ha_token} → one-time setup (only if no hash exists yet)
 
+// true = nobody new can sign in. Devices already signed in keep working.
+// It parks the stored value: a hash is 64 hex characters and can never equal PARKED. Never delete `auth_hash`.
+// To open sign-ins again set this to false and deploy; the next request puts the saved value back.
+const SIGN_INS_PAUSED = true;
+const PARKED = 'paused';
+
+export async function applyPause(kv, paused) {
+  const now = await kv.get('auth_hash');
+  if (paused && now && now !== PARKED) {
+    await kv.put('auth_hash_saved', now);
+    if (await kv.get('auth_hash_saved') !== now) throw new Error('not saved');
+    await kv.put('auth_hash', PARKED);
+  } else if (!paused && now === PARKED) {
+    const saved = await kv.get('auth_hash_saved');
+    if (!saved) throw new Error('nothing to put back');
+    await kv.put('auth_hash', saved);
+  }
+}
+
 function getKV(env) {
   return env.HCC_KV || env.MOWER_KV || null;
 }
@@ -27,6 +46,16 @@ export async function onRequestPost({ request, env }) {
   const kv = getKV(env);
   if (!kv) {
     return new Response(JSON.stringify({ error: 'kv_unavailable' }), { status: 500, headers: cors });
+  }
+
+  try {
+    await applyPause(kv, SIGN_INS_PAUSED);
+  } catch (_) {
+    return new Response(JSON.stringify({ error: 'kv_failed' }), { status: 503, headers: cors });
+  }
+  if (SIGN_INS_PAUSED) {
+    const parked = await kv.get('auth_hash').catch(() => null) === PARKED;
+    return new Response(JSON.stringify({ error: 'sign_ins_paused', parked }), { status: 503, headers: cors });
   }
 
   // Bootstrap-only: pre-stage the HA token in KV before setup runs, so a
