@@ -39,7 +39,7 @@ const LIMITS = [
   // Cap ratcheted down to just above the new size so the gain cannot quietly erode.
   // 2026-11-02: ratcheted again after moving the bulk to PROJECT_REFERENCE_APP.md, GATE_HISTORY.md,
   // OPEN_ITEMS_DETAIL.md and FINDINGS_AND_STOPS.md. MEMORY.md added: it had no cap and reached 18 KB.
-  { p: path.join(REPO, 'CLAUDE.md'),                max: 400,  kb: 36,  when: 'first repo file + every compaction' },
+  { p: path.join(REPO, 'CLAUDE.md'),                max: 280,  kb: 24,  when: 'first repo file + every compaction' },
   { p: path.join(HOME, 'CLAUDE.md'),               max: 80,   kb: 5,   when: 'EVERY TURN' },
   { p: path.join(HOME, '.claude', 'projects', 'C--Users-jeffl', 'memory', 'MEMORY.md'), max: 110, kb: 13.5, when: 'EVERY TURN' },
   { p: path.join(REPO, 'docs', 'SESSION_START.md'), max: 220,  kb: 15,  when: 'once per session' },

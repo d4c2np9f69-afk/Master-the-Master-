@@ -60,7 +60,7 @@ const COUNT = () => {
     });
     const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
     await pg.clock.install();
-    await pg.addInitScript(() => { localStorage.setItem('ha_token', 'test-token'); });
+    await pg.addInitScript(() => { localStorage.setItem('ha_token', 'test-token'); localStorage.setItem('hccPlanView', 'blueprint'); });   // this test is about the blueprint; the model has house-3d-test.js
     await pg.goto('http://127.0.0.1:8799/docs/house-plan/?embed=1', { waitUntil: 'domcontentloaded' });
     await pg.waitForFunction(() => document.querySelector('#L-lamps .lamp.lv-down') && document.querySelector('#L-lamps .lamp.lv-ok'), null, { timeout: 15000 });
     const a = await pg.evaluate(COUNT);

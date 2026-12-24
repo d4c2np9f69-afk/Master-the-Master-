@@ -124,6 +124,7 @@ images/                           — hero-home-dusk.jpg, hero-irr.jpg, hero-yar
 fonts/                            — Archivo and Cinzel, for the try-out pages only (12-24); the app still takes them from Google
 docs/new-look/pages.js            — the try-out: whole pages, zipped, answered at /docs/house-plan/new-a and /new-b behind the family login (scripts/new-look-pack.js)
 icons/                            — icon-192.png, icon-512.png
+docs/house-plan/                  — the HMAP tab (its own page in a frame). plan-data.js = the plan, plan-live.js = the readings and how each device is judged, plan-3d.js = the model of the house (draws only when something changed; test: house-3d-test.js), plan-app.js = the blueprint and its editor. After any change: raise ?v= in its index.html, then `node scripts/asset-version-gate-test.js --record`
 ```
 
 ---

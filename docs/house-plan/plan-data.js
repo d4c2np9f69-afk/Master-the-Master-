@@ -155,7 +155,9 @@ window.PLAN = (function () {
     { kind: 'sink', at: [H(2.5), 33.8] },
     { kind: 'rect', rect: [H(4.6), 27.8, 2.0, 5.0], label: 'bar', vertical: true },
     { kind: 'table', rect: [H(11.3), 23.2, 3.8, 3.6], label: 'dining', round: true },
-    { kind: 'tv', rect: [H(28.6), 16.6, 0.6, 4.0], label: 'TV' },
+    // The fireplace under the TV, from Jeff's photo of 24 Dec 2026: raised brick hearth, white surround, black firebox.
+    { kind: 'hearth', rect: [H(27.9), 15.8, 1.52, 5.4], label: 'fireplace', vertical: true },
+    { kind: 'tv', rect: [H(29.1), 16.5, 0.3, 4.0], label: 'TV', over: true },
     { kind: 'fan', at: [H(22.2), 22.4] },
     // Jeff 2026-09-25: "it's in the office not the closet" - was drawn from H(30.4), 0.5 ft inside the
     // office's west closet (fclo, H(29.42)..H(30.92)). Now starts just clear of it. Label was "4 monitors".

@@ -53,7 +53,7 @@ async function judge87(browser, st) {
     const f = await judge87(browser, states({ fail: true }));
     must('a FAIL on the board -> red, names the row', f.lvl === 'down' && /FAIL: 12 OBS websocket/.test(f.text), f);
     const s = await judge87(browser, states({ stale: true }));
-    must('board 2 h old -> amber, says when', s.lvl === 'warn' && /Board last checked 2\.0 h ago/.test(s.text), s);
+    must('board 2 h old -> amber, says when', s.lvl === 'warn' && /Board last checked 2 hours ago/.test(s.text), s);
     const d = await judge87(browser, states({ boardDead: true }));
     must('board unavailable -> amber, "no reading"', d.lvl === 'warn' && /Go-live board: no reading/.test(d.text), d);
     const a = await judge87(browser, states({ acerOff: true, fail: true }));

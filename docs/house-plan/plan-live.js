@@ -132,7 +132,7 @@
   let token = '', base = '';
   try { token = localStorage.getItem('ha_token') || ''; base = localStorage.getItem('ha_base') || ''; } catch (e) {}
 
-  const ago = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 90 ? m + ' min ago' : (m / 60).toFixed(1) + ' h ago'; };
+  const ago = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 90 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' hours ago' : Math.round(m / 1440) + ' days ago'; };
   const cap = s => String(s).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
   const fname = (st, id) => ((st.attributes && st.attributes.friendly_name) || id).trim();
   function words(id, st) {
@@ -178,7 +178,8 @@
     });
     if (m.say && many && lvl === 'ok') { const on = m.e.filter(id => S[id] && S[id].state === 'on'); lines.push(on.length ? 'Watering now: ' + on.map(id => fname(S[id], id)).join(', ') : m.say.off); }
     if (m.leak && S[m.leak] && S[m.leak].state === 'on') bump('alarm');
-    if (m.bat && S[m.bat] && S[m.bat].state === 'on') { bump('warn'); lines.push('Battery LOW'); }
+    if (m.bat && [m.bat, m.bat.replace(/_battery_low$/, '_battery_really_low')].some(id => S[id] && S[id].state === 'on')) { bump('warn');   // the sensor's own flag, or our seven-day low
+      lines.push('Battery LOW'); }
     if (m.pct && S[m.pct] && S[m.pct].state !== '' && !isNaN(+S[m.pct].state)) { const p = +S[m.pct].state; lines.push('Battery ' + Math.round(p) + '%'); if (p < 15) bump('warn'); }
     if (m.lqi && S[m.lqi] && !isNaN(+S[m.lqi].state)) lines.push('Zigbee signal (LQI) ' + S[m.lqi].state);
     if (m.master && S[m.master]) { lines.push('A/C master switch: ' + (S[m.master].state === 'on' ? 'ON' : 'OFF')); if (S[m.master].state === 'off' && lvl === 'ok') bump('off'); }
@@ -266,6 +267,7 @@
     paintBar();
     try { paintCluster(); } catch (e) { console.warn('cluster', e); }   // gauges must never break the status lights
     if (window.hccPlan) window.hccPlan.rerender();
+    if (window.hccHouse && document.body.classList.contains('house3d')) { try { window.hccHouse.update(); } catch (e) { console.warn('house model', e); } return; }   // the model shows: nobody sees the drawing under it
     try { paintLife(); } catch (e) { console.warn('life layer', e); }   // never let decoration break the status lights
   }
 
@@ -338,9 +340,9 @@
     T('Garage', garage ? String(garage).toUpperCase() : '--', '',
       garage == null ? 'idle' : garage === 'closed' ? 'ok' : 'warn', garage && garage !== 'closed' ? 'alarmed' : '',
       'Open in daytime heat is CORRECT by Jeff’s rule; still open after 10 PM is a real finding');
-    T('Water now', flow == null ? '--' : flow.toFixed(2), 'gpm', flow == null ? 'idle' : flow > 2 ? 'warn' : 'ok', '',
-      'A 5-minute smoothed derivative - a brief flush shows as a low decimal, that is documented-normal');
-    T('Power cycle', kwh == null ? '--' : kwh, 'kWh', kwh == null ? 'idle' : 'ok', '', 'SmartHub running total this billing cycle');
+    T('Last water use', flow == null ? '--' : flow.toFixed(2), 'gpm', flow == null ? 'idle' : flow > 2 ? 'warn' : 'ok', '',
+      'The meter sends a new number once an hour: this is the average of the hour in which water last ran');
+    T('Power this month', kwh == null ? '--' : kwh, 'kWh', kwh == null ? 'idle' : 'ok', '', 'SmartHub running total since the 1st');
     T('Lights on', lit, '', lit ? 'ok' : 'idle', '', 'Real lights and plugs that are on right now');
     T('Devices', c.ok, 'ok', bad ? 'bad' : c.warn ? 'warn' : 'ok', bad ? 'alarmed' : '',
       bad ? (bad + ' down') : c.warn ? (c.warn + ' need a look') : 'Everything that reports is answering');
@@ -494,12 +496,12 @@
     // 4. SPRINKLERS
     Object.entries(ZONES).forEach(([n, id]) => { const d = dev(+n); if (!d || !on(id)) return; for (let i = 0; i < 3; i++) mk('circle', { cx: X(d.x), cy: Y(d.y), r: 1.2 * PF, fill: 'none', stroke: '#6fd3ff', 'stroke-width': 2, class: 'spray', style: `animation-delay:${i * 0.6}s` }, top); text(X(d.x), Y(d.y) + 26, 'watering', { 'font-size': 6.5, fill: '#9fe3ff' }, top); });
 
-    // 5. A/C — cold air down every duct while the relay runs
-    { const c = st('sensor.hcc_thermostat_cooling'); if (c && +c.state > 0) {   // was on('switch.ac_relay') - retired 10-26, so the airflow never drew
+    // 5. HEAT AND A/C — air down every duct while either runs. Until 12-24 this looked at cooling only, so all winter nothing moved.
+    { const air = airIn(S); if (air) { const AIR = { heat: '#ffb070', cool: '#8fe3ff', fan: '#dfe8ee' }[air], POOL = air === 'heat' ? 'url(#pool-warm)' : 'url(#pool-cyan)';
       const du = P.duct, sy = Y(du.supplyY);
       du.trunk.forEach((t, ti) => {
         const x1 = X(t.from), x2 = X(t.to);
-        mk('line', { x1, y1: sy, x2, y2: sy, stroke: '#8fe3ff', 'stroke-width': 3, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round', class: 'air' }, top);
+        mk('line', { x1, y1: sy, x2, y2: sy, stroke: AIR, 'stroke-width': 3, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round', class: 'air' }, top);
         // Jeff, 2026-10-08: "wind emojis going down the ductwork when the AC or heat is running".
         // Two per trunk segment, staggered, riding from the air handler outward - the segments are
         // listed unit-end first, so from->to IS the direction the air actually travels.
@@ -509,8 +511,8 @@
           mk('animateMotion', { dur: '3.4s', repeatCount: 'indefinite', begin: (ti * 0.4 + i * 1.7).toFixed(1) + 's', path: `M ${x1} ${sy} L ${x2} ${sy}` }, puff);
         }
       });
-      du.branches.forEach(b => { const gm = hp.branchGeom(b); const pts = gm.path.map(p => `${X(p[0])},${Y(p[1])}`).join(' '); mk('polyline', { points: pts, fill: 'none', stroke: '#8fe3ff', 'stroke-width': 2.4, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round', class: 'air' }, top); mk('circle', { cx: X(gm.reg[0]), cy: Y(gm.reg[1]), r: 1.4 * PF, fill: 'url(#pool-cyan)', opacity: .55, class: 'pulse-soft' }, pools); });
-      const u = du.unit; text(X(u.x + u.w / 2), Y(u.y) - 6, '❄ COOLING', { 'font-size': 8, fill: '#9fe9ff', 'font-weight': 700 }, top);
+      du.branches.forEach(b => { const gm = hp.branchGeom(b); const pts = gm.path.map(p => `${X(p[0])},${Y(p[1])}`).join(' '); mk('polyline', { points: pts, fill: 'none', stroke: AIR, 'stroke-width': 2.4, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round', class: 'air' }, top); mk('circle', { cx: X(gm.reg[0]), cy: Y(gm.reg[1]), r: 1.4 * PF, fill: POOL, opacity: .55, class: 'pulse-soft' }, pools); });
+      const u = du.unit; text(X(u.x + u.w / 2), Y(u.y) - 6, { heat: '🔥 HEATING', cool: '❄ COOLING', fan: 'FAN ONLY' }[air], { 'font-size': 8, fill: AIR, 'font-weight': 700 }, top);
     } }
 
     // 5b. THE MACHINE MESH — Jeff, 2026-10-08: "if the computers are all working together
@@ -675,7 +677,14 @@
   function mk(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
 
   /* ---------- hooks plan-app.js calls ---------- */
+  // Is air moving in the ducts? 'heat', 'cool', 'fan' or '' - from what the thermostat reports it is doing, never from what it is set to.
+  function airIn(S) {
+    const c = S && S['climate.hcc_thermostat'], act = c && c.attributes && c.attributes.hvac_action, n = (id) => { const e = S && S[id]; return e ? parseFloat(e.state) : 0; };
+    if (act === 'heating' || act === 'cooling' || act === 'fan') return { heating: 'heat', cooling: 'cool', fan: 'fan' }[act];
+    return n('sensor.hcc_thermostat_cooling') > 0 ? 'cool' : n('sensor.hcc_thermostat_heating') > 0 ? 'heat' : '';
+  }
   window.hccLive = {
+    air() { return airIn(this.states && this.states()); },
     active: () => live.on,
     clear() { const l = lampsLayer(); if (l) l.innerHTML = ''; },
     decorate(gd, d) {                                   // the lamp on a dot
@@ -704,7 +713,11 @@
       return WORDS[r.lvl] + (line ? ' · ' + line : '');
     },
     problems() { return Object.keys(live.res).map(Number).filter(n => { const r = live.res[n]; return r && RANK[r.lvl] >= RANK.warn; }).sort((a, b) => RANK[live.res[b].lvl] - RANK[live.res[a].lvl] || a - b); },
-    words: WORDS, colors: COLORS, level: n => (live.res[n] || {}).lvl,
+    again: poll, words: WORDS, colors: COLORS, level: n => (live.res[n] || {}).lvl,
+    // The battery behind a device: how full, whether to change it, whether it answers. "Really low" is the seven-day low, which one good reading cannot hide.
+    battery: n => { const m = MAP[n], S = live.states || {}; if (!m || !m.pct || !S[m.pct]) return null; const v = parseFloat(S[m.pct].state), on = id => !!(id && S[id] && S[id].state === 'on'), week = m.bat && m.bat.replace(/_battery_low$/, '_battery_really_low'), fell = on(week) ? parseFloat((S[week].attributes || {}).lowest_7d) : NaN;
+      return { n: +n, fell: fell < v ? Math.round(fell) : null, pct: isFinite(v) ? Math.round(v) : null, gone: !isFinite(v), low: on(m.bat) || on(m.bat && m.bat.replace(/_battery_low$/, '_battery_really_low')) || v < 15 }; },
+    get: n => live.res[n], states: () => live.states, err: () => live.err, life: () => { try { paintLife(); } catch (e) { console.warn('life layer', e); } },   // for plan-3d.js
   };
 
   if (bar) bar.addEventListener('click', () => {

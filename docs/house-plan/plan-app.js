@@ -172,6 +172,8 @@
       } else if (f.kind === 'tub') {
         el('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: '#fff', stroke: FX_STROKE, 'stroke-width': 1, rx: 6 }, g);
         el('rect', { x: r.x + 5, y: r.y + 5, width: r.w - 10, height: r.h - 10, fill: 'none', stroke: FX_STROKE, 'stroke-width': .8, rx: 8 }, g);
+      } else if (f.kind === 'hearth') {
+        el('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: '#f0ddd5', stroke: '#9b4a38', 'stroke-width': 1 }, g);
       } else if (f.kind === 'tv') {
         el('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: '#3b4450', stroke: 'none', rx: 1 }, g);
       } else if (f.kind === 'sofa') {
@@ -693,7 +695,7 @@
     const IDLE_MS = 60000; let t = 0;
     const svg = () => document.getElementById('plan');
     const rest = () => { document.body.classList.add('still'); const s = svg(); if (s && s.pauseAnimations) s.pauseAnimations(); };
-    const wake = () => { document.body.classList.remove('still'); const s = svg(); if (s && s.unpauseAnimations && s.animationsPaused()) s.unpauseAnimations(); clearTimeout(t); t = setTimeout(rest, IDLE_MS); };
+    const wake = () => { document.body.classList.remove('still'); const s = svg(); if (s && s.unpauseAnimations && s.animationsPaused() && !document.body.classList.contains('house3d')) s.unpauseAnimations(); clearTimeout(t); t = setTimeout(rest, IDLE_MS); };
     ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, wake, { passive: true }));
     wake();
   })();
