@@ -9,12 +9,39 @@
     4. 7-day      - are there gaps or dead days in the daily summary
     5. App        - does /api/weather on the live site still carry real WU data,
                     or has it silently fallen through to the Open-Meteo fallback
+                    (PASS = it says it is the backyard station, and its reading is under an hour old)
+
+  -Reply <file>     judge a saved /api/weather reply only, no network (weather-station-check-test.js)
+  -Now <time>       the Central time to judge that reply at, instead of now
 
   Key is read from HCC-secrets and never printed.
   Written 2026-08-22.
 #>
+param([string]$Reply, [string]$Now)
 
 $ErrorActionPreference = 'Stop'
+
+# The reply is public, so it names its SOURCE, never the station's ID (2026-12-23). A right name is not enough:
+# a reading that stopped hours ago still carries it, so its own time has to be fresh too.
+function Get-AppVerdict($app, [datetime]$centralNow) {
+    if ($app.station -ne 'Backyard station' -or $app.stationDark) {
+        return "FAIL: app is NOT on the WU path - it fell through to the Open-Meteo fallback (station=$($app.station))"
+    }
+    $obs = [datetime]::MinValue
+    if (-not [datetime]::TryParseExact([string]$app.obsTimeLocal, 'yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$obs)) {
+        return "FAIL: app names the station, but its reading has no time (obs=$($app.obsTimeLocal))"
+    }
+    $age = [math]::Round(($centralNow - $obs).TotalMinutes)
+    if ($age -gt 60) { return "FAIL: app names the station, but its reading is $age minutes old (obs=$($app.obsTimeLocal))" }
+    return "OK: app is serving REAL station data (station=$($app.station), obs=$($app.obsTimeLocal), $age minutes old)"
+}
+if ($Reply) {
+    $at = if ($Now) { [datetime]$Now } else { [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetime]::UtcNow, 'Central Standard Time') }
+    $say = Get-AppVerdict (Get-Content $Reply -Raw -Encoding UTF8 | ConvertFrom-Json) $at
+    Write-Output $say
+    if ($say -like 'OK:*') { exit 0 } else { exit 1 }
+}
+
 $keyFile = 'C:\Users\jeffl\HCC-secrets\weather_underground_api_key.txt'
 $station = 'KTNWHITE21'
 $fail = 0
@@ -105,13 +132,9 @@ Write-Output ""
 Write-Output "--- 5. LIVE APP /api/weather ---"
 try {
     $app = Invoke-RestMethod -Uri 'https://toro1-5rz.pages.dev/api/weather' -TimeoutSec 25
-    if ($app.station -eq $station -and $app.neighborhood) {
-        Write-Output ("OK: app is serving REAL station data (station=" + $app.station + ", obs=" + $app.obsTimeLocal + ")")
-    } else {
-        Write-Output "FAIL: app is NOT on the WU path - it fell through to the Open-Meteo fallback"
-        Write-Output ($app | ConvertTo-Json -Compress)
-        $fail++
-    }
+    $say = Get-AppVerdict $app ([TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetime]::UtcNow, 'Central Standard Time'))
+    Write-Output $say
+    if ($say -notlike 'OK:*') { Write-Output ($app | ConvertTo-Json -Compress); $fail++ }
 } catch {
     Write-Output ("FAIL: app endpoint errored - " + $_.Exception.Message)
     $fail++

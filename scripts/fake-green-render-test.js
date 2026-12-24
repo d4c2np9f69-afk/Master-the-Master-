@@ -36,7 +36,7 @@ function base(o) {
     E('light.all_lights', o.lightOn ? 'on' : 'off', { friendly_name: 'All Lights', entity_id: ['light.livingroom_cans', 'light.kitchen_dining_room_cans'] }),   // an HA GROUP of lights listed above - not a device (live walk 12-11)
     E('vacuum.sharky', u ? 'unavailable' : 'docked', u ? { friendly_name: 'Sharky' } : { friendly_name: 'Sharky', battery_level: 100 }),
     E('lock.gle_350_lock', 'unlocked', { friendly_name: 'GLE 350 Lock' }),
-    E('sensor.gle_350_odometer', '60106', {}),
+    E('sensor.gle_350_odometer', '60106', { vin: 'TESTCAR00M0000001' }),   // made up; the page has no VIN of its own (2026-12-23)
     E('sensor.gle_350_distance_start', '3.9', { drivenTimeStart: '81', unit_of_measurement: 'mi' }),
     E('sensor.gle_350_average_speed_start', '11', {}),
     E('sensor.gle_350_range_liquid', '112', {}),
@@ -149,7 +149,7 @@ async function run(browser, states) {
     must('IRR offline note: says winterized inside the window, silent outside it', /winterized/.test(g.extra.inWin) && g.extra.outWin === '', [g.extra.inWin, g.extra.outWin]);
     must('YARD: live box + engine off -> RPM and GPS Speed read "engine off", not a bare dash', g.extra.rpm === 'engine off' && g.extra.speed === 'engine off', [g.extra.rpm, g.extra.speed]);
     // 2026-12-11 live walk: ~37 CAR/Ford cells were static '--' with no writer at all.
-    must('CAR trip/assist cells wired from the car: 3.9 / 1h 21m / 12.6 / 11 mph / 0.31 gal / VIN / 2021', g.carCells[0] === '3.9' && g.carCells[1] === '1h 21m' && g.carCells[2] === '12.6' && g.carCells[3] === '11 mph' && /0\.31 gal/.test(g.carCells[4]) && /^4JGFB/.test(g.carCells[5]) && /^2021/.test(g.carCells[6]), g.carCells);
+    must('CAR trip/assist cells wired from the car: 3.9 / 1h 21m / 12.6 / 11 mph / 0.31 gal / VIN / 2021', g.carCells[0] === '3.9' && g.carCells[1] === '1h 21m' && g.carCells[2] === '12.6' && g.carCells[3] === '11 mph' && /0\.31 gal/.test(g.carCells[4]) && g.carCells[5] === 'TESTCAR00M0000001' && /^2021/.test(g.carCells[6]), g.carCells);
     must('CAR/Ford: no visible cell is a permanent "--" (no-source rows are hidden, not blank)', g.painted2dash.length === 0, g.painted2dash);
 
     const l = await run(browser, base({ dead: false, lightOn: true }));

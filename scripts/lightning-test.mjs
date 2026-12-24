@@ -30,7 +30,7 @@ const CASES = [
    'NONE'],
 ];
 
-const HOME = { lat: 36.473, lon: -86.6515 };
+const HOME = { lat: 36.47, lon: -86.65 };   // the town; the exact position never goes in a test
 
 async function runWith(raws, { ageMin = 0, down = false, event = '' } = {}) {
   const orig = globalThis.fetch;

@@ -73,8 +73,6 @@ window.HCC_PLAN_DEMO = {
 "entity_id":"binary_sensor.gle_350_engine_state",
 "state":"off",
 "attributes":{
-"car":"4JGFB4KB0MA478988",
-"vin":"4JGFB4KB0MA478988",
 "retrievalstatus":"VALID",
 "timestamp":"2026-10-07T15:36:30",
 "icon":"mdi:engine",
@@ -166,11 +164,7 @@ window.HCC_PLAN_DEMO = {
 "zone.almost_home"
 ],
 "source_type":"gps",
-"latitude":36.476713,
-"longitude":-86.660218,
 "gps_accuracy":0,
-"car":"4JGFB4KB0MA478988",
-"vin":"4JGFB4KB0MA478988",
 "retrievalstatus":"VALID",
 "timestamp":"2026-10-07T15:36:30",
 "positionHeading":150.2,
@@ -363,7 +357,6 @@ window.HCC_PLAN_DEMO = {
 "media_artist":"Mysteries at the Museum",
 "app_id":"com.wbd.stream",
 "app_name":"HBO Max",
-"entity_picture":"/api/media_player_proxy/media_player.bedroom_apple_tv?token=abfa227bc746331d8595eba87e6c5ad3bc0bbd785624ccc5a26ac048dd81edc2&cache=66fc51afc2599bd1",
 "friendly_name":"Apple TV ",
 "supported_features":450487
 },

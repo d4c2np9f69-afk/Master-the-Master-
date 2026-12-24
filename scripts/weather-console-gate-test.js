@@ -4,7 +4,7 @@
 //
 // WHY THIS GATE EXISTS — two real failures on 2026-10-19, both in the weather station path.
 //
-// 1. THE APP BUG IT GUARDS. The Ambient outdoor array on KTNWHITE21 failed on 10-17 (railing to
+// 1. THE APP BUG IT GUARDS. The Ambient outdoor array failed on 10-17 (railing to
 //    -40 / 140 F, then to NULL). `live-e2e-test.js` went red on "station indoor temperature on
 //    the hero" and I nearly wrote it off as "the station is down, expected". It was NOT expected:
 //    the INDOOR temperature, indoor humidity and barometric pressure were still arriving perfectly

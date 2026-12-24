@@ -38,13 +38,13 @@ const ok = (n, c, p) => { console.log(`  ${c ? 'PASS' : 'FAIL'}  ${n.padEnd(50)}
 // A real WU payload shape, with the sentinels a dead outdoor array actually emits.
 const WU_DEAD_OUTDOOR = {
   observations: [{
-    stationID: 'KTNWHITE21',
+    stationID: 'KTESTSTATION9',
     humidity: -32768,
     winddir: -32768,
     uv: null,
     solarRadiation: null,
     obsTimeLocal: '2026-10-20 19:34:34',
-    neighborhood: 'Indian Ridge',
+    neighborhood: 'Test Street',
     imperial: {
       temp: null, dewpt: null, heatIndex: null,
       windSpeed: null, windGust: null,
@@ -94,7 +94,7 @@ async function callHandler(fetchImpl, now) {
   };
   vm.createContext(sandbox);
   vm.runInContext(code + '\n;globalThis.__h = onRequestGet;', sandbox);
-  await sandbox.__h({ env: { WU_API_KEY: 'test', WU_STATION: 'KTNWHITE21' } });
+  await sandbox.__h({ env: { WU_API_KEY: 'test', WU_STATION: 'KTESTSTATION9' } });
   return captured;
 }
 
@@ -141,7 +141,7 @@ async function run() {
 
   // PATH 3 - a healthy station must be untouched by any of the above.
   const live = await callHandler(makeFetch({
-    wu: { observations: [{ stationID: 'KTNWHITE21', humidity: 64, winddir: 90, uv: 3,
+    wu: { observations: [{ stationID: 'KTESTSTATION9', humidity: 64, winddir: 90, uv: 3,
           solarRadiation: 120, obsTimeLocal: '2026-10-20 14:00:00',
           imperial: { temp: 72, dewpt: 58, heatIndex: 73, windSpeed: 5, windGust: 9,
                       pressure: 29.9, precipTotal: 0.1, precipRate: 0 } }] },
@@ -150,8 +150,13 @@ async function run() {
      `temp = ${live.temp}, humidity = ${live.humidity}`);
   ok('a healthy station is NOT flagged dark', live.stationDark === false,
      `stationDark = ${live.stationDark}`);
-  ok('a healthy station keeps its own name', live.station === 'KTNWHITE21',
+  ok('a healthy station is named as the source', live.station === 'Backyard station',
      `station = ${JSON.stringify(live.station)}`);
+  // 2026-12-23: this reply is public and cached for everyone, and the ID opens a page with the
+  // station's exact position. It must not be in the reply on ANY path.
+  for (const [path, r] of [['array dark', warm], ['healthy', live]])
+    ok(`${path}: the station's ID and name are not in the public reply`, !/KTESTSTATION9|Test Street/.test(JSON.stringify(r)),
+       JSON.stringify(r).slice(0, 200));
 
   // PATH 4 - the stand-in must use the hour the HOUSE is in (made-up day). The times carry no zone and the server runs on
   // UTC, so until 2026-12-23 it was 5-6 hours ahead; and the day's rain was one hour's rain.

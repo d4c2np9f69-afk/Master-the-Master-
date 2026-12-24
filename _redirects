@@ -1,4 +1,27 @@
-# Old addresses of two renamed documents. Cloudflare keeps serving a removed file from its cache for up to 7 days;
-# a redirect is answered first. Safe to delete after 2026-12-30.
-/docs/beehive/house_ready* /docs/beehive/house_checklist.md 302
-/docs/network/acer_tr* /docs/network/acer_off_network.md 302
+# loewenhome.com serves THE APP, and nothing else in this repo. Project documents, scripts, house configuration,
+# backups and the house plan go to the front page instead. A new file or folder is closed without a line here.
+# scripts/site-private-test.js fails if a file outside the app can be opened, or if one the app needs cannot.
+#
+# HOW IT READS. Cloudflare answers this file before it looks for a file, and before its cache; the first line that
+# matches wins. "200" = serve it as asked. Then three patterns close every other address: one that ends in anything
+# but a slash, in one slash, in two or more. They cannot match "/" itself, so nothing here can shut the front page.
+# WHY NOT A LIST OF CLOSED FOLDERS: a line is compared with the address as typed, but Cloudflare then reads %-codes
+# and joins doubled slashes, so a list can be spelled around. Here anything not spelled exactly as below is closed.
+# Fixed addresses first, patterns after them (Cloudflare's rule). Pages Functions (/api/...) are not affected.
+
+/index.html /index.html 200
+/manifest.json /manifest.json 200
+/service-worker.js /service-worker.js 200
+/reset-login /reset-login 200
+/reset-login.html /reset-login.html 200
+
+# the house plan is answered by a Function that checks the login (functions/docs/house-plan). This line only adds
+# the slash at the end; without that Function the plan is closed like the rest.
+/docs/house-plan /docs/house-plan/ 302
+
+/icons/* /icons/:splat 200
+/images/* /images/:splat 200
+
+/*:a / 302
+/*:a/ / 302
+/*// / 302

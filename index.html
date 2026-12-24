@@ -726,6 +726,9 @@ body.hmap-on .cart-fab{display:none !important}
 }
 .car-hero-btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(0,0,0,.4)}
 .car-hero-btn:active{opacity:.8;transform:none}
+.car-hero-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+[data-priv-link][hidden]{display:none!important}   /* some of these carry an inline display */
+.car-hero-why{font-size:clamp(11px,1.7vw,16px);line-height:1.3;text-align:center;color:rgba(247,241,231,.9);text-shadow:0 1px 5px rgba(0,0,0,.9)}
 .sec-hero-car img{object-fit:cover;object-position:center top}
 .sec-hero-car .sec-hero-overlay{
   background:linear-gradient(to bottom,rgba(0,0,0,.5) 0%,rgba(0,0,0,.1) 40%,transparent 65%);
@@ -1726,6 +1729,16 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
    07-31 incident that left ~20 dead buttons. Anchors need the underline/colour stripped to
    match the button chips. */
 a.hive-chip{text-decoration:none;color:inherit}
+button.hive-chip{font-family:inherit;color:inherit;cursor:pointer;min-width:0}
+button.hive-chip .hive-chip-lbl{white-space:normal}
+/* PROJECT FILES popup (2026-12-23): the list, and the viewer */
+.pf-row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 2px;background:none;border:none;border-bottom:1px solid var(--border);color:var(--text);font-family:inherit;font-size:13px;text-align:left;cursor:pointer}
+.pf-row .pf-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.pf-row .pf-more{flex:0 0 auto;color:var(--muted);font-size:11px}
+.pf-note{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 10px}
+.pf-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;margin:0 0 12px;font-family:inherit;color:var(--text)}
+.pf-pic{display:block;max-width:100%;margin:0 auto 12px;border-radius:var(--radius)}
+.pf-frame{display:block;width:100%;height:62vh;border:1px solid var(--border);border-radius:var(--radius);background:#fff;margin-bottom:12px}
 .hive-chip-icon{font-size:18px;line-height:1}
 .hive-chip-lbl{font-size:11px;font-weight:800;letter-spacing:0px;color:var(--muted);text-transform:uppercase;white-space:nowrap}
 .hive-chip .hive-dot{width:6px;height:6px;border-radius:50%;position:absolute;top:6px;right:6px}
@@ -2295,7 +2308,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         </div>
         <div style="text-align:right;padding-bottom:6px">
           <div style="font-size:11px;font-weight:600;letter-spacing:0.6px;color:rgba(240,220,175,.92);text-shadow:0 1px 4px rgba(0,0,0,.8);text-transform:uppercase;margin-bottom:4px;font-family:var(--serif)">Station</div>
-          <div style="font-size:11px;font-weight:600;color:rgba(240,220,175,.8);font-family:var(--serif)">&#127894; KTNWHITE21</div>
+          <div style="font-size:11px;font-weight:600;color:rgba(240,220,175,.8);font-family:var(--serif)">&#127894; <span data-priv="station.id">Sign in to see it</span></div>
           <div style="font-size:11px;font-weight:700;color:rgba(232,200,96,.95);text-shadow:0 1px 4px rgba(0,0,0,.8);letter-spacing:0px;margin-top:2px;font-family:var(--serif)">WU Recognized</div>
         </div>
       </div>
@@ -2450,7 +2463,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <span class="car-hero-lockstate" id="carHeroLockState">&#128274; &mdash;</span>
       </div>
       <div class="car-hero-btns">
-        <button class="car-hero-btn chb-flash" onclick="carFlashLights()">&#128261; FLASH</button>
+        <button class="car-hero-btn chb-flash" id="carFlashBtn" onclick="carFlashLights()" disabled aria-describedby="carFlashWhy">&#128261; FLASH</button>
+        <div class="car-hero-why" id="carFlashWhy">Sign in to flash the lights</div>
       </div>
     </div>
   </div>
@@ -3129,6 +3143,10 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
           <span class="hive-chip-icon">&#128273;</span>
           <span class="hive-chip-lbl">ACCOUNTS</span>
         </div>
+        <button type="button" class="hive-chip" id="projFilesBtn" onclick="projFiles()" title="The project's documents and scripts (family login)">
+          <span class="hive-chip-icon">&#128193;</span>
+          <span class="hive-chip-lbl">PROJECT FILES</span>
+        </button>
         <div class="hive-chip hc-voice" onclick="hiveShowVoice()" title="Alexa voice skills">
           <span class="hive-chip-icon">&#128266;</span>
           <span class="hive-chip-lbl">VOICE</span>
@@ -3355,7 +3373,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <div class="wx-show-body">
         <div class="wx-radar-shell">
           <iframe id="wxRadarFrame" title="Live Radar — White House, TN" loading="lazy"
-            src="https://embed.windy.com/embed2.html?lat=36.477&lon=-86.66&detailLat=36.477&detailLon=-86.66&zoom=8&level=surface&overlay=radar&product=radar&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=mph&metricTemp=%C2%B0F&radarRange=-1"
+            src="https://embed.windy.com/embed2.html?lat=36.48&lon=-86.66&detailLat=36.48&detailLon=-86.66&zoom=8&level=surface&overlay=radar&product=radar&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=mph&metricTemp=%C2%B0F&radarRange=-1"
             style="width:100%;height:360px;border:0;display:block;background:#0b0f14"></iframe>
         </div>
         <!-- LAYER SWITCHER, 2026-09-16 08:53. Jeff: "I love the radar because it's
@@ -3482,7 +3500,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <!-- WEATHER CONDITIONS AT 301 was a card here. Its cells moved onto the hero photo 08-06, which left a title over
          one button; the button and the station note went to the Weather Station card on 2026-12-22. -->
 
-    <!-- MY STATION — 2026-09-15. Jeff's Ambient Weather console (KTNWHITE21) was NEVER in Home
+    <!-- MY STATION — 2026-09-15. Jeff's Ambient Weather console was NEVER in Home
          Assistant: until tonight its data only reached this app second-hand through Weather
          Underground's public API, which carries no INDOOR readings at all. The ambient_station
          integration now pulls the console direct, so these are his own instrument's numbers.
@@ -3508,19 +3526,19 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <div>
           <div style="font-size:16px;font-weight:800;font-family:var(--serif);color:var(--text)">jlo301</div>
           <div style="font-size:11px;color:#22c55e;margin-top:3px">&#10003; Verified NWS-Trained Storm Spotter</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:2px">Spotter Network &bull; Indian Ridge</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">Spotter Network &bull; White House, TN</div>
         </div>
       </div>
       <ul class="spec-list">
         <li><span class="sk">Spotter ID</span><span class="sv">jlo301</span></li>
-        <li><span class="sk">PWS Station</span><span class="sv">KTNWHITE21</span></li>
+        <li><span class="sk">PWS Station</span><span class="sv" data-priv="station.id">Sign in to see it</span></li>
         <li><span class="sk">Location</span><span class="sv">White House, TN 37188</span></li>
         <li><span class="sk">Nearest Radar</span><span class="sv">KOHX Nashville</span></li>
         <li><span class="sk">NWS Office</span><span class="sv">OHX &bull; Nashville</span></li>
       </ul>
       <div style="display:flex;gap:8px;margin-top:12px">
         <a href="https://www.spotternetwork.org/" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);border-radius:8px;color:#22c55e;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#128506; Spotter Network</a>
-        <a href="https://www.wunderground.com/dashboard/pws/KTNWHITE21" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);border-radius:8px;color:#38bdf8;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#128202; PWS Data</a>
+        <a data-priv-link="station" hidden target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);border-radius:8px;color:#38bdf8;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#128202; PWS Data</a>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px">
         <a href="https://apps.apple.com/us/app/mping/id584383400" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px;background:rgba(249,115,22,.2);border:1px solid rgba(249,115,22,.5);border-radius:8px;color:#fb923c;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">&#127783; Report to mPING &#8599;</a>
@@ -3557,9 +3575,9 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
     <div class="card cat-weather" id="wxStationCard">
       <div class="card-title">&#128202; Weather Station</div>
       <ul class="spec-list">
-        <li><span class="sk">Station ID</span><span class="sv">KTNWHITE21</span></li>
-        <li><span class="sk">Station Name</span><span class="sv">Indian Ridge / jalo301</span></li>
-        <li><span class="sk">Coordinates</span><span class="sv">36.477&deg;&thinsp;N, 86.66&deg;&thinsp;W</span></li>
+        <li><span class="sk">Station ID</span><span class="sv" data-priv="station.id">Sign in to see it</span></li>
+        <li><span class="sk">Station Name</span><span class="sv" data-priv="station.name">Sign in to see it</span></li>
+        <li><span class="sk">Coordinates</span><span class="sv" data-priv="station.coords">Sign in to see it</span></li>
         <li><span class="sk">Elevation</span><span class="sv">863 ft</span></li>
         <li><span class="sk">Location</span><span class="sv">White House, TN</span></li>
         <li><span class="sk">Hardware</span><span class="sv">Ambient Weather WS-2902</span></li>
@@ -3571,12 +3589,12 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <div class="wu-badge-medal">&#127894;</div>
         <div class="wu-badge-body">
           <div class="wu-badge-title">WU Recognized Station</div>
-          <div class="wu-badge-station">KTNWHITE21 &bull; Indian Ridge / jalo301</div>
+          <div class="wu-badge-station" data-priv="station.full">Sign in to see it</div>
           <div class="wu-badge-sub">Quality-verified by Weather Underground &bull; 863 ft &bull; White House, TN</div>
           <div class="wu-badge-stars">&#9733; &#9733; &#9733;</div>
         </div>
       </div>
-      <a href="https://www.wunderground.com/dashboard/pws/KTNWHITE21" target="_blank" rel="noopener" class="btn-full btn-gray" style="margin-top:10px;display:block;text-align:center;text-decoration:none">&#128202; Open Station Dashboard</a>
+      <a data-priv-link="station" hidden target="_blank" rel="noopener" class="btn-full btn-gray" style="margin-top:10px;display:block;text-align:center;text-decoration:none">&#128202; Open Station Dashboard</a>
       <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadWeather()">&#128260; Refresh Weather</button>
       <div id="wxStationNote" class="wx-note"></div>
     </div>
@@ -3654,8 +3672,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
         <li><span class="sk">Current Rain Rate</span><span class="sv" id="wxRain7">&mdash;</span></li>
         <li><span class="sk">Drought Status (37188)</span><span class="sv" id="wxDroughtCat">&mdash;</span></li>
       </ul>
-      <div class="wx-note">B-Hyve automatically skips watering when rain is forecasted by your KTNWHITE21 weather station &bull; Smart zones adjust runtime based on soil moisture &amp; ET</div>
-      <div class="wx-note" id="wxDroughtNote" style="margin-top:6px">U.S. Drought Monitor &bull; Robertson County &bull; KTNWHITE21 rainfall</div>
+      <div class="wx-note">B-Hyve automatically skips watering when rain is forecasted by your weather station &bull; Smart zones adjust runtime based on soil moisture &amp; ET</div>
+      <div class="wx-note" id="wxDroughtNote" style="margin-top:6px">U.S. Drought Monitor &bull; Robertson County &bull; rainfall from your weather station</div>
     </div>
 
     <!-- SMART WATERING — 2026-08-20. Jeff: "put in how long I need to run each zone to
@@ -4446,8 +4464,8 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       </div>
 
       <ul class="spec-list" style="margin-top:14px">
-        <li><span class="sk">VIN</span><span class="sv" id="carVIN">--</span></li>
-        <li><span class="sk">Model Year</span><span class="sv" id="carYear">--</span></li>
+        <li><span class="sk">VIN</span><span class="sv" id="carVIN">Sign in to see it</span></li>
+        <li><span class="sk">Model Year</span><span class="sv" id="carYear">Sign in to see it</span></li>
         <li style="display:none" data-nosource="1"><span class="sk">Insurance</span><span class="sv" id="carInsurance">--</span></li>
         <li style="display:none" data-nosource="1"><span class="sk">Policy #</span><span class="sv" id="carPolicy">--</span></li>
       </ul>
@@ -4531,7 +4549,7 @@ html.light .emg-amber {background:rgba(146,64,14,.06); border-color:rgba(146,64,
       <ul class="spec-list" style="margin-top:10px">
         <li><span class="sk">Year</span><span class="sv">2001</span></li>
         <li><span class="sk">Model</span><span class="sv">F-250 Super Duty</span></li>
-        <li><span class="sk">VIN</span><span class="sv" style="font-size:11px;letter-spacing:.5px">3FTNX21FX1MA23431</span></li>
+        <li><span class="sk">VIN</span><span class="sv" data-priv="ford_vin" style="font-size:11px;letter-spacing:.5px">Sign in to see it</span></li>
         <li><span class="sk">Engine</span><span class="sv">7.3L V8 Power Stroke Diesel</span></li>
         <li><span class="sk">Drivetrain</span><span class="sv">4WD</span></li>
         <li><span class="sk">Transmission</span><span class="sv">Automatic</span></li>
@@ -5115,7 +5133,7 @@ RESTORATION.unshift(
   {date:'2026-06-06', title:'Sensor power protection added', part:'LM2596 + inline fuse', cost:'Installed', note:'Regulated fused power feed for stable electronics operation.'},
   {date:'2026-06-06', title:'Weatherproof sensor enclosure and harness added', part:'ABS project box + Dupont wiring', cost:'Installed', note:'Protects electronics and organizes the sensor wiring harness.'},
   {date:'2026-06-06', title:'GPS Fitness Feed Enabled', part:'GPS distance tracking', cost:'&#8212;', note:'GPS distance now updates Fitness miles walked and GPS MPH automatically when synced.'},
-  {date:'2026-06-06', title:'Weather station linked', part:'KTNWHITE21 / Ambient Weather WS-2902', cost:'&#8212;', note:'Indian Ridge / jalo301 PWS at 36.477N, 86.66W (863 ft). Weather and radar coordinates aligned to the station; AMBWeatherV3.0.0.'}
+  {date:'2026-06-06', title:'Weather station linked', part:'Ambient Weather WS-2902', cost:'&#8212;', note:'Weather and radar coordinates aligned to the station; AMBWeatherV3.0.0.'}
 );
 
 
@@ -5681,7 +5699,7 @@ function loadFullSensorLog(){
   var tb=document.getElementById('sensorLogBody');
   if(btn) btn.disabled=true;
   if(status) status.textContent='Loading…';
-  fetch('/api/hours?log=1', {cache:'no-store'})
+  fetch('/api/hours?log=1', {cache:'no-store', headers:ctrlHeaders()})
     .then(function(r){ return r.json(); })
     .then(function(d){
       if(!d || !Array.isArray(d.log)) throw new Error('no log in the reply');   // an error is not an empty log
@@ -6060,7 +6078,8 @@ function loadLightning(){
     " s.attributes.latitude|float(0)|round(4), s.attributes.longitude|float(0)|round(4) ]] %}" +
     "{% endif %}{% endfor %}" +
     "{{ {'live': c not in ['unknown','unavailable',''], 'strikes': o.l}|tojson }}";
-  var HOME_LAT=36.477, HOME_LON=-86.66;
+  // The town to two decimals (about half a mile): plenty for a compass direction, and this file is public.
+  var HOME_LAT=36.48, HOME_LON=-86.66;
   function bearingTo(la,lo){
     var p1=HOME_LAT*Math.PI/180, p2=la*Math.PI/180, dl=(lo-HOME_LON)*Math.PI/180;
     var y=Math.sin(dl)*Math.cos(p2);
@@ -6298,7 +6317,7 @@ function loadWeather(){
     });
 }
 
-// Live readings from Weather Underground PWS KTNWHITE21 — real backyard station.
+// Live readings from his Weather Underground station — real backyard station.
 // Overrides forecast estimates with actual readings; silently keeps forecast on failure.
 function loadStation(){
   fetch('/api/weather',{cache:'no-store'})
@@ -6331,7 +6350,7 @@ function loadStation(){
       // Feels like (heat index) — color it when it's a real heat concern
       var feels=(s.heatIndex!=null)?s.heatIndex:s.temp;
       if(feels!=null){ var fc=feels>=103?'#ff6262':feels>=90?'#ff8c42':''; setc('wxFeels', Math.round(feels)+'&#176;F', fc); }
-      // Same real KTNWHITE21 readings, mirrored onto the LUX card's device-screen patch
+      // Same real station readings, mirrored onto the LUX card's device-screen patch
       if(s.temp!=null) set('luxOutTemp', Math.round(s.temp)+'&#176;');
       if(feels!=null) set('luxFeelsLike', Math.round(feels)+'&#176;');
       if(s.humidity!=null) set('wxHumidity', Math.round(s.humidity)+'%');
@@ -6398,7 +6417,7 @@ function loadStation(){
         var w7=document.getElementById('wxHeroRain7d');
         if(w7){
           var NL=String.fromCharCode(10);
-          var tip7='Last 7 days at KTNWHITE21: '+w.toFixed(2)+' in'+NL+
+          var tip7='Last 7 days at your weather station: '+w.toFixed(2)+' in'+NL+
             'Turf needs 1.0-1.5 in per week — '+
             (winter?'the system is off for the winter':w<0.75?'well short, water needed':w<1.0?'a little short':'on target, no watering needed');
           if(s.rain7dDays){
@@ -7462,7 +7481,7 @@ function loadThermostat(){
 // 2026-09-15 9:25 PM — the A/C moved off the Echo Dot onto Jeff's OWN weather station.
 // The Echo read up to 4 F high and the error DRIFTED (-3.2 in the afternoon, -4.0 at night), so any
 // fixed offset was wrong within hours and the A/C was shutting off early. The Ambient console
-// (KTNWHITE21) is now in HA and is the control sensor — no offset, same number as the display.
+// is now in HA and is the control sensor — no offset, same number as the display.
 // This ONE template also feeds the station card on WEATHER, so both cards cost a single request.
 var AC_TPL = "{%- set i = states.sensor.my_weather_station_inside_temperature -%}"
   + "{%- set r = states.switch.ac_relay -%}"
@@ -7947,7 +7966,7 @@ function stRender(d){
     var quiet = function(v){ var ms = v ? Date.parse(v) : NaN; return !(Date.now() - ms < 15 * 60000); };
     var inOld = quiet(d && d.indoor_reported), outOld = quiet(d && d.out_reported);
     if (hnote){
-      hnote.textContent = '\ud83d\udce1 KTNWHITE21 \u00b7 '
+      hnote.textContent = '\ud83d\udce1 Your weather station \u00b7 '
         + (inOld ? 'NOT LIVE: console last heard ' + (d && d.indoor_reported ? acAgo(d.indoor_reported) : 'at an unknown time')
            : !STATION_HA_LIVE ? 'console live \u00b7 OUTDOOR ARRAY NOT REPORTING'
            : outOld ? 'console live \u00b7 OUTDOOR ARRAY last heard ' + (d.out_reported ? acAgo(d.out_reported) : 'at an unknown time')
@@ -8891,37 +8910,73 @@ function dismissSplash(){
   setTimeout(function(){ el.remove(); }, 600);
   try{ sessionStorage.setItem('hcc_splash','1'); }catch(e){}
 }
+// The one place a family password is sent. Used by the first screen and by the FAMILY LOGIN popup.
+//   -> { ok:true } with this device's two tokens saved, or { ok:false, say:'what to show' }
+function famLogin(pw){
+  return fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})})
+    .then(function(r){return r.json().then(function(d){return {status:r.status,d:d};});})
+    .then(function(a){
+      var d=a.d;
+      if(d.ok&&d.ha_token){
+        safeSetItem('ha_token',d.ha_token);
+        // #184: the control token proves this device's owner typed the family
+        // password. /api/climate POST and /api/irrigation/control demand it.
+        if(d.ctrl_token){ safeSetItem('ctrl_token',d.ctrl_token); }
+        signedOutNote(false);
+        return {ok:true};
+      }
+      return {ok:false,say:d.error==='not_setup'?'Login not set up yet':d.error==='sign_ins_paused'?'New sign-ins are paused. Ask Jeff.':a.status===401?'Wrong password':'Login is not answering. Try again.'};
+    })
+    .catch(function(){ return {ok:false,say:'Connection error \u2014 try again'}; });
+}
+// Everything that was waiting for a login.
+function famLoaded(){
+  checkBeehive(false);loadCameras();loadHomeStatus();loadUtilities();loadGuardian();loadLights();loadGarage();loadMail();loadVacuum();loadClock();loadHouseExtras();loadCar();acctRefreshStatus();
+  PRIV=null;privLoad();mowerSync(false);
+}
+// FAMILY LOGIN in a popup, for a device that is past the first screen. `then` runs once it is in.
+var FAM_THEN=null;
+function famAsk(title,why,then){
+  FAM_THEN=then||null;
+  grdShow(title,'<p class="pf-note">'+why+'</p>'
+    +'<input id="famPass" class="acct-input" type="password" autocomplete="current-password" placeholder="Family password" aria-label="Family password" style="min-height:44px" onkeydown="if(event.key===\'Enter\')famGo()">'
+    +'<button type="button" id="famBtn" class="btn-full btn-green" onclick="famGo()">LOG IN</button>'
+    +'<div id="famMsg" role="status" class="pf-note" style="margin-top:10px"></div>');
+}
+function famGo(){
+  var inp=document.getElementById('famPass'),btn=document.getElementById('famBtn'),msg=document.getElementById('famMsg');
+  if(!inp||!btn||btn.disabled) return;
+  if(!inp.value.trim()){ msg.style.color='var(--bad)'; msg.textContent='Enter the family password'; return; }
+  btn.disabled=true; btn.textContent='CHECKING\u2026';
+  famLogin(inp.value.trim()).then(function(res){
+    if(!res.ok){ msg.style.color='var(--bad)'; msg.textContent=res.say; btn.disabled=false; btn.textContent='LOG IN'; return; }
+    famLoaded();
+    var next=FAM_THEN; FAM_THEN=null;
+    if(next) next(); else grdClose();
+  });
+}
+
 function splashLogin(){
   var inp=document.getElementById('splashPass');
   var msg=document.getElementById('splashLoginMsg');
   if(!inp||!inp.value.trim()){if(msg){msg.style.color='#ff6262';msg.textContent='Enter the family password';}return;}
   var btn=document.querySelector('#splashLoginBox .splash-enter');
   if(btn){btn.textContent='Checking…';btn.style.opacity='.6';btn.style.pointerEvents='none';}
-  fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:inp.value.trim()})})
-    .then(function(r){return r.json().then(function(d){return{status:r.status,data:d};});})
+  famLogin(inp.value.trim())
     .then(function(res){
-      if(res.data.ok&&res.data.ha_token){
-        safeSetItem('ha_token',res.data.ha_token);
-        // #184: the control token proves this device's owner typed the family
-        // password. /api/climate POST and /api/irrigation/control demand it.
-        if(res.data.ctrl_token){ safeSetItem('ctrl_token',res.data.ctrl_token); }
-        signedOutNote(false);
+      if(res.ok){
         localStorage.setItem('hcc_theme','dark');
         document.documentElement.classList.remove('light');
         syncThemeBtn();
         if(msg){msg.style.color='#22c55e';msg.textContent='Welcome home!';}
         setTimeout(function(){
           dismissSplash();
-          checkBeehive(false);loadCameras();loadHomeStatus();loadUtilities();loadGuardian();loadLights();loadGarage();loadMail();loadVacuum();loadClock();loadHouseExtras();loadCar();acctRefreshStatus();
+          famLoaded();
         },600);
       } else {
-        if(msg){msg.style.color='#ff6262';msg.textContent=res.data.error==='not_setup'?'Login not set up yet':res.data.error==='sign_ins_paused'?'New sign-ins are paused. Ask Jeff.':res.status===401?'Wrong password':'Login is not answering. Try again.';}
+        if(msg){msg.style.color='#ff6262';msg.textContent=res.say;}
         if(btn){btn.textContent='LOG IN';btn.style.opacity='1';btn.style.pointerEvents='';}
       }
-    })
-    .catch(function(){
-      if(msg){msg.style.color='#ff6262';msg.textContent='Connection error — try again';}
-      if(btn){btn.textContent='LOG IN';btn.style.opacity='1';btn.style.pointerEvents='';}
     });
 }
 function splashStatus(){
@@ -9141,7 +9196,7 @@ setInterval(loadAlerts, 5*60*1000);
 
   window.mowerSync = function(manual){
     if(manual) setMsg('Syncing\u2026');
-    fetch(MOWER_ENDPOINT, {cache:'no-store'})
+    fetch(MOWER_ENDPOINT, {cache:'no-store', headers:ctrlHeaders()})
       .then(function(r){ return r.json(); })
       .then(function(d){
         if(!d || d.ok===false || d.error) throw new Error('no reading in the reply');   // an error is not a reading
@@ -9235,7 +9290,9 @@ setInterval(loadAlerts, 5*60*1000);
           if(speedMph>0){ S.sensorSpeedMph = speedMph; updatedFitness = true; }
           if(updatedFitness){ if(typeof save==='function') save(); if(typeof renderAll==='function') renderAll(); }
         }
-        setRow('sensorLoc', (d.has_fix && d.lat!=null && d.lon!=null)
+        // Signed out, the server leaves every position out and says so (functions/api/hours.js).
+        window._mapHidden = d.position_hidden === true;
+        setRow('sensorLoc', window._mapHidden ? 'Sign in to see it' : (d.has_fix && d.lat!=null && d.lon!=null)
                   ? Number(d.lat).toFixed(4)+', '+Number(d.lon).toFixed(4) : '\u2014');
         var pitch=nval(d,['pitch','pitch_deg']);
         var roll=nval(d,['roll','roll_deg']);
@@ -9306,14 +9363,14 @@ setInterval(loadAlerts, 5*60*1000);
         // records with no app open and no buttons. Here we only pull it down when
         // the server's cell count has actually changed, so a routine 60s sync
         // doesn't re-download the whole map every time.
-        if(typeof d.coverage_n==='number' && typeof syncYardCoverage==='function') syncYardCoverage(d.coverage_n);
+        if(!window._mapHidden && typeof d.coverage_n==='number' && typeof syncYardCoverage==='function') syncYardCoverage(d.coverage_n);
         if(typeof d.tracking_paused==='boolean' && typeof _reflectPauseState==='function') _reflectPauseState(d.tracking_paused, d.paused_since);
         // Red "latest mow" line: the last SAVED mow's full track. The live `track` field
         // is emptied by the box after every delivery, so it held 2 points on 2026-09-24
         // while the saved mow had 111.
         var histTrack = (lastMow && Array.isArray(lastMow.track) && lastMow.track.length>=2) ? lastMow.track : null;
         // From 1.5.0 histTrack is a sketch; the full track replaces it as soon as it's down.
-        if(typeof syncMowTrack==='function') syncMowTrack(lastMow);
+        if(!window._mapHidden && typeof syncMowTrack==='function') syncMowTrack(lastMow);
         var fullTrack = (typeof fullMowTrack==='function') ? fullMowTrack(lastMow) : null;
         var trackToShow = fullTrack || histTrack || freshTrack || (typeof S!=='undefined' && S.sensorTrack.length>=2 ? S.sensorTrack : []);
         if(typeof drawYardMap==='function') drawYardMap(trackToShow);
@@ -9424,8 +9481,8 @@ setInterval(loadAlerts, 5*60*1000);
 
   // ---- REAL SATELLITE BASEMAP (auto-georeferenced) ----------------------------
   // The bundled yard-aerial.jpg is NOT Jeff's property — it has 32.899480N /
-  // 97.033920W (Fort Worth, TX) printed on the image; his yard is ~36.4766N /
-  // -86.6601W in White House, TN. Because that photo has no true relationship to
+  // 97.033920W (Fort Worth, TX) printed on the image; his yard is in
+  // White House, TN. Because that photo has no true relationship to
   // real coordinates, the track could only ever be hand-aligned to it — which is
   // the entire reason the manual align pad existed.
   //
@@ -9483,7 +9540,7 @@ setInterval(loadAlerts, 5*60*1000);
   // fires, the failure counter below never increments, the dead-zoom step-down never
   // runs, and the placeholder gets DRAWN and labelled as real satellite imagery.
   // That is exactly what the yard map was showing on 2026-08-19.
-  // Measured at Jeff's coords (36.4675,-86.6519), 16x16 downsample, all HTTP 200:
+  // Measured over Jeff's yard, 16x16 downsample, all HTTP 200:
   //   z17 range 118 mean 68 | z18 range 134 mean 81 | z19 range 130 mean 82  <- real
   //   z20 range 15  mean 205 | z21 range 15  mean 205                        <- blank
   // Downsampling averages the sparse placeholder text away, so the gap is huge and
@@ -9771,10 +9828,10 @@ setInterval(loadAlerts, 5*60*1000);
   var _covServerN=-1;
   function syncYardCoverage(serverN){
     if(serverN===_covServerN) return;
-    fetch('/api/hours?coverage=1',{cache:'no-store'})
+    fetch('/api/hours?coverage=1',{cache:'no-store', headers:ctrlHeaders()})
       .then(function(r){ return r.json(); })
       .then(function(d){
-        if(!d||!d.coverage) return;
+        if(!d||!d.coverage||d.position_hidden) return;   // hidden = not signed in: keep asking after a login
         // Server sends {"latE5,lonE5": visitCount}. Decode to [lat, lon, visits].
         // (Legacy array form = presence only, treated as a single visit.)
         var pts=[], keys, i, cnt;
@@ -9835,7 +9892,7 @@ setInterval(loadAlerts, 5*60*1000);
     if(!key || key===_fullTrackKey || key===_fullTrackBusy) return;
     _fullTrackBusy=key;
     var ids=lastMow.mow_ids.join(',');
-    fetch('/api/hours?track=latest',{cache:'no-store'})
+    fetch('/api/hours?track=latest',{cache:'no-store', headers:ctrlHeaders()})
       .then(function(r){ return r.json(); })
       .then(function(d){
         _fullTrackBusy='';
@@ -9885,14 +9942,19 @@ setInterval(loadAlerts, 5*60*1000);
     var b=document.getElementById('trackPauseBtn'); if(b) b.disabled=true;
     fetch('/api/hours',{
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({__cmd:'pause_tracking', value:next})
+      body:JSON.stringify({__cmd:'pause_tracking', value:next, ctrl_token:getCtrlToken()})
     })
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        _reflectPauseState(!!d.paused, d.paused?new Date().toISOString():null);
-        if(typeof toast==='function') toast(d.paused?'⏸ GPS tracking paused':'▶ GPS tracking resumed');
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {status:r.status, d:d||{}}; }); })
+      .then(function(x){
+        // Only the server's own yes changes the button. Anything else left tracking as it was.
+        if(x.d.ok!==true) throw new Error(x.status===401?'sign in again to change it':'the server answered '+x.status);
+        _reflectPauseState(!!x.d.paused, x.d.paused?new Date().toISOString():null);
+        if(typeof toast==='function') toast(x.d.paused?'⏸ GPS tracking paused':'▶ GPS tracking resumed');
       })
-      .catch(function(){ if(typeof toast==='function') toast('⚠ Could not reach the server'); })
+      .catch(function(e){
+        var why=e instanceof TypeError?'could not reach the server':e.message;
+        if(typeof toast==='function') toast('⚠ Nothing changed, tracking is '+(next?'still running':'still paused')+' ('+why+')');
+      })
       .then(function(){ if(b) b.disabled=false; });
   }
 
@@ -9969,7 +10031,15 @@ setInterval(loadAlerts, 5*60*1000);
     }
 
     if(!fitPts||fitPts.length===0){
-      if(msg) msg.textContent='No GPS track yet — it will draw on your first mow with the sensor running.';
+      // Before the first reply nobody has said yet, but with no login the answer is already known.
+      var noMap = (window._mapHidden === undefined ? !getCtrlToken() : window._mapHidden) ? 'Sign in to see the map' : '';
+      if(noMap){
+        // Say it ON the map: a bare photo with small print under it reads as a broken map.
+        ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,0,w,h);
+        ctx.fillStyle='#fff'; ctx.font='600 18px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(noMap,w/2,h/2);
+      }
+      if(msg) msg.textContent=noMap || 'No GPS track yet — it will draw on your first mow with the sensor running.';
       if(stats) stats.textContent='';
       _refreshCoverBadge(); _reflectMapMode(false);
       return;
@@ -10109,7 +10179,8 @@ setInterval(loadAlerts, 5*60*1000);
         : (tileState && tileState.pending>0 ? ' · loading satellite…' : ' · decorative photo (not your property)');
       msg.textContent = (hasTrack
         ? (track.length+' GPS points this mow · red = latest · green = all-time coverage')
-        : (coverage.length+' coverage points mapped')) + base;
+        : (coverage.length+' coverage points mapped')) + base
+        + (window._mapHidden ? ' · saved on this device, sign in to see the latest' : '');
     }
     if(stats){
       // The box draws this map, so it counts the mows the box recorded. The mows typed in before the
@@ -10156,8 +10227,8 @@ setInterval(loadAlerts, 5*60*1000);
     // centroid when there is one. The old hardcoded 32.8992N / -97.0338W was Fort
     // Worth, TX — inherited from the decorative photo's fake coordinates — which
     // would drag a satellite map ~700 miles off Jeff's yard the moment anyone
-    // tapped Simulate. Falls back to the real White House, TN coordinates.
-    var cLat=36.47660, cLon=-86.66010;
+    // tapped Simulate. With no yard on the map it falls back to the town, to two decimals.
+    var cLat=36.48, cLon=-86.66;
     try{
       var src=(typeof S!=='undefined'&&Array.isArray(_coverageCells)&&_coverageCells.length>0)
         ? _coverageCells : (Array.isArray(window._lastTrack)?window._lastTrack:null);
@@ -10530,6 +10601,7 @@ function hccSection(id, btn) {
     loadGuardian(); loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock(); loadHouseExtras();
   }
   if (id === 'car') { carSwitchVehicle(_activeVehicle); }
+  if (id === 'car' || id === 'weather') privLoad();
   if (id === 'yard') { mowerSync(false); }
   if (id === 'studio') { loadStudio(); }
   document.body.classList.toggle('hmap-on', id === 'hmap');
@@ -11173,13 +11245,33 @@ function vlogRender(){
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vlogRender); else vlogRender();
 
-var CAR_VIN = '4JGFB4KB0MA478988';
+// The VIN is NOT in this file (2026-12-23): the page is public and a VIN is enough to look a car up.
+// Home Assistant already has it: every entity of the car carries it as an attribute, so loadCar()
+// reads it from there and carGotVin() is the only place that sets it. Memory only, never saved.
+var CAR_VIN = '';
+function carGotVin(states) {
+  for (var i = 0; !CAR_VIN && i < states.length; i++) {
+    var s = states[i], v = s && s.attributes && s.attributes.vin;
+    if (/gle_350/.test(String(s && s.entity_id)) && /^[A-HJ-NPR-Z0-9]{17}$/.test(String(v))) CAR_VIN = String(v);
+  }
+  carPaintVin(CAR_VIN ? '' : 'The car has not sent it');
+}
 function carVinYear(v){ var c = String(v || '').charAt(9).toUpperCase(); var k = 'ABCDEFGHJKLMNPRSTVWXY'.indexOf(c);
   if (k >= 0) return 2010 + k; var d = '123456789'.indexOf(c); return d >= 0 ? 2031 + d : null; }
-(function(){ var put = function(){ var a = document.getElementById('carVIN'), y = document.getElementById('carYear');
-  if (a) a.textContent = CAR_VIN; var yr = carVinYear(CAR_VIN); if (y && yr) y.textContent = yr + ' (from VIN)'; };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put(); })();
+// why = what the two rows and FLASH say while there is no VIN. The car takes no command without one.
+function carPaintVin(why) {
+  if (!why) why = getHaToken() ? 'Reading it from the car' : 'Sign in to see it';
+  var a = document.getElementById('carVIN'), y = document.getElementById('carYear'), yr = carVinYear(CAR_VIN);
+  if (a) a.textContent = CAR_VIN || why;
+  if (y) y.textContent = CAR_VIN ? (yr ? yr + ' (from VIN)' : '--') : why;
+  var b = document.getElementById('carFlashBtn'), n = document.getElementById('carFlashWhy');
+  if (b) b.disabled = !CAR_VIN;
+  if (n) { n.style.display = CAR_VIN ? 'none' : ''; n.textContent = !getHaToken() ? 'Sign in to flash the lights'
+    : why === 'Reading it from the car' ? 'Reading the car' : 'FLASH is off: ' + why.charAt(0).toLowerCase() + why.slice(1); }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ carPaintVin(); }); else carPaintVin();
 function carMbSvc(service, extra) {
+  if (!CAR_VIN) return Promise.reject(new Error('The car\u2019s VIN has not been read yet, so nothing was sent.'));
   var d = { vin: CAR_VIN };
   if (extra) Object.keys(extra).forEach(function(k){ d[k] = extra[k]; });
   return haFetch('/api/services/mbapi2020/' + service, {
@@ -11268,11 +11360,12 @@ function carScanEntities() {
 }
 
 function loadCar() {
-  if (!getHaToken()) return;
+  if (!getHaToken()) { carPaintVin(); return; }
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(function(states){
-    if (!Array.isArray(states)) return;
+    if (!Array.isArray(states)) throw new Error('bad');
+    carGotVin(states);
     function find(kw) {
       return states.filter(function(s){
         var id = s.entity_id.toLowerCase();
@@ -11482,7 +11575,7 @@ function loadCar() {
       else { banner.textContent = 'No warnings from the car'; banner.className = 'wx-banner wx-go'; }
     }
   })
-  .catch(function(e){ });
+  .catch(function(e){ if (!CAR_VIN) carPaintVin('Could not reach Beehive'); });
 }
 
 function carFlashLights() {
@@ -11795,6 +11888,150 @@ function getHaToken() {
 // 2026-09-15 has no ctrl_token: signedOutNote() asks it to log in once more.
 function getCtrlToken() {
   return localStorage.getItem('ctrl_token') || '';
+}
+// The login header for our own GETs. /api/hours answers without it, but leaves every position out.
+function ctrlHeaders() {
+  var t = getCtrlToken();
+  return t ? { 'X-HCC-Ctrl': t } : {};
+}
+
+// ── PRIVATE IDENTIFIERS (2026-12-23) ──────────────────────────────────────
+// This file is public, so the truck's VIN and the weather station's ID, name and coordinates are not
+// in it. They come from /api/private behind the family login and stay in memory. Any element with
+// data-priv="<name>" shows its value, or says why it cannot; a data-priv-link stays hidden until
+// there is somewhere to go. Loaded the first time WEATHER or CAR opens, and again after a login.
+var PRIV = null, PRIV_BUSY = false;
+function privPaint(why) {
+  var st = (PRIV && PRIV.station) || {}, have = {
+    'ford_vin': PRIV && PRIV.ford_vin, 'station.id': st.id, 'station.name': st.name,
+    'station.full': [st.id, st.name].filter(Boolean).join(' \u2022 '),
+    'station.coords': (typeof st.lat === 'number' && typeof st.lon === 'number')
+      ? Math.abs(st.lat) + '\u00b0' + (st.lat < 0 ? 'S' : 'N') + ', ' + Math.abs(st.lon) + '\u00b0' + (st.lon < 0 ? 'W' : 'E') : ''
+  };
+  document.querySelectorAll('[data-priv]').forEach(function(e){ e.textContent = have[e.getAttribute('data-priv')] || why || 'Not saved yet'; });
+  document.querySelectorAll('[data-priv-link="station"]').forEach(function(a){
+    a.hidden = !st.id;
+    if (st.id) a.href = 'https://www.wunderground.com/dashboard/pws/' + encodeURIComponent(st.id); else a.removeAttribute('href');
+  });
+}
+function privLoad() {
+  if (PRIV || PRIV_BUSY) return;
+  if (!getCtrlToken()) { privPaint('Sign in to see it'); return; }
+  PRIV_BUSY = true; privPaint('Loading\u2026');
+  fetch('/api/private', { headers: ctrlHeaders(), cache: 'no-store' })
+    .then(function(r){
+      if (r.status === 401) throw new Error('Sign in to see it');
+      // A missing function is answered with this page itself, status 200, so ask for JSON by name.
+      if (r.status === 404 || (r.ok && !/json/.test(r.headers.get('Content-Type') || ''))) throw new Error('Not on this server yet');
+      if (!r.ok) throw new Error('Could not load it');
+      return r.json();
+    })
+    .then(function(d){ PRIV_BUSY = false; PRIV = d && d.ok ? d : null; privPaint(PRIV ? '' : 'Could not load it'); })
+    .catch(function(e){ PRIV_BUSY = false; privPaint(/^(Sign in to|Not on this)/.test(e.message) ? e.message : 'Could not load it'); });
+}
+
+// ── PROJECT FILES (2026-12-23) ────────────────────────────────────────────
+// The documents and scripts that are closed to the public, for the family. The server checks the login on every
+// call (functions/api/files.js); nothing here decides who may see them. The files are a copy, dated on screen.
+var PF = null, PF_DIR = '', PF_NOW = null, PF_URL = '';
+var PF_TITLE = '&#128193; Project Files';
+
+// '?p=' keeps its slashes plain: the server refuses an address with a coded slash in it.
+function pfGet(name) {
+  return fetch('/api/files' + (name ? '?p=' + name.split('/').map(encodeURIComponent).join('/') : ''), { headers: ctrlHeaders(), cache: 'no-store' })
+    .then(function(r){
+      if (r.status === 401) throw new Error('login');
+      // A missing function is answered with this page itself, status 200.
+      if (r.status === 404 && !name || /text\/html/.test(r.headers.get('Content-Type') || '')) throw new Error('Not on this server yet.');
+      if (!r.ok) throw new Error('Could not open it. The server said ' + r.status + '.');
+      return r;
+    }, function(){ throw new Error('No connection. Try again.'); });
+}
+function pfFail(e, again) {
+  if (e.message === 'login') famAsk(PF_TITLE, 'Log in to see the project files.', again);
+  else grdShow(PF_TITLE, '<p class="pf-note" style="color:var(--warn)">' + escHtml(e.message) + '</p><button type="button" class="btn-full btn-gray" onclick="projFiles()">TRY AGAIN</button>');
+}
+function projFiles() {
+  if (!getCtrlToken()) { famAsk(PF_TITLE, 'Log in to see the project files.', projFiles); return; }
+  grdShow(PF_TITLE, '<p class="pf-note">Loading\u2026</p>');
+  pfGet('').then(function(r){ return r.json(); })
+    .then(function(d){ PF = d; projDir(PF_DIR); })
+    .catch(function(e){ pfFail(e, projFiles); });
+}
+function pfRow(icon, name, more, call, arg) {
+  return '<button type="button" class="pf-row" data-p="' + escHtml(arg) + '" onclick="' + call + '(this.dataset.p)"><span>' + icon + '</span><span class="pf-name">' + escHtml(name)
+    + '</span><span class="pf-more">' + escHtml(more) + '</span></button>';
+}
+function pfSize(n) { return n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+function pfDrop() { if (PF_URL) { URL.revokeObjectURL(PF_URL); PF_URL = ''; } PF_NOW = null; }
+// One folder: its folders first, then its files. dir is '' or ends in a slash.
+function projDir(dir) {
+  if (!PF) { projFiles(); return; }
+  pfDrop(); PF_DIR = dir;
+  var dirs = {}, files = [];
+  PF.files.forEach(function(f){
+    if (f[0].indexOf(dir) !== 0) return;
+    var rest = f[0].slice(dir.length), cut = rest.indexOf('/');
+    if (cut < 0) files.push([rest, f[1], f[0]]); else { var d = rest.slice(0, cut); dirs[d] = (dirs[d] || 0) + 1; }
+  });
+  var by = function(a, b){ return a.toLowerCase() < b.toLowerCase() ? -1 : 1; };
+  var h = dir ? pfRow('&#8592;', 'Back', '', 'projDir', dir.slice(0, dir.lastIndexOf('/', dir.length - 2) + 1))
+    : '<p class="pf-note">A copy made ' + (PF.made ? escHtml(new Date(PF.made).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })) : 'on an unknown date') + '. Tap a folder.</p>';
+  h += Object.keys(dirs).sort(by).map(function(d){ return pfRow('&#128193;', d, dirs[d] + (dirs[d] === 1 ? ' file' : ' files'), 'projDir', dir + d + '/'); }).join('');
+  h += files.sort(function(a, b){ return by(a[0], b[0]); }).map(function(f){ return pfRow('&#128196;', f[0], pfSize(f[1]), 'projOpen', f[2]); }).join('');
+  if (!dir && PF.out && PF.out.length) h += pfRow('&#128274;', 'Left out', PF.out.length + (PF.out.length === 1 ? ' file' : ' files'), 'projOut', '');
+  grdShow(dir ? '&#128193; ' + escHtml(dir.slice(0, -1).split('/').pop()) : PF_TITLE, h);
+}
+function projOut() {
+  grdShow('&#128274; Left Out', pfRow('&#8592;', 'Back', '', 'projDir', '')
+    + '<p class="pf-note" style="margin-top:10px">These do not open here. They hold a private number that cannot be blanked out, or could not be checked for one.</p><ul class="spec-list">'
+    + PF.out.map(function(o){ return '<li><span class="sk" style="text-transform:none;overflow-wrap:anywhere;flex-basis:58%">' + escHtml(o[0]) + '</span><span class="sv">' + escHtml(o[1]) + '</span></li>'; }).join('') + '</ul>');
+}
+function projOpen(name) {
+  var short = name.split('/').pop(), back = pfRow('&#8592;', 'Back', '', 'projDir', name.slice(0, name.lastIndexOf('/') + 1));
+  var how = ((PF && PF.files || []).filter(function(f){ return f[0] === name; })[0] || [])[2] || '';
+  how = /^blanked/.test(how) ? 'Passwords and private numbers in it are blanked out (REDACTED).' : how === 'smaller' ? 'This is a smaller copy of the picture.' : '';
+  pfDrop();
+  grdShow(escHtml(short), back + '<p class="pf-note" style="margin-top:10px">Opening\u2026</p>');
+  pfGet(name).then(function(r){ return r.blob(); }).then(function(b){
+    var ext = short.split('.').pop().toLowerCase(), pic = /^image\//.test(b.type);
+    PF_NOW = { name: short, blob: b };
+    grdShow(escHtml(short), back + '<div id="pfView" style="margin-top:12px"></div><button type="button" class="btn-full btn-gray" onclick="projSave()">SAVE OR SHARE</button><div id="pfMsg" role="status" class="pf-note" style="margin-top:10px"></div>');
+    var box = document.getElementById('pfView'), say = function(t){ document.getElementById('pfMsg').textContent = [how, t].filter(Boolean).join(' '); };
+    say('');
+    if (/^(zip|xlsx)$/.test(ext)) { box.innerHTML = '<p class="pf-note">This kind of file opens in its own app. Tap SAVE OR SHARE.</p>'; return; }
+    if (pic || b.type === 'application/pdf') {
+      PF_URL = URL.createObjectURL(b);
+      var el = document.createElement(pic ? 'img' : 'iframe');
+      el.className = pic ? 'pf-pic' : 'pf-frame'; if (pic) el.alt = short; else el.title = short;
+      el.src = PF_URL; box.appendChild(el);
+      if (!pic) say('If only page 1 shows, SAVE OR SHARE opens the rest.');
+      return;
+    }
+    return b.text().then(function(t){
+      if (!PF_NOW || PF_NOW.blob !== b) return;          // another file was opened meanwhile
+      if (ext === 'html' || ext === 'htm') {
+        // Its own sealed box: it may run its drawing scripts, but it is not this site, so it cannot read a saved login.
+        var fr = document.createElement('iframe'); fr.className = 'pf-frame'; fr.title = short;
+        fr.setAttribute('sandbox', 'allow-scripts'); fr.srcdoc = t; box.appendChild(fr); return;
+      }
+      var pre = document.createElement('pre'), MAX = 500000; pre.className = 'pf-text';
+      pre.textContent = t.slice(0, MAX); box.appendChild(pre);
+      if (t.length > MAX) say('This is the first part only. SAVE OR SHARE has the whole file.');
+    });
+  }).catch(function(e){ pfFail(e, function(){ projOpen(name); }); });
+}
+function projSave() {
+  if (!PF_NOW) return;
+  var f = new File([PF_NOW.blob], PF_NOW.name, { type: PF_NOW.blob.type || 'text/plain' });
+  var down = function(){
+    var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ a.remove(); URL.revokeObjectURL(a.href); }, 1000);
+  };
+  if (navigator.canShare && navigator.canShare({ files: [f] }))
+    navigator.share({ files: [f] }).catch(function(e){ if (!e || e.name !== 'AbortError') down(); });
+  else down();
 }
 
 // Route every HA call through our own /api/ha proxy (same-origin → no CORS, no

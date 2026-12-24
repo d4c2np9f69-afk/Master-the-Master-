@@ -28,8 +28,15 @@ const post = (kv, body) =>
     body: JSON.stringify(body),
   }), env: { MOWER_KV: kv } });
 
-const get = (kv, qs = '') =>
-  onRequestGet({ request: new Request('https://x/api/hours' + qs), env: { MOWER_KV: kv } });
+// Since 2026-12-23 a stranger gets no positions, so there are two readers. `get` is the signed-in
+// app (the family token goes in the header, and into a view of the store, never the store itself);
+// `getAnon` is anyone else: the watchdog, the audit, the house plan, a stranger.
+const FAMILY = 'test-family-token-0123456789';
+const withFamily = (kv) => ({ get: async (k) => (k === 'ctrl_token' ? FAMILY : kv.get(k)), put: (k, v) => kv.put(k, v) });
+const ask = (kv, qs, headers) =>
+  onRequestGet({ request: new Request('https://x/api/hours' + qs, { headers }), env: { MOWER_KV: kv } });
+const get = (kv, qs = '') => ask(withFamily(kv), qs, { 'X-HCC-Ctrl': FAMILY });
+const getAnon = (kv, qs = '') => ask(withFamily(kv), qs, {});
 
 const cover = async (kv) => {
   const raw = await kv.get('yard_coverage');
@@ -43,13 +50,14 @@ function check(name, cond, detail) {
   else { fail++; console.log(`  FAIL ${name}${detail ? '  -> ' + detail : ''}`); }
 }
 
-// A realistic parked heartbeat, matching a real payload captured 2026-08-11.
+// A realistic parked heartbeat, matching a real payload captured 2026-08-11. The positions in this
+// file are made up: this repo is public, so the real ones never go in a test (2026-12-23).
 const parked = (over = {}) => ({
   hours_seconds: 19890, hours: 5.525, battery: 13.22, rpm_peak: 0, rpm_avg: 0,
-  has_fix: true, lat: 36.476639, lon: -86.660133, dist_session_m: 0,
+  has_fix: true, lat: 39.612429, lon: -77.413323, dist_session_m: 0,
   dist_total_m: 6326, mpu_ok: 1, gps_rx: 4, vibration: 0.003, wifi_rssi: -65,
   pitch: -12.4, roll: 28.4, shock_events: 0, esp_temp_f: 143,
-  track: [[36.476638, -86.66013]], source: 'heartbeat', engine_running: false,
+  track: [[39.612428, -77.41332]], source: 'heartbeat', engine_running: false,
   ...over,
 });
 
@@ -75,7 +83,7 @@ console.log('\n-- coverage gate (parked drift must not become mowed yard) --');
   // A mow-end upload that failed on WiFi and is flushed later still arrives as a
   // heartbeat, but carries the whole mow. Dropping it would lose a real mow's map.
   const many = [];
-  for (let i = 0; i < 12; i++) many.push([36.4770 + i * 0.00005, -86.6605 + i * 0.00005]);
+  for (let i = 0; i < 12; i++) many.push([39.61279 + i * 0.00005, -77.41369 + i * 0.00005]);
   await post(kv, parked({ track: many }));
   check('delayed multi-point track on a heartbeat IS merged', (await nCells(kv)) > 5,
     `got ${await nCells(kv)} cells`);
@@ -86,27 +94,27 @@ console.log('\n-- coverage gate (parked drift must not become mowed yard) --');
   // threshold, and that alone painted 6 cells over the parking spot. A running
   // engine is not a moving mower — warm-ups and maintenance runs must not map.
   await post(kv, parked({ engine_running: true, source: 'live',
-                          lat: 36.4780, lon: -86.6610, track: [] }));
+                          lat: 39.61379, lon: -77.41419, track: [] }));
   check('a running engine standing still adds nothing', (await nCells(kv)) === 0,
     `got ${await nCells(kv)} cells`);
 
   await post(kv, parked({ engine_running: true, source: 'live',
-                          lat: 36.4780, lon: -86.6610,
-                          track: [[36.4780, -86.6610]] }));
+                          lat: 39.61379, lon: -77.41419,
+                          track: [[39.61379, -77.41419]] }));
   check('one lone track point is still not travel', (await nCells(kv)) === 0,
     `got ${await nCells(kv)} cells`);
 }
 {
   const kv = mockKV();
   const many = [];
-  for (let i = 0; i < 10; i++) many.push([36.4780 + i * 0.00005, -86.6610]);
+  for (let i = 0; i < 10; i++) many.push([39.61379 + i * 0.00005, -77.41419]);
   await post(kv, parked({ engine_running: true, source: 'live', track: many }));
   check('genuine travel still maps', (await nCells(kv)) > 5, `got ${await nCells(kv)} cells`);
 }
 {
   const kv = mockKV({ mower_ctrl_token: TOKEN });
   const many = [];
-  for (let i = 0; i < 10; i++) many.push([36.4780 + i * 0.00005, -86.6610]);
+  for (let i = 0; i < 10; i++) many.push([39.61379 + i * 0.00005, -77.41419]);
   await post(kv, parked({ engine_running: true, track: many }));
   const before = await nCells(kv);
   let r = await post(kv, { __cmd: 'queue_cmd', do: 'clear_coverage' });
@@ -166,12 +174,12 @@ console.log('\n-- a dead sensor must not keep serving its last reading --');
   const kv = mockKV();
   // A no-fix reading SHOULD keep the last known position — deliberately different
   // from tilt, and worth pinning so nobody "fixes" it later.
-  await post(kv, parked({ has_fix: true, lat: 36.4766, lon: -86.6601 }));
+  await post(kv, parked({ has_fix: true, lat: 39.61239, lon: -77.41329 }));
   const nofix = parked({ has_fix: false });
   delete nofix.lat; delete nofix.lon;
   await post(kv, nofix);
   const j = await (await get(kv)).json();
-  check('last known position survives a no-fix reading', j.lat === 36.4766, `got ${j.lat}`);
+  check('last known position survives a no-fix reading', j.lat === 39.61239, `got ${j.lat}`);
   check('has_fix honestly reports no fix', j.has_fix === false, `got ${j.has_fix}`);
 }
 
@@ -331,7 +339,7 @@ console.log('\n-- telemetry must survive a broken control channel --');
 // and "This Mow 0.23 mi" (the last stretch only) for a 0.92 mi mow. ----------------
 console.log('\n-- one mow per gas stop (2026-09-24) --');
 const mowEnd = (over = {}) => ({ ...parked(), source: 'mow_end', mow_ended: true, ...over });
-const trk = (n, off = 0) => Array.from({ length: n }, (_, i) => [36.4768 + (i + off) * 0.00004, -86.6600 + (i + off) * 0.00004]);
+const trk = (n, off = 0) => Array.from({ length: n }, (_, i) => [39.61259 + (i + off) * 0.00004, -77.41319 + (i + off) * 0.00004]);
 const hist = async (kv) => JSON.parse((await kv.get('hours_history')) || '[]');
 {
   const kv = mockKV();
@@ -366,14 +374,14 @@ const hist = async (kv) => JSON.parse((await kv.get('hours_history')) || '[]');
 
 console.log('\n-- one-time parked-drift cleanup (2026-09-24) --');
 {
-  const kv = mockKV({ yard_coverage: JSON.stringify({ '3647664,-8666015': 670, '3647665,-8666015': 5, '3647700,-8666100': 1, '3647701,-8666101': 2 }) });
+  const kv = mockKV({ yard_coverage: JSON.stringify({ '3961243,-7741334': 670, '3961244,-7741334': 5, '3961279,-7741419': 1, '3961280,-7741420': 2 }) });
   await post(kv, parked());
   const c = await cover(kv);
-  check('parking-spot drift cells (4+ visits) are removed', !c['3647664,-8666015'] && !c['3647665,-8666015'], JSON.stringify(c));
-  check('real grass (1-2 visits) is kept', c['3647700,-8666100'] === 1 && c['3647701,-8666101'] === 2, JSON.stringify(c));
-  await kv.put('yard_coverage', JSON.stringify({ ...c, '3647664,-8666015': 9 }));
+  check('parking-spot drift cells (4+ visits) are removed', !c['3961243,-7741334'] && !c['3961244,-7741334'], JSON.stringify(c));
+  check('real grass (1-2 visits) is kept', c['3961279,-7741419'] === 1 && c['3961280,-7741420'] === 2, JSON.stringify(c));
+  await kv.put('yard_coverage', JSON.stringify({ ...c, '3961243,-7741334': 9 }));
   await post(kv, parked());
-  check('cleanup runs only ONCE', (await cover(kv))['3647664,-8666015'] === 9, JSON.stringify(await cover(kv)));
+  check('cleanup runs only ONCE', (await cover(kv))['3961243,-7741334'] === 9, JSON.stringify(await cover(kv)));
 }
 
 console.log('\n-- second one-time parked-drift cleanup (2026-11-05) --');
@@ -416,10 +424,10 @@ console.log('-- CREDENTIAL LEAK GATE (2026-10-13) --');
   const logRaw = (await kv.get('sensor_log')) || '';
   check('a credential is never written to the sensor log', !bad(logRaw), logRaw.slice(0, 150));
 
-  const body = await (await get(kv)).text();
+  const body = await (await getAnon(kv)).text();
   check('the unauthenticated GET serves no credential', !bad(body), body.slice(0, 150));
 
-  const logBody = await (await get(kv, '?log=1')).text();
+  const logBody = await (await getAnon(kv, '?log=1')).text();
   check('?log=1 serves no credential', !bad(logBody), logBody.slice(0, 150));
 }
 {
@@ -430,9 +438,9 @@ console.log('-- CREDENTIAL LEAK GATE (2026-10-13) --');
     hours_data: JSON.stringify({ hours: 6.65, token: TOKEN }),
     sensor_log: JSON.stringify([{ date: '2026-10-13T04:04:00.000Z', source: 'live', token: TOKEN }]),
   });
-  const body = await (await get(kv)).text();
+  const body = await (await getAnon(kv)).text();
   check('a PRE-EXISTING stored credential is redacted on output', !body.includes(TOKEN), body.slice(0, 150));
-  const logBody = await (await get(kv, '?log=1')).text();
+  const logBody = await (await getAnon(kv, '?log=1')).text();
   check('a PRE-EXISTING logged credential is redacted on ?log=1', !logBody.includes(TOKEN), logBody.slice(0, 150));
   check('redaction does not damage the real data', JSON.parse(body).hours === 6.65, body.slice(0, 150));
 }
@@ -450,7 +458,7 @@ console.log('-- CREDENTIAL LEAK GATE (2026-10-13) --');
   const ghost = { hours: 7.7583, dist_total_m: 9541, cfg: { idle_interval_s: 3600 } };
 
   const kv = mockKV({ hours_data: JSON.stringify(ghost) });
-  const served = await (await get(kv)).json();
+  const served = await (await getAnon(kv)).json();
   check('the public GET no longer serves the ghost cfg',
         served.cfg === undefined, JSON.stringify(served.cfg));
   check('stripping cfg does not damage the real telemetry',
@@ -911,6 +919,38 @@ console.log('\n-- the hour meter: one number on every device (Jeff 11-05) --');
   check('the maintenance token works as well', r.status === 200 && (await r.json()).meter_hours === 16);
 }
 
+console.log('\n-- PAUSING THE MAP TAKES A LOGIN (2026-12-23) --');
+{
+  const CT = 'family-ctrl-token-abcdef0123456789';
+  const seed = { hours_data: JSON.stringify(boxNow), ctrl_token: CT, mower_ctrl_token: TOKEN, coverage_paused: '0' };
+  const dump = (kv) => JSON.stringify([...kv._m]);
+  for (const [what, extra] of [['no token', {}], ['a wrong token', { ctrl_token: 'wrong-token-0000000000000' }], ['an empty token', { ctrl_token: '' }], ['a token that is not text', { ctrl_token: { $ne: 1 } }], ['a wrong password', { password: 'guess' }]]) {
+    for (const value of [true, false]) {
+      const kv = mockKV({ ...seed, coverage_paused: value ? '0' : '1' }), before = dump(kv);
+      const r = await post(kv, { __cmd: 'pause_tracking', value, ...extra }), j = await r.json();
+      check(`${value ? 'pause' : 'resume'} with ${what}: 401, and the store is unchanged`, r.status === 401 && j.ok === false && j.paused === undefined && dump(kv) === before, `${r.status} ${JSON.stringify(j)}`);
+    }
+  }
+  const none = mockKV({ coverage_paused: '0' });
+  check('a store with no login in it lets nobody pause', (await post(none, { __cmd: 'pause_tracking', value: true, ctrl_token: '' })).status === 401 && none._m.get('coverage_paused') === '0');
+  for (const [what, cred] of [['the app\'s login', { ctrl_token: CT }], ['the maintenance token', { token: TOKEN }]]) {
+    const kv = mockKV(seed);
+    let r = await post(kv, { __cmd: 'pause_tracking', value: true, ...cred }), j = await r.json();
+    const g = await (await get(kv)).json();
+    check(`${what} pauses it, and the reply and the next sync say so`, r.status === 200 && j.ok === true && j.paused === true && g.tracking_paused === true && !!Date.parse(g.paused_since), JSON.stringify([r.status, j]));
+    r = await post(kv, { __cmd: 'pause_tracking', value: false, ...cred }); j = await r.json();
+    check(`${what} resumes it`, r.status === 200 && j.paused === false && (await (await get(kv)).json()).tracking_paused === false, JSON.stringify([r.status, j]));
+    check('and the token itself is never stored', !['hours_data', 'sensor_log', 'hours_history'].some((k) => String(kv._m.get(k)).includes(Object.values(cred)[0])));
+  }
+  // The box sends no login and needs none.
+  const a = mockKV(seed), b = mockKV(seed), T0 = Date.now, fixed = T0();
+  await post(b, { __cmd: 'pause_tracking', value: true });
+  Date.now = () => fixed;
+  try { for (const kv of [a, b]) await post(kv, parked({ has_fix: true, lat: 10.1, lon: 20.1 })); } finally { Date.now = T0; }
+  const strip = (kv) => dump(kv).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, 'T');
+  check('the box\'s own upload lands the same after a refused pause', a._m.size > Object.keys(seed).length && strip(a) === strip(b), `${a._m.size} keys`);
+}
+
 console.log('\n-- one-time repair of the record the buffered bug left (11-05) --');
 {
   const kv = mockKV({ hours_history: JSON.stringify(REAL_HIST()), sensor_log: JSON.stringify(REAL_LOG()), hours_data: JSON.stringify(boxNow) });
@@ -974,6 +1014,90 @@ console.log('\n-- a recovered mow is dated by when its hours first arrived (11-0
   await post(kv, { ...boxNow, hours: 7.3 });
   const h = await hist(kv);
   check('with no log row it is still recorded, dated now', h.length === 2 && Date.now() - Date.parse(h[1].date) < 60000, JSON.stringify(h[1]).slice(0, 120));
+}
+
+console.log('\n-- WHERE THE MOWER IS, IS FOR THE FAMILY ONLY (2026-12-23) --');
+{
+  // Everything the store can hold that says where the yard is, including shapes the box does not
+  // send today. The numbers are made up (nowhere near the house), built so that no two are alike.
+  const LAT = 12.345671, LON = -98.765431;
+  const walk = (n, o = 0) => Array.from({ length: n }, (_, i) => [LAT + (i + o) * 0.00004, LON + (i + o) * 0.00003]);
+  const cells = Object.fromEntries(walk(30).map(([a, b], i) => [`${Math.round(a * 1e5)},${Math.round(b * 1e5)}`, (i % 4) + 1]));
+  const body = { hours: 7.9, hours_seconds: 28440, battery: 12.9, lastSync: '2026-12-01T18:00:36.482Z', source: 'heartbeat',
+    engine_running: false, wifi_rssi: -61, fw: '1.5.1', track_pts: 42, trk_pts: 7, dist_total_m: 9100, lat: LAT, lon: LON,
+    track: walk(12), gps_lat: LAT, last_location: { a: LAT, b: LON }, home: [LAT, LON], note: `parked at ${LAT}, ${LON}`,
+    cal: { deep: { origin: [LAT, LON], fence: walk(4), gain: 1.02 } } };
+  const seed = () => ({
+    hours_data: JSON.stringify(body),
+    hours_history: JSON.stringify([{ date: '2026-11-30T17:00:00.000Z', hours_end: 7.9, hours_mow: 0.4, dist_total_m: 9100, segments: 2, mow_ids: [1, 2], track: walk(20), start_lat: LAT, start_lon: LON }]),
+    sensor_log: JSON.stringify([{ date: '2026-12-01T18:00:36.482Z', hours: 7.9, battery: 12.9, lat: LAT, lon: LON, track_points: 12, junk: `${LAT},${LON}` },
+                                { date: '2026-12-01T18:05:36.482Z', hours: 7.9, battery: 12.8, lat: null, lon: null, track_points: 0 }]),
+    yard_coverage: JSON.stringify(cells),
+    'mow_trk:1': JSON.stringify({ pts: walk(9) }), 'mow_trk:2': JSON.stringify({ pts: walk(9, 50) }),
+  });
+  // Any number, in a key or a value, at any depth, that is within half a degree of the test point,
+  // whether written in degrees or in the grid's units of 0.00001 degree.
+  const near = (n, c) => Math.abs(n - c) < 0.5 || Math.abs(n / 1e5 - c) < 0.5;
+  const found = (o, path = '$', out = []) => {
+    const look = (t, at) => { for (const m of String(t).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, '').match(/-?\d+(\.\d+)?/g) || []) if (near(+m, LAT) && /\.\d{3}|\d{6}/.test(m) || near(+m, LON)) out.push(at); };
+    if (Array.isArray(o)) o.forEach((v, i) => found(v, `${path}[${i}]`, out));
+    else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { look(k, `${path}.<key ${out.length}>`); found(v, `${path}.${k}`, out); }
+    else if (o !== null && o !== undefined) look(o, path);
+    return out;
+  };
+  const PATHS = ['', '?log=1', '?coverage=1', '?track=latest', '?track=1'];
+  for (const q of PATHS) {
+    const kv = mockKV(seed());
+    const a = await (await getAnon(kv, q)).json(), f = await (await get(kv, q)).json();
+    check(`signed out, ${q || 'plain'}: no number near the yard at any depth`, found(a).length === 0, found(a).slice(0, 6).join(' '));
+    check(`  and the same look DOES find them signed in, so it can see`, found(f).length > 1, `${found(f).length}`);
+    check(`  and it says why: position_hidden`, a.position_hidden === true && !('position_hidden' in f), JSON.stringify(a).slice(0, 80));
+  }
+  {
+    const kv = mockKV(seed());
+    const a = await (await getAnon(kv)).json(), f = await (await get(kv)).json();
+    const keep = ['hours', 'hours_seconds', 'battery', 'lastSync', 'source', 'engine_running', 'wifi_rssi', 'fw', 'track_pts', 'trk_pts', 'dist_total_m',
+                  'coverage_n', 'tracking_paused', 'paused_since', 'meter_hours', 'meter_cal'];
+    const lost = keep.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(f[k]));
+    check('everything that is not a position is still there, signed out', lost.length === 0 && a.hours === 7.9 && a.coverage_n === 30, lost.join(' '));
+    const h = a.history[0];
+    check('the mow record keeps its date, hours, distance and mow ids', h.hours_end === 7.9 && h.hours_mow === 0.4 && h.dist_total_m === 9100 && JSON.stringify(h.mow_ids) === '[1,2]' && h.date === f.history[0].date, JSON.stringify(h));
+    check('a list of points becomes an empty list, so track.length still works', Array.isArray(a.track) && a.track.length === 0 && Array.isArray(h.track) && h.track.length === 0);
+    const L = await (await getAnon(kv, '?log=1')).json();
+    check('the log keeps every row, with its time and battery', L.log.length === 2 && L.log[0].battery === 12.9 && L.log[0].track_points === 12 && !('lat' in L.log[0]) && !('lat' in L.log[1]), JSON.stringify(L.log[0]));
+    const C = await (await getAnon(kv, '?coverage=1')).json();
+    check('the grid is empty but its size is still told', JSON.stringify(C.coverage) === '{}' && C.coverage_n === 30 && C.paused === false, JSON.stringify(C));
+  }
+  {
+    // Signed in is the store itself, not a filtered copy of it.
+    const kv = mockKV(seed());
+    const f = await (await get(kv)).json();
+    check('signed in: the stored reading comes back whole', Object.keys(body).every((k) => JSON.stringify(f[k]) === JSON.stringify(body[k])), Object.keys(body).filter((k) => JSON.stringify(f[k]) !== JSON.stringify(body[k])).join(' '));
+    check('signed in: the history comes back whole', JSON.stringify(f.history) === kv._m.get('hours_history'));
+    check('signed in: the log comes back whole', JSON.stringify((await (await get(kv, '?log=1')).json())) === `{"log":${kv._m.get('sensor_log')}}`);
+    check('signed in: the grid comes back whole', JSON.stringify((await (await get(kv, '?coverage=1')).json()).coverage) === JSON.stringify(cells));
+  }
+  {
+    const kv = mockKV({ ...seed(), ctrl_token: FAMILY, mower_ctrl_token: TOKEN });
+    const hidden = async (h, k = kv) => (await (await ask(k, '', h)).json()).position_hidden === true;
+    check('a wrong token is a stranger', await hidden({ 'X-HCC-Ctrl': FAMILY + 'x' }));
+    check('a short or empty token is a stranger', await hidden({ 'X-HCC-Ctrl': '' }) && await hidden({ 'X-HCC-Ctrl': 'short' }));
+    check('the maintenance token is accepted, as in /api/plan', !(await hidden({ 'X-HCC-Ctrl': TOKEN })));
+    check('a token in the address is not a login', (await (await ask(kv, '?token=' + FAMILY, {})).json()).position_hidden === true);
+    const weak = mockKV({ ...seed(), ctrl_token: 'short' });
+    check('a store with a too-short token lets nobody in', await hidden({ 'X-HCC-Ctrl': 'short' }, weak));
+    const none = mockKV(seed());
+    check('a store with no token at all lets nobody in', await hidden({ 'X-HCC-Ctrl': FAMILY }, none));
+    // The anonymous readers poll all day: the check must not cost them store reads.
+    let reads = 0; const counted = { get: async (k) => { reads++; return kv.get(k); }, put: async () => {} };
+    await ask(counted, '', {}); const anon = reads; reads = 0;
+    await ask(counted, '', { 'X-HCC-Ctrl': FAMILY });
+    check('a stranger costs no extra store read, a signed-in read costs one', reads === anon + 1, `${anon} -> ${reads}`);
+    const r = await onRequestGet({ env: { MOWER_KV: kv } });
+    check('a call with no request at all still answers, with no position', found(await r.json()).length === 0);
+    const down = await (await onRequestGet({ request: new Request('https://x/api/hours'), env: {} })).json();
+    check('no store bound: the stub, no position', down.source === 'stub' && found(down).length === 0);
+  }
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

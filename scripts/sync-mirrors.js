@@ -9,6 +9,10 @@
 // A copy that is NEWER is REFUSED and named (exit 1). Read both, reconcile
 // into the source by hand, then re-run.
 //
+// It also makes the family copy of the closed project files (docs/family-copy, see
+// project-files-pack.js) again when a STAGED closed file is newer than it, and stages
+// that copy. So: git add your changes, run this, run the gates, commit.
+//
 // --retire    also MOVE every orphan (a copy whose source is gone) into the
 //             _retired folder at the root of its copy set, and append a row to
 //             _retired/README.md: the file, the date, why, and the commit that
@@ -73,6 +77,18 @@ if (retire) {
     retired++;
   }
 }
+
+// The copy the family opens in PROJECT FILES. It goes by what is staged, because this repo is public and somebody
+// else's half-done edit must not go out with it. What is changed and not staged is named, never packed.
+try {
+  const pack = require('./project-files-pack'), src = pack.staged(), old = pack.check(src), later = pack.unstaged();
+  if (!old.length) console.log('  Family copy: up to date');
+  else {
+    console.log(`  ${dry ? 'WOULD MAKE' : 'MAKING'} the family copy again: ${old.length} changed: ${old.slice(0, 5).join(', ')}${old.length > 5 ? ', ...' : ''}`);
+    if (!dry) pack.record(src);
+  }
+  if (later.length) console.log(`  Not in the family copy, because not staged: ${later.slice(0, 5).join(', ')}${later.length > 5 ? `, and ${later.length - 5} more` : ''}. If they belong to this commit: git add them and run this again.`);
+} catch (e) { console.log('  REFUSED  the family copy was not made: ' + e.message.split('\n')[0]); refused++; }
 
 console.log(`\n${done} ${dry ? 'would be ' : ''}refreshed, ${refused} refused` + (retire ? `, ${retired} ${dry ? 'would be ' : ''}retired` : ''));
 process.exit(refused ? 1 : 0);

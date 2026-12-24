@@ -1,4 +1,4 @@
-const CACHE_NAME = "hcc-v181";
+const CACHE_NAME = "hcc-v182";
 // How long to wait for the page itself before showing the copy saved on this device.
 const PAGE_WAIT_MS = 4000;
 const CRITICAL_ASSETS = [
@@ -55,20 +55,9 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // The house plan (/docs/house-plan/, opened from Guardian -> House map, 2026-09-25) is edited often.
-  // Its .js files would otherwise fall to the cache-first rule at the bottom and stay stale until the
-  // next CACHE_NAME bump. NETWORK-FIRST, cached copy only when offline.
-  if (url.pathname.startsWith("/docs/")) {
-    event.respondWith(
-      fetch(event.request, { cache: "no-cache" })
-        .then(resp => {
-          if (resp.ok) { const copy = resp.clone(); caches.open(CACHE_NAME).then(c => c.put(event.request, copy)); }
-          return resp;
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
+  // The house plan (/docs/house-plan/) is behind the family login since 2026-12-23. The browser fetches it
+  // itself, every time: no copy may stay on the device, so it does not open without a connection.
+  if (url.pathname.startsWith("/docs/")) return;
 
   // HTML / navigation requests: NETWORK-FIRST so code fixes always land.
   const isApp = url.origin === self.location.origin && (url.pathname === "/" || url.pathname === "/index.html");

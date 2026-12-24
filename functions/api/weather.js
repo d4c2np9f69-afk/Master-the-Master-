@@ -1,4 +1,7 @@
-// /api/weather — proxies Weather Underground PWS KTNWHITE21 real-station data
+// /api/weather — proxies the real readings of Jeff's Weather Underground station.
+// THE STATION'S ID AND NAME ARE NOT IN THE REPLY (2026-12-23). It is one cached reply for everyone,
+// and the ID alone opens a page with an exact position. `station` says
+// which SOURCE the numbers came from; the page shows the ID from /api/private, after a login.
 // Falls back to Open-Meteo grid if WU is unavailable
 export async function onRequestGet({ env } = {}) {
   // 🔴 2026-09-16: THE HARDCODED FALLBACK KEY IS GONE. It should have been removed on
@@ -179,7 +182,7 @@ export async function onRequestGet({ env } = {}) {
                       core.windSpeed == null && core.dewpt == null;
 
     let out = core;
-    let station = obs.stationID || WU_STATION;
+    let station = 'Backyard station';
     if (arrayDark) {
       try {
         const om = await openMeteo();
@@ -187,7 +190,7 @@ export async function onRequestGet({ env } = {}) {
         out = { ...om,
                 pressure:    core.pressure ?? om.pressure,
                 precipTotal: core.precipTotal || om.precipTotal };
-        station = (obs.stationID || WU_STATION) + ' array dark - Open-Meteo';
+        station = 'Backyard station array dark - Open-Meteo';
       } catch (eDark) { /* keep the honest nulls rather than invent numbers */ }
     }
 
@@ -199,7 +202,7 @@ export async function onRequestGet({ env } = {}) {
       // Meta
       station,
       stationDark:    arrayDark,
-      neighborhood:   obs.neighborhood  || 'White House, TN',
+      neighborhood:   'White House, TN',
       obsTimeLocal:   obs.obsTimeLocal  || new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' })
     }, { headers: { 'Cache-Control': 'public, max-age=300' } });
 

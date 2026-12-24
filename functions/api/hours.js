@@ -736,8 +736,82 @@ function redact(o) {
   return o;
 }
 
+// ── WHERE THE MOWER IS, IS FOR THE FAMILY ONLY (2026-12-23) ─────────────────────────────
+// The watchdog, the audit and the house plan read hours, battery and last sync without a login.
+// The last position, every mow's path and the coverage grid are the yard itself: login needed.
+//   header  X-HCC-Ctrl: <ctrl_token>   -> the full reply, exactly as before
+//   no header, or a wrong one          -> the same reply with every position taken out, and
+//                                         position_hidden: true so the page can say why the
+//                                         map is empty instead of drawing an empty box
+// Same check as /api/plan and /api/inventory. KV is read for it only when a header is sent, so
+// the anonymous readers cost no extra read. POST (the box) does not come through here.
+async function familySignedIn(kv, request) {
+  let tok = null;
+  try { tok = request.headers.get('X-HCC-Ctrl'); } catch (_) {}
+  if (!kv || typeof tok !== 'string' || tok.length < 16) return false;
+  try {
+    for (const k of ['ctrl_token', 'mower_ctrl_token']) {
+      const want = await kv.get(k);
+      if (want && want.length >= 16 && tok === want) return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+// A key is split into its words before it is tested, so lastLat, gpsLon, lat1, latE7 and last-lat
+// all read the same as last_lat. "platform", "relation" and "latency" stay one word, and stay.
+const keyWords = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1_$2').replace(/([A-Z])([A-Z][a-z])/g, '$1_$2')
+  .replace(/([A-Za-z])(\d)/g, '$1_$2').replace(/(\d)([A-Za-z])/g, '$1_$2').replace(/[^A-Za-z0-9]+/g, '_');
+// Position by NAME, anywhere in a key: lat, lon, gps_lat, last_location, origin ... also run
+// together (gpslat). "long" alone is a longitude only as the whole name or after a word like gps.
+const POSITION_KEY = /^long(_\d+)?$|(^|_)(gps|last|start|end|home|cur|current)_?long(_\d+)?$|(^|_)(gps|last|start|end|home|cur|current)?(lat|lon|lng|latitude|longitude|latlon|latlng|coords?|coordinates?|positions?|location|origin|bounds|bbox|geohash|address)(_|$)/i;
+// Position by SHAPE, for the keys that are lists of points. Only when the value holds something:
+// track_points, trk_pts, coverage_n and the like are plain counts and stay.
+const POINTS_KEY = /(^|_)(track|tracks|coverage|cells|grid|path|pts|points|polyline|route)(_|$)/i;
+// Two numbers finer than 0.01 that could be a latitude and a longitude. Whole numbers are not:
+// mow_ids is a list of numbers too, and it stays.
+const fine = (n) => typeof n === 'number' && Math.abs(n * 100 - Math.round(n * 100)) > 1e-6;
+const isPair = (v) => Array.isArray(v) && fine(v[0]) && fine(v[1]) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180;
+const isPointList = (v) => Array.isArray(v) && v.some((p) => Array.isArray(p) && p.length >= 2 && typeof p[0] === 'number' && typeof p[1] === 'number');
+// The log and the stored body are whatever the box sent (see logEntryFrom), so a field added to
+// the firmware later has to be caught here without anyone remembering this function: hence names
+// AND shapes, at any depth, and any text that is itself a "lat,lon" pair.
+const PAIR_TEXT = /-?\d{1,3}\.\d{3,}\s*[,; ]\s*-?\d{1,3}\.\d{3,}|(^|[^\d])-?\d{6,8},-?\d{6,9}([^\d]|$)/;
+// The log is thousands of rows with the same few names, so each name is judged once.
+const KEY_KIND = new Map();
+function keyKind(k) {
+  let kind = KEY_KIND.get(k);
+  if (kind === undefined) {
+    const words = keyWords(k);
+    kind = POSITION_KEY.test(words) || PAIR_TEXT.test(k) ? 'position' : POINTS_KEY.test(words) ? 'points' : '';
+    if (KEY_KIND.size < 500) KEY_KIND.set(k, kind);
+  }
+  return kind;
+}
+function withoutPosition(o) {
+  if (Array.isArray(o)) {
+    if (isPair(o) || isPointList(o)) return [];
+    return o.map(withoutPosition);
+  }
+  if (o && typeof o === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(o)) {
+      const kind = keyKind(k);
+      if (kind === 'position') continue;
+      // Emptied, not removed, so a reader that asks for track.length still gets a number.
+      if (kind === 'points' && v && typeof v === 'object') { out[k] = Array.isArray(v) ? [] : {}; continue; }
+      out[k] = withoutPosition(v);
+    }
+    return out;
+  }
+  return typeof o === 'string' && PAIR_TEXT.test(o) ? null : o;
+}
+
 export async function onRequestGet({ env, request }) {
   const kv = getKV(env);
+  const family = await familySignedIn(kv, request);
+  // The ONE way a reply leaves this handler, so a new branch cannot forget the check.
+  const reply = (o) => Response.json(family ? o : { ...withoutPosition(o), position_hidden: true });
 
   // ?log=1 — the full raw reading-by-reading history, fetched on demand only
   // (not part of the normal sync payload, so routine syncs stay small/fast).
@@ -753,7 +827,7 @@ export async function onRequestGet({ env, request }) {
     if (kv) {
       try {
         const logRaw = await kv.get(SENSOR_LOG_KEY);
-        return Response.json({ log: redact(logRaw ? JSON.parse(logRaw) : []) });
+        return reply({ log: redact(logRaw ? JSON.parse(logRaw) : []) });
       } catch (_) {}
     }
     return unread();
@@ -773,7 +847,7 @@ export async function onRequestGet({ env, request }) {
           : parsed;
         const pausedRaw = await kv.get(COVERAGE_PAUSED_KEY);
         const pausedAt = await kv.get(COVERAGE_PAUSED_AT_KEY);
-        return Response.json({
+        return reply({
           coverage: cells,
           coverage_n: Object.keys(cells).length,
           paused: pausedRaw === '1',
@@ -806,7 +880,7 @@ export async function onRequestGet({ env, request }) {
           const pts = await readStoredTrack(kv, id);
           if (pts) tracks.push({ id, pts });
         }
-        return Response.json({ ok: true, mow_ids: ids, tracks });
+        return reply({ ok: true, mow_ids: ids, tracks });
       } catch (_) {}
     }
     return unread();
@@ -832,10 +906,10 @@ export async function onRequestGet({ env, request }) {
         const { secret, cfg, ...stored } = JSON.parse(raw);
         const meter_cal = await loadMeterCal(kv);
         const meter_hours = meterHoursFrom(meter_cal, stored.hours);
-        return Response.json(redact({ ...stored, history, coverage_n, tracking_paused: paused, paused_since: pausedAt || null,
+        return reply(redact({ ...stored, history, coverage_n, tracking_paused: paused, paused_since: pausedAt || null,
                                       meter_hours, meter_cal }));
       }
-      return Response.json({
+      return reply({
         hours: 0, lastSync: null, battery: null,
         rpm_peak: null, rpm_avg: null,
         dist_total_m: null, dist_session_m: null, speed_mph: null,
@@ -844,7 +918,7 @@ export async function onRequestGet({ env, request }) {
       });
     } catch (_) {}
   }
-  return Response.json({
+  return reply({
     hours: 0, lastSync: null, battery: null,
     rpm_peak: null, rpm_avg: null,
     dist_total_m: null, dist_session_m: null, speed_mph: null,
@@ -866,19 +940,20 @@ export async function onRequestPost({ request, env }) {
   const kv = getKV(env);
 
   // Control commands from the app (never sent by the sensor box — the `__cmd`
-  // field can't collide with real telemetry). Pause is deliberately reversible
-  // and non-destructive; there is intentionally NO server-side "wipe coverage"
-  // command, because this endpoint is unauthenticated and a destructive one
-  // would be trivially abusable. Clearing stays a local, confirmed action.
+  // field can't collide with real telemetry). Every one of them needs a login: pause
+  // takes the same one as set_hours. There is still NO server-side "wipe coverage" command: clearing
+  // stays a local, confirmed action.
   if (body.__cmd === 'pause_tracking') {
-    if (kv) {
-      await kv.put(COVERAGE_PAUSED_KEY, body.value ? '1' : '0');
-      // Stamp WHEN it was paused. Jeff's stated use is switching tracking off to
-      // mow something that isn't his yard (a neighbour's) — the obvious failure is
-      // forgetting to switch it back on and silently losing weeks of mapping, so
-      // the UI escalates its warning based on this.
-      await kv.put(COVERAGE_PAUSED_AT_KEY, body.value ? new Date().toISOString() : '');
+    if (!kv) return Response.json({ ok: false, error: 'no_kv' }, { status: 503 });
+    if (!(await meterAuthorised(kv, body))) {
+      return Response.json({ ok: false, error: 'unauthorised' }, { status: 401 });
     }
+    await kv.put(COVERAGE_PAUSED_KEY, body.value ? '1' : '0');
+    // Stamp WHEN it was paused. Jeff's stated use is switching tracking off to
+    // mow something that isn't his yard (a neighbour's) — the obvious failure is
+    // forgetting to switch it back on and silently losing weeks of mapping, so
+    // the UI escalates its warning based on this.
+    await kv.put(COVERAGE_PAUSED_AT_KEY, body.value ? new Date().toISOString() : '');
     return Response.json({ ok: true, paused: !!body.value });
   }
 
@@ -901,8 +976,8 @@ export async function onRequestPost({ request, env }) {
   }
 
   // ---- Control-channel endpoints (authorised; never sent by the sensor box) ----
-  // These change what the hardware does, so unlike pause_tracking above they are
-  // all gated. See ctrlAuthorised for why there are two accepted credentials.
+  // These change what the hardware does, so the app's saved login is not
+  // enough: they take the maintenance token or the app password. See ctrlAuthorised for why there are two accepted credentials.
   if (body.__cmd === 'ctrl_status' || body.__cmd === 'set_cfg' ||
       body.__cmd === 'queue_cmd'   || body.__cmd === 'cancel_cmd') {
     if (!kv) return Response.json({ ok: false, error: 'no_kv' }, { status: 503 });

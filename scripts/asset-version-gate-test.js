@@ -26,6 +26,10 @@
  *   After bumping `?v=` in index.html, re-record with:
  *       node scripts/asset-version-gate-test.js --record
  *
+ *   Since 2026-12-23 the page is behind the family login and a Function hands it out from one
+ *   module, docs/house-plan/served.js. --record makes that module too, and a stale one FAILS here:
+ *   the site would keep serving the old map.
+ *
  * WHY IT DOES NOT CRY WOLF:
  *   - Exits 0 (SKIPPED) if the page or its assets are not on this machine.
  *   - Only files actually referenced with `?v=` are tracked, discovered from the HTML itself, so
@@ -42,6 +46,7 @@ const PAGE = path.join(__dirname, '..', 'docs', 'house-plan', 'index.html');
 const DIR = path.dirname(PAGE);
 const MANIFEST = path.join(DIR, '.asset-version.json');
 const RECORD = process.argv.includes('--record');
+const pack = require('./house-plan-pack');
 
 let fails = 0;
 const check = (name, ok, detail) => {
@@ -96,6 +101,7 @@ if (fs.existsSync(MANIFEST)) {
 
 if (RECORD || !prior) {
   fs.writeFileSync(MANIFEST, JSON.stringify({ version: token, assets: now }, null, 2) + '\n');
+  pack.write();
   console.log((RECORD ? '  RECORDED' : '  FIRST RUN — recorded') + '  version ' + token + ', ' +
     Object.keys(now).length + ' asset(s)');
   if (fails) { console.log('\nASSET VERSION GATE FAILED — ' + fails + ' problem(s).\n'); process.exit(1); }
@@ -115,6 +121,9 @@ if (changed.length && token === prior.version) {
     console.log('  NOTE    version moved ' + prior.version + ' -> ' + token + ', manifest re-recorded');
   }
 }
+
+check('the copy the site hands out (served.js) is up to date', pack.upToDate(),
+  'the site would keep serving the old map. Run: node scripts/asset-version-gate-test.js --record');
 
 if (fails) {
   console.log('\nASSET VERSION GATE FAILED — ' + fails + ' problem(s).');

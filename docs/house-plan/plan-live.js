@@ -332,7 +332,7 @@
     T('Inside', inside == null ? '--' : inside, '°F', inside == null ? 'idle' : qIn > 60 ? 'warn' : 'ok',
       inside == null ? '' : inside >= 78 ? 'hot' : inside <= 64 ? 'cold' : '', 'Ambient weather station, indoor sensor' + (qIn > 60 ? ' - NO NEW READING FOR ' + qIn + ' MIN' : ''));
     T('Outside', out == null ? '--' : out, '°F', out == null ? 'idle' : qOut > 60 ? 'warn' : 'ok',
-      out == null ? '' : out >= 90 ? 'hot' : out <= 40 ? 'cold' : '', 'Jeff’s own PWS (KTNWHITE21)' + (qOut > 60 ? ' - NO NEW READING FOR ' + qOut + ' MIN' : ''));
+      out == null ? '' : out >= 90 ? 'hot' : out <= 40 ? 'cold' : '', 'Jeff’s own weather station' + (qOut > 60 ? ' - NO NEW READING FOR ' + qOut + ' MIN' : ''));
     T('Alarm', alarm ? (alarm === 'armed_away' ? 'ARMED' : alarm === 'armed_home' ? 'HOME' : alarm === 'disarmed' ? 'OFF' : String(alarm).toUpperCase()) : '--',
       '', alarm == null ? 'idle' : /^armed/.test(alarm) ? 'ok' : 'warn', '', 'Blink system arm state');
     T('Garage', garage ? String(garage).toUpperCase() : '--', '',
