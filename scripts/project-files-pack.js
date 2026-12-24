@@ -11,7 +11,7 @@
 //   - a password, a token, a VIN, the weather station's ID or an exact position is blanked out (REDACTED),
 //   - a picture over 500 KB, or with the camera's own notes in it (they can hold a position), is made again, 2000
 //     pixels at most and without the notes. Python with Pillow does that, on this computer,
-//   - a text over 1 MB is kept zipped, and opens the same.
+//   - a text over 4 KB is kept zipped, and opens the same.
 // Left out, and named in the app: a PDF nobody can read, or one that holds such a value, because it cannot be blanked.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
@@ -21,10 +21,11 @@ const secret = require('./lib/secret-scan'), priv = require('./lib/private-scan'
 
 const HOME = 'docs/family-copy/', DIR = path.join(REPO, HOME), LIST = path.join(DIR, 'index.js'), FROM = path.join(DIR, 'sources.json');
 const PARTS = ['text', 'pdf', 'picture'];
-// Cloudflare (developers.cloudflare.com/workers/platform/limits, read 2026-12-23): 64 MiB for all Functions together,
-// not compressed. And 25 MiB for one file of a site (pages/platform/limits). Both are kept well away from.
-const MOST = 40 * 1048576, MOST_ONE = 20 * 1048576;
-const PICTURE = /\.(png|jpe?g|gif|webp)$/i, BIG_PICTURE = 500 * 1024, BIG_TEXT = 1048576;
+// Cloudflare builds no release whose Functions are over 25 MiB together, not compressed. That is what its own builder
+// said on 2026-12-24 (27488918 bytes, refused); the 64 MiB in its list of limits does not hold for Pages. The code and
+// the pages the Functions carry beside this copy are over 1 MiB, so the copy stops well before.
+const MOST = 22 * 1048576, MOST_ONE = 20 * 1048576;
+const PICTURE = /\.(png|jpe?g|gif|webp)$/i, BIG_PICTURE = 500 * 1024, BIG_TEXT = 4096;
 
 // Every closed file as it is staged, in one go (one git call each takes a minute): name -> { id, buf }
 function staged() {

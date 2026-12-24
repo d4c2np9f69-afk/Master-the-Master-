@@ -219,7 +219,7 @@ async function browserPart(kv, names, last) {
   let chromium; try { ({ chromium } = require(BOX)); } catch (_) { ({ chromium } = require('playwright')); }
   const site = makeSite({ repo: REPO, kv });
   const signIn = (b) => { const good = JSON.parse(b || '{}').password === PW; return { status: good ? 200 : 401, contentType: 'application/json', body: JSON.stringify(good ? { ok: true, ha_token: HOUSE, ctrl_token: kv.m.get('ctrl_token') } : { error: 'invalid' }) }; };
-  const as_is = new Set(read().list.files.filter((f) => f[5] === '').map((f) => f[0])), pick = (re, max) => names.filter((n) => as_is.has(n) && re.test(n) && last.get(n).length < max).sort((a, b) => a.length - b.length)[0];
+  const as_is = new Set(read().list.files.filter((f) => f[5] === '' || f[5] === 'zipped').map((f) => f[0])), pick = (re, max) => names.filter((n) => as_is.has(n) && re.test(n) && last.get(n).length < max).sort((a, b) => a.length - b.length)[0];
   const MD = pick(/^docs\/[^/]+\.md$/, 40000), HTML = pick(/^docs\/(?!house-plan\/).*\.html$/, 400000), PIC = pick(/^docs\/.*\.(jpg|png)$/, 3e6), PDF = pick(/^docs\/.*\.pdf$/, 3e6), SHEET = pick(/\.xlsx$/, 3e6);
   const by = (re) => read().list.files.filter((f) => re.test(f[5])).sort((a, b) => a[4] - b[4])[0][0], MASKED = by(/^blanked/), SMALL = by(/^smaller$/);
   const browser = await chromium.launch(Object.assign({ args: ['--no-sandbox'] }, fs.existsSync(EXE) ? { executablePath: EXE } : {}));
