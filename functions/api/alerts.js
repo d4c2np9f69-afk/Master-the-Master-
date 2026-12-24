@@ -11,7 +11,18 @@
 // `description` and `instruction` were added 2026-08-29: instruction is NWS's
 // literal "what to do" wording (TAKE COVER NOW, move to an interior room, etc).
 // Without it the app could say a tornado warning existed but not what to do.
-export async function onRequestGet() {
+// ?past=1 (2026-12-23): the last days, what is over included, for "What the storm did at 301". VTEC is the Weather
+// Service's own number for one event, so a watch, its updates and its early end can be told to belong together.
+async function past() {
+  try {
+    const r = await fetch('https://api.weather.gov/alerts?point=36.477%2C-86.66', { headers: { 'User-Agent': 'HCC-PWA/1.0', 'Accept': 'application/geo+json' }, cf: { cacheTtl: 600 }, signal: AbortSignal.timeout(9000) });
+    if (!r.ok) throw new Error('NWS ' + r.status);
+    const alerts = ((await r.json()).features || []).map(({ properties: p = {} }) => ({ event: p.event || '', sent: p.sent || '', onset: p.onset || p.effective || '', ends: p.ends || p.expires || '', vtec: ((p.parameters || {}).VTEC || [])[0] || '' }));
+    return Response.json({ alerts, ok: true }, { headers: { 'Cache-Control': 'public, max-age=600' } });
+  } catch (e) { return Response.json({ alerts: [], ok: false }); }
+}
+export async function onRequestGet({ request } = {}) {
+  if (request && new URL(request.url).searchParams.has('past')) return past();
   try {
     const r = await fetch(
       'https://api.weather.gov/alerts/active?point=36.477%2C-86.66',
@@ -20,7 +31,7 @@ export async function onRequestGet() {
           'User-Agent': 'HCC-PWA/1.0',
           'Accept': 'application/geo+json'
         },
-        cf: { cacheTtl: 180 }
+        cf: { cacheTtl: 60 }
       }
     );
 
@@ -42,6 +53,7 @@ export async function onRequestGet() {
         urgency: p.urgency || 'Unknown',
         certainty: p.certainty || '',
         expires: p.expires || '',
+        ends: p.ends || '',
         onset: p.onset || p.effective || '',
         sent: p.sent || '',
         area: p.areaDesc || '',
@@ -56,7 +68,7 @@ export async function onRequestGet() {
     // Those look identical without it, and a silent failure reading as ALL CLEAR
     // is the exact class of bug this project keeps paying for.
     return Response.json({ alerts, ok: true, checked: new Date().toISOString() }, {
-      headers: { 'Cache-Control': 'public, max-age=180' }
+      headers: { 'Cache-Control': 'public, max-age=60' }
     });
 
   } catch (e) {

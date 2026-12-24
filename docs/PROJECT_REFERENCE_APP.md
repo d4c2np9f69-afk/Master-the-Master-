@@ -121,6 +121,8 @@ functions/api/irrigation/control.js — POST B-Hyve control (legacy fallback)
 functions/setup.js                — serves Beehive install script at /setup
 beehive/esphome/hcc-mower.yaml     — ESP32 heartbeat config (NOT flashed to hardware)
 images/                           — hero-home-dusk.jpg, hero-irr.jpg, hero-yard.jpg, hero-guardian.jpg, hero-car.jpg, hero-cameras.jpg, hero-lux.jpg
+fonts/                            — Archivo and Cinzel, for the try-out pages only (12-24); the app still takes them from Google
+docs/new-look/pages.js            — the try-out: whole pages, zipped, answered at /docs/house-plan/new-a and /new-b behind the family login (scripts/new-look-pack.js)
 icons/                            — icon-192.png, icon-512.png
 ```
 

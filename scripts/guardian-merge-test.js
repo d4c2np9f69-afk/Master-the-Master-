@@ -97,7 +97,7 @@ async function layoutChecks(pg, errs, dev) {
       const sec = document.getElementById('section-home');
       const q = (s) => sec ? sec.querySelectorAll(s).length : -1;
       return {
-        fullPageMapLinks: q('a[href^="/docs/house-plan"]'),
+        fullPageMapLinks: q('a[href^="/docs/house-plan"]:not([href^="/docs/house-plan/new-"])'),   // the two looks to try are not the map
         hmapButton: !!document.querySelector('#housePlanCard a, #housePlanCard button'),
         beehiveOpeners: document.querySelectorAll('[onclick^="openBeehive()"]').length,
         keyBoxes: ['haTokenPrompt', 'haTokenInline', 'beehiveTokenInline', 'acct-ha-token'].filter((i) => document.getElementById(i)),

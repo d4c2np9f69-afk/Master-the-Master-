@@ -13,6 +13,7 @@
 // daily limit, nobody sees the map. The files come from served.js, which scripts/house-plan-pack.js makes from the
 // real ones: Cloudflare applies _redirects to files a Function asks it for as well.
 import { FILES } from '../../../docs/house-plan/served.js';
+import { PAGES } from '../../../docs/new-look/pages.js';   // two new front pages to try: new-a and new-b
 
 const PASS = '__Secure-hcc-map', GOOD_FOR = 10 * 60;   // seconds
 const BASE = '/docs/house-plan/';
@@ -54,6 +55,7 @@ button{min-height:48px;padding:0 28px;border:0;border-radius:10px;background:#e3
   var say = document.getElementById('say'), go = document.getElementById('go'), KEY = 'hccMapTry';
   var saved = function(){ try { return localStorage.getItem('ctrl_token') || ''; } catch (e) { return ''; } };
   var app = null; try { if (window.parent !== window && window.parent.famAsk) app = window.parent; } catch (e) {}
+  if (/\\/new-[ab]$/.test(location.pathname)) say.textContent = document.title = 'Opening the new look\u2026';
   function stop(text, label, act){ say.textContent = text; go.textContent = label; go.hidden = false; go.onclick = act; }
   function login(text){ try { sessionStorage.removeItem(KEY); } catch (e) {} stop(text, 'LOG IN', function(){ if (app) app.famAsk('House Map', 'Log in to see the house map.', function(){ app.grdClose(); open(); }); else location.href = '/'; }); }
   function open(){
@@ -91,8 +93,10 @@ async function answer({ request, env, params }) {
   // Its own files are named from the folder, so the address must end in a slash.
   if (!name && !url.pathname.endsWith('/')) return new Response(null, { status: 302, headers: { ...HEAD, Location: BASE + url.search } });
 
-  const page = !name || name === 'index.html', body = (t) => (request.method === 'HEAD' ? null : t);
+  const look = Object.prototype.hasOwnProperty.call(PAGES, name), page = !name || name === 'index.html' || look, body = (t) => (request.method === 'HEAD' ? null : t);
   if (!(await goodPass(kv, request))) return page ? new Response(body(GATE), { status: 401, headers: { ...HEAD, 'Content-Type': TYPES.html } }) : say({ error: 'family login required' }, 401);
+  // Kept zipped, and sent that way: the browser unzips it.
+  if (look) return new Response(body(Uint8Array.from(atob(PAGES[name]), (c) => c.charCodeAt(0))), { status: 200, headers: { ...HEAD, 'Content-Type': TYPES.html, 'Content-Encoding': 'gzip' }, encodeBody: 'manual' });
   const file = page ? 'index.html' : name;
   if (!Object.prototype.hasOwnProperty.call(FILES, file)) return say({ error: 'no such file' }, 404);
   return new Response(body(FILES[file]), { status: 200, headers: { ...HEAD, 'Content-Type': TYPES[file.split('.').pop()] || 'text/plain; charset=utf-8' } });

@@ -19,6 +19,7 @@
 # the slash at the end; without that Function the plan is closed like the rest.
 /docs/house-plan /docs/house-plan/ 302
 
+/fonts/* /fonts/:splat 200
 /icons/* /icons/:splat 200
 /images/* /images/:splat 200
 

@@ -842,6 +842,8 @@ html.light .car-tabs{background:#fff}
 /* The row of jump buttons on 301 GUARDIAN and WEATHER: one line that slides on a phone, all in view from a tablet up. */
 .jump-row{display:flex;gap:8px;margin:0 -14px 16px;padding:0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .jump-row::-webkit-scrollbar{display:none}
+.try-row{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:8px 8px 8px 14px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);font-size:15px}.try-row[hidden],.kiosk .try-row{display:none}
+.try-row b{flex:1}.try-row a{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:var(--card2);color:var(--text);font-weight:700;text-decoration:none}
 .jump-btn{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--text);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
 @media(min-width:768px){
   .jump-row{flex-wrap:wrap;margin:0 0 18px;padding:0;overflow:visible}
@@ -2550,6 +2552,8 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
 
   <div class="content">
 
+    <!-- Until one of the two is picked (2026-12-24): scripts/new-look-pack.js. Only where the family key is saved, and never on the kiosk. -->
+    <div class="try-row" id="tryRow" hidden><b>Two new looks to try</b><a href="/docs/house-plan/new-a">Look A</a><a href="/docs/house-plan/new-b">Look B</a></div>
     <!-- 2026-12-23: this page is eleven phone screens long. Each button shows only while its card does (jumpRow, in the script). -->
     <nav class="jump-row" id="jumpRow" aria-label="Jump to a card on this page">
       <button type="button" class="jump-btn" data-card="smokeCard" onclick="homeJump('smokeCard')">Alarms</button>
@@ -10649,6 +10653,7 @@ function homeJump(id) {
     sync(); new MutationObserver(sync).observe(card, { attributes: true, attributeFilter: ['style'] });
   });
 })();
+document.getElementById('tryRow').hidden = !localStorage.getItem('ctrl_token');
 // TOP shows after two screens of scrolling, on every tab but the map and the inventory.
 window.addEventListener('scroll', function(){
   var sec = document.querySelector('.hcc-section.active');

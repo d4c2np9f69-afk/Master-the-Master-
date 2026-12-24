@@ -52,8 +52,8 @@ must('/docs/house-plan lands on the address with the slash, where the login is c
 // What the pages themselves ask for (quoted paths and url(...), not notes named in a code comment), taken from
 // their own text, so a picture added later is covered as well.
 const text = ['index.html', 'service-worker.js', 'manifest.json'].map((f) => fs.readFileSync(path.join(REPO, f), 'utf8')).join('\n');
-const asks = [...new Set([...text.matchAll(/(?:["']|url\()(?:\.?\/)?((?:images|icons|docs)\/[A-Za-z0-9_./-]+)/g)].map((m) => '/' + m[1]))];
-const missing = asks.filter((p) => at(p).redirect && !/^\/docs\/house-plan\/?$/.test(p));
+const asks = [...new Set([...text.matchAll(/(?:["']|url\()(?:\.?\/)?((?:images|icons|fonts|docs)\/[A-Za-z0-9_./-]+)/g)].map((m) => '/' + m[1]))];
+const missing = asks.filter((p) => at(p).redirect && !/^\/docs\/house-plan\/?(new-[ab])?$/.test(p));
 must('every picture, icon and page the app asks for stays open (' + asks.length + ')', asks.length > 15 && missing.length === 0, missing.join(', '));
 
 console.log(fails ? '\nsite-private-test: ' + fails + ' FAILED' : '\nsite-private-test: all pass'); process.exit(fails ? 1 : 0);
