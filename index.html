@@ -2655,7 +2655,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
         <button type="button" class="grd-hero-cell" onclick="homeJump('tstatCard')"><span class="grd-hero-ico">&#127777;&#65039;</span><span class="grd-hero-lbl">HVAC</span><span class="hs-val hs-dim grd-hero-val" id="grd-hvac">&mdash;</span><span class="fd-num" id="fdn-hvac"></span></button>
         <button type="button" class="grd-hero-cell" onclick="homeJump('garageCard')"><span class="grd-hero-ico">&#128663;</span><span class="grd-hero-lbl">Garage</span><span class="hs-val hs-dim grd-hero-val" id="grd-garage">&mdash;</span><span class="fd-num" id="fdn-garage"></span></button>
         <button type="button" class="grd-hero-cell" onclick="homeJump('doorsCard')"><span class="grd-hero-ico">&#128682;</span><span class="grd-hero-lbl">Doors</span><span class="hs-val hs-dim grd-hero-val" id="grd-doors">&mdash;</span><span class="fd-num" id="fdn-doors"></span></button>
-        <button type="button" class="grd-hero-cell" onclick="homeJump('guardianCard')"><span class="grd-hero-ico">&#128225;</span><span class="grd-hero-lbl">Devices</span><span class="hs-val hs-dim grd-hero-val" id="grd-devices">&mdash;</span><span class="fd-num" id="fdn-devices"></span></button>
+        <button type="button" class="grd-hero-cell" onclick="guardianDetails()"><span class="grd-hero-ico">&#128225;</span><span class="grd-hero-lbl">Devices</span><span class="hs-val hs-dim grd-hero-val" id="grd-devices">&mdash;</span><span class="fd-num" id="fdn-devices"></span></button>
         <button type="button" class="grd-hero-cell grd-hero-wide" onclick="homeJump('smokeCard')"><span class="grd-hero-ico">&#128680;</span><span class="grd-hero-lbl">Smoke &amp; CO</span><span class="hs-val hs-dim grd-hero-val" id="grd-smoke">&mdash;</span><span class="fd-num" id="fdn-smoke"></span></button>
       </div>
     </div>
@@ -2755,6 +2755,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <button type="button" class="fp-tile wide" onclick="fpStory('baro')"><span class="fp-k">Your weather station</span><span class="fp-v" id="fpWxV">&mdash;</span><span class="fp-s" id="fpWxS"></span><svg id="fpWxC" role="img" aria-label="Barometer, last 24 hours"></svg></button>
     </div>
     <button type="button" class="fp-day" onclick="dayStory(0)"><span>The day at 301</span><small>Slide back through the doors, the heat, the water and the weather</small></button>
+    <div id="weekSlot"></div>
     <button type="button" class="fp-day" id="yearBtn" onclick="yearOpen()"><span>The year at 301</span><small>Twelve months of power, water, gas, weather and miles, as far back as each was recorded</small></button>
 
     <!-- On a phone the cards below are tucked away and each has a row here (fdRows, in the script). The nine tiles on the photo open the rest. -->
@@ -4612,7 +4613,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <!-- FLASH is inlaid on the cockpit hero photo at the top of this section. Lock, unlock, engine
            start/stop and climate commands were removed 12-22: the car's own command list no longer
            has them, so those buttons could only ever answer with an error. -->
-      <div class="wx-note" style="margin-top:12px">Connect Mercedes me to see live data</div>
+      <div class="wx-note" style="margin-top:12px"></div>
     </div>
 
     <!-- Shown only while the car reports at least one of these (carClimateCard in loadCar). -->
@@ -6633,7 +6634,8 @@ function loadWeather(){
       var tF=Math.round(c.temperature_2m);
       var hl=heatStress(tF);
       setc('wxHeatStress',hl[0],hl[1]);
-      WX={status:mow,temp:Math.round(c.temperature_2m),risk:risk,soil:soil,dewOnGrass:dewOnGrass,loaded:true,forecast:risk!=null,at:Date.now()};
+      if(c.temperature_2m<=32 && mow==='YES') mow='CAUTION';
+      WX={status:mow,why:mow==='CAUTION'&&c.temperature_2m<=32?'Freezing ('+Math.round(c.temperature_2m)+'\u00B0F) \u2014 do not mow frozen grass':'',temp:Math.round(c.temperature_2m),risk:risk,soil:soil,dewOnGrass:dewOnGrass,loaded:true,forecast:risk!=null,at:Date.now()};
       var hw=document.getElementById('heroWeather');
       // 2026-09-05: was `(c.weathercode||0)`. WMO code 0 means CLEAR SKY, so a MISSING
       // weathercode rendered as a sun icon and the word "Clear" — missing data shown as
@@ -6806,6 +6808,7 @@ function applyMowVerdict(){
   // downgrade a clear verdict to caution and tell Jeff to mow early AM or evening.
   var hidx=(STATION&&STATION.heatIndex!=null)?Number(STATION.heatIndex):(STATION&&STATION.temp!=null?Number(STATION.temp):null);
   if(hidx!=null && hidx>=103 && mow==='YES'){ mow='CAUTION'; why='Extreme heat ('+Math.round(hidx)+'\u00B0F heat index) \u2014 mow early morning or evening'; }
+  if(temp!=null && temp<=32 && mow==='YES'){ mow='CAUTION'; why='Freezing ('+temp+'\u00B0F) \u2014 do not mow frozen grass'; }   // 25°F with frozen soil read "Weather good"
   // Wet dew on the grass — don't mow yet. Keeps this WEATHER verdict in agreement with the
   // YARD readiness card, which also flags heavy dew (they used to disagree: "GOOD TO MOW" here
   // vs "let it dry first" there).
@@ -7894,9 +7897,6 @@ var AC_TPL = "{%- set i = states.sensor.my_weather_station_inside_temperature -%
   + " 'ts_track': states('automation.hcc_thermostat_tracks_the_living_room_weather_station_calibration'),"
   + " 'master': states('input_boolean.air_conditioner')} | tojson }}";
 
-function acClock(iso){
-  try{ return new Date(iso).toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric', minute:'2-digit'}); }catch(e){ return ''; }
-}
 function acAgo(iso){
   var t = Date.parse(iso); if (!isFinite(t)) return '';
   var m = Math.max(0, Math.round((Date.now() - t) / 60000));
@@ -8138,7 +8138,7 @@ function acRender(d){
 
   var relay = d && d.relay;
   if (relay === 'on' || relay === 'off') {
-    set('acState', (relay === 'on' ? 'ON' : 'OFF') + (d.relay_changed ? ' since ' + acClock(d.relay_changed) : ''),
+    set('acState', (relay === 'on' ? 'ON' : 'OFF') + (d.relay_changed ? ' since ' + hccWhen(+new Date(d.relay_changed)) : ''),
         relay === 'on' ? 'var(--info)' : '');
   } else {
     set('acState', 'OFFLINE', 'var(--bad)');
@@ -8398,6 +8398,7 @@ function loadAcRelay(){
   var b = document.getElementById('acBanner'); if (!b) return;
   if (!getHaToken()) {
     b.className = 'wx-banner wx-load'; b.innerHTML = '&#127968; Connect Beehive to see the A/C';
+    var t0 = document.getElementById('tsBanner'); if (t0) t0.textContent = 'Log in to see the thermostat';   // it said Loading for ever
     return;
   }
   haFetch('/api/template', {method:'POST', headers:{'Content-Type':'application/json'},
@@ -11100,7 +11101,8 @@ function invOpen() {
   invWhere().then(function(w){
     window._invHome = w.home && !w.down;   // item links go to Homebox, so only when it is there to answer
     var btn = document.getElementById('invOpenHb'); if (btn) btn.style.display = w.down ? 'none' : 'block';
-    where.textContent = w.down ? 'Homebox is not running right now: the Acer it lives on is off or out of the house. Below is the copy saved on loewenhome.com.'
+    where.textContent = !getCtrlToken() && !(w.home && !w.down) ? (w.home ? 'Homebox is not running right now.' : 'The list of what is in the house.')
+      : w.down ? 'Homebox is not running right now: the Acer it lives on is off or out of the house. Below is the copy saved on loewenhome.com.'
       : w.home ? 'You are home — opening Homebox. The button opens it again.'
       : w.known ? 'Away from home: live Homebox only opens on the home Wi-Fi. Below is the copy saved on loewenhome.com.'
       : 'Could not tell whether this device is home. The button opens Homebox if you are; below is the copy saved on loewenhome.com.';
@@ -11322,7 +11324,7 @@ function hccSection(id, btn) {
 
   function go(i){
     idx = (i + KIOSK_SECTIONS.length) % KIOSK_SECTIONS.length;
-    var btn = document.getElementById(KIOSK_NAV[idx]); yearClose();   // 'year' lies over the others
+    var btn = document.getElementById(KIOSK_NAV[idx]); yearClose(); if (typeof weekClose === 'function') weekClose();   // both lie over the others
     if(btn) btn.click();                     // the app's own nav path, nothing bespoke
     drift();
     try{ window.scrollTo({top:0}); }catch(e){ window.scrollTo(0,0); }
@@ -12000,7 +12002,7 @@ function carScanEntities() {
 }
 
 function loadCar() {
-  if (!getHaToken()) { carPaintVin(); return; }
+  if (!getHaToken()) { carPaintVin(); var cb = document.querySelector('#tab-car-status .wx-banner'), cn = document.querySelector('#tab-car-status .wx-note'); if (cb) cb.textContent = 'Log in on 301 GUARDIAN to see the car'; if (cn) cn.textContent = ''; return; }
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(function(states){
@@ -12450,12 +12452,13 @@ function checkBeehive(manual) {
       else { throw new Error('unexpected'); }
     })
     .catch(function() {
-      if (dot)   dot.style.background = '#e01c1c';
-      if (hd)    hd.style.background = '#e01c1c';
-      if (hh)    hh.style.background = '#e01c1c';
-      if (hd2)   hd2.style.background = '#e01c1c';
-      if (title) { title.textContent = 'Beehive Offline'; title.style.color = 'var(--bad)'; }
-      if (ver)   ver.textContent = token ? 'Not reachable — check Beehive / Nabu Casa' : 'Paste your token below to connect';
+      var red = token ? '#e01c1c' : 'var(--muted)';
+      if (dot)   dot.style.background = red;
+      if (hd)    hd.style.background = red;
+      if (hh)    hh.style.background = red;
+      if (hd2)   hd2.style.background = red;
+      if (title) { title.textContent = token ? 'Beehive Offline' : 'Not logged in'; title.style.color = token ? 'var(--bad)' : 'var(--muted)'; }
+      if (ver)   ver.textContent = token ? 'Not reachable — check Beehive / Nabu Casa' : 'Log in above to see the house. Beehive itself was not checked.';
       if (token) { loadGuardian(); loadUtilities(); }   // 12-23: only beehiveOnline() did, so the banner went on saying PROTECTED
       if (!token) {
         var p = document.getElementById('haTokenPrompt'); if (p) p.style.display = 'block';
@@ -13594,10 +13597,10 @@ function grdLastShow(){
     if (e && last.c[k]) { grdSet(e.id, last.c[k], 'hs-dim'); e.setAttribute('data-last', 'at ' + hccWhen(last.at)); }
   });
 }
-// "10:32 PM" today, "Tue 10:32 PM" before that: the time at the house.
+// "10:32 PM" today, "Tue 10:32 PM" this week, "Dec 6, 1:20 PM" before that: the time at the house.
 function hccWhen(ms){
   var f = function(o){ o.timeZone = 'America/Chicago'; return function(t){ return new Date(t).toLocaleString('en-US', o); }; }, day = f({ year: 'numeric', month: 'numeric', day: 'numeric' });
-  return (day(ms) === day(Date.now()) ? '' : f({ weekday: 'short' })(ms) + ' ') + f({ hour: 'numeric', minute: '2-digit' })(ms);
+  return (day(ms) === day(Date.now()) ? '' : f(Date.now() - ms < 518400000 ? { weekday: 'short' } : { month: 'short', day: 'numeric' })(ms) + (Date.now() - ms < 518400000 ? ' ' : ', ')) + f({ hour: 'numeric', minute: '2-digit' })(ms);
 }
 function grdConn(txt, color){
   var c = document.getElementById('guardianConn');
@@ -14203,23 +14206,41 @@ function fdDraw(){
 function fpEl(id){ return document.getElementById(id); }
 function fpNew(id, html){ fpEl(id).innerHTML = html; }   // a number that was just read
 // The tiles under the photo. No reading, no number.
+// "This week at 301" lives in its own file, js/week.js. The button is made only for somebody who is signed in, and the
+// file is read only when it is touched. v = a print of the file: change the file and scripts/week-page-test.js tells the new one.
+function weekSlot(on){
+  var box = fpEl('weekSlot'); on = on && !!getHaToken(); if (!box || on === !!box.firstChild) return;
+  box.innerHTML = on ? '<button type="button" class="fp-day" id="weekBtn" onclick="weekGo()"><span>This week at 301</span><small>Seven days told one page at a time, beside the week before</small></button>' : '';
+}
+function weekGo(){
+  if (!getHaToken()) return;
+  if (typeof weekOpen === 'function') { weekOpen(); return; }
+  if (weekGo.busy) return; weekGo.busy = true;
+  var e = document.createElement('script'), say = fpEl('weekBtn').querySelector('small'); e.src = './js/week.js?v=f53bae9622';
+  e.onload = function(){ weekGo.busy = false; weekOpen(); }; e.onerror = function(){ weekGo.busy = false; e.remove(); say.textContent = 'It did not load just now. Touch it again.'; };
+  document.head.appendChild(e);
+}
 function fpTiles(states){
   var W = 'sensor.my_weather_station_', by = {}; states.forEach(function(s){ by[s.entity_id] = s; });
   function num(id){ var s = by[id]; return !s || hccNoData(s) || !isFinite(+s.state) ? null : +s.state; }
   var out = num(W + 'temperature'), gust = num(W + 'wind_gust'), rain = num(W + 'daily_rain'), t = by['climate.hcc_thermostat'], a = (t && t.attributes) || {}, hv = fpEl('grd-hvac').textContent.trim().toLowerCase();
-  fpEl('fpGrid').classList.toggle('fp-old', !states.length); window._fpBar = num(W + 'relative_pressure');
+  fpEl('fpGrid').classList.toggle('fp-old', !states.length); window._fpBar = num(W + 'relative_pressure'); window._fpBar3 = num(W + 'barometer_change_3h');
   fpNew('fpCliV', a.current_temperature == null ? '\u2014' : Math.round(a.current_temperature) + '\u00b0');
   fpEl('fpCliS').textContent = [a.temperature != null ? 'Set to ' + Math.round(a.temperature) + '\u00b0' : '', t && /[a-z]/.test(hv) ? hv : ''].filter(Boolean).join(', ');
   fpNew('fpWxV', out == null ? '\u2014' : Math.round(out) + '\u00b0 <small>' + [rain != null ? rain.toFixed(2) + ' in of rain today' : '', WIND_STUCK ? 'wind sensor stuck' : gust != null ? (gust < 1 ? 'calm' : 'gust ' + Math.round(gust) + ' mph') : ''].filter(Boolean).join(', ') + '</small>');
+  weekSlot(states.length > 0);
   if (states.length && (!fpTiles.at || Date.now() - fpTiles.at > 300000)) { fpTiles.at = Date.now(); fpCharts(); }
 }
 // The small pictures: Home Assistant's own hourly statistics, read once per five minutes.
 function fpStats(id, hours, period){
   var p = haStatsFetch(id, new Date(Date.now() - hours * 3600000).toISOString(), new Date().toISOString(), period || 'hour');
-  return p.then(function(r){ return r.ok ? r.json() : { statistics: [] }; }).then(function(d){ return (d.statistics || []).slice().sort(function(a, b){ return new Date(a.start) - new Date(b.start); }); }, function(){ return []; });
+  return p.then(function(r){ return r.ok ? r.json() : Promise.reject(); }).then(function(d){ return (d.statistics || []).slice().sort(function(a, b){ return new Date(a.start) - new Date(b.start); }); }).catch(function(){ var none = []; none.bad = true; return none; });   // bad = not answered, which is not the same as nothing stored
 }
 function fpDiff(list){ var out = []; for (var i = 1; i < list.length; i++){ var a = list[i - 1], b = list[i], x = a.sum != null ? a.sum : a.state, y = b.sum != null ? b.sum : b.state; if (x != null && y != null) out.push({ t: new Date(b.start), v: Math.max(0, y - x) }); } return out; }
 function fpHour(t){ var h = houseParts(t).h; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
+// An hour alone means today. Any other day is said: "5 AM yesterday", "5 AM Tuesday".
+function hourDay(t){ return localDay(t) === localDay() ? '' : localDay(new Date(+t + 86400000)) === localDay() ? ' yesterday' : ' ' + t.toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'long' }); }
+function fpHourDay(t){ return fpHour(t) + hourDay(t); }
 var fpDrawn = {};
 // Every chart is drawn at the size it has on this screen, so the words in it are 11 px on a phone and on the TV alike.
 function fpSize(svg, again){ fpDrawn[svg] = again; var e = fpEl(svg), w = e.clientWidth || 150, h = e.clientHeight || 62; e.setAttribute('viewBox', '0 0 ' + w + ' ' + h); return [w, h]; }
@@ -14236,7 +14257,7 @@ function fpLines(svg, sets){
       + '<circle cx="' + X(1, 2) + '" cy="' + Y(last.v).toFixed(1) + '" r="4" fill="' + s.c + '" stroke="var(--card)" stroke-width="2"/>'
       + '<text x="' + (X(1, 2) + 8) + '" y="' + (Y(last.v) + 4).toFixed(1) + '">' + s.n + '</text>';
   });
-  html += '<text x="0" y="' + h + '">' + fpHour(sets[0].v[0].t) + '</text><text x="' + X(1, 2) + '" y="' + h + '" text-anchor="end">now</text>';
+  html += '<text x="0" y="' + h + '">' + fpHourDay(sets[0].v[0].t) + '</text><text x="' + X(1, 2) + '" y="' + h + '" text-anchor="end">now</text>';
   fpEl(svg).innerHTML = html;
 }
 function fpBars(svg, list, color, first, last){
@@ -14246,20 +14267,28 @@ function fpBars(svg, list, color, first, last){
   fpEl(svg).innerHTML = list.map(function(p, i){ var bh = p.v / hi * (base - 6), r = Math.min(4, bw / 2, bh); return bh < .5 ? '' : '<path d="M' + (i * step + 1).toFixed(1) + ' ' + base + 'v' + (-(bh - r)).toFixed(1) + 'q0 ' + -r + ' ' + r + ' ' + -r + 'h' + (bw - 2 * r).toFixed(1) + 'q' + r + ' 0 ' + r + ' ' + r + 'v' + (bh - r).toFixed(1) + 'z" fill="' + color + '"' + (p.dim ? ' opacity=".45"' : '') + '/>'; }).join('')
     + '<path d="M0 ' + base + 'H' + w + '" stroke="var(--border)" stroke-width="1"/><text x="0" y="' + h + '">' + first + '</text><text x="' + w + '" y="' + h + '" text-anchor="end">' + last + '</text>';
 }
+// Which way the barometer goes now is the change in the last 3 hours, the same number and limit as in WEATHER. Since when is said
+// only if it has climbed from the day's low all the way, not after a peak it is already coming down from.
+function fpBaro(a, end, ch3){
+  var old = a.filter(function(p){ return Date.now() - p.t > 9000000; }).pop(), ch = ch3 != null ? ch3 : old ? end - old.v : 0;
+  if (Math.abs(ch) < .02) return 'steady'; if (ch < 0) return 'falling';
+  var lo = a.reduce(function(m, p){ return p.v < m.v ? p : m; }), top = Math.max.apply(null, a.slice(a.indexOf(lo)).map(function(p){ return p.v; }));
+  return 'rising' + (end - lo.v > .06 && top - end < .03 ? ' since ' + fpHourDay(lo.t) + ' (low ' + lo.v.toFixed(2) + ')' : '');
+}
 function fpCharts(){
   fpWatch();
   var W = 'sensor.my_weather_station_', mean = function(l){ return l.filter(function(x){ return x.mean != null; }).map(function(x){ return { t: new Date(x.start), v: x.mean }; }); };
   Promise.all([fpStats(W + 'inside_temperature', 24), fpStats(W + 'temperature', 24)]).then(function(r){ var a = mean(r[0]), b = mean(r[1]); if (a.length && b.length) fpLines('fpCliC', [{ n: 'in', c: 'var(--ch-warm)', v: a }, { n: 'out', c: 'var(--ch-cool)', v: b }]); });
   fpStats(W + 'relative_pressure', 24).then(function(r){ var a = mean(r); if (a.length < 4) return; fpLines('fpWxC', [{ n: '', c: 'var(--ch-cool)', v: a }]);
-    var lo = a.reduce(function(m, p){ return p.v < m.v ? p : m; }), end = window._fpBar != null ? window._fpBar : a[a.length - 1].v;
-    fpEl('fpWxS').textContent = 'Barometer ' + end.toFixed(2) + (end - lo.v > .06 ? ', rising since ' + fpHour(lo.t) + ' (low ' + lo.v.toFixed(2) + ')' : end - a[0].v < -.06 ? ', falling' : ', steady'); });
+    var end = window._fpBar != null ? window._fpBar : a[a.length - 1].v;
+    fpEl('fpWxS').textContent = 'Barometer ' + end.toFixed(2) + ', ' + fpBaro(a, end, window._fpBar3); });
   fpStats('smarthub:smarthub_energy_sensor_4501007001_16290', 50).then(function(r){ var d = fpDiff(r), key = localDay(new Date()), today = d.filter(function(p){ return localDay(p.t) === key; });
     while (d.length && !d[d.length - 1].v) d.pop();
     var end = d.length ? d[d.length - 1].t : null; if (!end) return;
     // The power company posts its hours late: after midnight there is no "today" yet, and 0.0 would say that nothing ran.
     var late = localDay(end) !== key, day = late ? d.filter(function(p){ return localDay(p.t) === localDay(end); }) : today;
     fpNew('fpEleV', day.reduce(function(a, p){ return a + p.v; }, 0).toFixed(1) + ' <small>kWh ' + (late ? end.toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'long' }) : 'today') + '</small>'); fpEl('fpEleS').textContent = 'Read through ' + fpHour(new Date(end.getTime() + 3600000));
-    d = d.slice(-24); d.forEach(function(p){ p.dim = localDay(p.t) !== key; }); fpBars('fpEleC', d, 'var(--gold)', fpHour(d[0].t), fpHour(new Date(end.getTime() + 3600000))); });
+    d = d.slice(-24); d.forEach(function(p){ p.dim = localDay(p.t) !== key; }); fpBars('fpEleC', d, 'var(--gold)', fpHourDay(d[0].t), fpHour(new Date(end.getTime() + 3600000))); });
   // Water and gas, day by day. "Today" only when the meter has reported today; otherwise the last day it did, by its name.
   [['fpWat', 'sensor.water_gallons', 'gal', 0, 'var(--ch-cool)'], ['fpGas', 'sensor.gas_ccf', 'ccf', 2, 'var(--ch-warm)']].forEach(function(m){
     fpStats(m[1], 24 * 9, 'day').then(function(r){ var d = fpDiff(r).slice(-8); if (!d.length) return; var t = d[d.length - 1], y = d[d.length - 2], n = Date.now(), key = localDay(new Date(n)), eve = localDay(new Date(houseAt(houseParts(new Date(n)).y, houseParts(new Date(n)).m, houseParts(new Date(n)).d - 1, 12, 0, 0)));
@@ -14309,10 +14338,10 @@ function fpStory(k, range){
     + (m.card ? '<button type="button" class="btn-full btn-gray" onclick="grdClose();homeJump(\'' + m.card + '\')">' + m.go + '</button>' : ''));
   document.querySelectorAll('#fsSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-r') === range); });
   var R = FS_R[range], per = m.bars && range !== 'day' ? 'day' : R[2];
-  Promise.all([fpStats(m.id, R[1] + (m.bars ? (per === 'day' ? 24 : 1) : 0), per), fpStats(m.id, 2400, 'day')]).then(function(a){
+  Promise.all([fpStats(m.id, R[1] + (m.bars ? (per === 'day' ? 24 : 1) : 0), per), fpStats(m.id, 2400 + (m.bars ? 24 : 0), 'day')]).then(function(a){
     if (fpStory.k !== k || fpStory.r !== range || !fpEl('fsC')) return;
     var get = function(l){ return (m.bars ? fpDiff(l) : l.map(function(x){ return { t: new Date(x.start), v: m.f ? x[m.f] : x.mean, lo: x.min, hi: x.max }; })).filter(function(p){ return p.v != null && p.v >= m.ok[0] && p.v <= m.ok[1] && (p.lo == null || p.lo >= m.ok[0]) && (p.hi == null || p.hi <= m.ok[1]); }); };
-    fsDraw(m, get(a[0]), get(a[1]), range, per);
+    fsDraw(m, get(a[0]), get(a[1]), range, per, a[0].bad);
   });
 }
 // The numbers on the WEATHER photo: touch one and its history opens. Air quality, lightning, the clock, the wind's
@@ -14332,12 +14361,14 @@ function fsWhen(t, per, long){ return (per === 'hour' ? fpHour(t) + ', ' : '') +
 function fsNow(m){
   if (m.bars || !window._grdReadAt || Date.now() - window._grdReadAt > 600000) return null;
   var s = (window._grdStates || []).filter(function(x){ return x.entity_id === m.id; })[0], v = s && !hccNoData(s) ? parseFloat(s.state) : NaN;
-  return v >= m.ok[0] && v <= m.ok[1] ? { t: new Date(window._grdReadAt), v: v, now: 1 } : null;
+  if (!(v >= m.ok[0] && v <= m.ok[1])) return null;
+  if (/^sensor\.gle_350_/.test(m.id)) { var ct = carTs(s); return ct === null || carNoData(s) ? null : { t: new Date(ct), v: v, as: 'as of ' + carWhen(ct) }; }   // the car sends when it likes: the page beside it says from when, so does this
+  return { t: new Date(window._grdReadAt), v: v, now: 1 };
 }
-function fsDraw(m, d, all, range, per){
-  var live = fsNow(m); if (live && per === 'hour' && d.length) d = d.concat([live]);
+function fsDraw(m, d, all, range, per, bad){
+  var live = fsNow(m); if (live && live.now && per === 'hour' && d.length) d = d.concat([live]);
   var svg = fpEl('fsC'), n = d.length, num = function(v){ return v >= 10000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(m.d); };
-  if (n < 2) { fpEl('fsV').textContent = '\u2014'; fpEl('fsT').textContent = all.length ? 'Nothing read in the last ' + FS_R[range][0].toLowerCase().replace('season', '100 days') + '. Last reading: ' + fsWhen(all[all.length - 1].t, 'day') + '.' : 'No history stored for this yet.'; svg.innerHTML = ''; fpEl('fsF').innerHTML = ''; fpEl('fsR').textContent = ''; return; }
+  if (n < 2) { fpEl('fsV').textContent = '\u2014'; fpEl('fsT').textContent = bad ? (getHaToken() ? 'The house did not answer. Try again in a minute.' : 'Log in to see the history.') : all.length ? 'Nothing read in the last ' + FS_R[range][0].toLowerCase().replace('season', '100 days') + '. Last reading: ' + fsWhen(all[all.length - 1].t, 'day') + '.' : 'No history stored for this yet.'; svg.innerHTML = ''; fpEl('fsF').innerHTML = ''; fpEl('fsR').textContent = ''; return; }
   var w = svg.clientWidth || 340, h = 230, band = !m.bars && !m.f && per === 'day', top = 12, base = h - 22, right = 40;
   var los = d.map(function(p){ return band && p.lo != null ? p.lo : p.v; }), his = d.map(function(p){ return band && p.hi != null ? p.hi : p.v; });
   var lo = m.bars ? 0 : Math.min.apply(null, los), hi = Math.max.apply(null, his), lo0 = lo, hi0 = hi, span = hi - lo || 1; if (!m.bars) { lo -= span * .06; hi += span * .06; span = hi - lo; } else hi = hi || 1, span = hi;
@@ -14346,11 +14377,11 @@ function fsDraw(m, d, all, range, per){
   if (m.bars) { var bw = Math.max(1.5, Math.min(24, step - 2)); d.forEach(function(p, i){ var bh = base - Y(p.v), r = Math.min(4, bw / 2, bh); if (bh >= .6) html += '<path d="M' + (X(i) - bw / 2).toFixed(1) + ' ' + base + 'v' + (-(bh - r)).toFixed(1) + 'q0 ' + -r + ' ' + r + ' ' + -r + 'h' + (bw - 2 * r).toFixed(1) + 'q' + r + ' 0 ' + r + ' ' + r + 'v' + (bh - r).toFixed(1) + 'z" fill="' + m.c + '"/>'; }); }
   else { if (band) html += '<path d="M' + d.map(function(p, i){ return X(i).toFixed(1) + ' ' + Y(his[i]).toFixed(1); }).join('L') + 'L' + d.map(function(p, i){ return X(n - 1 - i).toFixed(1) + ' ' + Y(los[n - 1 - i]).toFixed(1); }).join('L') + 'Z" fill="' + m.c + '" opacity=".16"/>';
     html += '<path d="M' + d.map(function(p, i){ return X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1); }).join('L') + '" fill="none" stroke="' + m.c + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'; }
-  var short = function(t){ return range === 'day' ? fpHour(t) : t.toLocaleDateString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric' }); };
+  var short = function(t){ return range === 'day' ? fpHourDay(t) : t.toLocaleDateString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric' }); };
   html += '<text x="0" y="' + (h - 4) + '">' + short(d[0].t) + '</text><text x="' + (w - right) + '" y="' + (h - 4) + '" text-anchor="end">' + (d[n - 1].now ? 'now' : short(d[n - 1].t)) + '</text><g id="fsCur"></g>';
   svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.innerHTML = html;
   var sum = d.reduce(function(a, p){ return a + p.v; }, 0), top0 = m.bars ? his : d.map(function(p){ return p.hi != null ? p.hi : p.v; }), low0 = m.bars || m.f ? los : d.map(function(p){ return p.lo != null ? p.lo : p.v; }), iHi = top0.indexOf(Math.max.apply(null, top0)), iLo = low0.indexOf(Math.min.apply(null, low0));
-  var rest = function(){ var p = live || d[n - 1]; fpEl('fsV').innerHTML = (m.bars ? num(sum) : num(p.v)) + (m.u === '\u00b0' ? m.u : '<small>' + m.u + '</small>'); fpEl('fsT').textContent = m.bars ? { day: n >= 23 ? 'in the last 24 hours' : 'in ' + n + ' hours, read through ' + fsWhen(new Date(+d[n - 1].t + 3600000), 'hour').replace(', today', ''), week: 'in 7 days', all: 'since ' + short(d[0].t) }[range] : live ? 'now, ' + live.t.toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) : (m.f ? (m.u === ' mph' ? 'strongest in the last ' : 'highest in the last ') : 'average of the last ') + (per === 'hour' ? 'hour' : 'day'); fpEl('fsCur').innerHTML = m.bars ? '' : dot(n - 1); };
+  var rest = function(){ var p = live || d[n - 1]; fpEl('fsV').innerHTML = (m.bars ? num(sum) : num(p.v)) + (m.u === '\u00b0' ? m.u : '<small>' + m.u + '</small>'); fpEl('fsT').textContent = m.bars ? { day: n >= 23 ? 'in the last 24 hours' : 'in ' + n + ' hours, read through ' + fsWhen(new Date(+d[n - 1].t + 3600000), 'hour').replace(', today', ''), week: 'since ' + short(d[0].t), all: 'since ' + short(d[0].t) }[range] : live ? live.as || 'now, ' + live.t.toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) : (m.f ? (m.u === ' mph' ? 'strongest in the last ' : 'highest in the last ') : 'average of the last ') + (per === 'hour' ? 'hour' : 'day'); fpEl('fsCur').innerHTML = m.bars ? '' : dot(n - 1); };
   var dot = function(i){ return '<circle cx="' + X(i) + '" cy="' + Y(d[i].v) + '" r="5" fill="' + m.c + '" stroke="var(--card)" stroke-width="2"/>'; }, at = n - 1;
   var show = function(i){ at = i = Math.max(0, Math.min(n - 1, i)); var p = d[i]; fpEl('fsV').innerHTML = num(p.v) + (m.u === '\u00b0' ? m.u : '<small>' + m.u + '</small>'); fpEl('fsT').textContent = (p.now ? 'now' : fsWhen(p.t, per, true)) + (band && p.hi != null ? ' \u00b7 ' + num(p.lo) + ' to ' + num(p.hi) + m.u : ''); fpEl('fsCur').innerHTML = '<path d="M' + X(i) + ' ' + top + 'V' + base + '" stroke="var(--text)" stroke-width="1"/>' + dot(i); };
   var move = function(e){ var b = svg.getBoundingClientRect(); show(Math.round((e.clientX - b.left) / b.width * w / step - (m.bars ? .5 : 0))); };
@@ -14919,7 +14950,10 @@ function guardianDetails(){
   var counts = {}; states.forEach(function(s){ var d = s.entity_id.split('.')[0]; counts[d] = (counts[d] || 0) + 1; });
   var order = Object.keys(counts).sort(function(a,b){ return counts[b] - counts[a]; });
   var rows = ''; order.forEach(function(d){ rows += '<div class="hs-row"><span class="hs-label">' + d + '</span><span class="hs-val hs-neutral">' + counts[d] + '</span></div>'; });
-  grdShow('&#128203; System Details', '<div class="wx-note" style="margin-bottom:8px">' + states.length + ' entities in Beehive</div>' + rows
+  var quiet = hccQuietThings(states), nm = function(id){ var s = states.filter(function(x){ return x.entity_id === id; })[0]; return (s && s.attributes && s.attributes.friendly_name) || id; };
+  var ask = quiet.things.map(function(n){ return [n, 'Not answering']; }).concat(quiet.blank.map(function(id){ return [nm(id), 'Blank reading']; }))
+    .map(function(x){ return '<div class="hs-row"><span class="hs-label">' + escHtml(x[0]) + '</span><span class="hs-val hs-neutral">' + x[1] + '</span></div>'; }).join('');
+  grdShow('&#128203; System Details', (ask || '<div class="wx-note">Everything answers.</div>') + '<div class="wx-note" style="margin-bottom:8px">' + states.length + ' entities in Beehive</div>' + rows
     + '<button class="btn-full btn-gray" style="margin-top:14px" onclick="openBeehive(\'/lovelace/0\')">Open Beehive Dashboard ↗</button>');
 }
 
@@ -15469,7 +15503,7 @@ function loadGarage(preFetchedStates){
         if (closeBtn) closeBtn.disabled = false;
       }
       if (changed){
-        if (cover.last_changed){ try { var d = new Date(cover.last_changed); changed.textContent = 'Since ' + d.toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric',minute:'2-digit'}); } catch(e){ changed.textContent = ''; } }
+        if (cover.last_changed){ try { var d = new Date(cover.last_changed); changed.textContent = 'Since ' + hccWhen(+d); } catch(e){ changed.textContent = ''; } }
         else changed.textContent = '';
       }
       if (specs){
@@ -15518,7 +15552,7 @@ function loadGarage(preFetchedStates){
 
     if (changed){
       var src = sensor || sw;
-      if (src && src.last_changed){ try { var d2 = new Date(src.last_changed); changed.textContent = (sensor ? 'Since ' : 'Last triggered ') + d2.toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric',minute:'2-digit'}); } catch(e){ changed.textContent = ''; } }
+      if (src && src.last_changed){ try { var d2 = new Date(src.last_changed); changed.textContent = (sensor ? 'Since ' : 'Last triggered ') + hccWhen(+d2); } catch(e){ changed.textContent = ''; } }
       else changed.textContent = '';
     }
     if (specs){
@@ -15719,7 +15753,7 @@ function loadClock(){
     if (b){ b.disabled = false; b.className = 'btn-full ' + (on ? 'btn-red' : 'btn-green');
             b.innerHTML = on ? '&#9208;&#65039; Turn clock OFF' : '&#9654;&#65039; Turn clock ON'; }
     var last = clockLastChime(auto && auto.attributes && auto.attributes.last_triggered, qOn);
-    var lastTxt = last ? ' &middot; last chime ' + last.toLocaleTimeString([], {timeZone:'America/Chicago', hour:'numeric', minute:'2-digit'}) : '';
+    var lastTxt = last ? ' &middot; last chime ' + hccWhen(+last) : '';
     if (banner){
       banner.className = 'wx-banner ' + (hccNoData(clock) ? 'wx-caution' : on ? 'wx-go' : 'wx-load');
       banner.innerHTML = hccNoData(clock) ? '&#9888;&#65039; Clock switch not reporting to Beehive (' + clock.state + ')' : ((on ? (clockQuietNow() ? '&#127769; Quiet until 8 AM' : '&#128368;&#65039; Chiming &mdash; ' + (qOn ? 'every quarter hour' : 'hour and half hour'))
@@ -16291,7 +16325,7 @@ function loadUtilities() {
           // .util-stat-unit is display:block inside the photo overlay, so it
           // already starts its own line -- no <br> (that would add a blank one).
           if (peakEl) peakEl.innerHTML = to12(h1) + '-' + to12(h2) + ' ' + ap
-            + '<span class="util-stat-unit">' + peakVal.toFixed(1) + ' kWh</span>';
+            + '<span class="util-stat-unit">' + peakVal.toFixed(1) + ' kWh' + hourDay(peakStart) + '</span>';
         }
 
         // LATEST HOUR (2026-12-22). There is no live power monitor, so "Now" was a dash for four months. This is

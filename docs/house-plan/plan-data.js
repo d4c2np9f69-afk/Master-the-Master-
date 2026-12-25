@@ -92,8 +92,9 @@ window.PLAN = (function () {
   const dashedWalls = [
     { seg: [H(15), 15, H(29.42), 15], label: 'open' },
   ];
-  // the kitchen / living half wall: a real wall, about 42 in high, white cap (photo 22 Sep)
-  const halfWalls = [ { seg: [H(16), 22, H(16), ED], label: 'half wall' } ];
+  // the kitchen / living half wall: a real wall, about 42 in high, white cap (photo 22 Sep).
+  // It stops short of the deck side: the way between the two rooms is along the back wall (photo; the length is read off it, not measured).
+  const halfWalls = [ { seg: [H(16), 22, H(16), 26.5], label: 'half wall' } ];
 
   // doors: hinge point, swing end, arc sweep, and the wall gap
   const doors = [

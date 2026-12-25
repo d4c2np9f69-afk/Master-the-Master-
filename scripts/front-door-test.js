@@ -48,7 +48,7 @@ function stats(q, now, o) {
   for (let t = day ? mid - 90 * 864e5 : Math.floor(+now / 36e5) * 36e5 - 200 * 36e5; t <= end; t += step) {
     sum += /gallons/.test(id) ? 120 : /ccf/.test(id) ? .25 : 1;
     if (t < Date.parse(q.get('start_time'))) continue;
-    const v = /inside/.test(id) ? 66 : /pressure/.test(id) ? 29.9 + (t - +now) / 36e5 * .005 : 40 + 10 * Math.sin(t / 864e5 * 6.28);
+    const v = /inside/.test(id) ? 66 : /pressure/.test(id) ? 29.9 + (t - +now) / 36e5 * .01 : 40 + 10 * Math.sin(t / 864e5 * 6.28);
     out.push(/gallons|ccf|smarthub/.test(id) ? { start: new Date(t).toISOString(), sum } : { start: new Date(t).toISOString(), mean: v, min: v - 1, max: v + 1 });
   }
   return out;
@@ -181,7 +181,7 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
       check('the page is a third of what it was: under five screens', screens < 5, screens);
 
       console.log('\nthe sheet');
-      const CARD = { people: 'guardianCard', water: 'utilWater', electric: 'utilElectric', gas: 'utilGas', hvac: 'tstatCard', garage: 'garageCard', doors: 'doorsCard', devices: 'guardianCard', smoke: 'smokeCard' };
+      const CARD = { people: 'guardianCard', water: 'utilWater', electric: 'utilElectric', gas: 'utilGas', hvac: 'tstatCard', garage: 'garageCard', doors: 'doorsCard', smoke: 'smokeCard' };
       const spot = (id) => pg.evaluate((id) => { const e = document.getElementById(id), k = [...e.parentNode.children]; return [e.parentNode.className, k.indexOf(e), k.length].join(); }, id);
       for (const [k, id] of Object.entries(CARD)) {
         const was = await spot(id), mark = await pg.evaluate((id) => { document.getElementById(id)._mark = id; return scrollY; }, id);
@@ -191,6 +191,8 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
         await pg.click('.sheet-x', { timeout: 2000 }).catch(() => {});
         check(`${k}: brings the real ${id}; Done puts it back and leaves you where you were`, got === id && same && !!seen && seen.h > 60 && (await opened(pg)) === '' && (await spot(id)) === was && await pg.evaluate(() => scrollY) === mark, { got, same, seen, was, now: await spot(id) });
       }
+      await pg.click('button:has(#grd-devices)'); await pg.waitForTimeout(80);   // the list that names what is not answering, not the card that does not
+      const det = await pg.evaluate(() => { const m = document.getElementById('grdModal'), t = m.classList.contains('show') ? m.innerText : ''; grdClose(); return t; }); check('devices: opens System Details', /System Details/.test(det) && (await opened(pg)) === '', det.slice(0, 80));
       const tapHvac = async () => { await pg.click('button:has(#grd-hvac)'); await pg.waitForTimeout(80); return opened(pg); };
       let a = await tapHvac(); await pg.keyboard.press('Escape'); check('Escape closes it', a === 'tstatCard' && (await opened(pg)) === '', a);
       check('and the tile has the focus again', await pg.evaluate(() => document.activeElement === document.getElementById('grd-hvac').closest('button')));

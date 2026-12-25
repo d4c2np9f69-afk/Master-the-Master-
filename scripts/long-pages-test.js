@@ -25,7 +25,7 @@ const SCREENS = [['phone', 390, 844], ['ipad', 820, 1180], ['tv', 1536, 864]].fi
 let pass = 0, fail = 0;
 const check = (name, ok, got) => { if (ok) { pass++; console.log('  ok   ' + name); } else { fail++; console.log('  FAIL ' + name + (got === undefined ? '' : '  -> ' + JSON.stringify(got).slice(0, 300))); } };
 
-const CELLS = { people: 'guardianCard', water: 'utilWater', electric: 'utilElectric', gas: 'utilGas', hvac: 'tstatCard', garage: 'garageCard', doors: 'doorsCard', devices: 'guardianCard', smoke: 'smokeCard' };
+const CELLS = { people: 'guardianCard', water: 'utilWater', electric: 'utilElectric', gas: 'utilGas', hvac: 'tstatCard', garage: 'garageCard', doors: 'doorsCard', devices: 'grdModal', smoke: 'smokeCard' };
 const JUMPS = { Alarms: 'smokeCard', Doors: 'doorsCard', Thermostat: 'tstatCard', Meters: 'utilHdr', Lights: 'lightsCard', Garage: 'garageCard', Vacuum: 'vacuumCard', Clock: 'clockCard' };
 const WX_JUMPS = { '10-Day': 'wxForecastCard', Scanners: 'wxEmergencyCard', Burning: 'burnCard', Station: 'wxStationCard', Spotter: 'wxSpotterCard' };
 const NEEDS_HOUSE = ['Alarms', 'Doors', 'Garage', 'Vacuum', 'Clock'];
@@ -125,7 +125,8 @@ const tap = async (pg, el) => { if (!el) return false; await el.click(); await s
       check(`${at}: all nine cells are buttons, 44 px or more to tap`, small.length === 0, small);
       for (const [k, id] of Object.entries(CELLS)) {
         await toTop(pg);
-        const did = await tap(pg, await pg.$(`button:has(#grd-${k})`)), l = await arrived(pg, id);
+        const did = await tap(pg, await pg.$(`button:has(#grd-${k})`)), l = id === 'grdModal'   // DEVICES opens the list that names what is not answering (2026-12-25)
+          ? await still(pg).then(() => pg.evaluate(() => { const m = document.getElementById('grdModal'), r = { ok: m.classList.contains('show') && /System Details/.test(m.innerText), text: m.innerText.slice(0, 80) }; grdClose(); return r; })) : await arrived(pg, id);
         check(`${at}: the ${k} cell brings ${id}`, did && l.ok, did ? l : 'the cell is not a button');
       }
       await toTop(pg);
