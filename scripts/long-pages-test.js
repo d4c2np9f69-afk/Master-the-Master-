@@ -243,7 +243,7 @@ const tap = async (pg, el) => { if (!el) return false; await el.click(); await s
       const names = await pg.evaluate((q) => [...document.querySelectorAll(q)].filter((b) => b.offsetParent).map((b) => (b.querySelector('.fd-row-name') || b).textContent.trim()), phone ? '#fdRows button' : '#jumpRow button');
       check(`${at}: not logged in, only the cards that show have a button`, names.length > 0 && (phone ? !names.some((n) => /Vacuum|clock/i.test(n)) : names.join() === Object.keys(JUMPS).filter((n) => !NEEDS_HOUSE.includes(n)).join()), names);
       const g = await tap(pg, await pg.$('button:has(#grd-garage)'));
-      check(`${at}: not logged in, the garage cell goes to Home Guardian`, g && (await arrived(pg, 'guardianCard')).ok);
+      check(`${at}: not logged in, the garage cell asks for the login`, g && await pg.waitForSelector('#grdModal.show #famBox', { timeout: 4000 }).then(() => true, () => false));
       await ctx.close();
 
       // ---- slow answers, on a browser that does not hold the place by itself

@@ -58,10 +58,12 @@ async function story(key, range, rows, state, answer) {
   o.w.checkBeehive(false); await wait();
   ok('no login is not "offline"', o.els.beehiveTitle.textContent, 'Not logged in');
   ok('and its dot is not red', o.els.beehiveDot.style.background, 'var(--muted)');
-  o = open({ getHaToken: () => '' }); o.w.document.getElementById('acBanner'); o.w.loadAcRelay();
+  // the login line is a button inside the banner: here a new element is only its words
+  const line = (w) => { w.famLine = (el, words) => { el.textContent = words; }; };
+  o = open({ getHaToken: () => '' }); line(o.w); o.w.document.getElementById('acBanner'); o.w.loadAcRelay();
   ok('nor does the thermostat load for ever', o.w.document.getElementById('tsBanner').textContent, 'Log in to see the thermostat');
   const bits = { '#tab-car-status .wx-banner': { textContent: 'Loading' }, '#tab-car-status .wx-note': { textContent: '' } };
-  o = open({ getHaToken: () => '', carPaintVin() {} }); o.w.document.querySelector = (q) => bits[q] || null; o.w.loadCar();
+  o = open({ getHaToken: () => '', carPaintVin() {} }); line(o.w); o.w.document.querySelector = (q) => bits[q] || null; o.w.loadCar();
   ok('the car does not load for ever', bits['#tab-car-status .wx-banner'].textContent, /^Log in/);
   o = open({ INV_SERVER: '', scrollTo() {}, invWhere: () => Promise.resolve({ home: false, down: true, known: true }), invRender() {}, invLogin() {} }); o.w.invOpen(); await wait();
   ok('a guest is not told where the computer is', o.els.invWhere.textContent, 'The list of what is in the house.');

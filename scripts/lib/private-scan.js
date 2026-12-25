@@ -22,7 +22,7 @@ function spans(text, strict) {   // -> [[kind, from, to]]
   // The coverage grid's form: whole numbers of 0.00001 degree.
   for (const m of text.matchAll(/(?<!\d)(\d{7}),\s*-(\d{7})(?!\d)/g)) if (inLat(m[1] / 1e5) && inLon(m[2] / 1e5)) add('grid cell', m);
   // The station's name leads to the same page as its ID. It has no shape of its own, so it is known by its label.
-  for (const m of text.matchAll(/Station Name(?:<\/\w+>\s*<\w+[^>]*>|["'`*|]*\s*[:=|]\s*["'`*]*)([^<>"'`|\n]{4,60})/dgi)) if (!/^\s*(?:Sign in|REDACTED|Not saved)/.test(m[1])) out.push(['station name', ...m.indices[1]]);
+  for (const m of text.matchAll(/Station Name(?:<\/\w+>\s*<\w+[^>]*>|["'`*|]*\s*[:=|]\s*["'`*]*)([^<>"'`|\n]{4,60})/dgi)) if (!/^\s*(?:Sign in|Log in to see it|REDACTED|Not saved)/.test(m[1])) out.push(['station name', ...m.indices[1]]);
   return out;
 }
 const find = (text, strict) => spans(text, strict).filter((s) => strict || s[0] !== 'its other half').map((s) => [s[0], text.slice(0, s[1]).split('\n').length]);

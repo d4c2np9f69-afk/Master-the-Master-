@@ -2541,7 +2541,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
         </div>
         <div style="text-align:right;padding-bottom:6px">
           <div style="font-size:11px;font-weight:600;letter-spacing:0.6px;color:rgba(240,220,175,.92);text-shadow:0 1px 4px rgba(0,0,0,.8);text-transform:uppercase;margin-bottom:4px;font-family:var(--serif)">Station</div>
-          <div style="font-size:11px;font-weight:600;color:rgba(240,220,175,.8);font-family:var(--serif)">&#127894; <span data-priv="station.id">Sign in to see it</span></div>
+          <div style="font-size:11px;font-weight:600;color:rgba(240,220,175,.8);font-family:var(--serif)">&#127894; <span data-priv="station.id">Log in to see it</span></div>
           <div style="font-size:11px;font-weight:700;color:rgba(232,200,96,.95);text-shadow:0 1px 4px rgba(0,0,0,.8);letter-spacing:0px;margin-top:2px;font-family:var(--serif)">WU Recognized</div>
         </div>
       </div>
@@ -2664,7 +2664,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
         <button type="button" class="grd-hero-cell" onclick="homeJump('utilWater')"><span class="grd-hero-ico">&#128167;</span><span class="grd-hero-lbl">Water</span><span class="hs-val hs-dim grd-hero-val" id="grd-water">&mdash;</span><span class="fd-num" id="fdn-water"></span></button>
         <button type="button" class="grd-hero-cell" onclick="homeJump('utilElectric')"><span class="grd-hero-ico">&#9889;</span><span class="grd-hero-lbl">Electric</span><span class="hs-val hs-dim grd-hero-val" id="grd-electric">&mdash;</span><span class="fd-num" id="fdn-electric"></span></button>
         <button type="button" class="grd-hero-cell" onclick="homeJump('utilGas')"><span class="grd-hero-ico">&#128293;</span><span class="grd-hero-lbl">Gas</span><span class="hs-val hs-dim grd-hero-val" id="grd-gas">&mdash;</span><span class="fd-num" id="fdn-gas"></span></button>
-        <button type="button" class="grd-hero-cell" onclick="homeJump('tstatCard')"><span class="grd-hero-ico">&#127777;&#65039;</span><span class="grd-hero-lbl">HVAC</span><span class="hs-val hs-dim grd-hero-val" id="grd-hvac">&mdash;</span><span class="fd-num" id="fdn-hvac"></span></button>
+        <button type="button" class="grd-hero-cell" onclick="homeJump('tstatCard')"><span class="grd-hero-ico">&#127777;&#65039;</span><span class="grd-hero-lbl">Heat &amp; A/C</span><span class="hs-val hs-dim grd-hero-val" id="grd-hvac">&mdash;</span><span class="fd-num" id="fdn-hvac"></span></button>
         <button type="button" class="grd-hero-cell" onclick="homeJump('garageCard')"><span class="grd-hero-ico">&#128663;</span><span class="grd-hero-lbl">Garage</span><span class="hs-val hs-dim grd-hero-val" id="grd-garage">&mdash;</span><span class="fd-num" id="fdn-garage"></span></button>
         <button type="button" class="grd-hero-cell" onclick="homeJump('doorsCard')"><span class="grd-hero-ico">&#128682;</span><span class="grd-hero-lbl">Doors</span><span class="hs-val hs-dim grd-hero-val" id="grd-doors">&mdash;</span><span class="fd-num" id="fdn-doors"></span></button>
         <button type="button" class="grd-hero-cell" onclick="guardianDetails()"><span class="grd-hero-ico">&#128225;</span><span class="grd-hero-lbl">Devices</span><span class="hs-val hs-dim grd-hero-val" id="grd-devices">&mdash;</span><span class="fd-num" id="fdn-devices"></span></button>
@@ -2706,7 +2706,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       </div>
       <div class="car-hero-btns">
         <button class="car-hero-btn chb-flash" id="carFlashBtn" onclick="carFlashLights()" disabled aria-describedby="carFlashWhy">&#128261; Flash the lights</button>
-        <div class="car-hero-why" id="carFlashWhy">Sign in to flash the lights</div>
+        <div class="car-hero-why" id="carFlashWhy">Log in to flash the lights</div>
       </div>
     </div>
   </div>
@@ -2881,9 +2881,9 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
 
     <!-- Token prompt — shown when Beehive online but no token yet -->
     <div id="haTokenPrompt" style="display:none;background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.25);border-radius:12px;padding:14px;margin-bottom:10px">
-      <div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:6px">&#128273; Connect to Beehive</div>
+      <div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:6px">&#128273; Family login</div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Log in to see cameras &amp; home status.</div>
-      <button type="button" class="btn-full btn-green" onclick="famAsk(FAM_TITLE,'Log in to connect this device to the house.')">LOG IN</button>
+      <button type="button" class="btn-full btn-green" onclick="famThen(FAM_TITLE,'')">LOG IN</button>
       <details style="margin-top:4px"><summary style="font-size:12px;color:var(--muted);cursor:pointer;min-height:40px;line-height:40px">Use a Home Assistant token instead</summary>
       <div style="font-size:11px;color:var(--muted);margin-bottom:8px">In Beehive: tap your username (bottom left) &rarr; Security &rarr; Long-Lived Access Tokens &rarr; Create Token &rarr; copy it</div>
       <input id="haTokenInput" type="password" placeholder="Paste token here&hellip;" class="minput" style="width:100%;box-sizing:border-box;border:1px solid rgba(212,175,55,.3);border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:8px;font-family:inherit">
@@ -3827,7 +3827,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       </div>
       <ul class="spec-list">
         <li><span class="sk">Spotter ID</span><span class="sv">jlo301</span></li>
-        <li><span class="sk">PWS Station</span><span class="sv" data-priv="station.id">Sign in to see it</span></li>
+        <li><span class="sk">PWS Station</span><span class="sv" data-priv="station.id">Log in to see it</span></li>
         <li><span class="sk">Location</span><span class="sv">White House, TN 37188</span></li>
         <li><span class="sk">Nearest Radar</span><span class="sv">KOHX Nashville</span></li>
         <li><span class="sk">NWS Office</span><span class="sv">OHX &bull; Nashville</span></li>
@@ -3871,9 +3871,9 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     <div class="card cat-weather" id="wxStationCard">
       <div class="card-title">&#128202; Weather Station</div>
       <ul class="spec-list">
-        <li><span class="sk">Station ID</span><span class="sv" data-priv="station.id">Sign in to see it</span></li>
-        <li><span class="sk">Station Name</span><span class="sv" data-priv="station.name">Sign in to see it</span></li>
-        <li><span class="sk">Coordinates</span><span class="sv" data-priv="station.coords">Sign in to see it</span></li>
+        <li><span class="sk">Station ID</span><span class="sv" data-priv="station.id">Log in to see it</span></li>
+        <li><span class="sk">Station Name</span><span class="sv" data-priv="station.name">Log in to see it</span></li>
+        <li><span class="sk">Coordinates</span><span class="sv" data-priv="station.coords">Log in to see it</span></li>
         <li><span class="sk">Elevation</span><span class="sv">863 ft</span></li>
         <li><span class="sk">Location</span><span class="sv">White House, TN</span></li>
         <li><span class="sk">Hardware</span><span class="sv">Ambient Weather WS-2902</span></li>
@@ -3885,7 +3885,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
         <div class="wu-badge-medal">&#127894;</div>
         <div class="wu-badge-body">
           <div class="wu-badge-title">WU Recognized Station</div>
-          <div class="wu-badge-station" data-priv="station.full">Sign in to see it</div>
+          <div class="wu-badge-station" data-priv="station.full">Log in to see it</div>
           <div class="wu-badge-sub">Quality-verified by Weather Underground &bull; 863 ft &bull; White House, TN</div>
           <div class="wu-badge-stars">&#9733; &#9733; &#9733;</div>
         </div>
@@ -4763,8 +4763,8 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       </div>
 
       <ul class="spec-list" style="margin-top:14px">
-        <li><span class="sk">VIN</span><span class="sv" id="carVIN">Sign in to see it</span></li>
-        <li><span class="sk">Model Year</span><span class="sv" id="carYear">Sign in to see it</span></li>
+        <li><span class="sk">VIN</span><span class="sv" id="carVIN">Log in to see it</span></li>
+        <li><span class="sk">Model Year</span><span class="sv" id="carYear">Log in to see it</span></li>
         <li style="display:none" data-nosource="1"><span class="sk">Insurance</span><span class="sv" id="carInsurance">--</span></li>
         <li style="display:none" data-nosource="1"><span class="sk">Policy #</span><span class="sv" id="carPolicy">--</span></li>
       </ul>
@@ -4848,7 +4848,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <ul class="spec-list" style="margin-top:10px">
         <li><span class="sk">Year</span><span class="sv">2001</span></li>
         <li><span class="sk">Model</span><span class="sv">F-250 Super Duty</span></li>
-        <li><span class="sk">VIN</span><span class="sv" data-priv="ford_vin" style="font-size:11px;letter-spacing:.5px">Sign in to see it</span></li>
+        <li><span class="sk">VIN</span><span class="sv" data-priv="ford_vin" style="font-size:11px;letter-spacing:.5px">Log in to see it</span></li>
         <li><span class="sk">Engine</span><span class="sv">7.3L V8 Power Stroke Diesel</span></li>
         <li><span class="sk">Drivetrain</span><span class="sv">4WD</span></li>
         <li><span class="sk">Transmission</span><span class="sv">Automatic</span></li>
@@ -8411,8 +8411,8 @@ function acMasterToggle(){
 function loadAcRelay(){
   var b = document.getElementById('acBanner'); if (!b) return;
   if (!getHaToken()) {
-    b.className = 'wx-banner wx-load'; b.innerHTML = '&#127968; Log in to see the A/C';
-    var t0 = document.getElementById('tsBanner'); if (t0) t0.textContent = 'Log in to see the thermostat';   // it said Loading for ever
+    b.className = 'wx-banner wx-load'; famLine(b, 'Log in to see the A/C');
+    famLine(document.getElementById('tsBanner'), 'Log in to see the thermostat');   // it said Loading for ever
     return;
   }
   haFetch('/api/template', {method:'POST', headers:{'Content-Type':'application/json'},
@@ -9288,7 +9288,7 @@ function dismissSplash(){
 // Everything that was waiting for a login.
 function famLoaded(){
   var box=document.getElementById('haTokenPrompt'); if(box) box.style.display='none';
-  checkBeehive(false);loadCameras();loadHomeStatus();loadUtilities();loadGuardian();loadLights();loadGarage();loadMail();loadVacuum();loadClock();loadHouseExtras();loadCar();acctRefreshStatus();
+  checkBeehive(false);loadCameras();loadHomeStatus();loadUtilities();loadGuardian();loadLights();loadGarage();loadMail();loadVacuum();loadClock();loadHouseExtras();loadCar();loadThermostat();acctRefreshStatus();
   PRIV=null;privLoad();mowerSync(false);
 }
 // FAMILY LOGIN, one popup, the same steps on a phone, a tablet, a computer and the TV: type the 4-digit PIN, wait for an OK
@@ -9328,6 +9328,24 @@ function famAsk(title,why,then){
   famLook();
 }
 function famHome(){ famAsk(FAM_TITLE,'',null); }
+// Somebody who is not logged in tapped something: the number pad, and then on to what was tapped.
+function famThen(title,why,go){ famAsk(title,why,function(){ grdClose(); if(go) go(); }); }
+// Right after a login the house takes a few seconds to answer. Go on once it has, or say so after ten; not at all if
+// something else was opened meanwhile.
+function houseThen(ready,go){
+  var tries=0, tab=document.querySelector('.hcc-section.active');
+  (function look(){
+    if(document.querySelector('#grdModal.show,#sheetOv.show')||document.querySelector('.hcc-section.active')!==tab) return;
+    if(ready()||++tries>40) return go();
+    setTimeout(look,250);
+  })();
+}
+// "Log in to see ..." on a card is a button.
+function famLine(el,words,go){
+  if(!el) return; el.textContent='';
+  var b=document.createElement('button'); b.type='button'; b.className='jump-btn'; b.textContent=words;
+  b.onclick=function(){ famThen(FAM_TITLE,'',go); }; el.appendChild(b);
+}
 function famLook(){
   return famCall('here').then(function(d){
     if(d.error==='not_let_in') return d.first?famChoose(true,true):famPin(true);
@@ -9773,7 +9791,7 @@ setInterval(loadAlerts, 5*60*1000);
         }
         // Signed out, the server leaves every position out and says so (functions/api/hours.js).
         window._mapHidden = d.position_hidden === true;
-        setRow('sensorLoc', window._mapHidden ? 'Sign in to see it' : (d.has_fix && d.lat!=null && d.lon!=null)
+        setRow('sensorLoc', window._mapHidden ? 'Log in to see it' : (d.has_fix && d.lat!=null && d.lon!=null)
                   ? Number(d.lat).toFixed(4)+', '+Number(d.lon).toFixed(4) : '\u2014');
         var pitch=nval(d,['pitch','pitch_deg']);
         var roll=nval(d,['roll','roll_deg']);
@@ -10520,7 +10538,7 @@ setInterval(loadAlerts, 5*60*1000);
 
     if(!fitPts||fitPts.length===0){
       // Before the first reply nobody has said yet, but with no login the answer is already known.
-      var noMap = (window._mapHidden === undefined ? !getCtrlToken() : window._mapHidden) ? 'Sign in to see the map' : '';
+      var noMap = (window._mapHidden === undefined ? !getCtrlToken() : window._mapHidden) ? 'Log in to see the map' : '';
       if(noMap){
         // Say it ON the map: a bare photo with small print under it reads as a broken map.
         ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,0,w,h);
@@ -10668,7 +10686,7 @@ setInterval(loadAlerts, 5*60*1000);
       msg.textContent = (hasTrack
         ? (track.length+' GPS points this mow · red = latest · green = all-time coverage')
         : (coverage.length+' coverage points mapped')) + base
-        + (window._mapHidden ? ' · saved on this device, sign in to see the latest' : '');
+        + (window._mapHidden ? ' · saved on this device, log in to see the latest' : '');
     }
     if(stats){
       // The box draws this map, so it counts the mows the box recorded. The mows typed in before the
@@ -10999,6 +11017,9 @@ function hccHold(el) {
 function homeJump(id) {
   var el = document.getElementById(id);
   var phone = window.matchMedia('(max-width:767px)').matches, wx = id === 'wxAlertsCard';   // that card lives in WEATHER
+  // Not logged in there is nothing on the card: the number pad, and then the card that was tapped.
+  if (!wx && !getHaToken()) { famThen(FAM_TITLE, 'Log in to see the house.', function(){
+    houseThen(function(){ return window._grdStates && el && el.style.display !== 'none'; }, function(){ homeJump(id); }); }); return; }
   if (!el || (phone ? el.style.display === 'none' : !wx && !el.offsetParent)) id = 'guardianCard';
   if (phone) return sheetOpen(id);
   if (wx) hccSection('weather', document.getElementById('snav-weather'));
@@ -11677,7 +11698,7 @@ var FIRE_TV_ENTITY = 'media_player.fire_tv_viewing_room';
 
 function fireTvOpen() {
   if (!getHaToken()) {
-    grdShow('&#128250; Fire TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Log in on 301 GUARDIAN to control the Fire TV.</div>');
+    famThen('&#128250; Fire TV', 'Log in to use the remote.', fireTvOpen);
     return;
   }
   grdShow('&#128250; Fire TV', '<div style="color:var(--muted);text-align:center;padding:20px 0">Loading Fire TV&hellip;</div>');
@@ -11774,7 +11795,7 @@ var ATV_APPS = [
 
 function appleTvOpen() {
   if (!getHaToken()) {
-    grdShow('&#128250; Apple TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Log in on 301 GUARDIAN to control the Apple TV.</div>');
+    famThen('&#128250; Apple TV', 'Log in to use the remote.', appleTvOpen);
     return;
   }
   grdShow('&#128250; Apple TV', '<div style="color:var(--muted);text-align:center;padding:20px 0">Loading Apple TV&hellip;</div>');
@@ -12010,13 +12031,13 @@ function carVinYear(v){ var c = String(v || '').charAt(9).toUpperCase(); var k =
   if (k >= 0) return 2010 + k; var d = '123456789'.indexOf(c); return d >= 0 ? 2031 + d : null; }
 // why = what the two rows and FLASH say while there is no VIN. The car takes no command without one.
 function carPaintVin(why) {
-  if (!why) why = getHaToken() ? 'Reading it from the car' : 'Sign in to see it';
+  if (!why) why = getHaToken() ? 'Reading it from the car' : 'Log in to see it';
   var a = document.getElementById('carVIN'), y = document.getElementById('carYear'), yr = carVinYear(CAR_VIN);
   if (a) a.textContent = CAR_VIN || why;
   if (y) y.textContent = CAR_VIN ? (yr ? yr + ' (from VIN)' : '--') : why;
   var b = document.getElementById('carFlashBtn'), n = document.getElementById('carFlashWhy');
   if (b) b.disabled = !CAR_VIN;
-  if (n) { n.style.display = CAR_VIN ? 'none' : ''; n.textContent = !getHaToken() ? 'Sign in to flash the lights'
+  if (n) { n.style.display = CAR_VIN ? 'none' : ''; n.textContent = !getHaToken() ? 'Log in to flash the lights'
     : why === 'Reading it from the car' ? 'Reading the car' : 'FLASH is off: ' + why.charAt(0).toLowerCase() + why.slice(1); }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ carPaintVin(); }); else carPaintVin();
@@ -12050,7 +12071,7 @@ function carCmdFail(title, r, e) {
   } else if (r.status === 404) {
     hint = 'Service mbapi2020.' + r.service + ' not registered. Is mbapi2020 installed + loaded in Beehive via HACS?';
   } else if (r.status === 401) {
-    hint = 'HA token rejected. Re-login on the 301 GUARDIAN tab.';
+    hint = 'The house no longer accepts this device. Log in again.';
   } else if (r.status === 502) {
     hint = 'Beehive unreachable via Nabu Casa. Check that Nabu Casa / HA Cloud is enabled in Beehive.';
   } else {
@@ -12093,7 +12114,7 @@ function carAge(id, ent, always){
 
 function carScanEntities() {
   var el = document.getElementById('carEntityScan'); if (!el) return;
-  if (!getHaToken()) { el.innerHTML = '<div style="color:var(--warn);font-size:12px">Log in on 301 GUARDIAN first.</div>'; return; }
+  if (!getHaToken()) { famLine(el, 'Log in to see the list', carScanEntities); return; }
   el.innerHTML = '<div style="color:var(--muted);font-size:12px">Reading&hellip;</div>';
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(states){
     // Controls (button/switch/cover/lock commands) are left out: this is a list of readings.
@@ -12110,7 +12131,7 @@ function carScanEntities() {
 }
 
 function loadCar() {
-  if (!getHaToken()) { carPaintVin(); var cb = document.querySelector('#tab-car-status .wx-banner'), cn = document.querySelector('#tab-car-status .wx-note'); if (cb) cb.textContent = 'Log in on 301 GUARDIAN to see the car'; if (cn) cn.textContent = ''; return; }
+  if (!getHaToken()) { carPaintVin(); var cb = document.querySelector('#tab-car-status .wx-banner'), cn = document.querySelector('#tab-car-status .wx-note'); famLine(cb, 'Log in to see the car'); if (cn) cn.textContent = ''; return; }
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(function(states){
@@ -12329,7 +12350,7 @@ function loadCar() {
 }
 
 function carFlashLights() {
-  if (!getHaToken()) { grdShow('Flash Lights', 'Log in on 301 GUARDIAN first.'); return; }
+  if (!getHaToken()) { famThen('Flash Lights', 'Log in to flash the lights.'); return; }
   carMbSvc('sigpos_start').then(function(r){
     if (r.ok) grdShow('&#128261; Flash Lights', 'Flash command sent &mdash; look for your GLE!');
     else carCmdFail('&#128261; Flash Lights', r);
@@ -12699,18 +12720,18 @@ function privPaint(why) {
 }
 function privLoad() {
   if (PRIV || PRIV_BUSY) return;
-  if (!getCtrlToken()) { privPaint('Sign in to see it'); return; }
+  if (!getCtrlToken()) { privPaint('Log in to see it'); return; }
   PRIV_BUSY = true; privPaint('Loading\u2026');
   fetch('/api/private', { headers: ctrlHeaders(), cache: 'no-store' })
     .then(function(r){
-      if (r.status === 401) throw new Error('Sign in to see it');
+      if (r.status === 401) throw new Error('Log in to see it');
       // A missing function is answered with this page itself, status 200, so ask for JSON by name.
       if (r.status === 404 || (r.ok && !/json/.test(r.headers.get('Content-Type') || ''))) throw new Error('Not on this server yet');
       if (!r.ok) throw new Error('Could not load it');
       return r.json();
     })
     .then(function(d){ PRIV_BUSY = false; PRIV = d && d.ok ? d : null; privPaint(PRIV ? '' : 'Could not load it'); })
-    .catch(function(e){ PRIV_BUSY = false; privPaint(/^(Sign in to|Not on this)/.test(e.message) ? e.message : 'Could not load it'); });
+    .catch(function(e){ PRIV_BUSY = false; privPaint(/^(Log in to|Not on this)/.test(e.message) ? e.message : 'Could not load it'); });
 }
 
 // ── PROJECT FILES (2026-12-23) ────────────────────────────────────────────
@@ -12993,14 +13014,14 @@ function signedOutNote(on, key) {
   if (key) signedOutNote.key = on; else houseRefused.sure = on;
   var el = document.getElementById('signedOutNote'); if (!el) return;
   el.style.display = houseRefused.sure || signedOutNote.key || noCtrlKey() ? 'flex' : 'none';
-  document.getElementById('signedOutWhy').textContent = houseRefused.sure ? "The house no longer accepts this device's sign-in."
+  document.getElementById('signedOutWhy').textContent = houseRefused.sure ? "The house no longer accepts this device's login."
     : signedOutNote.key ? 'The login is new. This device has to be let in once.'
     : 'Log in once more on this device for the thermostat, the sprinklers and the parts list.';
 }
 function signInAgain() {
   // Only a key the house refuses is thrown away. One that works stays, and the box opens on top of the page, so a
   // login that fails costs nothing.
-  if (!houseRefused.sure) { famAsk(FAM_TITLE, ''); return; }
+  if (!houseRefused.sure) { famThen(FAM_TITLE, ''); return; }
   localStorage.removeItem('ha_token'); localStorage.removeItem('ctrl_token'); localStorage.removeItem('hcc_last');
   try { sessionStorage.removeItem('hcc_splash'); } catch (e) {}
   location.reload();
@@ -13752,7 +13773,7 @@ function grdBanner(cls, html){
 function grdPlaceholder(){
   grdBanner('wx-load', '&#128737;&#65039; Log in to see the house');
   grdConn('', '');
-  fdLost('Not connected yet.', 'This device has no key to the house. Log in to see it live.');
+  fdLost('Log in to see the house.', 'Doors, garage, alarms and heat show here once you are in.');
   grdSet('grd-people', '—', 'hs-dim');
   grdSet('grd-water', '—', 'hs-dim');
   grdSet('grd-electric', '—', 'hs-dim');
@@ -14320,6 +14341,7 @@ function fdDraw(){
     if (x.alert && x.alert === storm) return;
     lines.push({ text: x.text + (x.since && leakMeter.say ? '. ' + leakMeter.say : ''), to: x.go || 'guardianCard', cls: k[1] });
   }); });
+  if (h.lost && !getHaToken()) lines.push({ text: 'LOG IN', login: true, cls: '' });
   if (A.look.length) lines.push({ text: A.lookSay + ': ' + A.look.slice(0, 2).map(function(x){ return A.look.length > 1 ? x.name : x.name + ', ' + x.say; }).join(', ') + (A.look.length > 2 ? ' + ' + (A.look.length - 2) + ' more' : ''), to: 'devices', cls: 'tell' });
   say.textContent = red ? A.say : h.lost ? h.lost : A.say;
   // Only what has been checked and is fine goes into the line under it.
@@ -14333,7 +14355,7 @@ function fdDraw(){
   lines.forEach(function(l){
     var b = document.createElement('button'), t = document.createElement('span');
     b.type = 'button'; b.className = 'fd-need ' + l.cls; t.textContent = l.text; b.appendChild(t);
-    b.onclick = function(){ if (l.to === 'devices') guardianDetails(); else if (l.to) homeJump(l.to); else { fdDraw.all = true; fdDraw(); } }; box.appendChild(b);
+    b.onclick = function(){ if (l.login) famThen(FAM_TITLE, ''); else if (l.to === 'devices') guardianDetails(); else if (l.to) homeJump(l.to); else { fdDraw.all = true; fdDraw(); } }; box.appendChild(b);
   });
 }
 function fpEl(id){ return document.getElementById(id); }
@@ -15014,7 +15036,7 @@ function grdNamed(list, what){
 // `away` = the second half of AWAY MODE: the same check, worded for leaving instead of for bed.
 function guardianNightCheck(away){
   var ttl = away ? '&#128663; Away Mode' : '&#127765; Night Check';
-  if (!getHaToken()) { grdShow(ttl, 'Log in on 301 GUARDIAN first. Then Night Check looks at your doors, garage, locks and lights before bed.'); return; }
+  if (!getHaToken()) { famThen(ttl, 'Log in to check the doors, garage, locks and lights.', function(){ guardianNightCheck(away); }); return; }
   grdShow(ttl, '<div style="color:var(--muted)">Checking the house…</div>');
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ return r.json(); })
@@ -15060,7 +15082,7 @@ function guardianNightCheck(away){
 // and it offered a thermostat setback (the thermostat mode is Jeff's). Now: lights off, then the door and garage check.
 function guardianAwayMode(){
   var ttl = '&#128663; Away Mode';
-  if (!getHaToken()) { grdShow(ttl, 'Log in on 301 GUARDIAN first.'); return; }
+  if (!getHaToken()) { famThen(ttl, 'Log in first.'); return; }
   if (!confirm('Leaving the house?\n\nThis turns off every light, then checks the doors and the garage.\n\nThe thermostat, the cameras and the hot water pump are left as they are.')) return;
   grdShow(ttl, '<div style="color:var(--muted)">Turning the lights off…</div>');
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
@@ -15081,7 +15103,7 @@ function guardianAwayMode(){
 // The People tile: who is home, by name. It opened the Home Guardian card, which says nothing about people.
 function peopleShow(){
   var ttl = '&#128101; People', states = window._grdStates;
-  if (!getHaToken()) { famAsk(ttl, 'Log in to see who is home.'); return; }
+  if (!getHaToken()) { famThen(ttl, 'Log in to see who is home.', function(){ houseThen(function(){ return window._grdStates; }, peopleShow); }); return; }
   if (!states) { grdShow(ttl, 'The house has not answered yet. Open this again in a moment.'); return; }
   var all = states.filter(function(s){ return s.entity_id.indexOf('person.') === 0; });
   grdShow(ttl, all.map(function(s){
@@ -15091,7 +15113,8 @@ function peopleShow(){
 }
 function guardianDetails(){
   var states = window._grdStates;
-  if (!states){ grdShow('&#128203; System Details', getHaToken() ? 'Loading… open this again in a moment.' : 'Log in to see system details.'); loadGuardian(); return; }
+  if (!getHaToken()) { famThen('&#128203; System Details', 'Log in to see the devices in the house.', function(){ houseThen(function(){ return window._grdStates; }, guardianDetails); }); return; }
+  if (!states){ grdShow('&#128203; System Details', 'Loading… open this again in a moment.'); loadGuardian(); return; }
   var counts = {}; states.forEach(function(s){ var d = s.entity_id.split('.')[0]; counts[d] = (counts[d] || 0) + 1; });
   var order = Object.keys(counts).sort(function(a,b){ return counts[b] - counts[a]; });
   var rows = ''; order.forEach(function(d){ rows += '<div class="hs-row"><span class="hs-label">' + d + '</span><span class="hs-val hs-neutral">' + counts[d] + '</span></div>'; });
@@ -15107,7 +15130,7 @@ function guardianDetails(){
 var HCC_ALERT_PHONES = [['Jeff\'s iPhone', 'mobile_app_jeffs_iphone'], ['Angela\'s iPhone', 'mobile_app_angelas_iphone']];
 function guardianTestAlerts(){
   var ttl = '&#128276; Test Alerts';
-  if (!getHaToken()) { grdShow(ttl, 'Log in on 301 GUARDIAN first.'); return; }
+  if (!getHaToken()) { famThen(ttl, 'Log in first.'); return; }
   var hr = +new Date().toLocaleString('en-US', { timeZone:'America/Chicago', hour:'2-digit', hourCycle:'h23' });
   if (hr >= 22 || hr < 6) { grdShow(ttl, 'It is quiet hours at the house (10 PM to 6 AM), so no test was sent. Real smoke, leak and panic alarms still come through.'); return; }
   if (!confirm('Send a test alert to Jeff\'s and Angela\'s phones now?')) return;
@@ -15247,7 +15270,7 @@ function loadLights(){
   var brow   = document.getElementById('lightsBrightRow');
   function set(cls, html){ if (banner){ banner.className = 'wx-banner ' + cls; banner.innerHTML = html; } }
   if (!getHaToken()){
-    set('wx-load', '&#128161; Log in on 301 GUARDIAN to control your lights &amp; plugs');
+    set('wx-load', ''); famLine(banner, 'Log in to use the lights and plugs');
     if (master) master.style.display = 'none';
     if (hint) hint.style.display = 'none';
     if (conn) conn.textContent = '';
@@ -15300,7 +15323,7 @@ function loadLights(){
     hccLiveBadge(conn, devs);
   })
   .catch(function(){
-    set('wx-load', '&#128161; Beehive unreachable — check your token on 301 GUARDIAN');
+    set('wx-load', '&#128161; The house is not answering');
     if (conn){ conn.textContent = '● OFFLINE'; conn.style.color = 'var(--bad)'; }
   });
 }
@@ -15619,7 +15642,7 @@ function loadStudio(known){
   var pc     = document.getElementById('studioPc');
   function set(cls, html){ if (banner){ banner.className = 'wx-banner ' + cls; banner.innerHTML = html; } }
   if (!getHaToken()){
-    set('wx-load', '&#128161; Log in on 301 GUARDIAN to control the bench lights and plugs');
+    set('wx-load', ''); famLine(banner, 'Log in to use the bench lights and plugs', loadStudio);
     if (pCard) pCard.style.display = 'none';
     if (dCard) dCard.style.display = 'none';
     if (conn) conn.textContent = '';
@@ -15919,7 +15942,7 @@ function loadVacuum(){
     hccLiveBadge(conn, [vac]);
   })
   .catch(function(){
-    if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#129302; Beehive unreachable — check your token on 301 GUARDIAN'; }
+    if (banner){ banner.className = 'wx-banner wx-load'; banner.innerHTML = '&#129302; The house is not answering'; }
     if (conn){ conn.textContent = '● OFFLINE'; conn.style.color = 'var(--bad)'; }
   });
 }

@@ -121,13 +121,13 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
       ['the Weather Service does not answer', { noweather: true }, 'All is well.', [['tell', 'Weather warnings could not be read']], /./],
       ['the house does not answer', { down: true }, /^The house is not answering\.$/, [], /Nothing has been read yet/],
       ['the house does not answer, and there is a warning', { down: true, alerts: ['Tornado Warning'] }, 'Look at this now.', [['storm', /^Tornado Warning$/]], /./],
-      ['a device that is not logged in', { login: false }, 'Not connected yet.', [], /Log in/],
+      ['a device that is not logged in', { login: false }, 'Log in to see the house.', [['', 'LOG IN']], /once you are in/],
     ];
     const is = (want, got) => (want instanceof RegExp ? want.test(got) : want === got);
     for (const [name, o, say, needs, sub] of cases) {
       const { ctx, pg, errs, first } = await open(browser, o), w = await words(pg);
       check(`${name}: "${say instanceof RegExp ? say.source : say}"`, is(say, w.say) && is(sub, w.sub) && w.needs.length === needs.length && needs.every((n, i) => n[0] === w.needs[i][0] && is(n[1], w.needs[i][1])), w);
-      if (first.say && first.say !== 'Checking the house…' && !/Not connected/.test(first.say) || first.say === null || /Forecast/.test(w.sky)) check(`${name}: nothing is claimed before the house has answered`, false, first);
+      if (first.say && first.say !== 'Checking the house…' && !/Log in to see/.test(first.say) || first.say === null || /Forecast/.test(w.sky)) check(`${name}: nothing is claimed before the house has answered`, false, first);
       if (errs.length) check(`${name}: no page errors`, false, errs);
       await shot(pg, name.replace(/\W+/g, '-').slice(0, 40)); await ctx.close();
     }
