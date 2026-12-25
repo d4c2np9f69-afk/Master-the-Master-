@@ -156,7 +156,7 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
     await say(pg, { 'binary_sensor.front_door_battery_low': 'on', 'binary_sensor.spare_contact_1_battery_low': 'on', 'siren.301_alarm': 'unavailable', 'vacuum.sharky': 'unavailable', 'light.garage_repeater': 'unavailable', 'media_player.living_room_echo_dot': 'unavailable' }); a = await look(pg);
     must('six things wrong: counted in words, four named, two more', a.need === 'Six things to look at:' && a.lines.length === 4 && (await pg.evaluate(() => (document.querySelector('.h3-more') || {}).textContent)) === '2 more', { need: a.need, lines: a.lines });
     await shot(pg, 'phone-night-six');
-    const at = a.lines.findIndex((l) => /front door/i.test(l)); if (at >= 0) await pg.locator('.h3-go').nth(at).click(); await settle(pg); const b = await look(pg);
+    const at = a.lines.findIndex((l) => /front door/i.test(l)); const fold = await pg.evaluate(() => { const see = () => [...document.querySelectorAll('.h3-go:not(.lv-alarm)')].filter((e) => e.getClientRects().length).length, f = document.querySelector('.h3-fold'), n = see(), w = f.textContent; f.click(); return [n, w, see()]; }); must('a phone: one line until it is touched, then every name', fold[0] === 0 && fold[1] === 'Six things to look at' && fold[2] > 1, fold); if (at >= 0) await pg.locator('.h3-go').nth(at).click(); await settle(pg); const b = await look(pg);
     must('tapping a line opens its room', at < 0 || b.pick === 'foyer', { at, pick: b.pick }); await pg.evaluate(() => window.hccHouse.open(null));
     S = quiet(); await say(pg, {});
 
@@ -254,7 +254,7 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
     // The sensor reads 75% now but fell to 30% within the week: both numbers, or it looks like a mistake.
     await say(pg, { 'sensor.kitchen_sink_leak_battery': '75', 'binary_sensor.kitchen_sink_leak_battery_really_low': ['on', { lowest_7d: 30, now: 75 }] }); await only('batteries'); a = await look(pg);
     must('batteries: 75% now and 30% this week are both said', /^Lowest battery: .*sink.*, 75% now, but it fell to 30% this week\. Change one in: kitchen/i.test(await run1()) && /change one, fell to 30%/.test(a.chips.kitchen), [await run1(), a.chips.kitchen]);
-    await only(''); a = await look(pg); must('and in the line on top', a.lines.some((l) => /sink.*fell to 30% this week, 75% now, change it/i.test(l)), a.lines);
+    await only(''); a = await look(pg); must('and in the line on top', a.lines.some((l) => /sink.*battery low, change it, fell to 30% this week/i.test(l)), a.lines);
     await only('doors'); await say(pg, { 'binary_sensor.front_door_contact': 'off', 'binary_sensor.back_deck_door_contact': 'off' }); must('every door shut: it says so', (await run1()) === 'Every door is closed.', await run1());
     await only('lamps'); await say(pg, { 'light.livingroom_cans': 'off', 'light.bedroom_cans': 'off' }); must('no lamp on: it says so', (await run1()) === 'No lamp is on.', await run1());
     await only('water'); await say(pg, { 'binary_sensor.kitchen_sink_leak_water_leak': 'on', 'sensor.water_flow': 'unavailable' }); must('water on the floor keeps its line in every view', (await look(pg)).lines.length === 1 && /sink/i.test((await look(pg)).lines[0]), (await look(pg)).lines); must('water: the wet room is named, a silent meter is not zero', /^Water on the floor: kitchen/i.test(await run1()) && /meter does not answer/.test(await run1()), await run1());

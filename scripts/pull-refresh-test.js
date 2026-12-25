@@ -80,9 +80,9 @@ async function open(browser, o = {}) {
 
     s = await open(browser, { login: false }); n = s.reads(); await s.pull(120); await s.pg.waitForTimeout(600); t = await s.note();
     check('not logged in: only the weather, and it says that', /^Weather asked again\. The house needs a login/.test(t.words) && s.reads() === n, t); await s.ctx.close();
-    s = await open(browser, { tz: 'Asia/Tokyo' }); await s.pull(120); await s.pg.waitForTimeout(700);
-    const want = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }); t = await s.note();
-    check('from anywhere, the time is the time at the house', t.words === 'The house answered at ' + want, [t, want]); await s.ctx.close();
+    s = await open(browser, { tz: 'Asia/Tokyo' }); const clock = () => new Date().toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
+    const want = [clock()]; await s.pull(120); await s.pg.waitForTimeout(700); t = await s.note(); want.push(clock());   // the minute can turn while the test waits (12-24)
+    check('from anywhere, the time is the time at the house', want.some((w) => t.words === 'The house answered at ' + w), [t, want]); await s.ctx.close();
   } finally { await browser.close(); }
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

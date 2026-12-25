@@ -424,8 +424,8 @@ body.hmap-on .cart-fab{display:none !important}
   gap:clamp(2px,.55vw,7px) clamp(1px,.3vw,4px);
   padding:clamp(5px,1.15vw,12px) clamp(4px,1vw,11px);
   border-radius:clamp(12px,3.4vw,32px);
-  background:rgba(16,14,12,.16);
-  backdrop-filter:blur(9px) saturate(150%) brightness(.98);-webkit-backdrop-filter:blur(9px) saturate(150%) brightness(.98);
+  background:rgba(14,13,12,.62);
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
   box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.12);
 }
 /* This panel sits on a photo, dark in BOTH themes, so status words here keep the bright colours. */
@@ -451,13 +451,15 @@ body.hmap-on .cart-fab{display:none !important}
 /* 24 cells at 6 across needs real width. Step down rather than shrink to unreadable:
    tablet/split-screen -> 4 columns (6 rows), phone -> 3 columns (8 rows). */
 @media (max-width:1000px){
-  .wx-hero-readout{grid-template-columns:repeat(4,1fr)}
+  .wx-hero-readout{grid-template-columns:repeat(4,1fr);gap:8px 4px}
+  .wx-hero-lbl{font-size:12px}
+  .wx-hero-val{font-size:17px;white-space:normal}
 }
 @media (max-width:620px){
-  .wx-hero-readout{grid-template-columns:repeat(3,1fr);gap:2px 2px;padding:6px 5px}
-  .wx-hero-lbl{font-size:11px;letter-spacing:0.1px}
-  .wx-hero-val{font-size:12px}
-  .sec-hero-weather{min-height:352px}   /* eight rows of readable words under the big temperature */
+  .wx-hero-readout{grid-template-columns:repeat(3,1fr);gap:7px 4px;padding:10px 8px;border-radius:18px}
+  .wx-hero-lbl{font-size:11.5px;letter-spacing:0}
+  .wx-hero-val{font-size:15px;white-space:normal}
+  .sec-hero-weather{min-height:480px}   /* eight rows of readable words under the big temperature */
 }
 /* max-height:none for the same reason as the car hero — the inlaid panel is
    positioned as a percentage of the container, so any clamp would make
@@ -704,7 +706,7 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
 .st-f button{min-height:64px;padding:10px 16px;border:0;background:var(--card);color:var(--muted);font:600 13px/1.3 var(--font);text-align:left;cursor:pointer}.st-f b{display:block;font-size:20px;line-height:1.25;color:var(--text)}
 .st-c{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;padding:12px 16px 16px}.st-c a,.st-c button{display:flex;flex-direction:column;justify-content:center;min-height:52px;padding:6px 12px;border:1px solid var(--border);border-radius:12px;background:var(--card2);color:var(--text);font:600 14px/1.25 var(--font);text-align:left;text-decoration:none;cursor:pointer}.st-c small{font-size:12px;color:var(--muted)}.st-c a.sos{background:#b91c1c;border-color:#b91c1c;color:#fff}.st-c a.sos small{color:#fff}
 @media(min-width:900px){.st-w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start}.st-w>*{grid-column:1}.st-w .st-r{grid-column:2;grid-row:1/span 3;aspect-ratio:600/550;max-height:700px}.st-h b{font-size:32px}.st-do{font-size:18px}}@media(min-width:1280px){.st-f button{min-height:104px;font-size:16px}.st-f b{font-size:34px}.st-c{grid-template-columns:repeat(3,1fr);gap:10px}.st-c a,.st-c button{min-height:84px;font-size:19px}.st-c small{font-size:14px}}
-.st-last{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;margin:0 0 12px;padding:10px 16px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);font:600 16px/1.35 var(--font);text-align:left;cursor:pointer}.st-last[hidden]{display:none}.st-last span{flex:1}.st-last b{display:block}.st-last small{font-size:13px;color:var(--muted)}.st-last i{font-style:normal;font-size:22px;color:var(--muted)}
+.st-last{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;margin:12px 0 0;padding:10px 16px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);font:600 16px/1.35 var(--font);text-align:left;cursor:pointer}.st-last[hidden]{display:none}.st-last span{flex:1}.st-last b{display:block}.st-last small{font-size:13px;color:var(--muted)}.st-last i{font-style:normal;font-size:22px;color:var(--muted)}
 .yr{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;padding:18px 24px 14px;background:var(--bg);color:var(--text);overflow:auto;overscroll-behavior:contain}.yr[hidden]{display:none}
 .yr-h{display:flex;align-items:flex-start;gap:14px}.yr-h div{flex:1;min-height:58px}.yr-h b{display:block;font-size:30px;line-height:1.15}.yr-h span{font-size:16px;line-height:1.4;color:var(--muted)}
 .yr-h button{width:48px;height:48px;border:1px solid var(--border);border-radius:50%;background:var(--card);color:var(--text);font-size:20px;cursor:pointer}html.kiosk .yr-h button{visibility:hidden}
@@ -861,6 +863,7 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
   text-shadow:0 1px 3px rgba(0,0,0,.9);
 }
 .car-hero-lockrow{display:flex;justify-content:center}
+.car-hero-lockstate small{display:block;font-size:max(12px,.7em);font-weight:600;letter-spacing:0;text-transform:none;text-align:center}
 .car-hero-lockstate{
   font-size:clamp(11px,1.7vw,20px);font-weight:700;letter-spacing:.6px;text-transform:uppercase;
   color:rgba(247,229,196,.8);text-shadow:0 1px 6px rgba(0,0,0,.8);
@@ -914,6 +917,7 @@ html.light .car-pick.active{background:rgba(90,101,119,.08)}
   position:sticky;top:env(safe-area-inset-top);z-index:100;
 }
 .car-tabs::-webkit-scrollbar{display:none}
+ul:not(.vl-open)>.vl-none{display:none!important}.vl-more{display:block;width:100%;min-height:48px;margin-top:8px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--text);font:600 14px/1.4 var(--font);text-align:left;cursor:pointer}.vl-more[hidden]{display:none}
 .car-tab{
   flex:0 0 auto;padding:12px 13px;
   font-size:11px;font-weight:900;letter-spacing:0.95px;
@@ -977,7 +981,7 @@ html.light .car-tabs{background:#fff}
 }
 /* Where a jump stops (hccScroll): clear of the phone's clock, and in YARD under the tab bar, which sticks right below it. */
 .card,.util-card,.wx-show,#utilHdr{scroll-margin-top:calc(env(safe-area-inset-top) + 10px)}
-#section-yard .card,#partFind{scroll-margin-top:calc(env(safe-area-inset-top) + 58px)}
+#section-yard .card,#partFind{scroll-margin-top:calc(env(safe-area-inset-top) + var(--tabs-h,58px))}
 /* The row of jump buttons on 301 GUARDIAN and WEATHER: one line that slides on a phone, all in view from a tablet up. */
 .jump-row{display:flex;gap:8px;margin:0 -14px 16px;padding:0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .jump-row::-webkit-scrollbar{display:none}
@@ -1515,6 +1519,8 @@ html.light .mapadj-btn{background:rgba(255,255,255,.10);border-color:rgba(255,25
   position:sticky;top:env(safe-area-inset-top);z-index:100;
 }
 .tabs::-webkit-scrollbar{display:none}
+@media(max-width:620px){.tabs,.car-tabs{flex-wrap:wrap}.tabs .tab,.car-tabs .car-tab{flex:1 1 auto;min-height:44px;padding:8px 6px;font-size:12px;letter-spacing:.2px}}   /* every tab name whole on a phone: two short rows, none cut off at the edge */
+@media(min-width:1200px){.grd-hero-readout{background:rgba(14,13,12,.6);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);row-gap:14px}.grd-hero-ico{font-size:36px}.grd-hero-lbl{font-size:20px;letter-spacing:.2px;color:rgba(247,229,196,.86)}.grd-hero-cell .hs-val{font-size:28px}.grd-hero-cell .hs-val~*{font-size:17px!important}.fd-needs>*{font-size:21px!important;min-height:56px;background:rgba(14,13,12,.72)!important}.sec-hero-guardian .sec-hero-status{font-size:18px}.wx-hero-lbl{font-size:15px}.wx-hero-val{font-size:25px}.wx-hero-cond{font-size:20px}.wx-hero-loc{font-size:14px}}   /* the TV is read from across the room */
 .tab{
   flex:0 0 auto;padding:12px 13px;
   font-size:11px;font-weight:900;letter-spacing:1.12px;
@@ -2622,7 +2628,6 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
 </div>
 <div class="hero-slot active" id="hero-guardian">
   <div class="storm" id="storm" role="region" aria-label="Storm" hidden></div>
-  <button type="button" class="st-last" id="stLast" onclick="stormReport()" hidden></button>
   <div class="sec-hero sec-hero-guardian">
     <picture class="hcc-pic"><source media="(max-width:767px)" srcset="./images/splash-portrait.webp"><img src="./images/hero-guardian.webp" alt="Home Guardian — Protect · Monitor · Automate" fetchpriority="high" onerror="this.style.display='none'"></picture>
     <canvas class="fd-sky" id="fdSky" aria-hidden="true"></canvas>
@@ -2650,6 +2655,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       </div>
     </div>
   </div>
+  <button type="button" class="st-last" id="stLast" onclick="stormReport()" hidden></button>
 </div>
 <div class="hero-slot" id="hero-car">
   <div class="sec-hero sec-hero-car">
@@ -2682,7 +2688,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
         <span class="car-hero-lockstate" id="carHeroLockState">&#128274; &mdash;</span>
       </div>
       <div class="car-hero-btns">
-        <button class="car-hero-btn chb-flash" id="carFlashBtn" onclick="carFlashLights()" disabled aria-describedby="carFlashWhy">&#128261; FLASH</button>
+        <button class="car-hero-btn chb-flash" id="carFlashBtn" onclick="carFlashLights()" disabled aria-describedby="carFlashWhy">&#128261; Flash the lights</button>
         <div class="car-hero-why" id="carFlashWhy">Sign in to flash the lights</div>
       </div>
     </div>
@@ -4548,10 +4554,10 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
 
   <!-- ── FORD TABS ───────────────────────────────────────────────────────── -->
   <div id="car-ford-tabs" class="car-tabs" style="display:none">
-    <button class="car-tab active" onclick="carTab('ford-status',this)">TRUCK STATUS</button>
-    <button class="car-tab" onclick="carTab('ford-specs',this)">SPECS</button>
+    <button class="car-tab active" onclick="carTab('ford-specs',this)">SPECS</button>
     <button class="car-tab" onclick="carTab('ford-maint',this)">MAINTENANCE</button>
     <button class="car-tab" onclick="carTab('ford-mods',this)">MODS &amp; UPGRADES</button>
+    <button class="car-tab" onclick="carTab('ford-status',this)">LIVE DATA</button>
   </div>
 
   <!-- ── VEHICLE STATUS TAB ──────────────────────────────────────────────── -->
@@ -4898,8 +4904,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     <div class="card-title" style="color:var(--a-studio)">&#127909; Garage Repair Studio <span id="studioConn" class="irr-conn"></span></div>
     <div id="studioBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
     <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5">
-      The repair bench and the filming rig. Door control stays on
-      <b>GUARDIAN</b> on purpose &mdash; one motor, one card.
+      The repair bench and the filming gear. To open or close the garage door, use <b>301 GUARDIAN</b>.
     </div>
     <div id="studioPc" style="font-size:12px;color:var(--text);margin-top:8px;line-height:1.5"></div>
   </div>
@@ -4917,8 +4922,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     <div id="studioDoorRows"></div>
     <button class="btn-full btn-gray" style="margin-top:10px" onclick="hccSection('home',document.getElementById('snav-home'));setTimeout(function(){homeJump('garageCard')},60)">&#128737;&#65039; OPEN / CLOSE ON GUARDIAN &#8594;</button>
     <div style="font-size:11px;color:var(--muted);margin-top:8px">
-      Open in the afternoon heat is <b>correct</b> and is never flagged. Still open after
-      <b>10 PM</b> is a real finding &mdash; that push is wanted.
+      A door open during the day is fine. If it is still open at <b>10 PM</b>, your phone gets a message.
     </div>
   </div>
 
@@ -9113,8 +9117,21 @@ function showTab(id, btn){
   var el=document.getElementById('tab-'+id);
   if(el) el.classList.add('active');
   if(btn) btn.classList.add('active');
-  tabIntoView(btn);
+  tabIntoView(btn); tabToTop(btn, el);
 }
+// A tapped tab brings its own words up under the tab row. Before, the photo and the buttons above filled the screen and nothing seemed to change.
+function tabToTop(btn, el){
+  if (!btn || !el || !window.event || window.event.type !== 'click' || !btn.contains(window.event.target)) return;
+  var bar = btn.parentElement, nav = document.querySelector('.sec-nav'), low = nav && nav.getBoundingClientRect(), under = low && low.top > innerHeight / 2 ? low.height : 0;
+  el.style.minHeight = Math.max(0, innerHeight - bar.offsetHeight - under) + 'px';
+  bar.style.position = 'static'; var y = bar.getBoundingClientRect().top + scrollY - (low && !under && low.bottom > 0 && getComputedStyle(nav).position !== 'static' ? low.height : 0); bar.style.position = '';
+  scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+// The yard's tab strip sticks to the top and is one or two rows tall. Whatever is scrolled to must land below all of it.
+document.addEventListener('DOMContentLoaded', function(){
+  var bar = document.querySelector('#section-yard .tabs'); if (!bar || !window.ResizeObserver) return;
+  new ResizeObserver(function(){ if (bar.offsetHeight) document.documentElement.style.setProperty('--tabs-h', (bar.offsetHeight + 6) + 'px'); }).observe(bar);
+});
 // Slide a tab strip so the chosen tab is on screen; on a phone the later tabs sit past the right edge.
 function tabIntoView(btn){
   var bar=btn && btn.parentElement; if(!bar || bar.scrollWidth<=bar.clientWidth) return;
@@ -11769,7 +11786,7 @@ function carSwitchVehicle(which) {
     if (heroImg) { heroImg.src = './images/hero-truck.jpg'; heroImg.alt = 'Ford F-250 Super Duty'; heroImg.style.display = ''; }
     var firstFord = document.querySelector('#car-ford-tabs .car-tab');
     if (firstFord) { firstFord.classList.add('active'); }
-    var fordTab = document.getElementById('tab-ford-status');
+    var fordTab = document.getElementById('tab-ford-specs');   // nothing on the truck reports, so it opens on what there is to read
     if (fordTab) fordTab.classList.add('active');
   }
 }
@@ -11781,7 +11798,7 @@ function carTab(id, btn) {
   var el = document.getElementById('tab-' + id);
   if (el) el.classList.add('active');
   if (btn) btn.classList.add('active');
-  tabIntoView(btn);
+  tabIntoView(btn); tabToTop(btn, el);
 }
 
 // One small log for both vehicles (12-22). The four LOG buttons only opened a "coming soon" note.
@@ -11818,6 +11835,13 @@ function vlogDelete(k, n){
   var all = vlogAll(); (all[k] || []).splice(n, 1);
   safeSetItem('hcc_vehicle_log', JSON.stringify(all)); vlogRender();
 }
+// What was never logged is one line that opens, not a page of the same two words.
+function vlogFold(c){
+  var li = document.getElementById(c.rows[Object.keys(c.rows)[0]]).closest('li'), ul = li.parentElement, n = ul.querySelectorAll('.vl-none').length, b = ul.nextElementSibling;
+  if (!b || !b.classList.contains('vl-more')) { b = document.createElement('button'); b.type = 'button'; b.className = 'vl-more'; b.onclick = function(){ ul.classList.toggle('vl-open'); vlogFold(c); }; ul.after(b); }
+  var open = ul.classList.contains('vl-open'), all = ul.children.length; b.hidden = !n; b.setAttribute('aria-expanded', open);
+  b.textContent = open ? 'Hide what is not logged' : n === all ? 'Nothing logged yet. Show the ' + n + ' items' : n + ' not logged yet. Show them';
+}
 function vlogRender(){
   var all = vlogAll();
   Object.keys(VLOG).forEach(function(k){
@@ -11828,7 +11852,9 @@ function vlogRender(){
       if (k === 'merc') { var li = el.closest('li'); li.style.display = e ? '' : 'none'; if (e) li.removeAttribute('data-nosource'); else li.setAttribute('data-nosource', '1'); }
       el.textContent = e ? day(e.d) + (e.mi ? ' \u00b7 ' + Number(e.mi).toLocaleString() + ' mi' : '') : (k === 'merc' ? '--' : 'Not logged');
       el.style.color = e ? '' : 'var(--muted)';
+      if (k !== 'merc') el.closest('li').classList.toggle('vl-none', !e);
     });
+    if (k !== 'merc' && Object.keys(c.rows).length) vlogFold(c);
     if (box) box.innerHTML = L.length ? L.map(function(e, n){
       return '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:12.5px;line-height:1.5;color:var(--text)"><span><b>' + escHtml(e.i) + '</b> &middot; ' + day(e.d)
         + (e.mi ? ' &middot; ' + Number(e.mi).toLocaleString() + ' mi' : '') + (e.gal ? ' &middot; ' + escHtml(e.gal) + ' gal' : '') + (e.c ? ' &middot; $' + Number(e.c).toFixed(2) : '')
@@ -12033,7 +12059,7 @@ function loadCar() {
       carAge('carLock', lock);
       var heroLock = document.getElementById('carHeroLockState');
       if (heroLock) {
-        heroLock.innerHTML = (locked ? '🔒 Locked' : '🔓 Unlocked');
+        var lt = carTs(lock); heroLock.innerHTML = (locked ? '🔒 Locked' : '🔓 Unlocked') + (lt === null || carNoData(lock) ? '' : '<small>as of ' + escHtml(carWhen(lt)) + '</small>');
       }
     }
 
@@ -14575,7 +14601,7 @@ function loadGuardian(){
       var leakBatt = states.filter(function(s){ return /^binary_sensor\..*leak.*_battery_really_low$/.test(s.entity_id) && s.state === 'on'; });
       var nmOf = function(s){ return String((s.attributes && s.attributes.friendly_name) || s.entity_id).replace(/\s+(Moisture|Battery Really Low)$/i, ''); };
       if (moistNr.length) { grdSet('grd-water', moistNr.length + ' LEAK SENSOR' + (moistNr.length > 1 ? 'S' : '') + ' NOT REPORTING', 'hs-warn'); warnReasons.push('Leak sensor not reporting: ' + moistNr.map(nmOf).join(', ')); }
-      else if (leakBatt.length) { grdSet('grd-water', 'BATTERY: ' + leakBatt.map(nmOf).join(', '), 'hs-warn'); warnReasons.push('Leak sensor battery dying: ' + leakBatt.map(nmOf).join(', ')); }
+      else if (leakBatt.length) { grdSet('grd-water', 'BATTERY LOW: ' + leakBatt.map(nmOf).join(', '), 'hs-warn'); warnReasons.push(leakBatt.map(nmOf).join(', ') + ': battery low, change it'); }
       else if (moist.length || hasSensor('water_meter')) grdSet('grd-water', 'NORMAL', 'hs-ok');
       else grdSet('grd-water', 'Sensor pending', 'hs-dim');
     }
@@ -15273,7 +15299,7 @@ function loadStudio(){
           + '<button class="btn-full ' + (on ? 'btn-gray' : 'btn-green') + '" style="width:auto;min-height:40px;padding:8px 12px;font-size:11px" onclick="studioToggle(\'' + s.entity_id + '\',this)">'
           + (on ? 'TURN OFF' : 'TURN ON') + '</button></div>';
       }).join('');
-      if (pn) pn.textContent = 'The garage door relay is left out on purpose: a toggle here would move the door.';
+      if (pn) pn.textContent = 'The garage door is not in this list, so nobody opens it by mistake.';
       if (pCard) pCard.style.display = '';
     } else {
       if (pCard) pCard.style.display = 'none';

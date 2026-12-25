@@ -164,6 +164,16 @@ const go = (pg, id) => read(pg, (i) => hccSection(i, document.getElementById('sn
     });
     must('YARD/HISTORY: Edit, Delete and the purchase X are at least 40 px', hb.length === 3 && hb.every((x) => x[1] >= 40 && x[2] >= 40), hb);
 
+    // 2026-12-24 (v190): a tapped tab changed nothing a phone could see: photo and buttons filled three quarters of the screen.
+    for (const [sec, sel, body] of [['yard', '.tabcat-services', '#tab-services'], ['car', '#car-ford-tabs .car-tab:nth-child(2)', '#tab-ford-maint']]) {
+      await go(a.pg, sec); if (sec === 'car') await a.pg.evaluate(() => carSwitchVehicle('ford'));
+      await a.pg.evaluate(() => scrollTo(0, 0)); await a.pg.locator(sel).click(); await a.pg.waitForTimeout(1200);
+      const top = await a.pg.evaluate((q) => Math.round(document.querySelector(q).getBoundingClientRect().top), body);
+      must(sec.toUpperCase() + ': a tapped tab brings its words to the top of the phone', top >= 0 && top < 120, top);
+    }
+    const fold = await a.pg.evaluate(() => { const li = document.getElementById('fordSvcOil').closest('li'), b = li.parentElement.nextElementSibling, see = () => li.getClientRects().length > 0; const o = [see(), b.textContent]; b.click(); o.push(see(), b.textContent); return o; });
+    must('F-250: items never logged are one line that opens', fold[0] === false && /Nothing logged yet/.test(fold[1]) && fold[2] === true && /Hide/.test(fold[3]), fold);
+
     must('nothing was sent to the house', a.writes.length === 0, a.writes);
     must('no page errors', a.errs.length === 0, a.errs);
     await a.close();

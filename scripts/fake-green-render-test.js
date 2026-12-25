@@ -131,7 +131,7 @@ async function run(browser, states) {
     must('DEAD studio banner: an unavailable studio entity is not counted as reporting', /not reporting/.test(d.studio) && !/Garage online/.test(d.studio), d.studio);
 
     const g = await run(browser, base({ dead: false, lowBatt: true }));
-    must('LOWBATT water chip: says BATTERY: Guest Bath Leak, not NORMAL', /BATTERY: Guest Bath Leak/.test(g.water) && !/NORMAL/.test(g.water), g.water);
+    must('LOWBATT water chip: says BATTERY LOW: Guest Bath Leak, not NORMAL', /BATTERY LOW: Guest Bath Leak/.test(g.water) && !/NORMAL/.test(g.water), g.water);
     must('LOWBATT doors hero: ALL CLOSED (never SECURE)', /ALL CLOSED/.test(g.doors) && !/SECURE/.test(g.doors), g.doors);
     must('LOWBATT night check: "All closed (locks not monitored)", never "All secure" (no house locks exist)',
       /All closed \(locks not monitored\)/.test(g.body) && /door locks are not monitored/.test(g.body) && !/All secure/.test(g.body), nc(g.body));
