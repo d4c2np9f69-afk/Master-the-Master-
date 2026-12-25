@@ -144,9 +144,9 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
     must('water under the sink: the kitchen turns blue and says water', String(a.wet) === '32' && /water/.test(a.chips.kitchen), a);
     must('water is the first line of the headline', /^kitchen sink.*water/i.test(a.lines[0] || ''), a.lines);
     await say(pg, { 'binary_sensor.kitchen_sink_leak_water_leak': 'off', 'binary_sensor.guest_bath_leak_battery_low': 'on' }); a = await look(pg);
-    must('low battery in the guest bath: named, "change it", room needs you', a.lines.some((l) => /guest bath.*battery low, change it/i.test(l)) && /look here/.test(a.chips.gbath) && !a.wet.length, a);
+    must('low battery in the guest bath: named, "change it", room needs you', a.lines.some((l) => /guest bath leak sensor.*battery low, change it/i.test(l)) && /look here/.test(a.chips.gbath) && !a.wet.length, a);
     await say(pg, { 'binary_sensor.guest_bath_leak_battery_low': 'off', 'binary_sensor.kitchen_sink_leak_battery_really_low': 'on' }); a = await look(pg);
-    must('a battery low for seven days is named too, although the sensor itself says it is fine', a.lines.some((l) => /sink.*battery low, change it/i.test(l)) && /look here/.test(a.chips.kitchen), a);
+    must('a battery low for seven days is named too, although the sensor itself says it is fine', a.lines.some((l) => /kitchen sink leak sensor.*battery low, change it/i.test(l)) && /look here/.test(a.chips.kitchen), a);
     { const w = await pg.evaluate(() => { window.hccHouse.open('garage'); return [...document.querySelectorAll('.h3-go')].filter((e) => e.getClientRects().length).length; }); must('a room open on the phone: the yellow lines give way to the house', w === 0, w); await pg.evaluate(() => window.hccHouse.open(null)); await settle(pg); }
     await say(pg, { 'binary_sensor.kitchen_sink_leak_battery_really_low': 'off', 'binary_sensor.guest_bath_leak_water_leak': 'unavailable' }); a = await look(pg);
     must('a leak sensor that does not answer never reads "dry"', !/dry/.test(a.chips.gbath) && a.lines.some((l) => /guest bath.*not answering/i.test(l)), a);
@@ -256,7 +256,7 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
       await pg.locator('.h3-back').click(); await settle(pg); const u = await pg.evaluate(() => [window.hccHouse.state().look, document.querySelectorAll('.h3-go').length]); must('Show brings them back', u[0] === '' && u[1] > 0, u); }
     // The sensor reads 75% now but fell to 30% within the week: both numbers, or it looks like a mistake.
     await say(pg, { 'sensor.kitchen_sink_leak_battery': '75', 'binary_sensor.kitchen_sink_leak_battery_really_low': ['on', { lowest_7d: 30, now: 75 }] }); await only('batteries'); a = await look(pg);
-    must('batteries: 75% now and 30% this week are both said', /^Lowest battery: .*sink.*, 75% now, but it fell to 30% this week\. Change one in: kitchen/i.test(await run1()) && /change one, fell to 30%/.test(a.chips.kitchen), [await run1(), a.chips.kitchen]);
+    must('batteries: 75% now and 30% this week are both said', /^Lowest battery: kitchen sink leak sensor, 75% now, but it fell to 30% this week\. Change one in: kitchen/i.test(await run1()) && /change one, fell to 30%/.test(a.chips.kitchen), [await run1(), a.chips.kitchen]);
     await only(''); a = await look(pg); must('and in the line on top', a.lines.some((l) => /sink.*battery low, change it, fell to 30% this week/i.test(l)), a.lines);
     await only('doors'); await say(pg, { 'binary_sensor.front_door_contact': 'off', 'binary_sensor.back_deck_door_contact': 'off' }); must('every door shut: it says so', (await run1()) === 'Every door is closed.', await run1());
     await only('lamps'); await say(pg, { 'light.livingroom_cans': 'off', 'light.bedroom_cans': 'off' }); must('no lamp on: it says so', (await run1()) === 'No lamp is on.', await run1());

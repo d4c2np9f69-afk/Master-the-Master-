@@ -9855,13 +9855,19 @@ setInterval(loadAlerts, 5*60*1000);
       });
   };
 
-  // Preload the aerial property map for GPS overlay
-  (function(){
-    var img=new Image();
-    img.onload=function(){ window._platMapImg=img; if(window._lastTrack) drawYardMap(window._lastTrack); };
-    img.onerror=function(){ window._platMapImg=null; };
-    img.src='./images/yard-aerial.jpg';
-  })();
+  // The stand-in photo for when the satellite pictures are switched off or do not come. It used to be fetched each time the
+  // app opened (331 KB, the largest picture on the line while a phone waits for the rest). Now only on YARD, and only when needed.
+  function _platPhoto(){
+    if(window._platMapImg||_platPhoto.asked||!document.body.classList.contains('yard-on')) return;
+    _platPhoto.asked=true;
+    setTimeout(function(){
+      if(window._yardSat){ _platPhoto.asked=false; return; }   // the satellite pictures came after all
+      var img=new Image();
+      img.onload=function(){ window._platMapImg=img; if(window._lastTrack) drawYardMap(window._lastTrack); };
+      img.onerror=function(){ window._platMapImg=null; _platPhoto.asked=false; };
+      img.src='./images/yard-aerial.jpg';
+    },_satelliteEnabled()?2500:0);
+  }
 
   // \u2500\u2500 MAP CALIBRATION \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
   // The OLD 2-tap "Pin Track to Photo" calibration is gone — it was structurally
@@ -10479,8 +10485,9 @@ setInterval(loadAlerts, 5*60*1000);
     }
 
     // Fallback: the bundled decorative photo, letterboxed, with the manual align pad.
-    var photo=full;
+    var photo=full; window._yardSat=usedSatellite;
     if(!usedSatellite){
+      _platPhoto();
       if(window._platMapImg){
         var img=window._platMapImg;
         var iw=img.naturalWidth, ih=img.naturalHeight;
@@ -10817,6 +10824,7 @@ setInterval(loadAlerts, 5*60*1000);
     c.width=w; c.height=h;
     ctx.clearRect(0,0,w,h);
     // Aerial background
+    _platPhoto();
     if(window._platMapImg){
       var img=window._platMapImg;
       var iw=img.naturalWidth, ih=img.naturalHeight;
@@ -14614,7 +14622,8 @@ function loadGuardian(){
       var leakBatt = states.filter(function(s){ return /^binary_sensor\..*leak.*_battery_really_low$/.test(s.entity_id) && s.state === 'on'; });
       var nmOf = function(s){ return String((s.attributes && s.attributes.friendly_name) || s.entity_id).replace(/\s+(Moisture|Battery Really Low)$/i, ''); };
       if (moistNr.length) { grdSet('grd-water', moistNr.length + ' LEAK SENSOR' + (moistNr.length > 1 ? 'S' : '') + ' NOT REPORTING', 'hs-warn'); warnReasons.push('Leak sensor not reporting: ' + moistNr.map(nmOf).join(', ')); }
-      else if (leakBatt.length) { grdSet('grd-water', 'BATTERY LOW: ' + leakBatt.map(nmOf).join(', '), 'hs-warn'); warnReasons.push(leakBatt.map(nmOf).join(', ') + ': battery low, change it'); }
+      else if (leakBatt.length) { var lb = leakBatt.map(nmOf).join(', '); lb = lb.charAt(0) + lb.slice(1).toLowerCase() + ' sensor' + (leakBatt.length > 1 ? 's' : '');   // "Kitchen Sink Leak: battery low" read like water at the sink
+        grdSet('grd-water', lb + ': battery low', 'hs-warn'); warnReasons.push(lb + ': battery low, change it'); }
       else if (moist.length || hasSensor('water_meter')) grdSet('grd-water', 'NORMAL', 'hs-ok');
       else grdSet('grd-water', 'Sensor pending', 'hs-dim');
     }

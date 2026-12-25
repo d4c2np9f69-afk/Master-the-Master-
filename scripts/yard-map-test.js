@@ -56,11 +56,11 @@ const hoursBody = (history) => JSON.stringify({
 const MOW_14 = { date: '2026-11-03T20:48:30.000Z', hours_end: 7.5, track: walk(8) };
 const MOW_15 = { date: '2026-11-04T20:48:30.000Z', hours_end: 8, mow_ids: [5], track_pts: 300, track_want: 300, track: walk(100) };
 
-async function open(browser, { history, tracks, width = 1024, dsf = 1 }) {
+async function open(browser, { history, tracks, width = 1024, dsf = 1, noTiles = false }) {
   const ctx = await browser.newContext({ viewport: { width, height: 1000 }, serviceWorkers: 'block', deviceScaleFactor: dsf });
   const page = await ctx.newPage();
   const errors = [];
-  const hits = { hours: 0, track: 0 };
+  const hits = { hours: 0, track: 0, photo: 0, photoEarly: 0 };
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
     window.__rect = 0; window.__arc = 0;
@@ -71,6 +71,8 @@ async function open(browser, { history, tracks, width = 1024, dsf = 1 }) {
   });
   await page.route('**/*', (rt) => {
     const u = rt.request().url();
+    if (u.includes('yard-aerial')) hits.photo++;
+    if (noTiles && /arcgis|nationalmap|usgs/i.test(u)) return rt.abort();
     if (u.includes('/api/hours')) {
       let body = hoursBody(history);
       if (u.includes('coverage=1')) body = COV;
@@ -90,6 +92,7 @@ async function open(browser, { history, tracks, width = 1024, dsf = 1 }) {
   const firstTrack = page.waitForResponse(isTrack, { timeout: 20000 }).catch(() => null);
   await page.goto(ORIGIN + '/');
   await page.waitForTimeout(800);
+  hits.photoEarly = hits.photo;
   await page.evaluate(() => {
     const s = document.getElementById('splashScreen'); if (s) s.style.display = 'none';
     document.getElementById('snav-yard').click();
@@ -194,6 +197,24 @@ async function open(browser, { history, tracks, width = 1024, dsf = 1 }) {
       const sp = await p.state();
       check('a phone keeps its 320 px height', sp.ch === 320, sp.ch);
       await p.ctx.close();
+    }
+
+    // 2026-12-25: the stand-in photo (331 KB) was fetched each time the app opened, on every page, and held up the 3D house
+    // on a slow phone. It is only for the YARD page, and only when no satellite picture comes.
+    console.log('\n-- the stand-in photo --');
+    {
+      const a = await open(browser, { history: [MOW_14] });
+      await a.page.waitForTimeout(2500);
+      check('opening the app does not fetch it', a.hits.photoEarly === 0, JSON.stringify(a.hits));
+      check('nor does YARD, with satellite pictures on the map', a.hits.photo === 0 && (await a.page.evaluate(() => window._yardSat)) === true, JSON.stringify(a.hits));
+      await a.page.evaluate(() => toggleSatellite());
+      const got = await a.page.waitForFunction(() => window._platMapImg && window._yardSat === false, { timeout: 6000 }).then(() => true, () => false);
+      check('satellite switched off: the photo is fetched once and used', got && a.hits.photo === 1, JSON.stringify(a.hits));
+      await a.ctx.close();
+      const b = await open(browser, { history: [MOW_14], noTiles: true });
+      const came = await b.page.waitForFunction(() => window._platMapImg, { timeout: 9000 }).then(() => true, () => false);
+      check('no satellite picture arrives: the photo steps in', came && b.hits.photo === 1, JSON.stringify(b.hits));
+      await b.ctx.close();
     }
 
     console.log('\n-- what a gap between two points may claim --');

@@ -595,7 +595,7 @@
     if (yaw == null) { yaw = Math.PI + (W < H * .8 ? 1.34 : W >= 1200 ? .3 : .5); if (W < H * .8) pitch = .98; else if (W >= 1200) pitch = .8; }
     const fly = !view && !flown && !still() && S(), to = fit({ yaw: yaw + off, pitch }, pick), want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim; if (fly) flown = t0 + 1900; if (!view || pick || look) speak();
     const from = view || (fly ? Object.assign({}, to, { dist: to.dist * 1.75, pitch: Math.min(1.45, to.pitch + .4), yaw: to.yaw - .75 }) : to), len = still() || (!view && !fly) ? 0 : Math.max(ms, (flown || 0) - t0); gliding = len > 0;
-    (function step() { if (me !== anim) return; const t = len ? Math.min(1, (performance.now() - t0) / len) : 1, e = t * t * (3 - 2 * t); view = {}; Object.keys(to).forEach((q) => { view[q] = from[q] + (to[q] - from[q]) * e; }); Object.keys(want).forEach((q) => { swing[q] = was[q] + (want[q] - was[q]) * e; }); draw(); if (len) pace(45); if (t < 1) requestAnimationFrame(step); else gliding = false; })();
+    (function step() { if (me !== anim) return; const t = len ? Math.min(1, (performance.now() - t0) / len) : 1, e = t * t * (3 - 2 * t); view = {}; Object.keys(to).forEach((q) => { view[q] = from[q] + (to[q] - from[q]) * e; }); Object.keys(want).forEach((q) => { swing[q] = was[q] + (want[q] - was[q]) * e; }); draw(); if (len) pace(70); if (t < 1) requestAnimationFrame(step); else gliding = false; })();
   }
 
   /* ---------- 6b. One thing at a time: lamps, doors, water, heat or batteries, room by room ----------
@@ -622,7 +622,7 @@
     if (look === 'doors') return (of('open').length ? 'Open: ' + and(of('open')) + '.' : mute.length ? 'No door seen open.' : 'Every door is closed.') + tail;
     if (look === 'water') { const f = st('sensor.water_flow'), g = f ? parseFloat(f.state) : NaN; return (of('alarm').length ? 'Water on the floor: ' + and(of('alarm')) + '. ' : of('fine').length ? 'Nothing leaking where we have a sensor. ' : '') + (isFinite(g) ? 'The water meter reports once an hour.' : 'The water meter does not answer.') + tail; }
     if (look === 'heat') { const c = st('climate.hcc_thermostat'), a = (c && c.attributes) || {}; return dead(c) ? 'The thermostat is not answering.' : (c.state === 'off' ? 'Heating and cooling off.' : (c.state === 'cool' ? 'Cooling' : 'Heat') + ' set to ' + Math.round(a.temperature) + '°, ' + (/^(heating|cooling)$/.test(a.hvac_action) ? 'running now.' : 'resting.')); }
-    const all = ORDER.reduce((l, id) => l.concat(cell(id)), []).filter((q) => q.pct != null).sort((a, b) => (a.fell == null ? a.pct : a.fell) - (b.fell == null ? b.pct : b.fell)); return (all.length ? 'Lowest battery: ' + short(P.devices.find((d) => d.n === all[0].n)) + ', ' + all[0].pct + '%' + (all[0].fell == null ? '' : ' now, but it fell to ' + all[0].fell + '% this week') + '.' : 'No battery answers.') + (of('warn').length ? ' Change one in: ' + and(of('warn')) + '.' : '') + tail;
+    const all = ORDER.reduce((l, id) => l.concat(cell(id)), []).filter((q) => q.pct != null).sort((a, b) => (a.fell == null ? a.pct : a.fell) - (b.fell == null ? b.pct : b.fell)); return (all.length ? 'Lowest battery: ' + full(P.devices.find((d) => d.n === all[0].n)) + ', ' + all[0].pct + '%' + (all[0].fell == null ? '' : ' now, but it fell to ' + all[0].fell + '% this week') + '.' : 'No battery answers.') + (of('warn').length ? ' Change one in: ' + and(of('warn')) + '.' : '') + tail;
   }
 
   /* ---------- 7. Words: the headline, the names on the rooms, the list ---------- */
@@ -640,6 +640,7 @@
   function showOnly(l) { look = LOOKS.some((q) => q[0] === l) ? l : ''; lookBtn.forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === look ? 'true' : 'false')); drawn = ''; if (W) update(); }
   const BAD = { warn: 1, down: 1, alarm: 1 }, COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
   const short = (d) => d.name.replace(/\s*[·(+].*$/, '').replace(/ (leak sensor|contact)$/i, '');
+  const full = (d) => d.name.replace(/\s*[·(+].*$/, '');   // where the room alone could be read as the trouble: "Kitchen sink leak sensor, battery low"
   const why = (r) => (BAD[r.lvl] && r.lines.find((l) => /LOW|unavailable|not found|WATER|SMOKE|MONOXIDE|No new|Last meter|DISCONNECTED|NOT ANSWERING|down|never|unknown|FAULT|FAIL|offline/i.test(l))) || r.lines[0] || '';
   function plain(d, r) {   // the plan's own line about a device, in everyday words
     let w = why(r).replace(/\s*\([^)]*\)/g, '').replace(/^.* - (unavailable|not found)/, '$1'); const a = (st(CANS[d.n]) || {}).attributes;
@@ -670,7 +671,7 @@
     const loud = n.filter((d) => res(d.n).lvl === 'alarm');   // one thing at a time: only an alarm keeps its line, the rest is one tap away
     sub.textContent = (COUNT[n.length] || n.length) + (n.length === 1 ? ' thing to look at' : ' things to look at') + (look ? '.' : ':');
     if (look && loud.length < n.length) { const b = make('button', 'h3-back', sub, 'Show'); b.type = 'button'; b.onclick = () => showOnly(''); }
-    (look ? loud : n).sort((a, b) => (res(b.n).lvl === 'alarm') - (res(a.n).lvl === 'alarm')).slice(0, 4).forEach((d) => { const b = make('button', 'h3-go lv-' + res(d.n).lvl, head, short(d)); make('span', '', b, ', ' + plain(d, res(d.n))); b.type = 'button'; b.onclick = () => openRoom(PUT[d.n] || placeAt(d.x, d.y)); });
+    (look ? loud : n).sort((a, b) => (res(b.n).lvl === 'alarm') - (res(a.n).lvl === 'alarm')).slice(0, 4).forEach((d) => { const b = make('button', 'h3-go lv-' + res(d.n).lvl, head, full(d)); make('span', '', b, ', ' + plain(d, res(d.n))); b.type = 'button'; b.onclick = () => openRoom(PUT[d.n] || placeAt(d.x, d.y)); });
     if (!look && n.length > 4) make('span', 'h3-more', head, (n.length - 4) + ' more');
     if (!look && n.length > 1) { const b = make('button', 'h3-fold', head, unfolded ? 'Hide them' : sub.textContent.replace(':', '')); b.type = 'button'; b.setAttribute('aria-expanded', String(unfolded)); b.onclick = () => { unfolded = !unfolded; sayHead(); drawn = ''; if (W) update(); }; head.insertBefore(b, sub); }   // a phone: one line, so the house keeps its room
   }
