@@ -500,7 +500,7 @@
     const run = look ? sayLook() : running(); if (run) head.insertBefore(make('p', 'h3-run', head, run), sub);
     if (!n.length) { sub.textContent = 'Everything that reports is answering.'; return; }
     const loud = n.filter((d) => res(d.n).lvl === 'alarm');   // one thing at a time: only an alarm keeps its line, the rest is one tap away
-    sub.textContent = (COUNT[n.length] || n.length) + (n.length === 1 ? ' thing needs you' : ' things need you') + (look ? '.' : ':');
+    sub.textContent = (COUNT[n.length] || n.length) + (n.length === 1 ? ' thing to look at' : ' things to look at') + (look ? '.' : ':');
     if (look && loud.length < n.length) { const b = make('button', 'h3-back', sub, 'Show'); b.type = 'button'; b.onclick = () => showOnly(''); }
     (look ? loud : n).sort((a, b) => (res(b.n).lvl === 'alarm') - (res(a.n).lvl === 'alarm')).slice(0, 4).forEach((d) => { const b = make('button', 'h3-go lv-' + res(d.n).lvl, head, short(d) + ', ' + plain(d, res(d.n))); b.type = 'button'; b.onclick = () => openRoom(PUT[d.n] || placeAt(d.x, d.y)); });
     if (!look && n.length > 4) make('span', 'h3-more', head, (n.length - 4) + ' more');
@@ -509,7 +509,7 @@
     const r = inPlace(id).map((x) => [x, res(x.n)]).filter((x) => x[1]), alarm = r.find((x) => x[1].lvl === 'alarm'), door = { foyer: 'front', living: 'deck', garage: 'man' }[id], big = id === 'garage' ? garageNow() : 0;
     if (alarm) return { rank: 5, cls: 'alarm', say: alarm[0].cat === 'LEA' ? 'water' : 'alarm' };
     if (look) return seen(id) || { rank: -1, cls: 'none', say: '' };
-    if (r.some((x) => BAD[x[1].lvl])) return { rank: 4, cls: 'warn', say: 'needs you' };
+    if (r.some((x) => BAD[x[1].lvl])) return { rank: 4, cls: 'warn', say: 'look here' };
     if (big || (door && doorNow(door))) return { rank: 3, cls: 'open', say: big === .5 ? 'door moving' : 'door open' };
     if (r.some((x) => isOn(CANS[x[0].n]) || isOn(LAMPS[x[0].n]))) return { rank: 2, cls: 'lit', say: 'lamp on' };
     return r.some((x) => x[0].cat === 'LEA' && x[1].lvl === 'ok') ? { rank: 1, cls: '', say: 'dry' } : { rank: 0, cls: '', say: '' };

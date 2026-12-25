@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // long-pages-test.js - you can get to a card without scrolling past everything else (2026-12-23).
 //
-// 301 GUARDIAN is about eleven phone screens long, and PARTS and HISTORY were nine. Tested as a person uses it,
+// 301 GUARDIAN was about eleven phone screens long, and PARTS and HISTORY were nine. Tested as a person uses it,
 // with real taps, on a phone, an iPad and the TV:
-//   the nine cells on the house photo   each one lands on its card, title in view
-//   the row of jump buttons             the same; a button is there only while its card is
+//   the nine cells on the house photo   each one brings its card, title in view: on a phone in the sheet, else down the page
+//   the row of jump buttons             iPad and TV: the same; a button is there only while its card is
 //   slow answers                        cards further up that open late do not push the card away
+//   (the phone's rows, its tabs and its sheet have their own test: front-door-test.js)
 //   Top                                 comes after two screens, goes to the top, is not on the map or the inventory
 //   HISTORY and PARTS                   ten first, "Show all" shows all, the find box and paper reach everything
 //   nothing sideways, no page errors, and the hail tooltip goes away with its value
@@ -91,18 +92,25 @@ const landed = (pg, id) => pg.evaluate((id) => {
   const ok = r.height > 0 && r.top >= bar && r.bottom <= innerHeight && !!hit && card.contains(hit) && (top < bar + 40 || end);
   return { ok, id, top, title: [Math.round(r.top), Math.round(r.bottom)], bar: Math.round(bar), end };
 }, id);
+// On a phone the card comes up in the sheet. Is it that card, with its title on the screen and nothing on top of it? Then close it.
+const inSheet = async (pg, id) => {
+  const l = await pg.evaluate((id) => { const b = document.getElementById('sheetBody'), card = document.getElementById(id); if (!b || !card || !b.contains(card)) return { ok: false, id, why: 'not in the sheet' };
+    const title = card.querySelector('.card-title,.util-head') || card, r = title.getBoundingClientRect(), hit = document.elementFromPoint(r.left + 24, r.top + r.height / 2);
+    return { ok: r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && !!hit && card.contains(hit), id, title: [Math.round(r.top), Math.round(r.bottom)] }; }, id);
+  await pg.keyboard.press('Escape'); return l;
+};
 const tap = async (pg, el) => { if (!el) return false; await el.click(); await still(pg); return true; };
 
 (async () => {
   const browser = await chromium.launch();
   try {
     for (const scr of SCREENS) {
-      const [name, width, height] = scr, at = name + ' ' + width;
+      const [name, width, height] = scr, at = name + ' ' + width, phone = width < 768, arrived = phone ? inSheet : landed;
       console.log('\n' + at);
 
       // ---- 301 GUARDIAN, everything answered
       let { ctx, pg, errs, api } = await open(browser, scr);
-      await pg.waitForFunction(() => ['smokeCard', 'doorsCard', 'garageCard', 'vacuumCard', 'clockCard'].every((i) => document.getElementById(i).offsetParent), null, { timeout: 15000 });
+      await pg.waitForFunction(() => ['smokeCard', 'doorsCard', 'garageCard', 'vacuumCard', 'clockCard'].every((i) => document.getElementById(i).style.display !== 'none'), null, { timeout: 15000 });
       await pg.waitForTimeout(600);
       check(`${at}: nothing sideways on 301 GUARDIAN`, await sideways(pg) <= 0, await sideways(pg));
       if (SHOTS) { await pg.screenshot({ path: path.join(SHOTS, `long-${name}-home-top.png`) }); await pg.screenshot({ path: path.join(SHOTS, `long-${name}-home.png`), fullPage: true }); }
@@ -117,32 +125,35 @@ const tap = async (pg, el) => { if (!el) return false; await el.click(); await s
       check(`${at}: all nine cells are buttons, 44 px or more to tap`, small.length === 0, small);
       for (const [k, id] of Object.entries(CELLS)) {
         await toTop(pg);
-        const did = await tap(pg, await pg.$(`button:has(#grd-${k})`)), l = await landed(pg, id);
-        check(`${at}: the ${k} cell lands on ${id}`, did && l.ok, did ? l : 'the cell is not a button');
+        const did = await tap(pg, await pg.$(`button:has(#grd-${k})`)), l = await arrived(pg, id);
+        check(`${at}: the ${k} cell brings ${id}`, did && l.ok, did ? l : 'the cell is not a button');
       }
       await toTop(pg);
       const key = await pg.evaluate(() => { const b = document.getElementById('grd-hvac').closest('button'); if (b) b.focus(); return !!b && document.activeElement === b; });
       if (key) { await pg.keyboard.press('Enter'); await still(pg); }
-      check(`${at}: Enter on a cell works like a tap`, key && (await landed(pg, 'tstatCard')).ok);
+      check(`${at}: Enter on a cell works like a tap`, key && (await arrived(pg, 'tstatCard')).ok);
 
-      await toTop(pg);
-      const row = await pg.evaluate(() => { const r = document.getElementById('jumpRow'); if (!r) return { names: [] };
-        const b = [...r.querySelectorAll('button')].filter((x) => x.offsetParent), q = b.map((x) => x.getBoundingClientRect());
-        return { names: b.map((x) => x.textContent.trim()), lines: new Set(q.map((x) => Math.round(x.top))).size, right: Math.max(...q.map((x) => x.right)), low: Math.min(...q.map((x) => x.height)), slides: r.scrollWidth > r.clientWidth + 1,
-          order: [document.querySelector('.sec-nav'), r, document.querySelector('.dispatch-card')].map((e) => e.getBoundingClientRect().top) }; });
-      check(`${at}: the row has one button for each card, in order`, row.names.join() === Object.keys(JUMPS).join(), row.names);
-      check(`${at}: the row sits under the tabs and above the dispatch board, 44 px or taller`, row.low >= 44 && row.order[0] < row.order[1] && row.order[1] < row.order[2], row);
-      check(`${at}: ` + (width < 768 ? 'one line that slides' : 'every button is in view'), row.lines === 1 && (width < 768 ? row.slides : !row.slides && row.right <= width), row);
-      for (const [label, id] of Object.entries(JUMPS)) {
+      if (phone) check(`${at}: no jump row, the phone has its own rows`, await pg.evaluate(() => !document.getElementById('jumpRow').getClientRects().length && document.getElementById('fdRows').getClientRects().length === 1).catch(() => false));
+      else {
         await toTop(pg);
-        const did = await tap(pg, await pg.$(`#jumpRow button:text-is("${label}")`)), l = await landed(pg, id);
-        check(`${at}: ${label} lands on ${id}`, did && l.ok, did ? l : 'no such button');
-        if (SHOTS && did && label === 'Thermostat') await pg.screenshot({ path: path.join(SHOTS, `long-${name}-after-thermostat-tap.png`) });
-      }
+        const row = await pg.evaluate(() => { const r = document.getElementById('jumpRow'); if (!r) return { names: [] };
+          const b = [...r.querySelectorAll('button')].filter((x) => x.offsetParent), q = b.map((x) => x.getBoundingClientRect());
+          return { names: b.map((x) => x.textContent.trim()), lines: new Set(q.map((x) => Math.round(x.top))).size, right: Math.max(...q.map((x) => x.right)), low: Math.min(...q.map((x) => x.height)), slides: r.scrollWidth > r.clientWidth + 1,
+            order: [document.querySelector('.sec-nav'), r, document.querySelector('.dispatch-card')].map((e) => e.getBoundingClientRect().top) }; });
+        check(`${at}: the row has one button for each card, in order`, row.names.join() === Object.keys(JUMPS).join(), row.names);
+        check(`${at}: the row sits under the tabs and above the dispatch board, 44 px or taller`, row.low >= 44 && row.order[0] < row.order[1] && row.order[1] < row.order[2], row);
+        check(`${at}: every button is in view`, row.lines === 1 && !row.slides && row.right <= width, row);
+        for (const [label, id] of Object.entries(JUMPS)) {
+          await toTop(pg);
+          const did = await tap(pg, await pg.$(`#jumpRow button:text-is("${label}")`)), l = await landed(pg, id);
+          check(`${at}: ${label} lands on ${id}`, did && l.ok, did ? l : 'no such button');
+          if (SHOTS && did && label === 'Thermostat') await pg.screenshot({ path: path.join(SHOTS, `long-${name}-after-thermostat-tap.png`) });
+        }
 
-      await toTop(pg); await tap(pg, await pg.$('#jumpRow button:text-is("Lights")'));
-      await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(700);   // what a tap on the iPhone's clock does: no touch, no key, only a scroll
-      check(`${at}: right after a jump, a tap on the iPhone's clock still goes to the top`, row.names.length > 0 && await pg.evaluate(() => scrollY) === 0, await pg.evaluate(() => scrollY));
+        await toTop(pg); await tap(pg, await pg.$('#jumpRow button:text-is("Lights")'));
+        await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(700);   // what a tap on the iPhone's clock does: no touch, no key, only a scroll
+        check(`${at}: right after a jump, a tap on the iPhone's clock still goes to the top`, row.names.length > 0 && await pg.evaluate(() => scrollY) === 0, await pg.evaluate(() => scrollY));
+      }
 
       // ---- Top
       const topBtn = () => pg.evaluate(() => { const b = document.getElementById('topBtn'); if (!b || !b.offsetParent && !b.getClientRects().length) return null; const r = b.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
@@ -228,14 +239,22 @@ const tap = async (pg, el) => { if (!el) return false; await el.click(); await s
       // ---- not logged in: no button without a card, and no cell that does nothing
       ({ ctx, pg, errs } = await open(browser, scr, { login: false }));
       await pg.waitForTimeout(1200);
-      const names = await pg.evaluate(() => [...document.querySelectorAll('#jumpRow button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()));
-      check(`${at}: not logged in, only the cards that show have a button`, names.length > 0 && names.join() === Object.keys(JUMPS).filter((n) => !NEEDS_HOUSE.includes(n)).join(), names);
+      const names = await pg.evaluate((q) => [...document.querySelectorAll(q)].filter((b) => b.offsetParent).map((b) => (b.querySelector('.fd-row-name') || b).textContent.trim()), phone ? '#fdRows button' : '#jumpRow button');
+      check(`${at}: not logged in, only the cards that show have a button`, names.length > 0 && (phone ? !names.some((n) => /Vacuum|clock/i.test(n)) : names.join() === Object.keys(JUMPS).filter((n) => !NEEDS_HOUSE.includes(n)).join()), names);
       const g = await tap(pg, await pg.$('button:has(#grd-garage)'));
-      check(`${at}: not logged in, the garage cell goes to Home Guardian`, g && (await landed(pg, 'guardianCard')).ok);
+      check(`${at}: not logged in, the garage cell goes to Home Guardian`, g && (await arrived(pg, 'guardianCard')).ok);
       await ctx.close();
 
       // ---- slow answers, on a browser that does not hold the place by itself
-      for (const label of ['Thermostat', 'Lights']) {
+      if (phone) {
+        ({ ctx, pg, errs } = await open(browser, scr, { wait: 3500, anchor: false }));
+        await pg.waitForTimeout(500);
+        const did = await tap(pg, await pg.$('button:has(#grd-hvac)')), there = () => pg.evaluate(() => { const c = document.getElementById('tstatCard'); return !!c.closest('#sheetBody') && c.getBoundingClientRect().top > 0 && c.getBoundingClientRect().top < innerHeight; }).catch(() => false), first = await there();
+        await pg.waitForFunction(() => document.getElementById('smokeCard').style.display !== 'none' && document.getElementById('doorsCard').style.display !== 'none', null, { timeout: 20000 });
+        await pg.waitForTimeout(1500);
+        check(`${at}: slow answers leave the open card where it is`, did && first && await there());
+        await ctx.close();
+      } else for (const label of ['Thermostat', 'Lights']) {
         ({ ctx, pg, errs } = await open(browser, scr, { wait: 3500, anchor: false }));
         await pg.waitForTimeout(500);
         const place = () => pg.evaluate((id) => Math.round(document.getElementById(id).getBoundingClientRect().top + scrollY), JUMPS[label]);

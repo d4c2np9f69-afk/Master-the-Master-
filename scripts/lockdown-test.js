@@ -191,7 +191,7 @@ const as = (t) => ({ headers: { 'X-HCC-Ctrl': t } });
     for (const mode of ['cors', 'navigate']) { on.fetch({ request: { url: 'https://site.test' + address, mode }, respondWith: (p) => { reply = p; }, waitUntil() {} }); await reply; }
     await new Promise((d) => setTimeout(d, 5)); return put;
   };
-  check('(a picture of the app is kept on the device, so this check can see it)', (await kept('/images/hero-home-dusk.jpg')).length > 0);
+  check('(a picture of the app is kept on the device, so this check can see it)', (await kept('/images/hero-yard.jpg')).length > 0);
   o = [].concat(await kept(ask(n0)), await kept(MAP + '?embed=1'), await kept(MAP + 'plan-data.js?v=1')); check('no copy of a project file or of the house plan is left on the device', o.length === 0, some(o));
 
   console.log('\n-- the rest, with a store that holds only the login --');

@@ -101,11 +101,11 @@ async function newPage(browser, url, viewport) {
     check('pill says it is rotating', r0.pill, 'AUTO-ROTATING');
 
     // Watch it walk the whole loop, including the wrap back to home.
-    const order = ['weather', 'irrigation', 'yard', 'car', 'home'];   // #357 phase 2: guardian is inside home
+    const order = ['weather', 'irrigation', 'yard', 'car', 'year', 'home'];   // #357 phase 2: guardian is inside home; 'year' lies over the others
     // 2026-12-22: this used to look every 2.1 s at a page that changes every 2.0 s, so on a busy PC it looked at
     // the wrong moment and failed with nothing broken. Now the page writes down every change as it happens.
     const seen = await page.evaluate((n) => new Promise((done) => {
-      const now = () => { const s = document.querySelector('.hcc-section.active'); return s ? s.id.replace('section-', '') : '(none)'; };
+      const now = () => { const y = document.getElementById('year'); if (y && !y.hidden) return 'year'; const s = document.querySelector('.hcc-section.active'); return s ? s.id.replace('section-', '') : '(none)'; };
       const list = []; let last = now(); const t0 = Date.now();
       const iv = setInterval(() => {
         const s = now(); if (s !== last) { list.push(s); last = s; }

@@ -25,11 +25,7 @@ Mirror: `C:\Users\jeffl\iCloudDrive\HCC-Archive\SESSION_START.md`
 **~2 KB. It is the bill for not following these rules: 29.0 measured hours of error-fighting,
 128 incident-days, 14.9% of all commits, hardware Jeff bought that he did not need.**
 
-> ⚠️ **This line read `28.8` until 2026-09-19 — the exact superseded figure `CLAUDE.md` names and
-> warns about** (*"NOT 28.8 — that figure was superseded 2026-08-17; the 14 terms sum to exactly
-> 1,740 minutes"*). A stale number sat in the file every session is told to read FIRST, while the
-> correction sat in the file that auto-loads on every turn. **Cite `sections/22-cost-accounting.md`;
-> never retype these numbers from memory.**
+> Cite `sections/22-cost-accounting.md` for these numbers; never retype them from memory.
 
 It is deliberately the first thing in this file because the rules below read as bureaucracy until
 you have seen what skipping them actually cost him. **When an avoidable mistake costs time, add a
@@ -156,21 +152,15 @@ node scripts/run-all-gates.js --live --states=<f>   everything, nothing skipped
 .\windows-scripts\hooks\Test-ReadGate.ps1           the read gate still blocks
 ```
 
-🔴 **Why this replaced the hand-written list, 2026-09-16.** The list that used to sit here named
-**7 gates. There are 20.** On 2026-09-15 I ran my own chosen subset, reported **"13/13 green"**,
-and shipped a boot crash that left Guardian and the whole weather station blank. Jeff found it at
-02:27 the next morning. When the runner was written it immediately failed **4 gates nobody had
-run.** *A gate list kept in a session's head is not a list, and a subset you picked yourself is
-not a gate.*
+🔴 Never run a subset you picked yourself: on 2026-09-15 a "13/13 green" subset shipped a boot crash.
 
 `--states=<file>` is a live `/api/states` dump, needed by `doors-entity-test.js` and
 `garage-entity-test.js` — they assert against real entities and can prove nothing without one.
 Get it the way `ACCESS_MAP.md` §1 documents; every script in `HCC-Scripts/` already has the
 pattern. Without the flag the runner **skips them and says so** — a skip is not a pass.
 
-**Last full run: 2026-10-20 9:37 PM — `node scripts/run-all-gates.js` → 🟢 28/28 PASS, exit 0.** Earlier stamp that evening: 27/27 at 7:1x PM, plus all 5 skips run by hand and green off a live 642-entity dump.
 ⚠️ **A SKIP IS NOT A PASS** — run all 5 by hand every time; the how-to is a few lines below.
-⚠️ **`package-gate-test.js` goes RED the moment `docs/OPEN_ITEMS.md` is edited** — it compares the repo against `iCloudDrive\HCC-PROJECT`. Re-copy the paired file and it passes (711 files checked). That happened and was fixed this session.
+⚠️ **`package-gate-test.js` goes RED the moment `docs/OPEN_ITEMS.md` is edited** — it compares the repo against `iCloudDrive\HCC-PROJECT`. Re-copy the paired file and it passes (711 files checked).
 How to run the 5 the runner cannot: `sensor-liveness-test.js`, `doors-entity-test.js` and
 `garage-entity-test.js` take a states dump as a **POSITIONAL** argument — the runner's
 *"needs `--states=<file>`"* wording is WRONG, that flag is read as a filename and it skips
@@ -189,21 +179,8 @@ Why each gate exists: its own file header. Dated gate history moved to `docs/GAT
 
 ## 5. Open items — check status, don't assume
 
-🔴 **This section was STALE in four places until 2026-09-10. Corrected, and the lesson is the
-point: a doc that disagrees with reality makes the next session confidently wrong.**
-
-- **`docs/OPEN_ITEMS.md` is the list.** Its header carries the current verified triage — read that
-  part first, not the 3,100 lines below it.
-- ~~Orbit anti-siphon valve ordered, not yet installed~~ → **installed 2026-09-01.** What is open
-  now is #109's HOLD: observe irrigation pick back up against real water before changing a line.
-- ~~HA backup encryption key has no durable copy~~ → ✅ **OFF-MACHINE 2026-09-20 17:33**, at Jeff's
-  instruction (*"Save it to iCloud"*): the whole key ring mirrored to `iCloudDrive\HCC-Secrets-Vault\`,
-  31 files, `cmp`-verified, with a README. And the chain was PROVEN end to end the same hour — the key
-  decrypted `HCC-Beehive-Backup-2026-09-20.tar`, walking **2,778 members** of the 557.9 MB
-  `homeassistant.tar.gz`. ⚠️ **Still owed:** the key now sits in the SAME iCloud account as the backups
-  it opens, so a genuinely independent copy (Bitwarden, or printed in the safe) remains Jeff's call.
-- ~~Backyard PIR logs zero motion~~ → **it logs motion.** 2 events in 12 h measured 09-10. Sparse,
-  not blind (#7). The 26-hour "zero" reading came from a history window wider than 24 h, which
-  under-reports to zero — see `ACCESS_MAP.md` §1.
+- **`docs/OPEN_ITEMS.md` is the list**; each row says what it waits on. #109 (irrigation) is on HOLD: observe only.
 - **Garage camera** reports no temperature or WiFi — it is a **mains-powered Mini with no battery**;
   that is documented-normal, **not a fault.** Do not report it as one.
+
+Full text before the 12-24 trim: `iCloudDrive\HCC-Archive\SESSION_START_FULL_2026-12-24.md`.

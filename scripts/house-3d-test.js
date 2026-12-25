@@ -128,12 +128,12 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
       must(key + ' door open: ' + room + ' says so', /door open/.test(a.chips[room]), a.chips[room]);
       if (key === 'front') await shot(pg, 'phone-night-front-open');
       await say(pg, { [id]: 'unavailable' }); a = await look(pg);
-      must(key + ' door not answering: not drawn open, named, never called closed', a.swing[key] === 0 && a.lines.some((l) => /not answering/.test(l)) && /needs you/.test(a.chips[room]) && !/closed/i.test(a.lines.join()), a);
+      must(key + ' door not answering: not drawn open, named, never called closed', a.swing[key] === 0 && a.lines.some((l) => /not answering/.test(l)) && /look here/.test(a.chips[room]) && !/closed/i.test(a.lines.join()), a);
       await say(pg, { [id]: 'off' });
     }
     await say(pg, { 'cover.garage_door': 'open' }); a = await look(pg); must('garage door open: it is up, and the garage says so', a.swing.garage === 1 && /door open/.test(a.chips.garage), a); await shot(pg, 'phone-night-garage-open');
     await say(pg, { 'cover.garage_door': 'closing' }); a = await look(pg); must('garage door closing: half way, "door moving"', a.swing.garage === .5 && /door moving/.test(a.chips.garage), a);
-    await say(pg, { 'cover.garage_door': 'unavailable' }); a = await look(pg); must('garage door not answering: named, the garage needs you', a.lines.some((l) => /garage opener.*not answering/i.test(l)) && /needs you/.test(a.chips.garage), a);
+    await say(pg, { 'cover.garage_door': 'unavailable' }); a = await look(pg); must('garage door not answering: named, the garage needs you', a.lines.some((l) => /garage opener.*not answering/i.test(l)) && /look here/.test(a.chips.garage), a);
     await pg.evaluate(() => window.hccHouse.open('garage')); await settle(pg); a = await look(pg); must('garage door not answering: the list of the garage does not say closed for the opener', /Garage opener\s*\n?\s*not answering/i.test(a.list), a.list.slice(0, 300)); await pg.evaluate(() => window.hccHouse.open(null));
     await say(pg, { 'cover.garage_door': 'closed' }); a = await look(pg); must('garage door closed again', a.swing.garage === 0 && !a.lines.length, a);
 
@@ -142,9 +142,9 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
     must('water under the sink: the kitchen turns blue and says water', String(a.wet) === '32' && /water/.test(a.chips.kitchen), a);
     must('water is the first line of the headline', /^kitchen sink.*water/i.test(a.lines[0] || ''), a.lines);
     await say(pg, { 'binary_sensor.kitchen_sink_leak_water_leak': 'off', 'binary_sensor.guest_bath_leak_battery_low': 'on' }); a = await look(pg);
-    must('low battery in the guest bath: named, "change it", room needs you', a.lines.some((l) => /guest bath.*battery low, change it/i.test(l)) && /needs you/.test(a.chips.gbath) && !a.wet.length, a);
+    must('low battery in the guest bath: named, "change it", room needs you', a.lines.some((l) => /guest bath.*battery low, change it/i.test(l)) && /look here/.test(a.chips.gbath) && !a.wet.length, a);
     await say(pg, { 'binary_sensor.guest_bath_leak_battery_low': 'off', 'binary_sensor.kitchen_sink_leak_battery_really_low': 'on' }); a = await look(pg);
-    must('a battery low for seven days is named too, although the sensor itself says it is fine', a.lines.some((l) => /sink.*battery low, change it/i.test(l)) && /needs you/.test(a.chips.kitchen), a);
+    must('a battery low for seven days is named too, although the sensor itself says it is fine', a.lines.some((l) => /sink.*battery low, change it/i.test(l)) && /look here/.test(a.chips.kitchen), a);
     { const w = await pg.evaluate(() => { window.hccHouse.open('garage'); return [...document.querySelectorAll('.h3-go')].filter((e) => e.getClientRects().length).length; }); must('a room open on the phone: the yellow lines give way to the house', w === 0, w); await pg.evaluate(() => window.hccHouse.open(null)); await settle(pg); }
     await say(pg, { 'binary_sensor.kitchen_sink_leak_battery_really_low': 'off', 'binary_sensor.guest_bath_leak_water_leak': 'unavailable' }); a = await look(pg);
     must('a leak sensor that does not answer never reads "dry"', !/dry/.test(a.chips.gbath) && a.lines.some((l) => /guest bath.*not answering/i.test(l)), a);
@@ -152,7 +152,7 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
     must('smoke: first line, hallway says alarm', /SMOKE/.test(a.lines[0] || '') && /alarm/.test(a.chips.hall), a);
     await say(pg, { 'binary_sensor.smoke_and_co2_smoke_alarm': 'off' });
     await say(pg, { 'binary_sensor.front_door_battery_low': 'on', 'binary_sensor.spare_contact_1_battery_low': 'on', 'siren.301_alarm': 'unavailable', 'vacuum.sharky': 'unavailable', 'light.garage_repeater': 'unavailable', 'media_player.living_room_echo_dot': 'unavailable' }); a = await look(pg);
-    must('six things wrong: counted in words, four named, two more', a.need === 'Six things need you:' && a.lines.length === 4 && (await pg.evaluate(() => (document.querySelector('.h3-more') || {}).textContent)) === '2 more', { need: a.need, lines: a.lines });
+    must('six things wrong: counted in words, four named, two more', a.need === 'Six things to look at:' && a.lines.length === 4 && (await pg.evaluate(() => (document.querySelector('.h3-more') || {}).textContent)) === '2 more', { need: a.need, lines: a.lines });
     await shot(pg, 'phone-night-six');
     const at = a.lines.findIndex((l) => /front door/i.test(l)); if (at >= 0) await pg.locator('.h3-go').nth(at).click(); await settle(pg); const b = await look(pg);
     must('tapping a line opens its room', at < 0 || b.pick === 'foyer', { at, pick: b.pick }); await pg.evaluate(() => window.hccHouse.open(null));
@@ -200,7 +200,7 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
       must(v + ': the same in one sentence', re.test(line), line); must(v + ': a room without one claims nothing', none.every((r) => !/, /.test(a.chips[r] || "")), none.map((r) => a.chips[r]));
       must(v + ': its button is the pressed one', (await pg.evaluate(() => [...document.querySelectorAll('.h3-look [aria-pressed="true"]')].map((b) => b.dataset.look).join())) === v); await shot(pg, 'phone-look-' + v);
       const over = await pg.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), k = r('.h3-look'), s = r('.h3-strip'); return { gap: s.top - k.bottom, small: [...document.querySelectorAll('.h3-look button')].filter((b) => b.offsetHeight < 44 || b.offsetWidth < 44).length, wide: document.documentElement.scrollWidth - innerWidth }; }); must(v + ': the buttons do not lie on the rooms, and are big enough', over.gap >= 0 && !over.small && over.wide <= 0, over); }
-    { const w = await pg.evaluate(() => ({ chip: document.querySelector('.h3-chip[data-room="kitchen"]').innerText.replace(/\s+/g, ' '), pills: document.querySelectorAll('.h3-go').length, need: document.querySelector('.h3-need').innerText })); must('in a view the room buttons carry the answer, and the house is not covered', /change one, 40%/.test(w.chip) && w.pills === 0 && /things need you\.\s*Show/.test(w.need), w);
+    { const w = await pg.evaluate(() => ({ chip: document.querySelector('.h3-chip[data-room="kitchen"]').innerText.replace(/\s+/g, ' '), pills: document.querySelectorAll('.h3-go').length, need: document.querySelector('.h3-need').innerText })); must('in a view the room buttons carry the answer, and the house is not covered', /change one, 40%/.test(w.chip) && w.pills === 0 && /things to look at\.\s*Show/.test(w.need), w);
       await pg.locator('.h3-back').click(); await settle(pg); const u = await pg.evaluate(() => [window.hccHouse.state().look, document.querySelectorAll('.h3-go').length]); must('Show brings them back', u[0] === '' && u[1] > 0, u); }
     // The sensor reads 75% now but fell to 30% within the week: both numbers, or it looks like a mistake.
     await say(pg, { 'sensor.kitchen_sink_leak_battery': '75', 'binary_sensor.kitchen_sink_leak_battery_really_low': ['on', { lowest_7d: 30, now: 75 }] }); await only('batteries'); a = await look(pg);

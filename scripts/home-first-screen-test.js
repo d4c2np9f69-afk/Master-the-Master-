@@ -47,7 +47,7 @@ async function open(browser, o, vp) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: vp || { width: 1536, height: 864 } });
   await ctx.route('**/api/**', (rt) => {
     const u = new URL(rt.request().url()), json = (b) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
-    if (u.searchParams.get('statistic_id')) return json({ statistics: u.searchParams.get('period') === 'hour' && u.searchParams.get('statistic_id').indexOf('smarthub') === 0 ? hourly() : [] });
+    if (u.searchParams.get('statistic_id')) return json({ statistics: u.searchParams.get('period') === 'hour' && u.searchParams.get('statistic_id').indexOf('smarthub') === 0 ? hourly() : u.searchParams.get('period') === 'day' && o && o.cycle ? [0, 1].map((i) => ({ start: iso(NOW - (2 - i) * 24 * H), sum: 100 + i * 2.9 })) : [] });
     if (u.pathname === '/api/ha') {
       const hp = u.searchParams.get('path') || '';
       if (hp === '/api/states') return json(states);
@@ -66,7 +66,7 @@ async function open(browser, o, vp) {
   await pg.evaluate(() => { if (typeof haStatesInvalidate === 'function') haStatesInvalidate(); loadGuardian(); loadUtilities(); });
   await pg.waitForTimeout(2500);
   const text = await pg.evaluate(() => { const t = (i) => { const e = document.getElementById(i); return e ? e.innerText.replace(/\s+/g, ' ').trim() : '(missing)'; };
-    return { hvac: t('grd-hvac'), gas: t('grd-gas'), elec: t('grd-electric'), hour: t('util-elec-now'), hourLbl: t('util-elec-now-lbl'), sewer: t('util-sewer-cost') }; });
+    return { hvac: t('grd-hvac'), gas: t('grd-gas'), elec: t('grd-electric'), hour: t('util-elec-now'), hourLbl: t('util-elec-now-lbl'), sewer: t('util-sewer-cost'), month: t('util-elec-month'), monthLbl: document.getElementById('util-elec-month').previousElementSibling.textContent, front: t('fdn-electric') }; });
   return { ctx, pg, errs, text };
 }
 
@@ -95,14 +95,20 @@ async function open(browser, o, vp) {
     r = await open(browser, { livePower: true });
     must('a real power monitor, if one is ever added, takes the tile back as Now in kW', /^now$/i.test(r.text.hourLbl) && /^2\.35\s*kW$/.test(r.text.hour), r.text); await r.ctx.close();
 
+    r = await open(browser, {});
+    must('before the billing cycle is known the number since the 1st is called this month, here and on the front page', /^750 ?kWh$/.test(r.text.month) && r.text.monthLbl === 'This Month' && r.text.front === '750 kWh this month', r.text); await r.ctx.close();
+    r = await open(browser, { cycle: true });
+    must('and the cycle\'s own number is called this cycle', /^3 ?kWh$/.test(r.text.month) && r.text.monthLbl === 'This Cycle' && r.text.front === '3 kWh this cycle', r.text); await r.ctx.close();
+
     // ── Does it fit ────────────────────────────────────────────────────────
     const layout = (pg) => pg.evaluate(() => {
       const box = (e) => e && e.getBoundingClientRect(), id = (i) => box(document.getElementById(i)), vis = (e) => e.offsetParent !== null;
-      const small = (sel, w, h) => [...document.querySelectorAll('#section-home ' + sel)].filter(vis).map(box).filter((b) => b.width < w - 1 || b.height < h - 1).map((b) => Math.round(b.width) + 'x' + Math.round(b.height));
+      const small = (sel, w, h) => [...document.querySelectorAll('#section-home ' + sel + ', #sheetBody ' + sel)].filter(vis).map(box).filter((b) => b.width < w - 1 || b.height < h - 1).map((b) => Math.round(b.width) + 'x' + Math.round(b.height));
       const d = box(document.querySelector('.dispatch-card')), s = id('smokeCard'), g = id('guardianCard'), w = box(document.querySelector('.util-w')), e = box(document.querySelector('.util-e')), ga = box(document.querySelector('.util-g'));
       return { side: document.documentElement.scrollWidth - innerWidth, tabs: document.querySelectorAll('.snav-btn').length,
         tabsOff: [...document.querySelectorAll('.snav-btn')].filter((b) => box(b).right > innerWidth + 0.5 || box(b).left < -0.5).length,
         dispatchSmokeSideBySide: !!(d && s && s.left >= d.right && Math.abs(s.top - d.top) < 60), waterElectricSideBySide: !!(w && e && e.left >= w.right),
+        away: ['guardianCard', 'smokeCard', 'doorsCard', 'tstatCard', 'utilWater', 'utilElectric', 'lightsCard'].filter((i) => { const x = document.getElementById(i); return !x || x.offsetParent; }),
         stacked: !!(d && s && g && g.top >= d.bottom - 1 && s.top >= g.bottom - 1), utilOrder: !!(w && e && ga && ga.top >= w.bottom - 1 && e.top >= ga.bottom - 1),
         smallBtns: { adj: small('.lux-adj-btn', 36, 36), mode: small('.lux-mode-btn', 30, 36), fan: small('.lux-fan-btn', 30, 36), light: small('.grd-light-toggle', 58, 36), call: small('.util-banner-call', 44, 36) } };
     });
@@ -111,7 +117,16 @@ async function open(browser, o, vp) {
     must('TV (1536): dispatch and smoke side by side, water and electric side by side, no sideways scroll', L.dispatchSmokeSideBySide && L.waterElectricSideBySide && L.side <= 0, L); await r.ctx.close();
     for (const [name, width, height] of [['phone', 390, 844], ['small phone', 375, 667], ['iPad', 820, 1180]]) {
       r = await open(browser, {}, { width, height }); L = await layout(r.pg);
-      must(name + ' (' + width + '): one column, in order', L.stacked && L.utilOrder && !L.dispatchSmokeSideBySide, L);
+      if (width >= 520) must(name + ' (' + width + '): one column, in order', L.stacked && L.utilOrder && !L.dispatchSmokeSideBySide, L);
+      else {   // since 12-23 a phone shows the photo and a short list; each card comes in a sheet, one at a time
+        must(name + ' (' + width + '): the cards are put away until they are asked for', L.away.length === 0, L.away);
+        for (const id of ['tstatCard', 'lightsCard', 'utilWater', 'utilGas', 'utilElectric']) {
+          await r.pg.evaluate((i) => homeJump(i), id); await r.pg.waitForTimeout(450); const o = await layout(r.pg);
+          Object.keys(L.smallBtns).forEach((k) => { L.smallBtns[k].push(...o.smallBtns[k]); }); L.side = Math.max(L.side, o.side);
+          must(name + ' (' + width + '): ' + id + ' opens in the sheet', await r.pg.evaluate((i) => !!document.querySelector('#sheetBody #' + i) && document.getElementById(i).getClientRects().length > 0, id));
+          await r.pg.evaluate(() => sheetClose());
+        }
+      }
       must(name + ' (' + width + '): all ' + L.tabs + ' tabs on screen, no sideways scroll', L.tabs >= 7 && L.tabsOff === 0 && L.side <= 0, L);
       if (width < 520) must(name + ' (' + width + '): thermostat, light and call buttons are big enough for a thumb', Object.values(L.smallBtns).every((a) => a.length === 0), L.smallBtns);
       await r.ctx.close();

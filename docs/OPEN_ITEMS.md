@@ -23,10 +23,10 @@ proved it.** A list that disagrees with reality makes the next session confident
 
 ## 🔨 MY LIST — FASTEST FIRST. 6 of 10 slots used.
 
-**What each row waits on (measured 12-23, 9:25 AM):**
-- **#358** waits on the date: Monday 12-28, 10:00 AM. The Windows task is set and does it alone; CLAUDE reads its log.
-- **#283** waits on Jeff's word "reset": 44 days without a crash, checker still armed.
-- **#300** waits on the Acer being on the network, then one click by Jeff on it.
+**What each row waits on (all six re-measured 12-24, 1:3x PM; none can be closed without the thing named):**
+- **#358** waits on the date: Monday 12-28, 10:00 AM. The Windows task is set for that minute; CLAUDE reads its log. The sink cell swings (30 % on 12-23, 80 % on 12-24 10:00 AM), so its 7-day low reads 30 and the low-battery flag is a true alert until JEFF puts in fresh batteries.
+- **#283** waits on Jeff's word "reset": no crash event since 11-10 (Windows System log), last boot 12-16.
+- **#300** waits on the Acer being on the network (no answer at `.159`), then one click by Jeff on it.
 - **#273** waits on power at the mower box: silent since 12-21 1:43 AM, last battery reading 6.11 V, firmware 1.4.0.
 - **#306** waits on Dickens opening after the holidays; Jeff takes the engine there.
 - **#302** needs Jeff present, in daylight, because proving it sets off the real alarm. Code finished and tested.

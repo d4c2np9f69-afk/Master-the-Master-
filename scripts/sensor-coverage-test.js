@@ -45,6 +45,12 @@ const EXCUSED = {
   // He asked where the new readings were and it was the one of 21 that went nowhere.
   // It is now on the Rain week/month row as "all-time". The excuse is gone, not reworded.
   // If a sensor is genuinely not worth showing, that is HIS call to make, not mine.
+  // 2026-12-24: these three are not weather station readings. They are the averages the furnace
+  // check (automation.hcc_furnace_running_longer_than_normal) works from; HA files them under the
+  // station because they are worked out from its temperatures, which are all in the app.
+  'sensor.my_weather_station_hcc_inside_average_3_days': 'worked out for the furnace check, not a station reading',
+  'sensor.my_weather_station_hcc_inside_lowest_3_days': 'worked out for the furnace check, not a station reading',
+  'sensor.my_weather_station_hcc_outside_average_3_days': 'worked out for the furnace check, not a station reading',
 };
 
 (async () => {

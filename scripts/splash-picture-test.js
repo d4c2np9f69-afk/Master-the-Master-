@@ -13,10 +13,10 @@ let bad = 0; const must = (n, ok, saw) => { if (!ok) bad++; console.log((ok ? 'P
     r.statusCode = 404; r.end('{}'); });
   await new Promise((s) => srv.listen(0, '127.0.0.1', s)); const url = 'http://127.0.0.1:' + srv.address().port + '/';
   const b = await chromium.launch();
-  for (const [n, w, h, want] of [['phone', 390, 844, 'splash-portrait.jpg'], ['iPad', 820, 1180, 'splash-landscape.jpg'], ['TV', 1536, 864, 'splash-landscape.jpg']]) {
+  for (const [n, w, h, want] of [['phone', 390, 844, 'splash-portrait.webp'], ['iPad', 820, 1180, 'splash-landscape.webp'], ['TV', 1536, 864, 'splash-landscape.webp']]) {
     const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' }), p = await c.newPage(), got = [];
     await p.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()));
-    p.on('request', (r) => { const m = r.url().match(/splash-[a-z]+\.jpg/); if (m) got.push(m[0]); });
+    p.on('request', (r) => { const m = r.url().match(/splash-[a-z]+\.webp/); if (m) got.push(m[0]); });
     await p.goto(url, { waitUntil: 'load' }); await p.waitForTimeout(500);
     must(n + ' downloads only ' + want, got.length === 1 && got[0] === want, got);
     const s = await p.evaluate(() => { const seen = [...document.querySelectorAll('#splashScreen .splash-bg')].filter((e) => getComputedStyle(e).display !== 'none'); const q = seen[0] && seen[0].getBoundingClientRect();

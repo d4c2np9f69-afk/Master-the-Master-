@@ -1,30 +1,35 @@
-const CACHE_NAME = "hcc-v187";
-// How long to wait for the page itself before showing the copy saved on this device.
-const PAGE_WAIT_MS = 4000;
+const CACHE_NAME = "hcc-v188";
+// How long to wait for the page itself before showing the copy saved on this device. It was 4 seconds, and on a slow
+// phone connection the page takes 6: every start was 4 blank seconds first. An old copy does not stay: each version has
+// its own worker, and the page starts again by itself as soon as the new one has taken over.
+const PAGE_WAIT_MS = 700;
 const CRITICAL_ASSETS = [
   "./",   // not "./index.html" too: the server redirects it here, and a browser refuses a redirected copy as a page
   "./manifest.json",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-512.png",
+  "./fonts/archivo.woff2",
+  "./fonts/cinzel.woff2"
 ];
 const OPTIONAL_ASSETS = [
-  "./images/hero-home-dusk.jpg",
   "./images/hero-irr.jpg",
   "./images/hero-yard.jpg",
-  "./images/hero-guardian.jpg",
+  "./images/hero-guardian.webp",
   "./images/hero-car.jpg",
   "./images/hero-cameras.jpg",
-  "./images/hero-lux.jpg?v=20261027d",
-  "./images/white-house-dispatch.jpg",
-  "./images/splash-portrait.jpg",
-  "./images/splash-landscape.jpg"
+  "./images/hero-lux.webp",
+  "./images/white-house-dispatch.webp",
+  "./images/splash-portrait.webp",
+  "./images/splash-landscape.webp"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache =>
       cache.addAll(CRITICAL_ASSETS).then(() =>
-        Promise.allSettled(OPTIONAL_ASSETS.map(url => cache.add(url)))
+        // A picture this device already has is carried over: every new version used to fetch all of them again, 2.9 MB,
+        // before it could take over. A picture that has changed is still replaced the next time it is shown (below).
+        Promise.allSettled(OPTIONAL_ASSETS.map(url => caches.match(url).then(have => have ? cache.put(url, have) : cache.add(url))))
       )
     )
   );
@@ -82,7 +87,7 @@ self.addEventListener("fetch", event => {
 
   // Images: STALE-WHILE-REVALIDATE - serve cached instantly, update in background.
   // This fixes the bug where new hero images never showed because old ones were cached forever.
-  const isImage = url.pathname.startsWith("/images/") || url.pathname.endsWith(".jpg") || url.pathname.endsWith(".png");
+  const isImage = url.pathname.startsWith("/images/") || /\.(jpg|png|webp)$/.test(url.pathname);
   if (isImage) {
     event.respondWith(
       caches.match(event.request).then(cached => {
