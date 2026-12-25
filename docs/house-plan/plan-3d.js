@@ -60,6 +60,7 @@
   let buf = [], feet = [], asis = [], inside = false;   // inside: the walls at their real height, for the walk (plan-walk.js)
   // The model is cut at 4.5 ft. For the walk what stands above 3.6 ft is drawn out to its real height; a picture or a screen moves up as it is.
   const as = (dy, fn) => { const a = buf.length; fn(); if (inside) asis.push([a, buf.length, dy]); }, tall = (y) => (y <= 3.6 ? y : y <= TOP ? 3.6 + (y - 3.6) * 3.556 : y + 2.3);
+  const clockY = (y) => (!inside || y <= .8 ? y : y <= 3 ? .8 + (y - .8) * 1.86 : y + 1.9);   // seen from inside the grandfather clock is 6.6 ft tall: the case is stretched, the dial stays round
   function raise() { let k = 0; const near = (x, z) => within(x, z, P.outline) || within(x + .7, z, P.outline) || within(x - .7, z, P.outline) || within(x, z + .7, P.outline) || within(x, z - .7, P.outline);
     for (let i = 0; i < buf.length; i += 10) { while (k < asis.length && i >= asis[k][1]) k++; const s = asis[k]; if (s && i >= s[0]) buf[i + 1] += s[2]; else if (buf[i + 1] > 3.6 && near(buf[i], buf[i + 2])) buf[i + 1] = tall(buf[i + 1]); } asis = []; }
   const quad = (a, b, c, d, n, col, mat) => { [a, b, c, a, c, d].forEach((p) => buf.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], mat)); };
@@ -104,6 +105,8 @@
   const outward = (w) => { const away = (u, c) => !(w.v ? within(c, u, P.outline) : within(u, c, P.outline)), m = (w.a + w.b) / 2;
     return (n) => { const over = w.v ? n[0] : n[1], on = w.v ? n[1] : n[0], u = on > 0 ? w.b + .6 : w.a - .6; return over ? away(m, w.c + over) : away(u, w.c - .5) && away(u, w.c + .5); }; };
 
+  // The package unit in the yard: a dark opening with slats on two sides, behind it the burners, and a slot cut into the lid so they are seen from above, over the wall.
+  function burnerDoor(r) { const x = r[0] + .6, z = r[1] + .3; box(x + .06, 2.6, z + .3, x + .46, 2.63, z + 3.1, '#1d2124'); box(x + .35, .45, z - .02, x + 2.85, 1.75, z, '#1d2124'); box(x - .02, .45, z + .35, x, 1.75, z + 2.95, '#1d2124'); [.8, 1.12, 1.44].forEach((y) => { box(x + .35, y, z - .05, x + 2.85, y + .06, z - .02, '#aab0ae', STEEL); box(x - .05, y, z + .35, x - .02, y + .06, z + 2.95, '#aab0ae', STEEL); }); }
   function house() {
     buf = [];
     quad([-30, GROUND, -36], [85, GROUND, -36], [85, GROUND, 72], [-30, GROUND, 72], [0, 1, 0], rgb('#4f7d45'), GRASS);
@@ -114,7 +117,7 @@
       if (y.kind === 'deck') { const xs = y.poly.map((q) => q[0]), zs = y.poly.map((q) => q[1]); box(Math.min(...xs), GROUND, Math.min(...zs), Math.max(...xs), -.06, Math.max(...zs), '#8a5f3f', PLAIN, { top: '#a87850', topMat: BOARDS }); }
       if (y.kind === 'steps') { const back = r[1] > 20; for (let i = 0; i < 3; i++) box(r[0], GROUND, r[1] + r[3] * i / 3, r[0] + r[2], back ? -.2 - i * .16 : -.5 + i * .16, r[1] + r[3] * (i + 1) / 3, back ? '#94683f' : '#bdb9b0', back ? BOARDS : CONCRETE); }
       if (y.kind === 'firepit') { tube(y.at[0], y.at[1], y.r, GROUND, GROUND + 1.1, '#8d8478', CONCRETE); tube(y.at[0], y.at[1], y.r * .7, GROUND + 1.1, GROUND + 1.12, '#2a2521'); }
-      if (y.kind === 'box') { const ac = /A\/C/.test(y.label); rbox(ac ? [r[0] + .6, r[1] + .3, 3.2, 3.4] : [r[0], r[1], r[2] * .45, r[3] * .6], GROUND, ac ? 2.6 : .5, ac ? '#c9ccca' : '#4d6b58', PLAIN, { top: ac ? '#8f9694' : '#5d7d69' }); if (ac) tube(r[0] + 2.2, r[1] + 2, 1.2, 2.6, 2.72, '#4a5150'); }
+      if (y.kind === 'box') { const ac = /A\/C/.test(y.label); rbox(ac ? [r[0] + .6, r[1] + .3, 3.2, 3.4] : [r[0], r[1], r[2] * .45, r[3] * .6], GROUND, ac ? 2.6 : .5, ac ? '#c9ccca' : '#4d6b58', PLAIN, { top: ac ? '#8f9694' : '#5d7d69' }); if (ac) { tube(r[0] + 2.2, r[1] + 2, 1.2, 2.6, 2.72, '#4a5150'); burnerDoor(r); } }
     });
     const FLOOR = { hardwood: ['#a9713f', WOOD], tile: ['#ded5c8', TILE], carpet: ['#cbb996', CARPET], concrete: ['#a9aaa8', CONCRETE] };
     flat(P.outline, -.02, '#54575a', SPECK);   // the garage floor; every other room lies on top of it
@@ -235,7 +238,7 @@
     // The mower and the clock are devices on the plan, so they stand where the plan has them.
     const at = (n) => devs().find((d) => d.n === n), m = at(80), c = at(79);
     if (m) set(m.x, m.y, 0, () => { soft(-1, .4, -1.35, 1, 1.05, 1, '#c01f28', PLAIN, .25); soft(-.6, 1.05, -.95, .6, 1.6, .15, '#1e2124', LEATHER, .2); cone(0, -.4, .36, .3, 1.6, 1.85, '#34383c', STEEL); [[-1.12, -1.05, .38], [.92, -1.05, .38], [-1.12, .7, .5], [.92, .7, .5]].forEach((w) => { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, b = (i + 1) / 12 * 6.2832, q = (t, x) => [w[0] + x, w[2] + w[2] * Math.sin(t), w[1] + w[2] * Math.cos(t)]; quad(q(a, 0), q(b, 0), q(b, .2), q(a, .2), [0, Math.sin(a), Math.cos(a)], rgb('#17191b'), PLAIN); [0, .2].forEach((x) => quad([w[0] + x, w[2], w[1]], q(a, x), q(b, x), [w[0] + x, w[2], w[1]], [x ? 1 : -1, 0, 0], rgb('#c9cccd'), STEEL)); } }); [-.8, .7].forEach((d) => { for (let i = 0; i < 6; i++) box(d, 1 + i * .37, .95 + i * .3, d + .1, 1.42 + i * .37, 1.1 + i * .3, '#23262a'); }); box(-.8, 3.1, 2.55, .8, 3.2, 2.65, '#23262a'); soft(-.55, 1, 1, .55, 1.9, 2.3, '#17191b', CARPET); });
-    if (c) { const x = c.x, z = c.y, W = '#4a160d', B = '#571c11'; box(x - .55, 0, z - .8, x + .35, .8, z + .8, W, LEATHER); box(x - .42, .8, z - .6, x + .35, 3, z + .6, W, LEATHER); box(x - .55, 3, z - .8, x + .35, 4.3, z + .8, B, LEATHER); box(x - .6, 4.3, z - .9, x + .35, 4.42, z + .9, W); box(x - .5, 4.42, z - .45, x + .3, 4.7, z + .45, B); box(x - .44, 1, z - .4, x - .42, 2.85, z + .4, '#1f1512', LEATHER); box(x - .46, 1.35, z - .14, x - .44, 1.65, z + .14, '#d9b04a', STEEL); [-.2, 0, .2].forEach((d) => box(x - .46, 1.8, z + d - .05, x - .44, 2.6, z + d + .05, '#d9b04a', STEEL)); box(x - .57, 3.12, z - .55, x - .55, 4.2, z + .55, '#c9a24a', STEEL); box(x - .59, 3.22, z - .42, x - .57, 4.08, z + .42, '#f3ead2'); box(x - .6, 3.64, z - .02, x - .59, 3.98, z + .02, '#1c1512'); box(x - .6, 3.62, z, x - .59, 3.66, z + .26, '#1c1512'); }
+    if (c) as(0, () => { const from = buf.length, x = c.x, z = c.y, W = '#4a160d', B = '#571c11'; box(x - .55, 0, z - .8, x + .35, .8, z + .8, W, LEATHER); box(x - .42, .8, z - .6, x + .35, 3, z + .6, W, LEATHER); box(x - .55, 3, z - .8, x + .35, 4.3, z + .8, B, LEATHER); box(x - .6, 4.3, z - .9, x + .35, 4.42, z + .9, W); box(x - .5, 4.42, z - .45, x + .3, 4.7, z + .45, B); box(x - .44, 1, z - .4, x - .42, 2.85, z + .4, '#1f1512', LEATHER); [-.2, 0, .2].forEach((d) => box(x - .46, 1.8, z + d - .05, x - .44, 2.6, z + d + .05, '#d9b04a', STEEL)); box(x - .57, 3.12, z - .55, x - .55, 4.2, z + .55, '#c9a24a', STEEL); box(x - .59, 3.22, z - .42, x - .57, 4.08, z + .42, '#f3ead2'); for (let i = 0; i < 12; i++) { const q = i * .5236, y = 3.65 + .365 * Math.cos(q), w = z + .355 * Math.sin(q), h = i % 3 ? .014 : .03; box(x - .595, y - h, w - h, x - .59, y + h, w + h, '#1c1512'); } for (let i = from; i < buf.length; i += 10) buf[i + 1] = clockY(buf[i + 1]); });   // its hands and its pendulum: clockwork()
   }
   function masterBed(r) {
     const W = '#241611', x = r[0], z = r[1], X = x + r[2], Z = z + r[3], m = (z + Z) / 2; box(x, 0, z - .1, x + .3, 3.9, Z + .1, W, LEATHER, { top: '#3a251c' }); box(x - .05, 3.9, z - .2, x + .4, 4.05, Z + .2, W, LEATHER); [0, 1].forEach((i) => box(x + .3, 2.4, z + .3 + i * 3, x + .34, 3.6, z + 3 + i * 3, '#33211a', LEATHER));
@@ -385,12 +388,14 @@
         if (k > .74) { const z = (k - .74) / .26; pool(h.x, TOP + .1, h.y, (1 + z * 5) * Z, C2, z - 1); puff(h.x, TOP + .1, h.y, 2.2 * Z, C2, 1 - z); } });
       tell(said);
     } else tell(null);
+    clockwork(t);
     if (!look || look === 'heat') {
+      if (unit && burning()) flames(t);
       if (a && a !== 'fan') vents().forEach((v, k) => { const e = v.path[v.path.length - 1]; for (let i = 0; i < 4; i++) { const u = ((t * .33 + i / 4 + k * .13) % 1); puff(e[0] + .22 * Math.sin(u * 7 + k + i), .2 + u * 3.6, e[1], .5 + u * .85, AIRS[a], .5 * Math.sin(u * Math.PI)); } });
       if (a && unit) { const r = unit.rect, x = r[0] + 2.2, z = r[1] + 2;
-        if (a === 'heat') { const g = .8 + .2 * wobble(t, 1); puff(x, .5, z - 1.8, 1.5, '#ff7a2a', .75 * g); puff(x - 1.7, .5, z, 1.3, '#ff7a2a', .6 * g); pool(x, GROUND + .12, z, 4.2, '#ff7a2a', .4 * g);
+        if (burning()) { const g = .8 + .2 * wobble(t, 1); puff(x, .5, z - 1.8, 1.5, '#ff7a2a', .75 * g); puff(x - 1.7, .5, z, 1.3, '#ff7a2a', .6 * g); pool(x, GROUND + .12, z, 4.2, '#ff7a2a', .4 * g);
           for (let i = 0; i < 9; i++) { const u = ((t * .16 + i / 9) % 1); puff(x + 1 + u * 1.8 + .4 * Math.sin(u * 5 + i * 2), 2.8 + u * 7, z + .5 * Math.sin(u * 4 + i), .45 + u * 1.7, '#ffffff', .8 * Math.sin(Math.min(1, u * 3) * 1.57) * (1 - u), MIST); } }
-        else for (let i = 0; i < 4; i++) { const q = t * 9 + i * 1.571, c = Math.cos(q), n = Math.sin(q); quad([x, 2.76, z], [x + 1.1 * c - .22 * n, 2.76, z + 1.1 * n + .22 * c], [x + 1.1 * c + .22 * n, 2.76, z + 1.1 * n - .22 * c], [x, 2.76, z], [0, 1, 0], ink('#dfe6ea'), GLOW); } }
+        else if (a === 'cool') for (let i = 0; i < 4; i++) { const q = t * 9 + i * 1.571, c = Math.cos(q), n = Math.sin(q); quad([x, 2.76, z], [x + 1.1 * c - .22 * n, 2.76, z + 1.1 * n + .22 * c], [x + 1.1 * c + .22 * n, 2.76, z + 1.1 * n - .22 * c], [x, 2.76, z], [0, 1, 0], ink('#dfe6ea'), GLOW); } }
     }
     if (!look || look === 'lamps') {
       tvs.forEach((x, i) => { const e = st(TV[i]), r = x.rect; if (!e || e.state !== 'playing') return; const w = wobble(t, i * 3), z = r[1] + r[3] / 2, c = ['#6fa8ff', '#9fc4ff', '#7fe0ff', '#c8b4ff'][Math.floor(t * 1.3 + i) % 4]; puff(r[0] - .4, 3.3, z, r[3] * .75, c, .35 + .3 * w); pool(r[0] - 3, .1, z, 5.5, c, .16 + .2 * w); });
@@ -400,6 +405,35 @@
     shineOut(t, 1 - sky().d);
     if (!look) falling(t); if (inside) { const a0 = buf.length; sparkle(t); for (let i = a0; i < buf.length; i += 10) if (buf[i + 1] > TOP + .05 && !within(buf[i], buf[i + 2], P.outline)) buf[i + 1] = 8.2; } else sparkle(t);
     { const d = byNo(23); if (!look && d && isOn('switch.mini_smart_socket11_2_socket_1')) for (let i = 0; i < 3; i++) { const q = t * 8 + i * 2.094, c = Math.cos(q), n = Math.sin(q); quad([d.x, 3, d.y], [d.x + 1.1 * c - .3 * n, 3, d.y + 1.1 * n + .3 * c], [d.x + 1.1 * c + .3 * n, 3, d.y + 1.1 * n - .3 * c], [d.x, 3, d.y], [0, 1, 0], ink('#d9e4ea'), GLOW); } }
+  }
+  /* The grandfather clock (device 79). Its hands show the time of the house, whatever zone the phone is in, and while a past day plays
+     the time of that day. The pendulum swings only in pictures that are drawn anyway: it asks for none, so it is no reason in busy(). */
+  const DIAL = 3.65; let hands = null, ticks = 0, zone = null;
+  function houseMinute() {   // minutes since midnight in the house; the zone is asked once per quarter of an hour, since asking is slow
+    const ms = nowMs(), q = Math.floor(ms / 9e5); if (!zone || zone.q !== q) { const p = local(q * 9e5, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).split(':').map(Number); zone = { q, m: p[0] % 24 * 60 + p[1] }; }
+    return (zone.m + Math.floor((ms - q * 9e5) / 6e4)) % 1440;
+  }
+  function clockwork(t) {
+    const d = byNo(79); if (!d) { hands = null; return; } const m = houseMinute(), sw = alive() ? (inside ? .09 : .15) * Math.sin(t * Math.PI) : 0, x = d.x - .6;
+    const hand = (y, a, r0, r1, w, back, col, mt) => { const c = Math.cos(a), n = Math.sin(a), p = (r, s) => [x - back, y + r * c - s * n, d.y + r * n + s * c]; quad(p(r0, -w), p(r0, w), p(r1, w * .6), p(r1, -w * .6), [-1, 0, 0], rgb(col), mt); };
+    const dial = clockY(DIAL), top = clockY(2.8), low = top - clockY(1.5);
+    hand(dial, m % 720 / 720 * 6.2832, -.05, .23, .03, .004, '#1c1512', PLAIN); hand(dial, m % 60 / 60 * 6.2832, -.07, .35, .02, .008, '#1c1512', PLAIN);
+    hand(top, Math.PI + sw, 0, low, .018, -.135, '#d9b04a', STEEL); { const y = top - low * Math.cos(sw), z = d.y - low * Math.sin(sw); for (let i = 0; i < 12; i++) { const p = (k) => [x + .13, y + .14 * Math.cos(k * .5236), z + .14 * Math.sin(k * .5236)]; quad([x + .13, y, z], p(i), p(i + 1), [x + .13, y, z], [-1, 0, 0], rgb('#e6bd55'), STEEL); } }
+    hands = { h: Math.floor(m / 60), m: m % 60, swing: sw };
+  }
+  // The hands stay right on a picture that stands: one picture when the minute changes, and only if none was drawn since and the clock can be seen.
+  function tock() {
+    clearTimeout(tock.t); if (hands && showing() && W && view && mat && !lost && !document.hidden && !replay && !waiting && !gliding && (inside || !pick || pick === 'living') && houseMinute() !== hands.h * 60 + hands.m) { paint(); ticks++; }
+    tock.t = setTimeout(tock, 60050 - Date.now() % 6e4);
+  }
+  /* The furnace is the gas part of the package unit in the yard; there is none indoors. It burns only while the thermostat itself
+     says "heating": not for the fan, not for a set temperature, not when it does not answer. In a replay the moment itself
+     must be recorded as heating: the air is held longer to be seen, the flames are not. */
+  const burning = () => { if (replay && replay.air && replay.a) return replay.t < replay.z && !replay.gaps.some((g) => replay.t > g[0] && replay.t < g[1]) && replay.air.some((x) => x[2] === 'Heat' && x[0] <= replay.t && (!x[1] || replay.t < x[1])); const c = st('climate.hcc_thermostat'); return !!c && !dead(c) && (c.attributes || {}).hvac_action === 'heating'; };
+  function flames(t) {
+    const r = unit.rect, x0 = r[0] + .55, z0 = r[1] + .25, tongue = (x, y, z, k, f) => [[0, .34, '#3f8cff', 1], [.24, .34, '#ff8a2a', 1.2], [.5 + .2 * f, .28, '#ffc24a', 1.3 * f], [.74 + .4 * f, .18, '#ffe9a0', 1.1 * f]].forEach((l) => puff(x, y + l[0] * k, z, l[1] * (.55 + .45 * k), l[2], l[3]));
+    [[0, 1.1], [1, .9]].forEach((q) => { for (let i = 0; i < 6; i++) { const u = q[1] + i * .34, f = .75 + .25 * wobble(t * 1.6, i * 2.3 + q[0] * 9), p = q[0] ? [x0, z0 + u] : [x0 + u, z0]; tongue(p[0], .62, p[1], 1, f); } });
+    for (let i = 0; i < 8; i++) tongue(r[0] + .86, 2.72, r[1] + .85 + i * .35, .8, .7 + .3 * wobble(t * 1.6, i * 1.9)); puff(r[0] + .9, 2.9, r[1] + 2, 2.4, '#ff7a2a', .35 + .08 * wobble(t, 4));
   }
   // The weather over the house. Rain falls only while the station's own gauge counts it. The gauge cannot count snow, so snow and
   // clouds come from the forecast for this hour. The wind is our own station's while its cups turn: under 1.5 mph they may be stuck
@@ -637,7 +671,7 @@
   let sharp = 2, slow = [], last = 0, slowed = false, crawl = false;
   function pace(limit) { const t = performance.now(), gap = t - last; last = t; if (gap > 1500) { slow = []; return; } slow.push(gap); if (slow.length < 8) return; const mid = slow.sort((a, b) => a - b)[4]; slow = []; if (mid > limit) slowed = true; if (mid > 250) crawl = true; if (mid > limit && Math.min(window.devicePixelRatio || 1, sharp) > 1) { sharp = Math.max(1, Math.min(window.devicePixelRatio || 1, sharp) * .75); if (measure()) later(); } }
   let gust = 0, puffs = 0, beats = 0, resting = body.classList.contains('still') ? -1e9 : 0, touched = 0, phase = 0, off = 0, gliding = false, lastBeat = 0;
-  const awake = () => !resting || replay || (strong && !slowed && performance.now() - resting < 540000);
+  const awake = () => !resting || (replay && replay.on !== false) || (strong && !slowed && performance.now() - resting < 540000);
   const alive = () => showing() && W && view && !lost && !document.hidden && !still() && awake();
   let shownAt = 0; const speak = () => { shownAt = performance.now(); tagBox.classList.remove('quiet'); clearTimeout(speak.t); speak.t = setTimeout(() => { if (!pick && !look) tagBox.classList.add('quiet'); }, 7000); };
   const drifts = () => !inside && !crawl && !pick && !ptr.size && performance.now() - touched > 5000;
@@ -648,9 +682,9 @@
       if (!waiting && !gliding && !(inside && WK.moving()) && busy()) {
         if (drifts()) { phase += dt / 1000; off = .24 * Math.sin(phase * .14); view = Object.assign({}, view, { yaw: yaw + off }); mat = matrix(view); tags(); }   // a slow turn to and fro, about 45 seconds
         paint(); beats++; if (blowing()) puffs++; pace(95); }
-      beat(); }); }, busy() ? (strong && !slowed && (!resting || replay) ? 16 : 45) : 400);
+      beat(); }); }, busy() ? (strong && !slowed && (!resting || replay) ? (replay && replay.week && !wide() ? 26 : 16) : 45) : 400);
   }
-  document.addEventListener('visibilitychange', () => beat());
+  document.addEventListener('visibilitychange', () => { beat(); if (!document.hidden) tock(); });
   new MutationObserver(() => { const r = body.classList.contains('still'); if (r === !!resting) return; resting = r ? performance.now() : 0; skyMoves(); if (alive()) beat(); else if (r && view && showing() && !lost) { pulses = []; paint(); } }).observe(body, { attributes: true, attributeFilter: ['class'] });
   const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(draw); } };
   function doors2(ms) { const want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim, len = still() ? 0 : ms; delete want.pantry; gliding = false; (function step() { if (me !== anim || !inside) return; const t = len ? Math.min(1, (performance.now() - t0) / len) : 1; Object.keys(want).forEach((q) => { swing[q] = was[q] + (want[q] - was[q]) * t; }); draw(); if (t < 1) requestAnimationFrame(step); })(); }
@@ -696,6 +730,7 @@
   /* ---------- 7. Words: the headline, the names on the rooms, the list ---------- */
   const skyBox = make('div', 'h3-sky', stage), stars = make('div', 'h3-stars', skyBox), orb = make('div', 'h3-orb', skyBox), clouds = make('div', 'h3-clouds', skyBox); for (let i = 0; i < 4; i++) make('i', '', clouds); skyBox.setAttribute('aria-hidden', 'true');
   const head = make('div', 'h3-head', stage), tagBox = make('div', 'h3-tags', stage), strip = make('nav', 'h3-strip', stage), lookBox = make('div', 'h3-look', stage), list = make('section', 'h3-list', stage), beatBox = make('div', 'h3-beat', stage), dayBar = make('section', 'h3-past', stage), playBtn = make('button', 'h3-play', stage, 'Play the day'); dayBar.hidden = true; playBtn.type = 'button'; playBtn.hidden = true;
+  const weekBtn = make('button', 'h3-play', stage); weekBtn.type = 'button'; weekBtn.hidden = true; [[playBtn, 'day'], [weekBtn, 'week']].forEach((x) => { x[0].textContent = ''; x[0].classList.add('h3-go2'); make('span', '', x[0], 'Play the '); x[0].append(x[1]); x[0].setAttribute('aria-label', 'Play the ' + x[1]); });
   const walkBtn = make('button', 'h3-play h3-in2', stage, 'Walk inside'); walkBtn.type = 'button'; walkBtn.hidden = true;
   const WK = window.hccWalk({ once: (k, fn) => { if (!hung || hung.k !== k) { const a = buf.length; fn(); hung = { k, v: buf.slice(a) }; } else for (let i = 0; i < hung.v.length; i++) buf.push(hung.v[i]); }, P, make, stage, NAMES, CANS, LAMPS, gaps, big, seg, room, within, placeAt, rgb, still, running: () => running(), wall, slab, box, rbox, cone, set, ringOf, cabinet, quad, outward, isOn, st, res, S, dead, inPlace, doorNow, garageNow, short: (d) => short(d), full: (d) => full(d), plain: (d, r) => plain(d, r), temp: (id) => temp(id), BAD: { warn: 1, down: 1, alarm: 1 }, asked: () => asked, flip: (a, n, id) => flip(a, n, id),
     walls: () => walls, outer: () => outer.concat(wins), size: () => [W, H], showing: () => showing(), later: () => later(), draw: () => { if (inside) { swing.pantry = WK.pantry(); view = WK.view(); draw(); } }, beat: () => beat(), head: () => sayHead(), headH: () => head.offsetHeight,
@@ -768,7 +803,7 @@
   const area = (id) => { const r = room(id); return r.rect ? r.rect[2] * r.rect[3] : 200; };
   function tags() {   // the names stand on their rooms; where two would touch, the more important one stays
     if (inside) return WK.tags();
-    const btns = [walkBtn, decorBtn, playBtn].filter((o) => !o.hidden && o.offsetWidth).map((o) => [o.offsetLeft - 6, o.offsetTop - 4, o.offsetLeft + o.offsetWidth, o.offsetTop + o.offsetHeight + 4]);
+    const btns = [walkBtn, decorBtn, playBtn, weekBtn].filter((o) => !o.hidden && o.offsetWidth).map((o) => [o.offsetLeft - 6, o.offsetTop - 4, o.offsetLeft + o.offsetWidth, o.offsetTop + o.offsetHeight + 4]);
     const taken = [], first = head.offsetHeight + 14, last = H - (!list.hidden && !wide() ? list.offsetHeight : foot()) - 8, right = W - (!list.hidden && wide() ? list.offsetWidth + 14 : 0);
     Object.keys(tagOf).sort((a, b) => (b === pick) - (a === pick) || tagOf[b].rank - tagOf[a].rank || area(b) - area(a)).forEach((id) => {
       const t = tagOf[id], r = room(id), l = r.label || [r.rect[0] + r.rect[2] / 2, r.rect[1] + r.rect[3] / 2], p = spot(mat, l[0], 1.2, l[1]), x = (p[0] + 1) / 2 * W, y = (1 - p[1]) / 2 * H;
@@ -841,7 +876,7 @@
   // New readings came in. Draw only if the drawing would look different.
   function update() {
     if (!showing() || (!W && !measure())) return;
-    { const L = live(); playBtn.hidden = inside || !!replay || !!pick || !L.ask || !L.active || !L.active() || !S(); playBtn.style.bottom = foot() + 4 + 'px'; walkBtn.hidden = inside || !!replay || !!pick; decorBtn.hidden = inside || !!replay || !!pick || !!look; if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
+    { const L = live(); playBtn.hidden = inside || !!replay || !!pick || !L.ask || !L.active || !L.active() || !S(); weekBtn.hidden = playBtn.hidden; weekBtn.style.bottom = playBtn.style.bottom = foot() + 4 + 'px'; playBtn.style.right = weekBtn.offsetWidth + 22 + 'px'; walkBtn.hidden = inside || !!replay || !!pick; decorBtn.hidden = inside || !!replay || !!pick || !!look; if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
     listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e) => (st(e) || {}).state), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
     if (now !== drawn || !view) { drawn = now; go(700); }
   }
@@ -856,36 +891,41 @@
   const local = (ms, o) => new Date(ms).toLocaleString('en-US', Object.assign({ timeZone: 'America/Chicago' }, o)), hour = (ms) => local(ms, { hour: 'numeric', minute: '2-digit' });
   function midnight(back) { const p = local(Date.now(), { year: 'numeric', month: 'numeric', day: 'numeric' }).split('/').map(Number), u = Date.UTC(p[2], p[0] - 1, p[1] - back); return [5, 6].map((h) => u + h * 36e5).find((t) => +local(t, { hour: 'numeric', hourCycle: 'h23' }) === 0) || u + 6 * 36e5; }
   const isUp = (x) => x.state === 'on' || x.state === 'playing' || x.state === 'open', gone = (x) => /^(unavailable|unknown)$/.test(x.state), stamp = (x) => Date.parse(x.last_updated || x.last_changed);
-  const ask = (path) => live().ask(path).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  const ask = (path, ms) => Promise.race([live().ask(path).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), new Promise((_, no) => setTimeout(() => no(new Error('no answer')), ms || 25000))]);   // an answer that never comes is no answer
+  const records = (a, z) => '/api/history/period/' + new Date(a).toISOString() + '?end_time=' + encodeURIComponent(new Date(z).toISOString()) + '&filter_entity_id=' + KEEP.join(',');
   // One entity's day as [from, row]; what lasted only a moment is held long enough to see. Its true start time goes in the words.
-  function lane(rows, a, z) {
+  function lane(rows, a, z, hold) {
     const hot = (x) => isUp(x) || /^(heating|cooling)$/.test((x.attributes || {}).hvac_action || ''), out = rows.map((x) => [Math.max(a, stamp(x)), x]).sort((p, q) => p[0] - q[0]);
     for (let i = 1, until = 0, on = hot(out[0][1]) ? out[0][0] : 0; i < out.length; i++) {   // a furnace run ends in two rows, fan and then idle: both wait
-      if (hot(out[i][1])) { if (!on) on = out[i][0]; continue; } if (on) until = Math.min(z, on + HOLD); on = 0;
+      if (hot(out[i][1])) { if (!on) on = out[i][0]; continue; } if (on) until = Math.min(z, on + hold); on = 0;
       if (gone(out[i][1])) until = 0; else if (out[i][0] < until) out[i][0] = until; }
-    const kept = []; for (let i = out.length - 1, t = Infinity; i >= 0; i--) if (out[i][0] < t) { kept.unshift(out[i]); t = out[i][0]; } else if (hot(out[i][1]) && kept.length && !hot(kept[0][1])) { kept[0][0] = Math.min(z, Math.max(kept[0][0], out[i][0] + HOLD)); kept.unshift(out[i]); t = out[i][0]; }
+    const kept = []; for (let i = out.length - 1, t = Infinity; i >= 0; i--) if (out[i][0] < t) { kept.unshift(out[i]); t = out[i][0]; } else if (hot(out[i][1]) && kept.length && !hot(kept[0][1])) { kept[0][0] = Math.min(z, Math.max(kept[0][0], out[i][0] + hold)); kept.unshift(out[i]); t = out[i][0]; }
     return kept;
   }
   let dayNo = 0;
-  function openDay(back) {
+  function openDay(back, week) {
     const no = ++dayNo, home = (window.hccLive.states() || {})['zone.home'], a = midnight(back), z = Math.min(midnight(back - 1) - 1, Date.now()); if (!home) return;
     if (inside) WK.leave(); if (pick) openRoom(null); if (look) showOnly(''); pulses = []; anim++; gliding = false; flown = flown || 1; clearTimeout(speak.t); tagBox.classList.add('quiet');
     const R = {}, L = { states: () => R, active: () => true, get: () => null, ask: window.hccLive.ask, air: () => window.hccLive.air.call({ states: () => R }) };
-    replay = { back, a, z, t: a, L, R, home, lanes: {}, gaps: [], ev: [], air: [], on: false, words: 'Reading the day…', last: '' }; body.classList.add('h3-replay'); playBtn.hidden = true; dayBar.hidden = false; bar(); seek(a); drawn = ''; view = null; update();
-    ask('/api/history/period/' + new Date(a).toISOString() + '?end_time=' + encodeURIComponent(new Date(z).toISOString()) + '&filter_entity_id=' + KEEP.join(',')).then((h) => {
-      if (no !== dayNo || !replay) return; const all = [];
-      (h || []).forEach((l) => { if (!l.length) return; const id = l[0].entity_id; l.forEach((x) => { x.attributes = x.attributes || {}; const t = stamp(x); if (t > a + 1000) all.push(t); }); replay.lanes[id] = lane(l, a, z); let was = isUp(l[0]); l.slice(1).forEach((x) => { const u = isUp(x); if (u && !was && SAY[id]) replay.ev.push([stamp(x), SAY[id], id]); if (!gone(x)) was = u; });
-        if (id === 'climate.hcc_thermostat') l.forEach((x) => { const act = x.attributes.hvac_action, w = act === 'heating' ? 'Heat' : act === 'cooling' ? 'Air conditioning' : '', p = replay.air[replay.air.length - 1]; if (p && !p[1] && p[2] !== w) p[1] = stamp(x); if (w && (!p || p[1])) replay.air.push([Math.max(a, stamp(x)), 0, w]); }); });
-      if (all.length < 3) { replay.words = 'Home Assistant kept nothing for this day.'; replay.none = true; replay.lanes = {}; seek(a); return; }
-      all.push(z); all.sort((p, q) => p - q); all.reduce((p, t) => { if (t - p > 75 * 6e4) replay.gaps.push([p, t]); return t; }, a); replay.ev.sort((p, q) => p[0] - q[0]);
+    replay = { back, week2: week, a, z, t: a, L, R, home, lanes: {}, gaps: [], ev: [], air: [], on: false, words: 'Reading the day…', last: '' }; body.classList.add('h3-replay'); weekBtn.hidden = playBtn.hidden = true; dayBar.hidden = false; bar(); seek(a); drawn = ''; view = null; update();
+    ask(records(a, z)).then((h) => {
+      if (no !== dayNo || !replay) return; if (!read(replay, h)) { replay.words = 'Home Assistant kept nothing for this day.'; replay.none = true; seek(a); return; }
       const pc = (t) => ((t - a) / DAY * 100).toFixed(2) + '%'; replay.track.style.backgroundImage = 'linear-gradient(90deg,transparent ' + replay.gaps.map((g) => pc(g[0]) + ',#8b97a3 ' + pc(g[0]) + ',#8b97a3 ' + pc(g[1]) + ',transparent ' + pc(g[1])).concat([pc(z), '#3a4652 ' + pc(z)]).join(',') + ')';
       replay.words = ''; run(true);
     }).catch(() => { if (no === dayNo && replay) { replay.words = 'The house did not answer. Try again.'; replay.none = true; seek(a); } });
   }
+  // The stored rows of one day into d: lanes, stretches without records, what happened, when the air ran. False: nothing was kept.
+  function read(d, h, holds) {
+      const a = d.a, z = d.z, all = [];
+      (h || []).forEach((l) => { if (!l.length) return; const id = l[0].entity_id; l.forEach((x) => { x.attributes = x.attributes || {}; const t = stamp(x); if (t > a + 1000) all.push(t); }); d.lanes[id] = lane(l, a, z, holds ? holds(id) : HOLD); let was = isUp(l[0]); l.slice(1).forEach((x) => { const u = isUp(x); if (u && !was && SAY[id]) d.ev.push([stamp(x), SAY[id], id]); if (!gone(x)) was = u; });
+        if (id === 'climate.hcc_thermostat') l.forEach((x) => { const act = x.attributes.hvac_action, w = act === 'heating' ? 'Heat' : act === 'cooling' ? 'Air conditioning' : '', p = d.air[d.air.length - 1]; if (p && !p[1] && p[2] !== w) p[1] = stamp(x); if (w && (!p || p[1])) d.air.push([Math.max(a, stamp(x)), 0, w]); }); });
+      if (all.length < 3) { d.lanes = {}; d.ev = []; d.air = []; return false; }
+      all.push(z); all.sort((p, q) => p - q); all.reduce((p, t) => { if (t - p > 75 * 6e4) d.gaps.push([p, t]); return t; }, a); d.ev.sort((p, q) => p[0] - q[0]); return true;
+  }
   function bar() {   // play and pause, the slider, the day before and after, the busiest day, close
-    dayBar.textContent = ''; const top = make('div', 'h3-dtop', dayBar), low = make('div', 'h3-dlow', dayBar), b = (p, t, f, l) => { const x = make('button', '', p, t); x.type = 'button'; if (l) x.setAttribute('aria-label', l); x.onclick = f; return x; };
+    dayBar.className = 'h3-past'; dayBar.setAttribute('aria-label', 'Play the day'); dayBar.textContent = ''; const top = make('div', 'h3-dtop', dayBar), low = make('div', 'h3-dlow', dayBar), b = (p, t, f, l) => { const x = make('button', '', p, t); x.type = 'button'; if (l) x.setAttribute('aria-label', l); x.onclick = f; return x; };
     replay.btn = b(top, 'Play', () => run(!replay.on)); replay.btn.className = 'go'; replay.track = make('div', 'h3-track', top); const s = (replay.slide = make('input', '', replay.track)); s.type = 'range'; s.min = 0; s.max = 1440; s.step = 1; s.setAttribute('aria-label', 'Time of day'); s.oninput = () => { run(false); seek(replay.a + s.value * 6e4); };
-    b(low, '‹', () => openDay(replay.back + 1), 'The day before').disabled = replay.back >= 14; make('b', '', low, replay.back ? local(replay.a + 432e5, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Today'); b(low, '›', () => openDay(replay.back - 1), 'The day after').disabled = !replay.back; replay.busy = b(low, 'Busiest day', busiest); b(low, 'Close', shutDay);
+    b(low, '‹', () => openDay(replay.back + 1, replay.week2), 'The day before').disabled = replay.back >= 14; make('b', '', low, replay.back ? local(replay.a + 432e5, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Today'); b(low, '›', () => openDay(replay.back - 1, replay.week2), 'The day after').disabled = !replay.back; if (replay.week2) b(low, 'The week', () => openWeek(replay.back), 'Back to the week'); else replay.busy = b(low, 'Busiest day', busiest); b(low, 'Close', shutDay);
   }
   function busiest() {   // the day of the last two weeks with the most doors opened and lamps lit
     const me = replay, ids = Object.keys(SAY); me.busy.textContent = 'Looking…'; run(false);
@@ -894,7 +934,7 @@
       const best = n.reduce((p, v, i) => i && v > n[p] ? i : p, 1); if (n[best]) openDay(best); else me.busy.textContent = 'No busy day kept';
     }).catch(() => { if (replay === me) me.busy.textContent = 'No answer'; });
   }
-  function shutDay() { dayNo++; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); view = null; drawn = ''; speak(); update(); }
+  function shutDay() { dayNo++; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; dayBar.className = 'h3-past'; orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); view = null; drawn = ''; speak(); update(); }
   function dayHead() {
     if (replay.head) return replay.head(head);
     head.textContent = ''; const r = replay, i = temp(T_IN), o = temp(T_OUT), blow = /^(heat|cool)$/.test(blowing()) && r.air.filter((x) => x[0] <= r.t).pop(),
@@ -911,23 +951,91 @@
   function seek(t) {   // put the house at this moment
     const r = replay; r.t = Math.max(r.a, Math.min(r.z, t)); const dark = r.gaps.some((q) => r.t > q[0] && r.t < q[1]);
     fill(r, dark);
-    r.slide.value = Math.round((r.t - r.a) / 6e4); r.slide.setAttribute('aria-valuetext', hour(r.t)); dayHead(); const key = KEEP.slice(0, 14).map((id) => (r.R[id] || {}).state).concat(blowing()).join(); if (key !== r.last) { r.last = key; names(); if (view) go(320); } else if (!alive() && view) later();
+    if (r.week) weekMarks(); else { r.slide.value = Math.round((r.t - r.a) / 6e4); r.slide.setAttribute('aria-valuetext', hour(r.t)); } dayHead(); const key = KEEP.slice(0, 14).map((id) => (r.R[id] || {}).state).concat(blowing()).join(); if (key !== r.last) { r.last = key; names(); if (view) go(r.week && !wide() ? 80 : 320); } else if (!alive() && view) later();
   }
   function run(on) {
-    const r = replay; if (!r || (on && r.none)) return; r.on = on; r.btn.textContent = on ? 'Pause' : 'Play'; if (!on) return; if (r.t >= r.z - 6e4) seek(r.a); if (alive()) beat(); let was = performance.now(), told2 = 0;
+    const r = replay; if (r && r.week) return runWeek(on); if (!r || (on && r.none)) return; r.on = on; r.btn.textContent = on ? 'Pause' : 'Play'; if (!on) return; if (r.t >= r.z - 6e4) seek(r.a); if (alive()) beat(); let was = performance.now(), told2 = 0;
     (function tick() { if (replay !== r || !r.on) return; const n = performance.now(); if (n - told2 >= (still() ? 250 : 60)) { told2 = n; seek(r.t + Math.min(400, n - was) * DAY / RUN); was = n; } if (r.t >= r.z) { run(false); return; } requestAnimationFrame(tick); })();
   }
-  playBtn.onclick = () => openDay(0); walkBtn.onclick = () => WK.start();
+  /* ---------- 9b. Play the week ----------
+     The last seven days one after the other in about a minute: the same records and the same drawing as "Play the day". Each day is
+     asked for on its own (about 25 KB on the way), two at a time and only after a tap; the first one that is there plays while the
+     rest come. A day without records, or one the house does not answer for, says so and is passed by. With reduced motion a day
+     is three still pictures. Nothing is added: what a day counts up is counted from its own rows. */
+  const WRUN = 8500, WAIT = 15000, PASS = 1600, STILLS = [7, 13, 20], isDoor = (id) => /_door_contact$|^cover\./.test(id), weekday = (d, o) => (d.back ? local(d.a + 432e5, { weekday: o || 'long' }) : 'Today');
+  const holds = (id) => (/^climate/.test(id) ? .3 : .42) * DAY / WRUN * 1000;
+  const KINDS = [['the doors', /_door_contact$|^cover\./], ['the lights', /^light\.|cans$|lamp_socket|smart_socket_2/], ['the heat', /^climate/], ['the weather', /^weather|station_temperature$/]];
+  let week = null;   // the days already read, for the way back from one of them
+  function openWeek(back) {
+    const no = ++dayNo, home = (window.hccLive.states() || {})['zone.home']; if (!home) return;
+    if (inside) WK.leave(); if (pick) openRoom(null); if (look) showOnly(''); pulses = []; anim++; gliding = false; flown = flown || 1; clearTimeout(speak.t); tagBox.classList.add('quiet');
+    const fresh = (b) => { const a = midnight(b), k = week && week.find((d) => d.a === a && d.state === 'ok' && (b || Date.now() - d.z < 3e5)); return k || { back: b, a, z: Math.min(midnight(b - 1) - 1, Date.now()), state: 'wait', lanes: {}, gaps: [], ev: [], air: [] }; };
+    week = [6, 5, 4, 3, 2, 1, 0].map((b) => Object.assign(fresh(b), { back: b }));
+    const R = {}, L = { states: () => R, active: () => true, get: () => null, ask: window.hccLive.ask, air: () => window.hccLive.air.call({ states: () => R }) }, r = { week, i: 0, L, R, home, on: false, last: '', head: weekHead, got: (d) => { if (replay !== r) return; weekMarks(); if (r.week[r.i] === d && !r.on) toDay(r.i, r.t); } };
+    replay = r; body.classList.add('h3-replay'); weekBtn.hidden = playBtn.hidden = true; dayBar.hidden = false; weekBar(); const from = typeof back === 'number' && back < 7;
+    toDay(from ? 6 - back : 0, from || still() ? noon : null); drawn = ''; view = null; update(); fetchWeek(no); fetchWeek(no); if (!from && !still()) runWeek(true);
+  }
+  const noon = (d) => Math.min(d.z, d.a + 13 * 36e5);
+  function fetchWeek(no) {   // one lane of the loading; two run side by side
+    const r = replay, d = no === dayNo && r && r.week && r.week.find((q) => q.state === 'wait'); if (!d) return; d.state = 'asked';
+    ask(records(d.a, d.z), WAIT).then((h) => { d.state = read(d, h, holds) ? 'ok' : 'none'; d.miss = KINDS.filter((k) => !Object.keys(d.lanes).some((id) => k[1].test(id) && d.lanes[id].some((x) => !gone(x[1])))).map((k) => k[0]); }).catch(() => { d.state = 'no'; Object.assign(d, { lanes: {}, gaps: [], ev: [], air: [] }); })
+      .then(() => { if (no !== dayNo) { if (d.state === 'no') d.state = 'wait'; return; } r.got(d); fetchWeek(no); });
+  }
+  function toDay(i, t) {   // the house on this day, at t (a moment, or a rule for one)
+    const r = replay, d = r.week[i]; r.i = i; r.shown = r.pass = null; ['back', 'a', 'z', 'lanes', 'gaps', 'ev', 'air'].forEach((k) => { r[k] = d[k]; }); r.done = false;
+    r.words = { ok: '', none: d.back ? 'Home Assistant kept nothing for this day.' : 'Nothing is recorded yet today.', no: 'The house did not answer for this day.' }[d.state]; if (r.words == null) r.words = 'Reading ' + (d.back ? weekday(d) : 'today') + '…';
+    seek(d.state !== 'ok' ? noon(d) : typeof t === 'function' ? t(d) : t || d.a);
+  }
+  function weekBar() {   // seven days to tap; play and pause, this day on its own, close
+    const r = replay, b = (p, t, f, c) => { const x = make('button', c || '', p, t); x.type = 'button'; x.onclick = f; return x; }; dayBar.className = 'h3-past h3-wk'; dayBar.setAttribute('aria-label', 'Play the week'); dayBar.textContent = '';
+    const row = make('div', 'h3-7', dayBar), low = make('div', 'h3-dlow', dayBar); r.marks = r.week.map((d, i) => { const m = b(row, d.back ? weekday(d, 'short') : 'Today', () => stopAt(i)); m.bar = make('i', '', m); return m; });
+    r.btn = b(low, 'Play', () => run(!r.on), 'go'); r.one = b(low, 'Play this day', () => openDay(r.back, true)); make('b', '', low); b(low, 'Close', shutDay);
+  }
+  function stopAt(i) {   // a tapped day stands still; one the house did not answer for is asked for again
+    const r = replay, d = r.week[i], here = i === r.i && !r.done && d.state === 'ok'; run(false); if (d.state === 'no') { d.state = 'wait'; fetchWeek(dayNo); } if (here) seek(r.t); else toDay(i, noon);
+  }
+  function weekMarks() {
+    const r = replay; r.week.forEach((d, i) => { const m = r.marks[i], now = i === r.i, key = [d.state, now, now ? Math.round((r.t - d.a) / DAY * 60) : i < r.i].join(); if (m.key === key) return; m.key = key;
+      m.className = 'd-' + d.state; m.setAttribute('aria-label', weekday(d) + (d.back ? local(d.a + 432e5, { month: 'long', day: 'numeric' }).replace(/^/, ', ') : '') + ({ none: ', nothing recorded', no: ', no answer', ok: '' }[d.state] == null ? ', still reading' : { none: ', nothing recorded', no: ', no answer', ok: '' }[d.state])); if (now) m.setAttribute('aria-current', 'date'); else m.removeAttribute('aria-current');
+      m.bar.style.setProperty('--p', d.state !== 'ok' ? 0 : now ? ((r.t - d.a) / DAY).toFixed(3) : i < r.i ? 1 : 0); });
+    r.one.disabled = r.week[r.i].state !== 'ok';
+  }
+  // What the rows of a day add up to until t. Null: that was not recorded.
+  function sums(d, t) {
+    const off = (a, z) => d.gaps.reduce((s, g) => s + Math.max(0, Math.min(z, g[1]) - Math.max(a, g[0])), 0), ran = (w) => d.air.reduce((s, x) => { const z = Math.min(x[1] || d.z, t); return x[2] === w && z > x[0] ? s + z - x[0] - off(x[0], z) : s; }, 0);
+    return { gap: d.gaps.some((g) => g[0] < t), doors: d.miss.indexOf('the doors') >= 0 ? null : d.ev.filter((x) => isDoor(x[2]) && x[0] <= t).length, heat: d.miss.indexOf('the heat') >= 0 ? null : ran('Heat'), cool: ran('Air conditioning') };
+  }
+  const span = (ms) => { const m = Math.round(ms / 6e4), h = Math.floor(m / 60); return (h ? h + ' h ' : '') + (m % 60 || !h ? m % 60 + ' min' : ''); };
+  const tally = (s) => [s.doors == null ? '' : s.doors ? 'Doors opened ' + (s.doors === 1 ? 'once' : s.doors === 2 ? 'twice' : s.doors + ' times') : s.gap ? '' : 'No door opened', s.heat ? 'heat ' + span(s.heat).trim() : '', s.cool ? 'cooling ' + span(s.cool).trim() : ''].filter(Boolean).join(' · ').replace(/^[a-z]/, (q) => q.toUpperCase());
+  const line = (e) => hour(e[0]) + ', ' + e[1].replace(/^[A-Z]/, (q) => q.toLowerCase());
+  function weekHead(head) {
+    const r = replay, d = r.week[r.i], n = performance.now(), i = temp(T_IN), o = temp(T_OUT), g = r.gaps.find((q) => r.t > q[0] && r.t < q[1]), ok = d.state === 'ok'; head.textContent = '';
+    const e = r.ev.filter((x) => x[0] <= r.t && x[0] > r.t - 1.6 * holds('') && isUp(r.R[x[2]] || {})).pop(); if (!r.on) r.shown = e && { e, n }; else if (!r.shown || n - r.shown.n > (e && e !== r.shown.e ? 800 : 1300)) r.shown = e && !(r.shown && r.shown.e === e) ? { e, n } : null;   // long enough to read, also when the next one follows at once
+    let said = r.words || (g ? 'Nothing was recorded from ' + hour(g[0]) + ' to ' + hour(g[1]) + '.' : r.shown ? line(r.shown.e) : d.miss.length ? 'No record of ' + d.miss.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' this day.' : (!r.on || still()) && r.ev.length && r.ev[0][0] <= r.t ? 'Last: ' + line(r.ev.filter((x) => x[0] <= r.t).pop()) : ''), sum = ok ? tally(sums(d, r.t)) : '';
+    if (r.done) { const all = r.week.filter((q) => q.state === 'ok'), t = all.map((q) => sums(q, q.z)), add = (k) => (t.some((s) => s[k] == null) ? null : t.reduce((s, q) => s + q[k], 0)); said = all.length === 7 ? 'The seven days together:' : all.length + ' of 7 days could be read. Together:'; sum = tally({ gap: t.some((s) => s.gap), doors: add('doors'), heat: add('heat'), cool: add('cool') }); }
+    make('p', 'h3-now', head, weekday(d)); make('p', 'h3-run', head, [local(d.a + 432e5, { month: 'short', day: 'numeric' }) + (ok ? ', ' + (r.on ? local(r.t, { hour: 'numeric' }) : hour(r.t)) : ''), i && i + ' inside', o && o + ' outside'].filter(Boolean).join(' · '));
+    make('p', 'h3-need', head, said || '\u00a0'); make('p', 'h3-need', head, sum || '\u00a0');   // always the same four lines, so nothing jumps
+  }
+  function runWeek(on) {
+    const r = replay; if (r.done && on) toDay(0); r.on = on; r.btn.textContent = on ? 'Pause' : 'Play'; seek(r.t); if (!on) return; if (alive()) beat(); let was = performance.now(), told2 = 0, next = 0;
+    const on2 = () => { if (r.i < 6) return toDay(r.i + 1); r.done = true; runWeek(false); };
+    (function tick() { if (replay !== r || !r.on) return; const n = performance.now(), d = r.week[r.i], calm = still(); if (n - told2 >= (wide() ? 60 : 125)) { told2 = n;   /* a phone: every step is a new picture here, so fewer steps than in one day */
+     
+      if (d.state === 'ok') { if (r.words) toDay(r.i); if (!calm) { if (r.t >= r.z) on2(); else seek(r.t + Math.min(400, n - was) * DAY / WRUN); } else if (n >= next) { next = n + WRUN / 3; const h = STILLS.map((q) => r.a + q * 36e5).find((q) => q > r.t && q <= r.z); if (h) seek(h); else { on2(); next = r.on ? 0 : next; } } }
+      else if (/^(none|no)$/.test(d.state)) { if (!r.pass) { toDay(r.i); r.pass = n; } else if (n - r.pass > PASS) on2(); } was = n; }
+      requestAnimationFrame(tick); })();
+  }
+  weekBtn.onclick = () => openWeek(); playBtn.onclick = () => openDay(0); walkBtn.onclick = () => WK.start();
   // For plan-out.js: the same records and the same drawing, stop by stop.
   const past = { KEEP, ask, local, hour, stamp, isUp, gone, fill, ready: () => !inside && alive() && !resting && !crawl && !slowed && !!S(),
     about: (n) => { const d = devs().find((x) => x.n === n), r = d && res(n), x = item(n); return r ? { name: x ? x.name : full(d), say: x ? x.say : plain(d, r), room: PUT[n] || placeAt(d.x, d.y), fine: !x && /^(ok|off)$/.test(r.lvl) } : null; },
-    begin: (r) => { dayNo++; pulses = []; replay = r; body.classList.add('h3-replay'); clearTimeout(speak.t); tagBox.classList.add('quiet'); playBtn.hidden = decorBtn.hidden = walkBtn.hidden = true; dayBar.hidden = false; return dayBar; },
+    begin: (r) => { dayNo++; pulses = []; replay = r; body.classList.add('h3-replay'); clearTimeout(speak.t); tagBox.classList.add('quiet'); weekBtn.hidden = playBtn.hidden = decorBtn.hidden = walkBtn.hidden = true; dayBar.hidden = false; return dayBar; },
     aim: (id, ms, spot) => { aim = id; near = spot || null; sayHead(); names(); go(ms); },
     end: () => { aim = near = null; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; dayBar.setAttribute('aria-label', 'Play the day'); orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); drawn = ''; speak(); update(); } };
-  window.hccHouse = { past, update, walk: WK, day: openDay, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: replay.ev.length, gaps: replay.gaps.length, day: hour(replay.t) }, open: openRoom, view: setView, look: showOnly, frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
-    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, life: { turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
-  try { setup(); corners(); } catch (e) { console.warn('house model', e); [walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw].forEach((x) => x.remove()); delete window.hccHouse; return; }
-  showOnly('');
+  window.hccHouse = { past, update, walk: WK, day: openDay, week: openWeek, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: (replay.ev || []).length, gaps: (replay.gaps || []).length, day: hour(replay.t), week: replay.week && replay.week.map((d) => d.state), done: !!replay.done }, open: openRoom, view: setView, look: showOnly, frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
+    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), burner: burning() && (!look || look === 'heat'), life: { turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
+  try { setup(); corners(); } catch (e) { console.warn('house model', e); [walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, weekBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw].forEach((x) => x.remove()); delete window.hccHouse; return; }
+  showOnly(''); tock();
   // In the app the model comes first. The page on its own is where the plan is edited and printed: that stays the blueprint.
   let first = body.classList.contains('embedded') ? 'house' : 'blueprint'; try { first = localStorage.getItem(KEY) || first; } catch (_) {}
   if (first === 'house') setView('house'); else { btn.house.setAttribute('aria-pressed', 'false'); btn.blueprint.setAttribute('aria-pressed', 'true'); }

@@ -133,7 +133,7 @@ window.hccWalk = function (K) {
 
   /* ---------- 5. Words: the room, the doorways, the things that report ---------- */
   const box = make('div', 'h3-walk', K.stage), signs = make('div', 'h3-signs', box), info = make('section', 'h3-info', box), bar = make('div', 'h3-wbar', box), show = make('button', 'h3-tour', bar, 'Show me around'), out = make('button', 'h3-out', bar, 'Whole house'); box.hidden = info.hidden = true; show.type = out.type = 'button'; show.onclick = around; out.onclick = leave; info.setAttribute('role', 'status');
-  const HIGH = { LEA: .5, CON: 6.3, LIT: 4.2, PLG: 3.4, HVA: 4.9, MED: 5, OTH: 3, APP: 3.3 }, AT = { 24: 4.6, 79: 5.2, 80: 2.4, 93: 7.4, 41: 7 }, name = (id) => WHERE[id] || K.NAMES[id];
+  const HIGH = { LEA: .5, CON: 6.3, LIT: 4.2, PLG: 3.4, HVA: 4.9, MED: 5, OTH: 3, APP: 3.3 }, AT = { 24: 4.6, 79: 7.1, 80: 2.4, 93: 7.4, 41: 7 }, name = (id) => WHERE[id] || K.NAMES[id];
   let doors = [], things = [], key = '';
   const lampOf = (d) => K.CANS[d.n] || K.LAMPS[d.n];
   function facts(id) {   // what this room reports, in a few words
