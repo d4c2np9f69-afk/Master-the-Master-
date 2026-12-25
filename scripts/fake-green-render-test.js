@@ -81,6 +81,7 @@ async function run(browser, states) {
   const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
   await watchLoads(pg, errs);
   await pg.addInitScript(() => { localStorage.setItem('ha_token', 'test-token'); });
+  await pg.addInitScript((s) => { window.__st = s; }, states);
   await pg.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3000);
   await pg.evaluate(() => { if (typeof haStatesInvalidate === 'function') haStatesInvalidate(); loadGuardian(); loadCar(); loadVacuum(); guardianNightCheck(); if (typeof loadHomeStatus === 'function') loadHomeStatus(); if (typeof loadStudio === 'function') loadStudio(); if (typeof updateDashboard === 'function') { try { updateDashboard(); } catch (e) {} } if (typeof renderReadiness === 'function') { try { renderReadiness(); } catch (e) {} } });
@@ -88,7 +89,7 @@ async function run(browser, states) {
   const out = await pg.evaluate(() => {
     const t = (el) => (el ? el.innerText.replace(/\s+/g, ' ').trim() : '(missing)');
     return {
-      water: t(document.getElementById('grd-water')), doors: t(document.getElementById('grd-doors')),
+      devices: { val: t(document.getElementById('grd-devices')), sub: t(document.getElementById('fdn-devices')), all: (window.__q = hccQuietThings(window.__st || [])).things, blank: window.__q.blank }, water: t(document.getElementById('grd-water')), doors: t(document.getElementById('grd-doors')),
       vac: t(document.getElementById('vacBanner')), car: t(document.querySelector('#tab-car-status .wx-banner')),
       doorsCard: t(document.getElementById('doorsCard')), studio: t(document.getElementById('studioBanner')), carCells: ['carTripDist','carTripTime','carMPG','carAvgSpeed','carFuelUsed','carVIN','carYear'].map((i) => t(document.getElementById(i))),
       painted2dash: [...document.querySelectorAll('#tab-car-trip .car-stat-val, #tab-car-trip .sv, #tab-car-maint .sv, #tab-car-assist .sv, #tab-ford-status .car-stat-val, #tab-ford-status .sv, #tab-ford-mods .sv')]
@@ -152,6 +153,9 @@ async function run(browser, states) {
     must('CAR trip/assist cells wired from the car: 3.9 / 1h 21m / 12.6 / 11 mph / 0.31 gal / VIN / 2021', g.carCells[0] === '3.9' && g.carCells[1] === '1h 21m' && g.carCells[2] === '12.6' && g.carCells[3] === '11 mph' && /0\.31 gal/.test(g.carCells[4]) && g.carCells[5] === 'TESTCAR00M0000001' && /^2021/.test(g.carCells[6]), g.carCells);
     must('CAR/Ford: no visible cell is a permanent "--" (no-source rows are hidden, not blank)', g.painted2dash.length === 0, g.painted2dash);
 
+    // 2026-12-24: the tile said "422 / 460 ONLINE", counting readings. It names the things that are silent now.
+    must('DEVICES tile names what is silent, and a dead light or leak sensor is never hidden', /not answering/i.test(d.devices.val) && d.devices.all.some((x) => /Sharky/.test(x)) && d.devices.all.some((x) => /Bedroom Cans/.test(x)) && d.devices.blank.includes('binary_sensor.guest_bath_leak_water_leak'), d.devices);
+    must('DEVICES tile: everything answering reads All answering', /all answering/i.test(g.devices.val) && !g.devices.sub, g.devices);
     const l = await run(browser, base({ dead: false, lightOn: true }));
 
     // 2026-12-11 live walk: light.all_lights is an HA GROUP of two cans already listed; it counted as a 9th device and a 2nd 'on'.

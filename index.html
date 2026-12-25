@@ -364,6 +364,10 @@ body.hmap-on .cart-fab{display:none !important}
 .inv-find{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);margin:12px 0 10px}
 .inv-sum{font-size:12px;color:var(--muted);margin:0 0 8px}
 .inv-room-h{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--a-inv);margin:14px 0 4px}
+.inv-bin{border-bottom:1px solid var(--border)}.inv-bin summary{display:flex;gap:10px;align-items:center;min-height:48px;padding:4px 2px;font-size:15px;font-weight:600;color:var(--text);cursor:pointer;list-style:none}
+.inv-bin summary::-webkit-details-marker{display:none}.inv-bin summary span{flex:1;min-width:0}.inv-bin summary b{color:var(--muted);font-weight:600}
+.inv-bin summary::after{content:'\203A';color:var(--muted);font-size:20px;width:12px;text-align:center;transition:transform .15s}.inv-bin[open] summary::after{transform:rotate(90deg)}
+.inv-bin .inv-it{padding-left:14px}.inv-bin .inv-it:last-child{border-bottom:0}
 .inv-it{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--border);font-size:14px;color:var(--text)}
 .inv-it .n{flex:1;min-width:0}.inv-it .n a{color:var(--text)}.inv-it .n small{display:block;color:var(--muted);font-size:12px}
 .inv-it .q{color:var(--muted);white-space:nowrap}
@@ -2174,13 +2178,14 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
 .splash-sub-rule{height:1.5px;width:clamp(30px,10vw,80px);background:linear-gradient(90deg,transparent,#DDB66A,transparent)}
 .splash-sub-text{font-family:'Cinzel',serif;font-size:clamp(11px, 3vw, 18px);font-weight:600;letter-spacing:0.35em;color:#EED39C;text-transform:uppercase;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.5),0 0 8px rgba(255,210,130,.25)}
 .splash-tagline{font-family:'Cinzel',serif;font-style:italic;font-size:clamp(15px, 3.8vw, 24px);color:#EED39C;margin-top:8px;text-shadow:0 1px 6px rgba(0,0,0,.5),0 0 8px rgba(255,210,130,.15)}
-.splash-mid{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12vh;pointer-events:auto}
+.splash-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;pointer-events:auto}
 .splash-enter{display:inline-flex;align-items:center;gap:14px;padding:16px 52px;border:1.5px solid rgba(221,182,106,.4);border-radius:14px;background:rgba(4,4,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:'Cinzel',serif;font-size:clamp(17px, 4.2vw, 26px);font-weight:700;letter-spacing:0.18em;text-transform:uppercase;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s;box-shadow:0 4px 30px rgba(0,0,0,.4),0 0 20px rgba(255,210,130,.1);background-image:linear-gradient(180deg,#FFF2C9,#DDB66A 50%,#B67C33);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .splash-enter:active{border-color:rgba(212,175,55,.8);box-shadow:0 4px 30px rgba(0,0,0,.4),0 0 25px rgba(212,175,55,.2)}
 .splash-enter .chevron{font-size:1.1em}
 .splash-login-box{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(280px,80vw);pointer-events:auto}
-.splash-guest{font-size:clamp(12px,3vw,15px);color:rgba(238,211,156,.4);cursor:pointer;margin-top:16px;letter-spacing:.3px;pointer-events:auto;transition:color .2s}
-.splash-guest:hover{color:rgba(238,211,156,.7)}
+.splash-guest{font:600 16px var(--font);color:#EED39C;background:none;border:0;min-height:44px;padding:0 20px;cursor:pointer;margin-top:10px;letter-spacing:.3px;pointer-events:auto;text-shadow:0 1px 6px #000}
+.splash-guest:hover{color:#FFF2C9}
+.splash-status.out .ss-in{display:none}   /* not logged in: no row of dashes */
 .splash-bottom{width:100%;flex-shrink:0}
 .splash-status{
   display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0;
@@ -2472,13 +2477,13 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <div class="splash-login-box" id="splashLoginBox">
         <button onclick="splashLogin()" class="splash-enter" style="width:100%;justify-content:center">LOG IN</button>
       </div>
-      <div class="splash-guest" onclick="dismissSplash()">Enter as Guest &#x203A;</div>
+      <button type="button" class="splash-guest" onclick="dismissSplash()">Enter as Guest &#x203A;</button>
     </div>
     <div class="splash-bottom">
-      <div class="splash-status">
-        <div class="splash-stat"><span class="ss-icon">🛡</span><span class="ss-label">Security:</span><span class="ss-val" id="splSecurity">--</span></div>
-        <div class="splash-stat"><span class="ss-icon">📡</span><span class="ss-label">Network:</span><span class="ss-val" id="splNetwork">--</span></div>
-        <div class="splash-stat"><span class="ss-icon">🌡</span><span class="ss-label">Climate:</span><span class="ss-val ss-gold" id="splClimate">--</span></div>
+      <div class="splash-status" id="splStatus">
+        <div class="splash-stat ss-in"><span class="ss-icon">🛡</span><span class="ss-label">Security:</span><span class="ss-val" id="splSecurity">--</span></div>
+        <div class="splash-stat ss-in"><span class="ss-icon">📡</span><span class="ss-label">Network:</span><span class="ss-val" id="splNetwork">--</span></div>
+        <div class="splash-stat"><span class="ss-icon">🌡</span><span class="ss-label">Outside:</span><span class="ss-val ss-gold" id="splClimate">--</span></div>
       </div>
     </div>
   </div>
@@ -9441,7 +9446,7 @@ function splashStatus(){
   // were constants. HA has no power/UPS entity, so the Power row is gone. Now every value is
   // read or it is a grey dash.
   var put=function(id,txt,cls){ var e=document.getElementById(id); if(e){ e.textContent=txt; e.className='ss-val '+cls; } };
-  var tok = getHaToken();
+  var tok = getHaToken(), row = document.getElementById('splStatus'); if(row) row.classList.toggle('out', !tok);
   if(!tok){ put('splSecurity','--','ss-gold'); put('splNetwork','--','ss-gold'); return; }
   haFetch('/api/states').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(states){
     if(!Array.isArray(states)) throw new Error('bad');
@@ -11115,18 +11120,25 @@ function invRender() {
   var hit = items.filter(function(o){ return !q || [o.name, o.room, o.spot, o.cat, o.note].join(' ').toLowerCase().indexOf(q) >= 0; });
   var total = 0; hit.forEach(function(o){ total += (Number(o.value) || 0) * (o.qty == null ? 1 : Number(o.qty) || 0); });
   var upd = window._invUpdated ? new Date(window._invUpdated) : null;
-  document.getElementById('invSum').textContent = hit.length + ' of ' + items.length + ' items' + (total ? ' · $' + total.toFixed(2) : '') +
-    (upd && !isNaN(upd) ? ' · saved copy updated ' + upd.toLocaleDateString([],{timeZone:'America/Chicago'}) : '');
+  document.getElementById('invSum').textContent = hit.length + ' of ' + items.length + ' items' + (total ? ' · $' + Math.round(total).toLocaleString('en-US') : '') +
+    (upd && !isNaN(upd) ? ' · saved ' + upd.toLocaleDateString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric'}) : '');
   var by = {}; hit.forEach(function(o){ var r = o.room || 'No room'; (by[r] = by[r] || []).push(o); });
   var h = ''; Object.keys(by).sort().forEach(function(r){
     h += '<div class="inv-room-h">' + escHtml(r) + ' (' + by[r].length + ')</div>';
-    by[r].sort(function(a, b){ return String(a.spot || '').localeCompare(String(b.spot || '')) || String(a.name).localeCompare(String(b.name)); })
-      .forEach(function(o){
+    // One line per bin or place, opened by a touch; a search opens what it finds. "Bin 2" comes before "Bin 10".
+    var bins = {}, cmp = function(a, b){ return String(a).localeCompare(String(b), 'en', { numeric: true }); };
+    by[r].forEach(function(o){ var b = String(o.spot || '').split(' > ')[0] || 'No place noted'; (bins[b] = bins[b] || []).push(o); });
+    Object.keys(bins).sort(cmp).forEach(function(b){
+      h += '<details class="inv-bin"' + (q || items.length <= 40 ? ' open' : '') + '><summary><span>' + escHtml(b) + '</span><b>' + bins[b].length + '</b></summary>';
+      bins[b].sort(function(x, y){ return cmp(x.spot || '', y.spot || '') || cmp(x.name, y.name); }).forEach(function(o){
+        var sub = String(o.spot || '').split(' > ').slice(1).join(' > ');
         var nm = escHtml(o.name);
         if (window._invHome && o.hb) nm = '<a href="' + HOMEBOX_URL + 'item/' + encodeURIComponent(o.hb) + '">' + nm + '</a>';
-        h += '<div class="inv-it"><span class="n">' + nm + (o.spot ? '<small>' + escHtml(o.spot) + '</small>' : '') + '</span><span class="q">' +
+        h += '<div class="inv-it"><span class="n">' + nm + (sub ? '<small>' + escHtml(sub) + '</small>' : '') + '</span><span class="q">' +
           (o.qty != null ? escHtml(String(o.qty)) + (o.unit ? ' ' + escHtml(o.unit) : '') : '') + '</span></div>';
       });
+      h += '</details>';
+    });
   });
   document.getElementById('invList').innerHTML = h || '<p class="inv-sum">Nothing matches.</p>';
 }
@@ -14317,7 +14329,7 @@ function fsNow(m){
 function fsDraw(m, d, all, range, per){
   var live = fsNow(m); if (live && per === 'hour' && d.length) d = d.concat([live]);
   var svg = fpEl('fsC'), n = d.length, num = function(v){ return v >= 10000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(m.d); };
-  if (n < 2) { fpEl('fsT').textContent = 'No history stored for this yet.'; svg.innerHTML = ''; fpEl('fsF').innerHTML = ''; fpEl('fsR').textContent = ''; return; }
+  if (n < 2) { fpEl('fsV').textContent = '\u2014'; fpEl('fsT').textContent = all.length ? 'Nothing read in the last ' + FS_R[range][0].toLowerCase().replace('season', '100 days') + '. Last reading: ' + fsWhen(all[all.length - 1].t, 'day') + '.' : 'No history stored for this yet.'; svg.innerHTML = ''; fpEl('fsF').innerHTML = ''; fpEl('fsR').textContent = ''; return; }
   var w = svg.clientWidth || 340, h = 230, band = !m.bars && !m.f && per === 'day', top = 12, base = h - 22, right = 40;
   var los = d.map(function(p){ return band && p.lo != null ? p.lo : p.v; }), his = d.map(function(p){ return band && p.hi != null ? p.hi : p.v; });
   var lo = m.bars ? 0 : Math.min.apply(null, los), hi = Math.max.apply(null, his), lo0 = lo, hi0 = hi, span = hi - lo || 1; if (!m.bars) { lo -= span * .06; hi += span * .06; span = hi - lo; } else hi = hi || 1, span = hi;
@@ -14330,7 +14342,7 @@ function fsDraw(m, d, all, range, per){
   html += '<text x="0" y="' + (h - 4) + '">' + short(d[0].t) + '</text><text x="' + (w - right) + '" y="' + (h - 4) + '" text-anchor="end">' + (d[n - 1].now ? 'now' : short(d[n - 1].t)) + '</text><g id="fsCur"></g>';
   svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.innerHTML = html;
   var sum = d.reduce(function(a, p){ return a + p.v; }, 0), top0 = m.bars ? his : d.map(function(p){ return p.hi != null ? p.hi : p.v; }), low0 = m.bars || m.f ? los : d.map(function(p){ return p.lo != null ? p.lo : p.v; }), iHi = top0.indexOf(Math.max.apply(null, top0)), iLo = low0.indexOf(Math.min.apply(null, low0));
-  var rest = function(){ var p = live || d[n - 1]; fpEl('fsV').innerHTML = (m.bars ? num(sum) : num(p.v)) + (m.u === '\u00b0' ? m.u : '<small>' + m.u + '</small>'); fpEl('fsT').textContent = m.bars ? { day: 'in the last 24 hours', week: 'in 7 days', all: 'since ' + short(d[0].t) }[range] : live ? 'now, ' + live.t.toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) : (m.f ? (m.u === ' mph' ? 'strongest in the last ' : 'highest in the last ') : 'average of the last ') + (per === 'hour' ? 'hour' : 'day'); fpEl('fsCur').innerHTML = m.bars ? '' : dot(n - 1); };
+  var rest = function(){ var p = live || d[n - 1]; fpEl('fsV').innerHTML = (m.bars ? num(sum) : num(p.v)) + (m.u === '\u00b0' ? m.u : '<small>' + m.u + '</small>'); fpEl('fsT').textContent = m.bars ? { day: n >= 23 ? 'in the last 24 hours' : 'in ' + n + ' hours, read through ' + fsWhen(new Date(+d[n - 1].t + 3600000), 'hour').replace(', today', ''), week: 'in 7 days', all: 'since ' + short(d[0].t) }[range] : live ? 'now, ' + live.t.toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) : (m.f ? (m.u === ' mph' ? 'strongest in the last ' : 'highest in the last ') : 'average of the last ') + (per === 'hour' ? 'hour' : 'day'); fpEl('fsCur').innerHTML = m.bars ? '' : dot(n - 1); };
   var dot = function(i){ return '<circle cx="' + X(i) + '" cy="' + Y(d[i].v) + '" r="5" fill="' + m.c + '" stroke="var(--card)" stroke-width="2"/>'; }, at = n - 1;
   var show = function(i){ at = i = Math.max(0, Math.min(n - 1, i)); var p = d[i]; fpEl('fsV').innerHTML = num(p.v) + (m.u === '\u00b0' ? m.u : '<small>' + m.u + '</small>'); fpEl('fsT').textContent = (p.now ? 'now' : fsWhen(p.t, per, true)) + (band && p.hi != null ? ' \u00b7 ' + num(p.lo) + ' to ' + num(p.hi) + m.u : ''); fpEl('fsCur').innerHTML = '<path d="M' + X(i) + ' ' + top + 'V' + base + '" stroke="var(--text)" stroke-width="1"/>' + dot(i); };
   var move = function(e){ var b = svg.getBoundingClientRect(); show(Math.round((e.clientX - b.left) / b.width * w / step - (m.bars ? .5 : 0))); };
@@ -14502,6 +14514,7 @@ function fdNums(states){
   // No water flow here: the meter sends a new number once an hour (measured 12-24: 146 of 150 steps right after the hour),
   // so "now" would be the average of an hour that is over. The tile's gallons are what the meter really says.
   var t = by['climate.hcc_thermostat'], room = t && t.attributes && t.attributes.current_temperature;
+  put('devices', states.length ? hccQuietThings(states).say : '');
   put('hvac', room != null && Math.round(room) + '\u00b0 inside');
   var n = hccDoorSensors(states).length; put('doors', n && n + ' watched');
   // The sky over the house, from the station on the pole: the temperature in the corner, and its rain falling on the photo.
@@ -14778,7 +14791,9 @@ function loadGuardian(){
       // A single blip offline is normal (sensors sleep, devices unplug) — only flag a
       // meaningful chunk (>15%). Below that it's just an FYI, not an ATTENTION.
       var dcls = offline === 0 ? 'hs-ok' : (frac > 0.15 ? 'hs-red' : 'hs-neutral');
-      grdSet('grd-devices', online + ' / ' + devs.length + ' ONLINE', dcls);
+      // 12-24: "422 / 460 ONLINE" counted readings, not things: 15 of the 38 missing were one robot vacuum.
+      var quiet = hccQuietThings(states);
+      grdSet('grd-devices', quiet.things.length ? quiet.things.length + ' not answering' : 'All answering', dcls === 'hs-red' ? dcls : (quiet.things.length ? 'hs-neutral' : 'hs-ok'));
       if (frac > 0.15) warnReasons.push(offline + ' devices offline');
     } else grdSet('grd-devices', '—', 'hs-dim');
 
@@ -15166,6 +15181,40 @@ function hccLiveBadge(conn, ents){
 // Deliberately NOT solved by disabling entities in HA: the 08-19 hygiene pass disabled
 // the Alexa do-not-disturb switches, and that is the suspected cause of announce failing
 // silently - HA can no longer see or clear DND. Filter the display, not the data.
+// What is silent, by name. A thing = the shortest name all of whose readings are silent; one blank reading on a
+// thing that otherwise answers is counted as a blank reading, so nothing without a reason here can disappear.
+function hccQuietThings(states){
+  var DOM = /^(light|switch|sensor|binary_sensor|cover|lock|climate|camera|media_player|fan|vacuum|number|select)\./;
+  var all = states.filter(function(s){ return DOM.test(s.entity_id); }), acer = states.filter(function(s){ return s.entity_id === INV_SERVER; })[0];
+  function tail(s){ return s.entity_id.split('.')[1]; }
+  function dead(s){ return s.state === 'unavailable' || s.state === 'unknown'; }
+  function known(s){
+    var id = s.entity_id;
+    return hccNormallyUnknown(id) ||
+      id === 'sensor.thermostat_timestamp' ||                       // no timed hold is set
+      /^sensor\.home_lightning_/.test(id) ||                        // no strike yet
+      /^media_player\.(garagepc|dellmasterbed)$/.test(id) || /alexa_app_for_pc$/.test(id) ||   // computers that are off, app names
+      id === 'binary_sensor.gle_350_engine_state' ||                // the car service that ended
+      (/\.hcc_studio_/.test(id) && acer && acer.state === 'off') || // the studio computer is off
+      (/^sensor\.hcc_mower_/.test(id) && !!MOWER_OUT_OF_SERVICE);   // the mower is out of service
+  }
+  var things = {}, blank = [];
+  all.forEach(function(s){
+    if (!dead(s) || known(s)) return;
+    var p = tail(s).split('_'), root = '', n = 0, kin = [];
+    for (var i = 1; i <= p.length && !root; i++){
+      var pre = p.slice(0, i).join('_'); kin = all.filter(function(x){ var t = tail(x); return t === pre || t.indexOf(pre + '_') === 0; });
+      if (kin.every(dead)){ root = pre; n = kin.length; }
+    }
+    var solo = /^(light|switch|cover|lock|climate|media_player|fan|vacuum)\./.test(s.entity_id);
+    // 'unknown' = the thing answers but has no value; only 'unavailable' means nobody is answering
+    if (kin.some(function(x){ return x.state === 'unavailable'; }) && (n > 1 || solo || root === p[0])) things[root] = (n === 1 && s.attributes && s.attributes.friendly_name) || root.replace(/_/g, ' ').replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); });
+    else blank.push(s.entity_id);
+  });
+  var names = Object.keys(things).map(function(k){ return things[k]; });
+  return { things: names, blank: blank, say: names.slice(0, 2).join(', ') + (names.length > 2 ? ' + ' + (names.length - 2) + ' more' : '') +
+    (blank.length ? (names.length ? ', ' : '') + blank.length + ' blank reading' + (blank.length > 1 ? 's' : '') : '') };
+}
 function hccNormallyUnknown(id){
   // Alexa timer/alarm/reminder: 'unknown' means NOTHING IS SET. Settled 2026-09-04,
   // when these same readings were added to HCC-Audit.py's baseline for this reason.

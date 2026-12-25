@@ -56,7 +56,7 @@ const LONG = {
   irrMode: 'OFFLINE', irrRainDelay: 'Unknown', irrHeroSmartZones: '4 zones',
   yardHeroHours: '1,234.5 hrs', yardHeroSvc: '123.4 hrs', yardHeroReady: 'Good to Mow',
   'grd-people': '2 HOME', 'grd-water': '3 LEAK SENSORS NOT REPORTING', 'grd-electric': 'Meter pending', 'grd-gas': 'NO READING', 'grd-hvac': 'NOT REPORTING', 'grd-garage': 'Sensor pending',
-  'grd-doors': '2 NOT REPORTING', 'grd-devices': '117 / 120 ONLINE', 'grd-smoke': 'SMOKE ALARM',
+  'grd-doors': '2 NOT REPORTING', 'grd-devices': '12 not answering', 'grd-smoke': 'SMOKE ALARM',
   carScrOdo: '130,000', carScrRange: '412 mi', carScrFuel: '100%', carHeroLockState: '🔓 Unlocked',
   tsCur: '100°', tsSet: '78°', tsModeBadge: 'COOL', tsFanBadge: 'FAN MEDIUM · RUNNING', tsLastSync: '11:58 PM',
   'util-water-chip': 'NOT LIVE', 'util-gas-chip': 'NOT LIVE', 'util-elec-chip': 'NOT LIVE', 'util-elec-now-lbl': 'Latest Hour',

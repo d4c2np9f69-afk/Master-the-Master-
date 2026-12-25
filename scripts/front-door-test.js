@@ -132,6 +132,13 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
       await shot(pg, name.replace(/\W+/g, '-').slice(0, 40)); await ctx.close();
     }
     {
+      // The power company is hours behind: the total must not be called "the last 24 hours", and a longer gap is not "no history".
+      const { ctx, pg } = await open(browser), say = (hours, late) => pg.evaluate(async ([hours, late]) => { const real = window.fpStats, now = Math.floor(Date.now() / 36e5) * 36e5, L = (n, end, step) => Array.from({ length: n + 1 }, (_, i) => ({ start: new Date(end - (n - i) * step).toISOString(), sum: 100 + i }));
+        window.fpStats = (id, h, per) => Promise.resolve(per === 'day' ? L(20, now - 864e5 * 2, 864e5) : L(hours, now - late * 36e5, 36e5)); fpStory('electric'); await new Promise((r) => setTimeout(r, 0)); window.fpStats = real; const t = document.getElementById('fsT').textContent; grdClose(); return t; }, [hours, late]);
+      const s = [await say(24, 1), await say(20, 4), await say(0, 30)];
+      check('the history of a meter that is behind says how far it was read', s[0] === 'in the last 24 hours' && /^in 20 hours, read through \d+ [AP]M$/.test(s[1]) && /^Nothing read in the last 24 hours\. Last reading: \w{3} \d+\.$/.test(s[2]), s); await ctx.close();
+    }
+    {
       const { ctx, pg, api } = await open(browser, { rain: '0.30' }); const before = await words(pg), nums = () => pg.evaluate(() => [...document.querySelectorAll('[id^="fdn-"]')].map((e) => e.textContent).join('')), had = [before.out, await nums(), await drops(pg) > 500];
       api.down = true; await pg.clock.fastForward(61000); await pg.waitForTimeout(2500);   // nothing but the app's own look every minute
       const w = await words(pg);

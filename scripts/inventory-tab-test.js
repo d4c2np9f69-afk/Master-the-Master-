@@ -104,6 +104,12 @@ async function open(browser, where, opts = {}) {
     await o.pg.fill('#invFind', '18-14'); await o.pg.waitForTimeout(100);
     const f = await o.pg.$$eval('#invList .inv-it', (els) => els.map((e) => e.innerText));
     ok(f.length === 1 && /Sperry/.test(f[0]), 'away: search by bin finds the item', f);
+    // A real house has hundreds: one line per bin, opened by a touch or by a search.
+    const many = await o.pg.evaluate(() => { const was = window._invItems, look = () => [...document.querySelectorAll('#invList .inv-bin')].map((d) => ({ n: d.querySelector('summary span').textContent, c: +d.querySelector('summary b').textContent, o: d.open })), f = document.getElementById('invFind');
+      window._invItems = Array.from({ length: 60 }, (_, i) => ({ name: 'Part ' + i, room: 'garage', spot: i % 3 ? (i % 3 === 1 ? 'Bin 10 Paint' : 'Bin 2 Chest > Drawer ' + i) : '', qty: 1, value: 200 })); f.value = ''; invRender(); const all = look(), sum = document.getElementById('invSum').textContent; f.value = 'drawer 5'; invRender(); const hit = look(); window._invItems = was; f.value = '18-14'; invRender(); return { all, sum, hit }; });
+    ok(JSON.stringify(many.all) === JSON.stringify([{ n: 'Bin 2 Chest', c: 20, o: false }, { n: 'Bin 10 Paint', c: 20, o: false }, { n: 'No place noted', c: 20, o: false }]), 'a long list shows its bins closed, Bin 2 before Bin 10, none left out', many.all);
+    ok(/\$12,000/.test(many.sum), 'the total is written the way money is written', many.sum);
+    ok(many.hit.length === 1 && many.hit[0].o, 'a search opens the bin it finds', many.hit);
     ok((await o.pg.getAttribute('#invOpenHb', 'href')) === HB, 'the Open Homebox button points at Homebox', await o.pg.getAttribute('#invOpenHb', 'href'));
     ok(o.errs.length === 0 && o.seen.writes === 0, 'away: no page errors, nothing written to the inventory or the home beacon', { errs: o.errs, w: o.seen.writes });
     await o.ctx.close();

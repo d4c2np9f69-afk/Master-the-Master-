@@ -22,6 +22,9 @@ let bad = 0; const must = (n, ok, saw) => { if (!ok) bad++; console.log((ok ? 'P
     const s = await p.evaluate(() => { const seen = [...document.querySelectorAll('#splashScreen .splash-bg')].filter((e) => getComputedStyle(e).display !== 'none'); const q = seen[0] && seen[0].getBoundingClientRect();
       return seen.length === 1 && { src: seen[0].currentSrc.split('/').pop(), full: q.width === innerWidth && q.height === innerHeight, drawn: seen[0].naturalWidth > 0 }; });
     must(n + ' shows it over the whole screen', s && s.src === want && s.full && s.drawn, s);
+    const l = await p.evaluate(() => { const g = document.querySelector('.splash-guest'), a = g.getBoundingClientRect(), i = document.querySelector('.splash-enter').getBoundingClientRect(); return { under: a.top >= i.bottom, mid: Math.abs(a.left + a.width / 2 - innerWidth / 2) < 3 && Math.abs(i.left + i.width / 2 - innerWidth / 2) < 3, tall: a.height >= 44, ink: getComputedStyle(g).color, row: document.getElementById('splStatus').innerText.replace(/\s+/g, ' ') }; });
+    must(n + ' has "Enter as Guest" under LOG IN, in the middle, tall enough for a finger and in full ink', l.under && l.mid && l.tall && !/rgba/.test(l.ink), l);
+    must(n + ' shows no empty readings to someone who is not logged in', !/Security|Network/.test(l.row) && /Outside/.test(l.row), l.row);
     await c.close();
   }
   await b.close(); srv.close(); console.log(bad ? '\nsplash-picture-test: ' + bad + ' FAILED' : '\nsplash-picture-test: all pass'); process.exit(bad ? 1 : 0);
