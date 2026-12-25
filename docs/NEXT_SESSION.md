@@ -22,10 +22,11 @@ The 5:23 AM backup is in `hassio.local` and `cloud.cloud`, 716,032,000 bytes eac
 The Windows task `HCC Leak Battery Window 7d (once 12-28)` sets both statistics helpers back to 7 days at 10:00 AM. Read its log, read both `_min_7d` sensors, close the row.
 
 ## Released 12-22 to 12-24
-Every release, with its proof, is one line in `CHANGELOG_ARCHIVE.md` (`hcc-v171` to `hcc-v188`); closed rows are in `OPEN_ITEMS_CLOSED.md`. What a new session trips over:
+Every release, with its proof, is one line in `CHANGELOG_ARCHIVE.md` (`hcc-v171` to `hcc-v189`); closed rows are in `OPEN_ITEMS_CLOSED.md`. What a new session trips over:
 - `hcc-v186`: one 4-digit family PIN on every device (how: top of `functions/api/_login.js`; private steps: `HCC-secrets\private-docs\START_HERE.md`).
 - `hcc-v187`: the house map opens on a 3D model of the house (`docs/house-plan/plan-3d.js`).
 - `hcc-v188`: the new front page, storm mode, the day and the year at 301, and numbers that open their history (`FS`, `FS_CELLS` in `index.html`). Plan and status: `HCC-secrets\private-docs\NEW_LOOK_PLAN.md`.
+- `hcc-v189`: the 3D house moves, and "Play the day" replays a past day from Home Assistant's history (section 9 of `plan-3d.js`; `hccLive.ask` only reads).
 
 ## Waiting, and on what
 Every open row's own line is at the top of MY LIST in `OPEN_ITEMS.md`.

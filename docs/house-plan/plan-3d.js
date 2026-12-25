@@ -6,8 +6,10 @@
    - It only draws what is known. A door has a leaf only if it has a sensor; a room glows only if Home Assistant says
      its lamp is on. What does not answer is drawn gray and says "not answering", never "closed" or "off".
    - Read-only, and no calls of its own: hccLive polls, this draws.
-   - It draws when something changed or somebody turns it, then stands still. No endless animation (the wall screens
-     are slow machines, see "HOLD STILL" in index.html). While it shows, the blueprint is not drawn at all.
+   - It moves while somebody is likely to look: a slow turn, and what the house really does (section 4c). A minute after
+     the last touch it stands still (the wall screens are slow machines, see "HOLD STILL" in index.html); phones, tablets
+     and machines with a real graphics card go on for ten minutes, if they were measured to be quick enough.
+     While it shows, the blueprint is not drawn at all.
    - No WebGL on the device: the blueprint opens as before and the switch is not offered. */
 (function () {
   'use strict';
@@ -53,7 +55,7 @@
   const solid = all.concat(gaps.filter(onOutline), big);   // what lamp light does not pass
 
   /* ---------- 3. The model: boxes with a color and a surface ---------- */
-  const PLAIN = 0, WOOD = 1, TILE = 2, CARPET = 3, CONCRETE = 4, BRICK = 5, GRASS = 6, BOARDS = 7, GLOW = 8, GLASS = 9, TINT = 10, MARBLE = 11, LEATHER = 12, SPECK = 13, PATTERN = 14, STEEL = 15, STONE = 16, LEAF = 17;
+  const PLAIN = 0, WOOD = 1, TILE = 2, CARPET = 3, CONCRETE = 4, BRICK = 5, GRASS = 6, BOARDS = 7, GLOW = 8, GLASS = 9, TINT = 10, MARBLE = 11, LEATHER = 12, SPECK = 13, PATTERN = 14, STEEL = 15, STONE = 16, LEAF = 17, SHINE = 18, MIST = 19;
   const rgb = (h) => [1, 3, 5].map((i) => Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2));
   let buf = [], feet = [];
   const quad = (a, b, c, d, n, col, mat) => { [a, b, c, a, c, d].forEach((p) => buf.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], mat)); };
@@ -255,7 +257,8 @@
   }
 
   /* ---------- 4. What changes: doors, the garage door, screens, water ---------- */
-  const live = () => window.hccLive || {}, S = () => (live().states && live().states()) || null, st = (id) => { const s = S(); return s && s[id]; };
+  let replay = null; const nowMs = () => replay ? replay.t : Date.now();   // a past day being played instead of the readings of now
+  const live = () => replay ? replay.L : window.hccLive || {}, S = () => (live().states && live().states()) || null, st = (id) => { const s = S(); return s && s[id]; };
   const isOn = (id) => { const e = st(id); return !!e && e.state === 'on'; }, res = (n) => (live().get && live().get(n)) || null;
   const CANS = { 16: 'light.bedroom_cans', 17: 'light.kitchen_dining_room_cans', 18: 'light.livingroom_cans', 19: 'switch.masterbath_cans' }, LAMPS = { 21: 'switch.bed_lamp_socket_1', 22: 'switch.smart_socket_2_socket_1' };
   const SENSOR = { front: 'binary_sensor.front_door_contact', deck: 'binary_sensor.back_deck_door_contact', man: 'binary_sensor.garage_man_door_contact' };
@@ -265,8 +268,22 @@
   const wet = () => devs().filter((d) => { const r = res(d.n); return d.cat === 'LEA' && r && r.lvl === 'alarm'; });
   const target = () => ({ front: doorNow('front') || 0, deck: doorNow('deck') || 0, man: doorNow('man') || 0, garage: garageNow() || 0, pantry: pick === 'laundry' ? 1 : 0 });
   const swing = { front: 0, deck: 0, man: 0, garage: 0, pantry: 0 };   // where each door stands in the drawing: 0 shut, 1 open
+  /* Decoration. Off unless somebody turns it on, on this device only; marked as "for show"; never in a past day, never while one kind of
+     thing is looked at. Nothing here is a reading: the fireplace, the tree and the lights report nothing. */
+  const decor = (() => { try { return Object.assign({ tree: false, fire: false }, JSON.parse(localStorage.getItem('hcc_house_decor') || '{}')); } catch (_) { return { tree: false, fire: false }; } })();
+  const dressed = (k) => decor[k] === true && !replay && !look, TREE = [P.H(16.9), 17.3], BULBS = ['#ff5a4a', '#ffd36a', '#5aff8a', '#5ab4ff', '#ff8ad8'];
+  function tree() { const x = TREE[0], z = TREE[1]; cone(x, z, .75, .85, 0, .06, '#a3262a', CARPET); cone(x, z, .16, .14, .05, .8, '#5a3d28'); [[1.55, .5, 2.3], [1.25, 1.6, 3.3], [.95, 2.6, 4.2], [.6, 3.5, 5.1]].forEach((q, i) => cone(x, z, q[0], .06, q[1], q[2], ['#1f5a2c', '#246633', '#2a7039', '#2f7a40'][i], LEAF));
+    [[.9, .7, '#b3262b'], [-.8, .95, '#2b5fa8'], [.2, 1.25, '#d9c26a']].forEach((g) => { box(x + g[0] - .28, .06, z + g[1] - .24, x + g[0] + .28, .5, z + g[1] + .24, g[2]); box(x + g[0] - .05, .5, z + g[1] - .25, x + g[0] + .05, .53, z + g[1] + .25, '#f4efe2'); }); }
+  function sparkle(t) {
+    if (dressed('tree')) { const x = TREE[0], z = TREE[1], on = (i) => .55 + .45 * Math.sin(t * (1.1 + i % 3 * .5) + i * 2.4);
+      for (let i = 0; i < 34; i++) { const u = i / 34, r = 1.5 * (1 - u) + .12, a = i * 2.4; puff(x + r * Math.cos(a), .75 + u * 4.1, z + r * Math.sin(a), .5, BULBS[i % 5], .5 + on(i)); } puff(x, 5.25, z, .75, '#ffe9a8', .8 + .2 * Math.sin(t * 1.7)); pool(x, .05, z, 4.6, '#ffc46a', .3);
+      const o = P.outline; let k = 0; o.forEach((a, i) => { const b = o[(i + 1) % o.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = .6; s < l; s += 1.5) { k++; puff(a[0] + (b[0] - a[0]) * s / l, TOP + .12, a[1] + (b[1] - a[1]) * s / l, .85, BULBS[k % 5], .6 + .8 * on(k)); } }); }
+    if (dressed('fire')) { const h = P.fixtures.find((x) => x.kind === 'hearth'); if (h) { const r = h.rect, x = r[0] + r[2] - .62, m = r[1] + r[3] / 2, g = .7 + .3 * wobble(t, 5);
+      for (let i = 0; i < 16; i++) { const u = (t * (.9 + i % 3 * .22) + i * .618) % 1, s = (i * .382 % 1 - .5) * 1.9; puff(x - .06 * u, .82 + u * 1.05, m + s * (1 - .45 * u) + .08 * Math.sin(t * 6 + i), .8 * (1 - u * .6), u < .35 ? '#ffd76a' : u < .7 ? '#ff9a3c' : '#ff5a2a', 1.3 * (1 - u)); }
+      puff(x - .3, 1.15, m, 2.1, '#ff8a3a', .7 * g); pool(x - 1.9, .06, m, 5, '#ff8a3a', .6 * g); } }
+  }
   function moving() {
-    buf = [];
+    buf = []; if (dressed('tree')) tree();
     P.doors.forEach((d) => { if (!SENSOR[d.id]) return;
       const g = seg(d.gap), c = ext.find((e) => e.v === g.v && Math.abs(e.c - g.c) <= .9).c, a = d.a.slice(), b = d.b.slice(); a[g.v ? 0 : 1] = b[g.v ? 0 : 1] = c;
       const x = b[0] - a[0], z = b[1] - a[1], into = g.v ? [1, 0] : [0, d.id === 'deck' ? -1 : 1], way = Math.sign(x * into[1] - z * into[0]) || 1, tx = g.v ? .09 : 0, tz = g.v ? 0 : .09;
@@ -314,6 +331,104 @@
     });
   }
 
+  /* ---------- 4c. Life: small soft lights and mist, each for something the house itself reports ----------
+     A device that sends word to Home Assistant sends a light to its hub, at the pace the words really came (one round of
+     asking later). The unit in the yard steams while the heat runs and its fan turns while the A/C runs. A television that
+     plays flickers. The pump circles while it is on. The cameras are left out. Nothing here is drawn without a reading. */
+  const TINT_OF = {}, ink = (h) => TINT_OF[h] || (TINT_OF[h] = rgb(h)), BEAT = 3800, CAMERA = { 10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 15: 1 };
+  let pulses = [], known = null, eyeR = [1, 0, 0], eyeU = [0, 1, 0];
+  const puff = (x, y, z, r, col, a, mat) => { const c = ink(col), p = (u, v) => buf.push(x + (eyeR[0] * u + eyeU[0] * v) * r, y + (eyeR[1] * u + eyeU[1] * v) * r, z + (eyeR[2] * u + eyeU[2] * v) * r, a, u, v, c[0], c[1], c[2], mat || SHINE); p(-1, -1); p(1, -1); p(1, 1); p(-1, -1); p(1, 1); p(-1, 1); };
+  const pool = (x, y, z, r, col, a) => { const c = ink(col), p = (u, v) => buf.push(x + u * r, y, z + v * r, a, u, v, c[0], c[1], c[2], SHINE); p(-1, -1); p(1, -1); p(1, 1); p(-1, -1); p(1, 1); p(-1, 1); };   // a < 0 draws a ring
+  const byNo = (n) => devs().find((d) => d.n === n), wobble = (t, k) => .5 + .5 * Math.sin(t * 7.3 + k) * Math.sin(t * 3.1 + k * 2) + .25 * Math.sin(t * 17.7 + k);
+  // Who sent word since the last round? Shown one round later, so that each comes at its own moment instead of all at once.
+  // Between two fresh ones: the last check-ins once more, one at a time, newest first, and the words say how long ago it was.
+  let turnNo = 0, rest = 0; const turnOf = {};
+  function again(ms) {
+    if (pulses.some((p) => p.t < ms + 1500 && ms < p.t + BEAT * .6)) { rest = ms; return; } if (ms - rest < (crawl ? 12000 : 300) || pick || look) return;   // a slow machine: now and then instead of all the time
+    const L = live(), now = Date.now(), old = !L.heard || !L.active || !L.active() ? [] : devs().filter((d) => !CAMERA[d.n] && hubOf(d)).map((d) => [d, L.heard(d.n)]).filter((q) => q[1] && now - q[1] < 7.2e6).sort((a, b) => (turnOf[a[0].n] || 0) - (turnOf[b[0].n] || 0) || b[1] - a[1]); rest = ms; if (!old.length) return;
+    const q = old[0]; turnOf[q[0].n] = ++turnNo; pulses.push({ n: q[0].n, name: short(q[0]), t: ms, at: q[1] }); rest = ms;
+  }
+  const since = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 1 ? ' checked in under a minute ago' : m < 60 ? ' checked in ' + m + ' min ago' : ' checked in ' + (m < 90 ? 'an hour' : 'two hours') + ' ago'; };
+  function listen() {
+    const L = live(), s = S(); if (!s || !L.heard || !L.active || !L.active()) { known = null; pulses = []; return; }
+    if (known && known.of === s) return; const now = Date.now(), t0 = performance.now(), first = !known, was = known || {}, fresh = []; known = { of: s, at: now };
+    devs().forEach((d) => { if (CAMERA[d.n]) return; const h = L.heard(d.n); known['n' + d.n] = h; if (h && h > now - 60000 && (first || (was['n' + d.n] && h > was['n' + d.n]))) fresh.push([d, h]); });
+    fresh.sort((a, b) => b[1] - a[1]).slice(0, 12).forEach((f) => pulses.push({ n: f[0].n, name: short(f[0]), t: t0 + (first ? 1500 + Math.random() * 9000 : Math.max(0, 20000 - (now - f[1]))) }));
+  }
+  const hubOf = (d) => byNo(/^(CON|LEA|ZIG)$/.test(d.cat) ? 8 : 3) || byNo(1);
+  const unit = P.yard.find((y) => y.kind === 'box' && /A\/C/.test(y.label));
+  function lively(ms) {
+    buf = []; const t = ms / 1000, a = blowing();
+    if (!look) {
+      pulses = pulses.filter((p) => ms < p.t + BEAT); let said = null; again(ms);
+      pulses.forEach((p) => { const k = (ms - p.t) / BEAT, d = byNo(p.n), h = d && hubOf(d); if (k < 0 || !d || !h) return; if (!said || said.at || !p.at) said = p;
+        const len = Math.hypot(h.x - d.x, h.y - d.y), y0 = d.cat === 'YAR' ? .5 : 2.6, top2 = 3.5 + len * .16, at = (u) => [d.x + (h.x - d.x) * u, y0 + (TOP - y0) * u + Math.sin(u * Math.PI) * top2, d.y + (h.y - d.y) * u], run = Math.max(0, Math.min(1, (k - .12) / .68)), e = run * run * (3 - 2 * run), C2 = '#6ff2cf';
+        const Z = Math.max(1, Math.min(2.1, view.dist / 95)), on = Math.min(1, k * 9), gone = Math.min(1, (1 - k) / .22), r = Math.min(1, k / .4), n = Math.max(10, Math.round(len / 1.1));
+        pool(d.x, .12, d.y, 6 * Z, C2, .6 * on * gone); pool(d.x, .14, d.y, 3.4 * Z, C2, .8 * on * gone); pool(d.x, TOP + .06, d.y, 4 * Z, C2, .3 * on * gone); puff(d.x, y0, d.y, 1.3 * Z, '#eafff8', on * gone); puff(d.x, y0, d.y, 3 * Z, C2, on * gone * (.75 + .25 * Math.sin(ms / 90))); if (r < 1) pool(d.x, y0 + .1, d.y, (1 + r * 6) * Z, C2, r - 1);
+        if (len > 1) { for (let i = 0; i <= n; i++) { const u = i / n; if (u > e) break; const q = at(u), near = Math.max(0, 1 - (e - u) * 3.2); puff(q[0], q[1], q[2], (.62 + .6 * near) * Z, C2, (.5 + .5 * near) * gone); } if (run > 0 && run < 1) { const q = at(e); puff(q[0], q[1], q[2], 1.9 * Z, '#d8fff2', 1); } }
+        if (k > .74) { const z = (k - .74) / .26; pool(h.x, TOP + .1, h.y, (1 + z * 5) * Z, C2, z - 1); puff(h.x, TOP + .1, h.y, 2.2 * Z, C2, 1 - z); } });
+      tell(said);
+    } else tell(null);
+    if (!look || look === 'heat') {
+      if (a && a !== 'fan') vents().forEach((v, k) => { const e = v.path[v.path.length - 1]; for (let i = 0; i < 4; i++) { const u = ((t * .33 + i / 4 + k * .13) % 1); puff(e[0] + .22 * Math.sin(u * 7 + k + i), .2 + u * 3.6, e[1], .5 + u * .85, AIRS[a], .5 * Math.sin(u * Math.PI)); } });
+      if (a && unit) { const r = unit.rect, x = r[0] + 2.2, z = r[1] + 2;
+        if (a === 'heat') { const g = .8 + .2 * wobble(t, 1); puff(x, .5, z - 1.8, 1.5, '#ff7a2a', .75 * g); puff(x - 1.7, .5, z, 1.3, '#ff7a2a', .6 * g); pool(x, GROUND + .12, z, 4.2, '#ff7a2a', .4 * g);
+          for (let i = 0; i < 9; i++) { const u = ((t * .16 + i / 9) % 1); puff(x + 1 + u * 1.8 + .4 * Math.sin(u * 5 + i * 2), 2.8 + u * 7, z + .5 * Math.sin(u * 4 + i), .45 + u * 1.7, '#ffffff', .8 * Math.sin(Math.min(1, u * 3) * 1.57) * (1 - u), MIST); } }
+        else for (let i = 0; i < 4; i++) { const q = t * 9 + i * 1.571, c = Math.cos(q), n = Math.sin(q); quad([x, 2.76, z], [x + 1.1 * c - .22 * n, 2.76, z + 1.1 * n + .22 * c], [x + 1.1 * c + .22 * n, 2.76, z + 1.1 * n - .22 * c], [x, 2.76, z], [0, 1, 0], ink('#dfe6ea'), GLOW); } }
+    }
+    if (!look || look === 'lamps') {
+      tvs.forEach((x, i) => { const e = st(TV[i]), r = x.rect; if (!e || e.state !== 'playing') return; const w = wobble(t, i * 3), z = r[1] + r[3] / 2, c = ['#6fa8ff', '#9fc4ff', '#7fe0ff', '#c8b4ff'][Math.floor(t * 1.3 + i) % 4]; puff(r[0] - .4, 3.3, z, r[3] * .75, c, .35 + .3 * w); pool(r[0] - 3, .1, z, 5.5, c, .16 + .2 * w); });
+      Object.keys(LAMPS).forEach((n) => { const d = byNo(+n); if (d && isOn(LAMPS[n])) puff(d.x, 3.2, d.y, 1.9, '#ffb45e', .5); });
+    }
+    if (!look || look === 'water') { const h = P.fixtures.find((x) => x.kind === 'wh'); if (h && isOn('switch.hot_water_heater_socket_1')) for (let i = 0; i < 22; i++) { const q = t * 2.2 - i * .16; puff(h.at[0] + 1.35 * Math.cos(q), .5 + ((i * .13 + t * .5) % 3), h.at[1] + 1.35 * Math.sin(q), .32, '#ff8a5c', .75 * (1 - i / 22)); } }
+    if (!look) falling(t); sparkle(t);
+    { const d = byNo(23); if (!look && d && isOn('switch.mini_smart_socket11_2_socket_1')) for (let i = 0; i < 3; i++) { const q = t * 8 + i * 2.094, c = Math.cos(q), n = Math.sin(q); quad([d.x, 3, d.y], [d.x + 1.1 * c - .3 * n, 3, d.y + 1.1 * n + .3 * c], [d.x + 1.1 * c + .3 * n, 3, d.y + 1.1 * n - .3 * c], [d.x, 3, d.y], [0, 1, 0], ink('#d9e4ea'), GLOW); } }
+  }
+  // The weather over the house. Rain falls only while the station's own gauge counts it. The gauge cannot count snow, and its wind
+  // cups are stuck, so snow, clouds and wind come from the forecast for this hour, and the words say so.
+  const num = (id) => { const e = st(id), v = e ? parseFloat(e.state) : NaN; return isNaN(v) ? null : v; };
+  function weather() {
+    const f = st('weather.forecast_home'), a = (f && f.attributes) || {}, w = f && !/^(unavailable|unknown)$/.test(f.state) ? f.state : '', out = num('sensor.my_weather_station_temperature'), rain = num('sensor.my_weather_station_precipitation_intensity') || 0;
+    const kmh = /km/.test(a.wind_speed_unit || '') ? .621 : 1, CLOUD = { cloudy: 1, partlycloudy: .45, rainy: 1, pouring: 1, snowy: 1, 'snowy-rainy': 1, fog: 1, 'lightning-rainy': 1, lightning: .9 };
+    return { word: w, rain: rain > 0 ? Math.min(1, .35 + rain) : 0, snow: !rain && /^snowy/.test(w) && out !== null && out <= 36 ? .7 : 0, wind: w && a.wind_speed != null ? a.wind_speed * kmh : null, from: w && a.wind_bearing != null && !isNaN(+a.wind_bearing) ? +a.wind_bearing : null, cloud: !w ? 0 : a.cloud_coverage != null ? a.cloud_coverage / 100 : CLOUD[w] || 0 };
+  }
+  const SKYWORD = { cloudy: 'Cloudy', partlycloudy: 'Partly cloudy', sunny: 'Sunny', 'clear-night': 'Clear', rainy: 'Rain near', pouring: 'Heavy rain near', snowy: 'Snow', 'snowy-rainy': 'Sleet', fog: 'Fog', lightning: 'Lightning near', 'lightning-rainy': 'Storms near', windy: 'Windy', 'windy-variant': 'Windy', hail: 'Hail', exceptional: 'Unusual weather' };
+  const skyWords = () => { const w = weather(); return !live().active || !live().active() ? '' : w.rain ? 'Raining now, by our own gauge' : w.word ? (SKYWORD[w.word] || w.word) + (w.wind == null ? '' : ', wind ' + Math.round(w.wind) + ' mph') + ', by the forecast' : ''; };
+  // Wind you can see: thin streaks over the lawn, the way the forecast says it blows. Under 7 mph there are none.
+  let streaks = 0; function gusts(t, w) {
+    streaks = 0; if (!w.wind || w.wind < 7 || w.from == null) return; const b = w.from * Math.PI / 180, dx = -Math.sin(b), dz = Math.cos(b), n = Math.min(14, Math.round(w.wind * .7)), v = w.wind * .9, c = ink('#eaf4ff'); streaks = n;
+    for (let i = 0; i < n; i++) { const span = 96, u = ((t * v / span + i * .618) % 1), s = (i * .382 % 1 - .5) * 84, y = 6.5 + (i % 4) * 1.4, len = 5 + w.wind * .3, a = .3 * Math.sin(u * Math.PI); let px = null;
+      for (let k = 0; k <= 6; k++) { const m = (u - .5) * span - len * k / 6, off2 = Math.sin(m * .13 + i * 2) * 1.1, x = 27 + dx * m - dz * (s + off2), z = 17 + dz * m + dx * (s + off2), h = .055 * (1 - Math.abs(k / 6 - .4)); if (px) quad([px[0], y - h, px[1]], [x, y - h, z], [x, y + h, z], [px[0], y + h, px[1]], [a, 0, 0], c, SHINE); px = [x, z]; } }
+  }
+  let drops = null; const under = (x, z) => within(x, z, P.outline) || (z > 28 && z < 39 && x > 22 && x < 52);
+  function falling(t) {
+    const w = weather(), n = Math.round(w.rain ? 180 + w.rain * 520 : w.snow * 420); gusts(t, w); if (!n) return;
+    if (!drops) { drops = []; for (let i = 0; drops.length < 700 && i < 4000; i++) { const a = i * 2.39996, r = 47 * Math.sqrt((i % 997) / 997), x = 27 + r * Math.cos(a), z = 17 + r * Math.sin(a) * .95; if (!within(x, z, P.outline)) drops.push([x, z, (i * .7549 + .37 * Math.sin(i * 12.9)) % 1 + 1]); } }
+    const lean = Math.min(1, (w.wind || 0) / 25), b = (w.from == null ? 270 : w.from) * Math.PI / 180, lx = -Math.sin(b) * lean, lz = Math.cos(b) * lean;
+    for (let i = 0; i < Math.min(n, drops.length); i++) { const d = drops[i], u = (t * (w.rain ? 1.5 : .16) + d[2]) % 1, y = GROUND + 17 * (1 - u), x = d[0] + lx * 7 * u + (w.rain ? 0 : .7 * Math.sin(t * 1.3 + i)), z = d[1] + lz * 7 * u; if (w.rain) { const h = .05, c = ink('#c3dcf5'), lg = 2.2; quad([x - h * eyeR[0], y, z - h * eyeR[2]], [x + h * eyeR[0], y, z + h * eyeR[2]], [x + h * eyeR[0] - lx * .9, y + lg, z + h * eyeR[2] - lz * .9], [x - h * eyeR[0] - lx * .9, y + lg, z - h * eyeR[2] - lz * .9], [.32, 0, 0], c, SHINE); if (u > .86) { const q = (u - .86) / .14; pool(x, GROUND + .1, z, .3 + q * 1.1, '#c3dcf5', -.7 * (1 - q)); } } else puff(x, y, z, .24, '#ffffff', .95, MIST); }
+  }
+  // Where the moon stands over this house right now, from the date and the house's own place in Home Assistant (never written here).
+  function moon() {
+    const h = st('zone.home'), a = h && h.attributes; if (!a || a.latitude == null) return null; const R = Math.PI / 180, d = nowMs() / 864e5 - 10957.5, sin = Math.sin, cos = Math.cos, ob = R * 23.4397;
+    const M = R * (134.963 + 13.064993 * d), F = R * (93.272 + 13.22935 * d), l = R * (218.316 + 13.176396 * d) + R * 6.289 * sin(M), b = R * 5.128 * sin(F), dec = Math.asin(sin(b) * cos(ob) + cos(b) * sin(ob) * sin(l)), ra = Math.atan2(sin(l) * cos(ob) - Math.tan(b) * sin(ob), cos(l)), ph = R * a.latitude, H1 = R * (280.16 + 360.9856235 * d) + R * a.longitude - ra;
+    return { el: Math.asin(sin(ph) * sin(dec) + cos(ph) * cos(dec) * cos(H1)), az: Math.PI + Math.atan2(sin(H1), cos(H1) * sin(ph) - Math.tan(dec) * cos(ph)), age: (((d - 5.26) / 29.530588861) % 1 + 1) % 1 };
+  }
+  const skyMoves = () => clouds.classList.toggle('go', alive() && weather().cloud > .05);
+  function sunAt(ms, home) {   // the sun over the house at any moment, the same sums as for the moon
+    const R = Math.PI / 180, d = ms / 864e5 - 10957.5, sin = Math.sin, cos = Math.cos, ob = R * 23.4397, M = R * (357.5291 + .98560028 * d), L = M + R * (1.9148 * sin(M) + .02 * sin(2 * M)) + R * 282.9372, dec = Math.asin(sin(ob) * sin(L)), ra = Math.atan2(sin(L) * cos(ob), cos(L)), ph = R * home.latitude, H1 = R * (280.16 + 360.9856235 * d) + R * home.longitude - ra;
+    return { elevation: Math.asin(sin(ph) * sin(dec) + cos(ph) * cos(dec) * cos(H1)) / R, azimuth: 180 + Math.atan2(sin(H1), cos(H1) * sin(ph) - Math.tan(dec) * cos(ph)) / R };
+  }
+  function paintSky() {
+    skyMoves();
+    const k = sky(), w = weather(), m = moon(), up2 = m && m.el > .03, night = 1 - k.d, key = JSON.stringify([Math.round(k.d * 20), Math.round(w.cloud * 10), up2, m && Math.round(m.age * 40), replay && Math.round(replay.t / 3e5), Math.round((w.wind || 0) / 3), head.offsetHeight, S() ? 1 : 0]); if (key === paintSky.was) return; paintSky.was = key;
+    stars.style.opacity = (night * Math.max(0, 1 - w.cloud * 1.02)).toFixed(2); clouds.style.opacity = (w.cloud * (k.d > .4 ? .95 : .8)).toFixed(2); clouds.style.setProperty('--go', Math.round(190 - Math.min(150, (w.wind || 0) * 5)) + 's'); 
+    const day2 = k.d > .5; orb.className = 'h3-orb' + (day2 ? ' sun' : ''); { const s = (st('sun.sun') || {}).attributes || {}, el = day2 ? s.elevation : m ? m.el * 57.3 : 0, az = day2 ? s.azimuth : m ? m.az * 57.3 : 180; orb.style.right = replay ? (W >= 1200 ? Math.max(79, Math.min(94, 95 - ((az % 360) - 60) / 240 * 16)) : wide() ? Math.max(4, Math.min(48, 50 - ((az % 360) - 60) / 240 * 46)) : Math.max(4, Math.min(86, 88 - ((az % 360) - 60) / 240 * 84))).toFixed(1) + '%' : ''; orb.style.top = replay ? Math.round((W >= 1200 ? head.offsetTop + head.offsetHeight + 40 : wide() ? 18 : head.offsetTop + Math.max(82, head.offsetHeight) + 2) + (wide() ? 34 : 8) * (1 - Math.min(1, Math.max(0, el) / 40))) + 'px' : ''; } orb.style.opacity = !S() ? 0 : day2 ? Math.max(.12, 1 - w.cloud) : up2 ? Math.max(.2, 1 - w.cloud * .85) : 0; skyBox.style.setProperty('--grey', (k.d > .4 ? Math.min(1, w.cloud * 1.05 + (w.rain ? .1 : 0)) : 0).toFixed(2));
+    if (!day2 && m) { const f = m.age, lit2 = f < .5, x = 20 * Math.cos(f * 2 * Math.PI); orb.innerHTML = '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#2b3a4c"/><path fill="#f6f0da" d="M22 2A20 20 0 0 ' + (lit2 ? 1 : 0) + ' 22 42A' + Math.abs(x).toFixed(1) + ' 20 0 0 ' + (lit2 ? (x > 0 ? 0 : 1) : (x > 0 ? 1 : 0)) + ' 22 2Z"/><g fill="#8d8a7c" opacity=".3"><circle cx="16" cy="15" r="5"/><circle cx="27" cy="19" r="4"/><circle cx="19" cy="28" r="6"/><circle cx="30" cy="30" r="2.5"/></g></svg>'; } else orb.innerHTML = '';
+  }
+  // The words for the light that is on its way; between two of them, the weather.
+  let told = '';
+  function tell(p) { const w = p ? p.name + (p.at ? since(p.at) : ' just checked in') : pick || look ? '' : skyWords(); beatBox.classList.toggle('sky', !p); if (w === told) return; told = w; if (w) { beatBox.textContent = w; beatBox.style.bottom = foot() + 8 + 'px'; } beatBox.classList.toggle('on', !!w); }
+
   /* ---------- 5. Light: how far each lamp reaches, worked out once per lamp on the floor plan ----------
      A lamp lights what it can see. Walls stop it, doorways and the half wall let it through, so the kitchen lamps
      fall into the living room and a bedroom lamp makes a wedge in the hallway. */
@@ -349,12 +464,17 @@
   }
 
   /* ---------- 6. Drawing ---------- */
-  const VS = 'attribute vec3 p,n,c;attribute float m;uniform mat4 M;varying vec3 P,N0,C;varying float K;void main(){P=p;N0=n;C=c;K=m;gl_Position=M*vec4(p,1.);}';
-  const FS = 'precision highp float;uniform sampler2D T;uniform vec4 G,B;uniform vec3 amb,sun,dir,eye;uniform float px;varying vec3 P,N0,C;varying float K;'
+  const VS = 'attribute vec3 p,n,c;attribute float m;uniform mat4 M;uniform highp vec2 wd;uniform mat4 L;varying vec3 P,N0,C,Q;varying float K;void main(){P=p;vec3 q=p;Q=(L*vec4(p,1.)).xyz*.5+.5;if(m>16.5&&m<17.5&&(p.z>34.||p.x>56.)){q.x+=sin(wd.x*2.3+p.x+p.z)*wd.y*.35*max(0.,p.y+.7);q.z+=cos(wd.x*1.7+p.x)*wd.y*.2*max(0.,p.y+.7);}N0=n;C=c;K=m;gl_Position=M*vec4(q,1.);}';
+  // The shadow of the house: how far the sun sees, drawn only when the sun or a door has moved, and then looked up.
+  const VD = 'attribute vec3 p,n,c;attribute float m;uniform mat4 L;varying float K;void main(){K=m;gl_Position=L*vec4(p,1.);}';
+  const FD = 'precision highp float;varying float K;void main(){if((K>7.5&&K<10.5)||K>17.5)discard;vec4 e=fract(gl_FragCoord.z*vec4(1.,255.,65025.,16581375.));gl_FragColor=e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);}';
+  const FS = 'precision highp float;uniform sampler2D T,D;uniform vec4 G,B;uniform vec3 amb,sun,dir,eye,wv;uniform float px,sh;uniform highp vec2 wd;varying vec3 P,N0,C,Q;varying float K;'
+    + 'float dp(vec2 v,float z){return step(z,dot(texture2D(D,v),vec4(1.,1./255.,1./65025.,1./16581375.)));}'
     + 'float h(vec2 v){return fract(sin(dot(v,vec2(12.99,78.23)))*43758.55);}float ns(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}'
     + 'float ln(float v,float s,float w){float d=(.5-abs(fract(v/s)-.5))*s;return (1.-smoothstep(w,w+px*1.3,d))*clamp(w*2.6/px,0.,1.);}'
     + 'void main(){vec3 c=C,N=normalize(N0);float gl=.05;vec2 u=abs(N.y)>.5?P.xz:abs(N.x)>.5?P.zy:P.xy;float a=1.,far=1.-smoothstep(33.,47.,length((P.xz-vec2(27.,17.))*vec2(.9,1.)));'
     + 'if(K>7.5&&K<8.5){gl_FragColor=vec4(pow(c,vec3(.4545)),1.);return;}'
+    + 'if(K>17.5){float r=length(N0.yz),q=abs(N0.x)*(N0.x<0.?smoothstep(.6,.84,r)*smoothstep(1.,.88,r):pow(max(0.,1.-r),1.7));gl_FragColor=vec4(pow(c,vec3(.4545))*q,K>18.5?q:q*.18);return;}'
     + 'if(K>9.5&&K<10.5){gl_FragColor=vec4(pow(c,vec3(.4545))*.58,.58);return;}'
     + 'if(K>8.5&&K<9.5){a=.26;gl=1.;}'
     + 'else if(K>.5&&K<1.5){float r=floor(u.y/.45),s=floor((u.x+h(vec2(r,3.))*7.)/4.5);c*=.72+.5*h(vec2(r,s))+.12*ns(vec2(u.x*2.,u.y*22.));c*=1.-.45*ln(u.y,.45,.012);gl=.3;}'
@@ -362,7 +482,7 @@
     + 'else if(K<3.5&&K>2.5){c*=.9+.12*ns(u*9.)+.06*ns(u*1.3);}'
     + 'else if(K<4.5&&K>3.5){c*=.86+.16*ns(u*1.1)+.08*ns(u*7.);if(P.z<-8.3)a=far;}'
     + 'else if(K<5.5&&K>4.5){float r=floor(u.y/.27),o=mod(r,2.)*.4;c*=.78+.4*h(vec2(r,floor((u.x+o)/.8)));c=mix(c,vec3(.55,.5,.44),.7*max(ln(u.y,.27,.02),ln(u.x+o,.8,.02)));}'
-    + 'else if(K<6.5&&K>5.5){c*=.66+.4*ns(u*.55)+.28*ns(u*3.1);a=far;}'
+    + 'else if(K<6.5&&K>5.5){c*=.66+.4*ns(u*.55)+.28*ns(u*3.1);c*=1.+wd.y*1.1*1.5*(ns(u*.16-wv.xy*wd.x*.55)-.45)*(.7+.6*ns(u*vec2(2.6,.9)-wv.xy*wd.x));a=far;}'
     + 'else if(K>10.5&&K<11.5){float v=ns(u*4.5+3.*ns(u*2.6)),q=ns(u*16.);c*=.62+.42*smoothstep(.2,.8,v)*(.7+.6*q);c=mix(c,vec3(.85,.8,.7),.35*smoothstep(.05,0.,abs(v-.5)));gl=.8;}'
     + 'else if(K>11.5&&K<12.5){c*=.8+.25*ns(P.xz*2.+P.y)+.12*ns(u*14.);gl=.4;}'
     + 'else if(K>12.5&&K<13.5){c*=.72+.3*ns(u*1.2)+.5*step(.86,h(floor(u*11.)));gl=.3;}'
@@ -373,21 +493,36 @@
     + 'else if(K>6.5&&K<7.5){c*=.8+.3*h(vec2(floor(u.x/.5),1.));c*=1.-.5*ln(u.x,.5,.03);}'
     + 'vec4 t=texture2D(T,(P.xz+N.xz*.42-G.xy)*G.zw);vec3 l=t.rgb*t.rgb*2.5;float up=step(.5,N.y),in_=step(-.5,P.y),cap=up*step(4.3,P.y);'
     + 'float o=mix(mix(t.a,1.,.55),t.a,up);o=mix(o,1.,cap);o=mix(o,1.,up*smoothstep(.3,1.1,P.y)*.75);if(up<.5)o*=mix(.72,1.,smoothstep(0.,2.6,P.y));'
-    + 'vec3 w=amb*(.62+.38*N.y+.12*N.x)*o+sun*max(dot(N,dir),0.)*mix(1.,o,.6)+l*mix(1.15,.42,cap)*mix(.7,1.,up)*in_;vec2 bi=smoothstep(B.xy-.4,B.xy,P.xz)*(1.-smoothstep(B.zw,B.zw+.4,P.xz));w+=vec3(.46,.45,.43)*bi.x*bi.y*in_*(1.-amb.x*1.6)*o*(.75+.25*N.y+.1*N.x);'
-    + 'vec3 V=normalize(eye-P);float fr=pow(1.-max(dot(N,V),0.),3.);c*=w;c+=gl*(sun*pow(max(dot(N,normalize(dir+V)),0.),36.)*.5+amb*(.05+.3*fr)*o+l*.07*in_*up);c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(.4545));c+=(h(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(c*a,a);}';
-  let U = {}, vb1, vb2, vb3, n1 = 0, n2 = 0, tex, lost = false;
+    + 'float wet=wv.z*up*step(P.y,-.3);c*=1.-.34*wet;gl+=wet*(K<4.5?1.3:.35);'
+    + 'float s=1.;if(sh>0.&&Q.x>.01&&Q.x<.99&&Q.y>.01&&Q.y<.99){float z=Q.z-.0022-.004*(1.-max(dot(N,dir),0.)),e=.0009;s=.25*(dp(Q.xy+vec2(-e,-e),z)+dp(Q.xy+vec2(e,-e),z)+dp(Q.xy+vec2(-e,e),z)+dp(Q.xy+vec2(e,e),z));s=1.-(1.-s)*sh*mix(1.,.6,in_);}'
+    + 'vec3 w=amb*(.62+.38*N.y+.12*N.x)*o+sun*s*max(dot(N,dir),0.)*mix(1.,o,.6)+l*mix(1.15,.42,cap)*mix(.7,1.,up)*in_;vec2 bi=smoothstep(B.xy-.4,B.xy,P.xz)*(1.-smoothstep(B.zw,B.zw+.4,P.xz));w+=vec3(.46,.45,.43)*bi.x*bi.y*in_*(1.-amb.x*1.6)*o*(.75+.25*N.y+.1*N.x);'
+    + 'vec3 V=normalize(eye-P);float fr=pow(1.-max(dot(N,V),0.),3.);c*=w;c+=gl*(sun*s*pow(max(dot(N,normalize(dir+V)),0.),36.)*.5+amb*(.05+.3*fr)*o+l*.07*in_*up);c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(.4545));c+=(h(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(c*a,a);}';
+  let main, sunMap = null, shadeKey = '', shades = 0, U = {}, vb1, vb2, vb3, vb4, n1 = 0, n2 = 0, tex, lost = false;
   function setup() {
     const prog = gl.createProgram(), sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(prog, x); };
     sh(gl.VERTEX_SHADER, VS); sh(gl.FRAGMENT_SHADER, FS); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(prog, i, a)); gl.linkProgram(prog); gl.useProgram(prog);
-    ['M', 'T', 'G', 'B', 'amb', 'sun', 'dir', 'eye', 'px'].forEach((x) => { U[x] = gl.getUniformLocation(prog, x); });
-    vb1 = gl.createBuffer(); vb2 = gl.createBuffer(); vb3 = gl.createBuffer(); tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    ['M', 'T', 'G', 'B', 'amb', 'sun', 'dir', 'eye', 'px', 'wd', 'L', 'D', 'sh', 'wv'].forEach((x) => { U[x] = gl.getUniformLocation(prog, x); });
+    main = prog; sunMap = null; shadeKey = ''; { const p2 = gl.createProgram(); [[gl.VERTEX_SHADER, VD], [gl.FRAGMENT_SHADER, FD]].forEach((q) => { const x = gl.createShader(q[0]); gl.shaderSource(x, q[1]); gl.compileShader(x); gl.attachShader(p2, x); }); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(p2, i, a)); gl.linkProgram(p2);
+      const t = gl.createTexture(), f = gl.createFramebuffer(), d = gl.createRenderbuffer(), n = 1024; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, n, n); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
+      if (gl.getProgramParameter(p2, gl.LINK_STATUS) && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) sunMap = { prog: p2, t, f, n, L: gl.getUniformLocation(p2, 'L') }; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.activeTexture(gl.TEXTURE0); }
+    vb1 = gl.createBuffer(); vb2 = gl.createBuffer(); vb3 = gl.createBuffer(); vb4 = gl.createBuffer(); tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]));
     house(); n1 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb1); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.STATIC_DRAW); lit = null;
+  }
+  const feed = (v) => { gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); [3, 3, 3, 1].reduce((o, n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); return o + n * 4; }, 0); gl.drawArrays(gl.TRIANGLES, 0, v[1]); };
+  // The sun's own picture of the house. `strong` is 0 at night and under full cloud: no sun, no shadow.
+  let shadeNow = 0, sunL = null; function shadow(s, strong) {
+    if (!sunMap || strong <= .02) return 0; const step = replay ? 50 : 200, dir = s.dir.map((v) => Math.round(v * step) / step), len = Math.hypot(dir[0], dir[1], dir[2]), d = dir.map((v) => v / len), key = d.concat(n1, Object.keys(swing).map((q) => Math.round(swing[q] * 8)), n2).join();
+    if (key !== shadeKey) { shadeKey = key; shades++; const rl = Math.hypot(d[2], d[0]) || 1, R = [d[2] / rl, 0, -d[0] / rl], Up = [d[1] * R[2] - d[2] * R[1], d[2] * R[0] - d[0] * R[2], d[0] * R[1] - d[1] * R[0]], c = [29, 0, 19], k = 1 / 46, f = 1 / 80, dot = (a) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+      sunL = new Float32Array([R[0] * k, Up[0] * k, -d[0] * f, 0, R[1] * k, Up[1] * k, -d[1] * f, 0, R[2] * k, Up[2] * k, -d[2] * f, 0, -dot(R) * k, -dot(Up) * k, dot(d) * f, 1]);
+      gl.useProgram(sunMap.prog); gl.bindFramebuffer(gl.FRAMEBUFFER, sunMap.f); gl.viewport(0, 0, sunMap.n, sunMap.n); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(sunMap.L, false, sunL); feed([vb1, n1]); if (n2) feed([vb2, n2]); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(main); }
+    gl.uniformMatrix4fv(U.L, false, sunL); return strong;
   }
   // Day and night from the sun over the house (Home Assistant's sun.sun): height and direction.
   function sky() {
     const e = st('sun.sun'), a = (e && e.attributes) || {}, el = a.elevation == null ? (e && e.state === 'above_horizon' ? 30 : -20) : +a.elevation, az = (+a.azimuth || 180) * Math.PI / 180, h = Math.max(.35, el * Math.PI / 180);
-    return { d: Math.max(0, Math.min(1, (el + 6) / 16)), dir: [Math.sin(az) * Math.cos(h), Math.sin(h), -Math.cos(az) * Math.cos(h)] };
+    return { d: Math.max(0, Math.min(1, (el + 6) / 10)), dir: [Math.sin(az) * Math.cos(h), Math.sin(h), -Math.cos(az) * Math.cos(h)] };
   }
   let view = null, mat = null, W = 0, H = 0, yaw = null, pitch = .92, zoom = 1, pick = null, anim = 0, waiting = false, drawn = '';
   function matrix(v) {   // the viewpoint: turned around the house, looking down at it
@@ -402,7 +537,7 @@
     const r = id && room(id), pts = [], ext2 = (a) => [Math.min(...a), Math.max(...a)], span = (m) => { const q = pts.map((p) => spot(m, p[0], p[1], p[2])); return ext2(q.map((a) => a[0])).concat(ext2(q.map((a) => a[1]))); };
     (r ? polyOf(r) : id === 'out' ? [[-4, -8], [62, -8], [62, 45], [-4, 45]] : P.outline.concat([[54, 38.5], [22.5, 38.5]])).forEach((p) => { pts.push([p[0], 0, p[1]], [p[0], TOP, p[1]]); });
     const xs = ext2(pts.map((p) => p[0])), zs = ext2(pts.map((p) => p[2])); v.x = (xs[0] + xs[1]) / 2; v.z = (zs[0] + zs[1]) / 2; v.ox = v.oy = 0;
-    const free = { l: 14, r: 14, t: Math.min(H * .35, head.offsetHeight + 22), b: foot() + 16 }; if (!list.hidden) { if (wide()) free.r = list.offsetWidth + 24; else free.b = list.offsetHeight + 10; }
+    const free = { l: 14, r: 14, t: Math.min(H * .35, head.offsetHeight + 22) + (replay && !wide() ? 54 : 0), b: foot() + 34 }; if (W >= 1200) { free.t = 64; free.b = foot() + 12; if (!pick) free.l = Math.min(W * .24, 380); } if (!list.hidden) { if (wide()) free.r = list.offsetWidth + 24; else free.b = list.offsetHeight + 10; }
     const fw = Math.max(80, W - free.l - free.r) / W * 2, fh = Math.max(80, H - free.t - free.b) / H * 2; let lo = 8, hi = 400;
     for (let i = 0; i < 22; i++) { v.dist = (lo + hi) / 2; const b = span(matrix(v)); if (b[1] - b[0] > fw || b[3] - b[2] > fh) lo = v.dist; else hi = v.dist; }
     v.dist = Math.max(r ? 40 : 0, hi * (r ? 1.25 : 1)) / zoom; const b = span(matrix(v)); v.ox = (free.l - free.r) / W - (b[0] + b[1]) / 2; v.oy = (free.b - free.t) / H - (b[2] + b[3]) / 2; return v;
@@ -410,33 +545,56 @@
   const still = () => window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, wide = () => W >= 700;
   function draw() {
     waiting = false; if (lost || !showing() || !W || !view) return;
-    if (shine()) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, light); }
+    if (shine()) { dimFrom = shown && alive() ? shown.slice() : null; dimAt = performance.now(); if (!dimFrom) { shown = light.slice(); onto(shown); } }
     moving(); n2 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb2); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW);
-    mat = matrix(view); paint(); tags(); window.hccHouse.frames++; blow();
+    mat = matrix(view); paint(); tags(); window.hccHouse.frames++; beat();
   }
+  // A lamp that goes on or off comes and goes within a second, as the eye expects of a lamp.
+  let shown = null, dimFrom = null, dimAt = 0;
+  const onto = (b) => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); };
+  function dim(ms) { if (!dimFrom) return; const k = alive() ? Math.min(1, (ms - dimAt) / 900) : 1, e = k * k * (3 - 2 * k); for (let i = 0; i < shown.length; i++) shown[i] = dimFrom[i] + (light[i] - dimFrom[i]) * e; onto(shown); if (k === 1) dimFrom = null; }
   function paint() {
-    airs(still() ? .4 : performance.now() / 1000); const n3 = buf.length / 10; if (n3) { gl.bindBuffer(gl.ARRAY_BUFFER, vb3); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW); }
-    const s = sky(), mix = (a, b) => a.map((v, i) => v + (b[i] - v) * s.d); if (body.classList.contains('h3-day') !== s.d > .5) body.classList.toggle('h3-day');
+    const ms = performance.now(); dim(ms); eyeR = [Math.cos(view.yaw), 0, -Math.sin(view.yaw)]; eyeU = [-Math.sin(view.yaw) * Math.sin(view.pitch), Math.cos(view.pitch), -Math.cos(view.yaw) * Math.sin(view.pitch)];
+    lively(still() ? 400 : ms); const n4 = buf.length / 10; if (n4) { gl.bindBuffer(gl.ARRAY_BUFFER, vb4); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW); }
+    airs(still() ? .4 : ms / 1000); const n3 = buf.length / 10; if (n3) { gl.bindBuffer(gl.ARRAY_BUFFER, vb3); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW); }
+    const s = sky(), mix = (a, b) => a.map((v, i) => v + (b[i] - v) * s.d), w0 = weather(), sh = shadeNow = shadow(s, Math.max(0, s.d * 2 - 1) * (1 - w0.cloud * .85)), br = (w0.from == null ? 250 : w0.from) * Math.PI / 180; if (body.classList.contains('h3-day') !== s.d > .5) body.classList.toggle('h3-day');
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.uniformMatrix4fv(U.M, false, mat); gl.uniform1i(U.T, 0); gl.uniform4f(U.G, LX, LZ, 1 / LW, 1 / LH); { const p = pick && room(pick) ? polyOf(room(pick)) : null, a = p ? p.map((q) => q[0]) : [0], b = p ? p.map((q) => q[1]) : [0]; gl.uniform4f(U.B, p ? Math.min(...a) : 900, p ? Math.min(...b) : 900, p ? Math.max(...a) : 901, p ? Math.max(...b) : 901); }   // the picked room is bright enough to look into, whatever is lit
-    gl.uniform3fv(U.amb, mix([.13, .17, .3], [.5, .53, .6])); gl.uniform3fv(U.sun, mix([.05, .07, .13], [.8, .7, .54])); gl.uniform3fv(U.dir, s.d > .05 ? s.dir : [-.4, .8, -.45]); gl.uniform3f(U.eye, view.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist, 1 + Math.sin(view.pitch) * view.dist, view.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist); gl.uniform1f(U.px, view.dist * .49 / Math.min(cv.width, cv.height));
-    [[vb1, n1], [vb3, n3], [vb2, n2]].forEach((v) => { if (!v[1]) return; gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); [3, 3, 3, 1].reduce((o, n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); return o + n * 4; }, 0); gl.drawArrays(gl.TRIANGLES, 0, v[1]); });
+    gl.uniform1i(U.D, 1); gl.uniform1f(U.sh, sh); gl.uniform3f(U.wv, -Math.sin(br), Math.cos(br), w0.rain ? 1 : 0); gl.uniform2f(U.wd, still() ? 0 : (ms / 1000) % 3600, Math.min(1, (weather().wind || 0) / 25)); paintSky();
+    gl.uniform3fv(U.amb, mix([.21, .26, .4], [.5, .53, .6])); { const g = 1 - w0.cloud * .35 * s.d, a = mix([.2, .25, .38], [.92, .8, .6]); gl.uniform3fv(U.sun, a.map((v) => v * g)); } gl.uniform3fv(U.dir, s.d > .05 ? s.dir : [-.4, .8, -.45]); gl.uniform3f(U.eye, view.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist, 1 + Math.sin(view.pitch) * view.dist, view.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist); gl.uniform1f(U.px, view.dist * .49 / Math.min(cv.width, cv.height));
+    [[vb1, n1], [vb3, n3], [vb2, n2], [vb4, n4]].forEach((v) => { if (!v[1]) return; gl.depthMask(v[0] !== vb4); gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); [3, 3, 3, 1].reduce((o, n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); return o + n * 4; }, 0); gl.drawArrays(gl.TRIANGLES, 0, v[1]); }); gl.depthMask(true);
   }
-  // The waves move about 20 times a second, and only while air really blows and somebody can see it. After a minute without
-  // a touch the page rests (plan-app.js) and they stand still, as on the blueprint.
+  // How long it moves: "still" comes from plan-app.js, a minute after the last touch. A device that is held in the hand, or has
+  // a real graphics card, goes on until ten minutes, but only if its pictures came quickly enough all along.
+  const strong = (() => { if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return true; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return /NVIDIA|GeForce|Radeon RX|Apple M\d/.test(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); } catch (_) { return false; } })();
   // An older tablet: if eight pictures in a row come too slowly (the air is drawn every 60 thousandths anyway), draw fewer dots, never fewer than one to a point.
-  let sharp = 2, slow = [], last = 0;
-  function pace(limit) { const t = performance.now(), gap = t - last; last = t; if (gap > 1500) { slow = []; return; } slow.push(gap); if (slow.length < 8) return; const mid = slow.sort((a, b) => a - b)[4]; slow = []; if (mid > limit && Math.min(window.devicePixelRatio || 1, sharp) > 1) { sharp = Math.max(1, Math.min(window.devicePixelRatio || 1, sharp) * .75); if (measure()) later(); } }
-  let gust = 0, puffs = 0;
-  const windy = () => showing() && W && view && !lost && !document.hidden && !still() && !body.classList.contains('still') && (!look || look === 'heat') && !!blowing();
-  function blow() { if (gust || !windy()) return; gust = setTimeout(() => { requestAnimationFrame(() => { gust = 0; if (!windy()) return; if (!waiting) { paint(); puffs++; pace(95); } blow(); }); }, 50); }
-  document.addEventListener('visibilitychange', () => blow()); new MutationObserver(() => blow()).observe(body, { attributes: true, attributeFilter: ['class'] });
+  let sharp = 2, slow = [], last = 0, slowed = false, crawl = false;
+  function pace(limit) { const t = performance.now(), gap = t - last; last = t; if (gap > 1500) { slow = []; return; } slow.push(gap); if (slow.length < 8) return; const mid = slow.sort((a, b) => a - b)[4]; slow = []; if (mid > limit) slowed = true; if (mid > 250) crawl = true; if (mid > limit && Math.min(window.devicePixelRatio || 1, sharp) > 1) { sharp = Math.max(1, Math.min(window.devicePixelRatio || 1, sharp) * .75); if (measure()) later(); } }
+  let gust = 0, puffs = 0, beats = 0, resting = body.classList.contains('still') ? -1e9 : 0, touched = 0, phase = 0, off = 0, gliding = false, lastBeat = 0;
+  const awake = () => !resting || replay || (strong && !slowed && performance.now() - resting < 540000);
+  const alive = () => showing() && W && view && !lost && !document.hidden && !still() && awake();
+  let shownAt = 0; const speak = () => { shownAt = performance.now(); tagBox.classList.remove('quiet'); clearTimeout(speak.t); speak.t = setTimeout(() => { if (!pick && !look) tagBox.classList.add('quiet'); }, 7000); };
+  const drifts = () => !crawl && !pick && !ptr.size && performance.now() - touched > 5000;
+  const busy = () => replay || drifts() || (crawl && !pick && !look && performance.now() - rest > 12000) || dimFrom || weather().rain || weather().snow || (weather().wind >= 7 && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
+  function beat() {
+    if (gust || !alive()) return;
+    gust = setTimeout(() => { requestAnimationFrame((ms) => { gust = 0; if (!alive()) { skyMoves(); return; } const dt = Math.min(100, ms - lastBeat); lastBeat = ms;
+      if (!waiting && !gliding && busy()) {
+        if (drifts()) { phase += dt / 1000; off = .24 * Math.sin(phase * .14); view = Object.assign({}, view, { yaw: yaw + off }); mat = matrix(view); tags(); }   // a slow turn to and fro, about 45 seconds
+        paint(); beats++; if (blowing()) puffs++; pace(95); }
+      beat(); }); }, busy() ? (strong && !slowed && (!resting || replay) ? 16 : 45) : 400);
+  }
+  document.addEventListener('visibilitychange', () => beat());
+  new MutationObserver(() => { const r = body.classList.contains('still'); if (r === !!resting) return; resting = r ? performance.now() : 0; skyMoves(); if (alive()) beat(); else if (r && view && showing() && !lost) { pulses = []; paint(); } }).observe(body, { attributes: true, attributeFilter: ['class'] });
   const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(draw); } };
+  let flown = 0;   // the first time it opens, the view flies in from above
   function go(ms) {   // move the viewpoint and the doors to where they belong
+    head.classList.toggle('over', !!pick);
     if (!showing() || !W) return;
-    if (yaw == null) yaw = Math.PI + (W < H * .8 ? 1.02 : .5);
-    const to = fit({ yaw, pitch }, pick), from = view || to, want = target(), was = Object.assign({}, swing), t0 = performance.now(), len = still() || !view ? 0 : ms, me = ++anim;
-    (function step() { if (me !== anim) return; const t = len ? Math.min(1, (performance.now() - t0) / len) : 1, e = t * t * (3 - 2 * t); view = {}; Object.keys(to).forEach((q) => { view[q] = from[q] + (to[q] - from[q]) * e; }); Object.keys(want).forEach((q) => { swing[q] = was[q] + (want[q] - was[q]) * e; }); draw(); if (len) pace(45); if (t < 1) requestAnimationFrame(step); })();
+    if (yaw == null) { yaw = Math.PI + (W < H * .8 ? 1.34 : W >= 1200 ? .3 : .5); if (W < H * .8) pitch = .98; else if (W >= 1200) pitch = .8; }
+    const fly = !view && !flown && !still() && S(), to = fit({ yaw: yaw + off, pitch }, pick), want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim; if (fly) flown = t0 + 1900; if (!view || pick || look) speak();
+    const from = view || (fly ? Object.assign({}, to, { dist: to.dist * 1.75, pitch: Math.min(1.45, to.pitch + .4), yaw: to.yaw - .75 }) : to), len = still() || (!view && !fly) ? 0 : Math.max(ms, (flown || 0) - t0); gliding = len > 0;
+    (function step() { if (me !== anim) return; const t = len ? Math.min(1, (performance.now() - t0) / len) : 1, e = t * t * (3 - 2 * t); view = {}; Object.keys(to).forEach((q) => { view[q] = from[q] + (to[q] - from[q]) * e; }); Object.keys(want).forEach((q) => { swing[q] = was[q] + (want[q] - was[q]) * e; }); draw(); if (len) pace(45); if (t < 1) requestAnimationFrame(step); else gliding = false; })();
   }
 
   /* ---------- 6b. One thing at a time: lamps, doors, water, heat or batteries, room by room ----------
@@ -467,10 +625,17 @@
   }
 
   /* ---------- 7. Words: the headline, the names on the rooms, the list ---------- */
-  const head = make('div', 'h3-head', stage), tagBox = make('div', 'h3-tags', stage), strip = make('nav', 'h3-strip', stage), lookBox = make('div', 'h3-look', stage), list = make('section', 'h3-list', stage);
+  const skyBox = make('div', 'h3-sky', stage), stars = make('div', 'h3-stars', skyBox), orb = make('div', 'h3-orb', skyBox), clouds = make('div', 'h3-clouds', skyBox); for (let i = 0; i < 4; i++) make('i', '', clouds); skyBox.setAttribute('aria-hidden', 'true');
+  const head = make('div', 'h3-head', stage), tagBox = make('div', 'h3-tags', stage), strip = make('nav', 'h3-strip', stage), lookBox = make('div', 'h3-look', stage), list = make('section', 'h3-list', stage), beatBox = make('div', 'h3-beat', stage), dayBar = make('section', 'h3-past', stage), playBtn = make('button', 'h3-play', stage, 'Play the day'); dayBar.hidden = true; playBtn.type = 'button'; playBtn.hidden = true;
+  const decorBtn = make('button', 'h3-deco', stage), decorBox = make('section', 'h3-dbox', stage); decorBtn.type = 'button'; decorBox.hidden = true; decorBox.setAttribute('aria-label', 'Decoration');
+  const decorSay = () => { decorBtn.textContent = decor.tree || decor.fire ? 'Decoration on, for show' : 'Decorate'; decorBtn.setAttribute('aria-expanded', String(!decorBox.hidden)); };
+  make('p', '', decorBox, 'For show only. These are not readings, and nothing in the house is switched.');
+  [['tree', 'Christmas tree and lights'], ['fire', 'Fire in the fireplace']].forEach((q) => { const b = make('button', '', decorBox, q[1]); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(decor[q[0]] === true)); b.onclick = () => { decor[q[0]] = decor[q[0]] !== true; b.setAttribute('aria-checked', String(decor[q[0]])); try { localStorage.setItem('hcc_house_decor', JSON.stringify(decor)); } catch (_) {} decorSay(); later(); if (alive()) beat(); }; });
+  decorBtn.onclick = () => { decorBox.hidden = !decorBox.hidden; decorSay(); }; decorSay();
+  dayBar.setAttribute('aria-label', 'Play the day');
   head.setAttribute('role', 'status'); strip.setAttribute('aria-label', 'Rooms'); list.hidden = true; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Model of the house. The rooms are listed below it.');
   lookBox.setAttribute('role', 'group'); lookBox.setAttribute('aria-label', 'What to show');
-  const lookBtn = LOOKS.map((l) => { const b = make('button', '', lookBox, l[1]); b.type = 'button'; b.dataset.look = l[0]; b.onclick = () => showOnly(l[0]); return b; }), foot = () => strip.offsetHeight + lookBox.offsetHeight;
+  const lookBtn = LOOKS.map((l) => { const b = make('button', '', lookBox, l[1]); b.type = 'button'; b.dataset.look = l[0]; b.onclick = () => showOnly(l[0]); return b; }), foot = () => replay ? dayBar.offsetHeight + 8 : strip.offsetHeight + lookBox.offsetHeight;
   function showOnly(l) { look = LOOKS.some((q) => q[0] === l) ? l : ''; lookBtn.forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === look ? 'true' : 'false')); drawn = ''; if (W) update(); }
   const BAD = { warn: 1, down: 1, alarm: 1 }, COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
   const short = (d) => d.name.replace(/\s*[·(+].*$/, '').replace(/ (leak sensor|contact)$/i, '');
@@ -492,6 +657,7 @@
     return out.join(' · ');
   }
   function sayHead() {
+    if (replay) return dayHead();
     const L = live(), have = !!S(), down = L.err && L.err(), i = temp('sensor.my_weather_station_inside_temperature'), o = temp('sensor.my_weather_station_temperature'); head.textContent = '';
     make('p', 'h3-now', head, have ? [i && i + ' inside', o && o + ' outside'].filter(Boolean).join(', ') || 'The house' : down ? 'The house is not answering.' : 'Asking the house…');
     const n = failing(), sub = make('p', 'h3-need', head);
@@ -502,7 +668,7 @@
     const loud = n.filter((d) => res(d.n).lvl === 'alarm');   // one thing at a time: only an alarm keeps its line, the rest is one tap away
     sub.textContent = (COUNT[n.length] || n.length) + (n.length === 1 ? ' thing to look at' : ' things to look at') + (look ? '.' : ':');
     if (look && loud.length < n.length) { const b = make('button', 'h3-back', sub, 'Show'); b.type = 'button'; b.onclick = () => showOnly(''); }
-    (look ? loud : n).sort((a, b) => (res(b.n).lvl === 'alarm') - (res(a.n).lvl === 'alarm')).slice(0, 4).forEach((d) => { const b = make('button', 'h3-go lv-' + res(d.n).lvl, head, short(d) + ', ' + plain(d, res(d.n))); b.type = 'button'; b.onclick = () => openRoom(PUT[d.n] || placeAt(d.x, d.y)); });
+    (look ? loud : n).sort((a, b) => (res(b.n).lvl === 'alarm') - (res(a.n).lvl === 'alarm')).slice(0, 4).forEach((d) => { const b = make('button', 'h3-go lv-' + res(d.n).lvl, head, short(d)); make('span', '', b, ', ' + plain(d, res(d.n))); b.type = 'button'; b.onclick = () => openRoom(PUT[d.n] || placeAt(d.x, d.y)); });
     if (!look && n.length > 4) make('span', 'h3-more', head, (n.length - 4) + ' more');
   }
   function stateOf(id) {   // the most important thing about a room, in two or three words
@@ -563,14 +729,15 @@
 
   /* ---------- 8. Hands: turn, tilt, zoom, tap ---------- */
   const ptr = new Map(); let start = null, apart = 0;
-  const turn = () => { anim++; Object.assign(swing, target()); view = fit({ yaw, pitch }, pick); later(); }, zoomTo = (z) => { zoom = Math.max(.6, Math.min(5, z)); turn(); };
+  const turn = () => { speak(); anim++; gliding = false; touched = performance.now(); if (off) { yaw += off; off = phase = 0; } Object.assign(swing, target()); view = fit({ yaw, pitch }, pick); later(); }, zoomTo = (z) => { zoom = Math.max(.6, Math.min(5, z)); turn(); };
   function floorAt(sx, sy) {   // the spot on the floor under a finger
     const x = sx / W * 2 - 1, y = 1 - sy / H * 2, m = mat, a = m[0] - x * m[3], b = m[8] - x * m[11], c = m[12] - x * m[15], d = m[1] - y * m[3], e = m[9] - y * m[11], g = m[13] - y * m[15], q = a * e - b * d; return q ? [(b * g - c * e) / q, (c * d - a * g) / q] : null; }
-  cv.addEventListener('pointerdown', (e) => { ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) start = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; else start.moved = true; apart = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+  cv.addEventListener('pointerdown', (e) => { speak(); touched = performance.now(); if (off) { yaw += off; off = phase = 0; } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) start = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; else start.moved = true; apart = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
   cv.addEventListener('pointermove', (e) => { if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]); const p = [...ptr.values()];
     if (p.length > 1) { const d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); if (apart) zoomTo(zoom * d / apart); apart = d; return; }
     const dx = e.clientX - start.x, dy = e.clientY - start.y; if (!start.moved && Math.hypot(dx, dy) < 7) return; start.moved = true; yaw = start.yaw - dx / Math.max(300, W) * 3.4; if (e.pointerType === 'mouse') pitch = Math.max(.5, Math.min(1.45, start.pitch + dy / H * 1.6)); turn(); });
-  const up = (e) => { const was = ptr.size; ptr.delete(e.pointerId); if (e.type !== 'pointerup' || was !== 1 || !start || start.moved || !mat) return; const r = cv.getBoundingClientRect(), p = floorAt(e.clientX - r.left, e.clientY - r.top), id = p && placeAt(p[0], p[1]); if (p) openRoom(id === 'out' || id === pick ? null : id); };
+  stage.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && performance.now() - shownAt > 1000) speak(); });
+  const up = (e) => { const was = ptr.size; touched = performance.now(); ptr.delete(e.pointerId); if (e.type !== 'pointerup' || was !== 1 || !start || start.moved || !mat) return; const r = cv.getBoundingClientRect(), p = floorAt(e.clientX - r.left, e.clientY - r.top), id = p && placeAt(p[0], p[1]); if (p) openRoom(id === 'out' || id === pick ? null : id); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', (e) => { e.preventDefault(); zoomTo(zoom * Math.exp(-e.deltaY / 900)); }, { passive: false });
 
@@ -588,14 +755,76 @@
   // New readings came in. Draw only if the drawing would look different.
   function update() {
     if (!showing() || (!W && !measure())) return;
-    sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e) => (st(e) || {}).state), wet().map((d) => d.n), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
+    { const L = live(); playBtn.hidden = !!replay || !!pick || !L.ask || !L.active || !L.active() || !S(); playBtn.style.bottom = foot() + 4 + 'px'; decorBtn.hidden = !!replay || !!pick || !!look; if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; }
+    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e) => (st(e) || {}).state), wet().map((d) => d.n), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
     if (now !== drawn || !view) { drawn = now; go(700); }
   }
   if (window.ResizeObserver) new ResizeObserver(() => { const w = W, h = H; if (showing() && measure() && (w !== W || h !== H)) { view = null; drawn = ''; update(); } }).observe(stage); else window.addEventListener('resize', () => { if (showing() && measure()) { view = null; go(0); } });
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }); cv.addEventListener('webglcontextrestored', () => { lost = false; setup(); later(); });
-  window.hccHouse = { update, open: openRoom, view: setView, look: showOnly, frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
-    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
-  try { setup(); corners(); } catch (e) { console.warn('house model', e); [cv, head, tagBox, strip, lookBox, list, sw].forEach((x) => x.remove()); delete window.hccHouse; return; }
+  /* ---------- 9. Play the day ----------
+     Jeff: "more life to it with more action in it". A whole day in half a minute, from what Home Assistant stored and nothing else:
+     a stretch without records goes dark and says so. The sun and the moon are worked out for the moment shown. Cameras are not asked. */
+  const DAY = 864e5, RUN = 30000, HOLD = .7 * DAY / RUN * 1000, T_IN = 'sensor.my_weather_station_inside_temperature', T_OUT = 'sensor.my_weather_station_temperature';
+  const SAY = { 'light.bedroom_cans': 'Bedroom lights on', 'light.kitchen_dining_room_cans': 'Kitchen lights on', 'light.livingroom_cans': 'Living room lights on', 'switch.masterbath_cans': 'Master bath lights on', 'switch.bed_lamp_socket_1': 'Bedside lamp on', 'switch.smart_socket_2_socket_1': 'Other bedside lamp on', 'binary_sensor.front_door_contact': 'Front door opened', 'binary_sensor.back_deck_door_contact': 'Deck door opened', 'binary_sensor.garage_man_door_contact': 'Garage side door opened', 'cover.garage_door': 'Garage door opened', 'switch.hot_water_heater_socket_1': 'Hot water pump on', 'switch.mini_smart_socket11_2_socket_1': 'Garage fan on' };
+  const KEEP = Object.keys(SAY).concat(TV, 'climate.hcc_thermostat', 'weather.forecast_home', T_IN, T_OUT, 'sensor.my_weather_station_precipitation_intensity');
+  const local = (ms, o) => new Date(ms).toLocaleString('en-US', Object.assign({ timeZone: 'America/Chicago' }, o)), hour = (ms) => local(ms, { hour: 'numeric', minute: '2-digit' });
+  function midnight(back) { const p = local(Date.now(), { year: 'numeric', month: 'numeric', day: 'numeric' }).split('/').map(Number), u = Date.UTC(p[2], p[0] - 1, p[1] - back); return [5, 6].map((h) => u + h * 36e5).find((t) => +local(t, { hour: 'numeric', hourCycle: 'h23' }) === 0) || u + 6 * 36e5; }
+  const isUp = (x) => x.state === 'on' || x.state === 'playing' || x.state === 'open', gone = (x) => /^(unavailable|unknown)$/.test(x.state), stamp = (x) => Date.parse(x.last_updated || x.last_changed);
+  const ask = (path) => live().ask(path).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  // One entity's day as [from, row]; what lasted only a moment is held long enough to see. Its true start time goes in the words.
+  function lane(rows, a, z) {
+    const hot = (x) => isUp(x) || /^(heating|cooling)$/.test((x.attributes || {}).hvac_action || ''), out = rows.map((x) => [Math.max(a, stamp(x)), x]).sort((p, q) => p[0] - q[0]);
+    for (let i = 1, on = hot(out[0][1]) ? out[0][0] : 0; i < out.length; i++) { const h = hot(out[i][1]); if (h && !on) on = out[i][0]; else if (!h && on) { const until = Math.min(z, on + HOLD); if (out[i][0] < until && !gone(out[i][1])) out[i][0] = until; on = 0; } }
+    const kept = []; for (let i = out.length - 1, t = Infinity; i >= 0; i--) if (out[i][0] < t) { kept.unshift(out[i]); t = out[i][0]; } else if (hot(out[i][1]) && kept.length && !hot(kept[0][1])) { kept[0][0] = Math.min(z, Math.max(kept[0][0], out[i][0] + HOLD)); kept.unshift(out[i]); t = out[i][0]; }
+    return kept;
+  }
+  let dayNo = 0;
+  function openDay(back) {
+    const no = ++dayNo, home = (window.hccLive.states() || {})['zone.home'], a = midnight(back), z = Math.min(midnight(back - 1) - 1, Date.now()); if (!home) return;
+    if (pick) openRoom(null); if (look) showOnly(''); pulses = []; anim++; gliding = false; flown = flown || 1; clearTimeout(speak.t); tagBox.classList.add('quiet');
+    const R = {}, L = { states: () => R, active: () => true, get: () => null, ask: window.hccLive.ask, air: () => window.hccLive.air.call({ states: () => R }) };
+    replay = { back, a, z, t: a, L, R, home, lanes: {}, gaps: [], ev: [], on: false, words: 'Reading the day…', last: '' }; body.classList.add('h3-replay'); playBtn.hidden = true; dayBar.hidden = false; bar(); seek(a); drawn = ''; view = null; update();
+    ask('/api/history/period/' + new Date(a).toISOString() + '?end_time=' + encodeURIComponent(new Date(z).toISOString()) + '&filter_entity_id=' + KEEP.join(',')).then((h) => {
+      if (no !== dayNo || !replay) return; const all = [];
+      (h || []).forEach((l) => { if (!l.length) return; const id = l[0].entity_id; l.forEach((x) => { x.attributes = x.attributes || {}; const t = stamp(x); if (t > a + 1000) all.push(t); }); replay.lanes[id] = lane(l, a, z); let was = isUp(l[0]); l.slice(1).forEach((x) => { const u = isUp(x); if (u && !was && SAY[id]) replay.ev.push([stamp(x), SAY[id]]); if (!gone(x)) was = u; }); });
+      if (all.length < 3) { replay.words = 'Home Assistant kept nothing for this day.'; replay.none = true; replay.lanes = {}; seek(a); return; }
+      all.push(z); all.sort((p, q) => p - q); all.reduce((p, t) => { if (t - p > 75 * 6e4) replay.gaps.push([p, t]); return t; }, a); replay.ev.sort((p, q) => p[0] - q[0]);
+      const pc = (t) => ((t - a) / DAY * 100).toFixed(2) + '%'; replay.track.style.backgroundImage = 'linear-gradient(90deg,transparent ' + replay.gaps.map((g) => pc(g[0]) + ',#8b97a3 ' + pc(g[0]) + ',#8b97a3 ' + pc(g[1]) + ',transparent ' + pc(g[1])).concat([pc(z), '#3a4652 ' + pc(z)]).join(',') + ')';
+      replay.words = ''; run(true);
+    }).catch(() => { if (no === dayNo && replay) { replay.words = 'The house did not answer. Try again.'; replay.none = true; seek(a); } });
+  }
+  function bar() {   // play and pause, the slider, the day before and after, the busiest day, close
+    dayBar.textContent = ''; const top = make('div', 'h3-dtop', dayBar), low = make('div', 'h3-dlow', dayBar), b = (p, t, f, l) => { const x = make('button', '', p, t); x.type = 'button'; if (l) x.setAttribute('aria-label', l); x.onclick = f; return x; };
+    replay.btn = b(top, 'Play', () => run(!replay.on)); replay.btn.className = 'go'; replay.track = make('div', 'h3-track', top); const s = (replay.slide = make('input', '', replay.track)); s.type = 'range'; s.min = 0; s.max = 1440; s.step = 1; s.setAttribute('aria-label', 'Time of day'); s.oninput = () => { run(false); seek(replay.a + s.value * 6e4); };
+    b(low, '‹', () => openDay(replay.back + 1), 'The day before').disabled = replay.back >= 14; make('b', '', low, replay.back ? local(replay.a + 432e5, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Today'); b(low, '›', () => openDay(replay.back - 1), 'The day after').disabled = !replay.back; replay.busy = b(low, 'Busiest day', busiest); b(low, 'Close', shutDay);
+  }
+  function busiest() {   // the day of the last two weeks with the most doors opened and lamps lit
+    const me = replay, ids = Object.keys(SAY); me.busy.textContent = 'Looking…'; run(false);
+    ask('/api/history/period/' + new Date(midnight(14)).toISOString() + '?end_time=' + encodeURIComponent(new Date(midnight(0)).toISOString()) + '&minimal_response&no_attributes&filter_entity_id=' + ids.join(',')).then((h) => {
+      if (replay !== me) return; const n = Array(15).fill(0), starts = n.map((_, i) => midnight(i)); (h || []).forEach((l) => { let was = l[0] && isUp(l[0]); l.slice(1).forEach((x) => { const u = isUp(x), t = stamp(x); if (u && !was) n[starts.findIndex((s) => t >= s)]++; if (!gone(x)) was = u; }); });
+      const best = n.reduce((p, v, i) => i && v > n[p] ? i : p, 1); if (n[best]) openDay(best); else me.busy.textContent = 'No busy day kept';
+    }).catch(() => { if (replay === me) me.busy.textContent = 'No answer'; });
+  }
+  function shutDay() { dayNo++; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); view = null; drawn = ''; speak(); update(); }
+  function dayHead() {
+    head.textContent = ''; const r = replay, i = temp(T_IN), o = temp(T_OUT), c = st('climate.hcc_thermostat'), act = ((c && c.attributes) || {}).hvac_action, e = r.ev.filter((x) => x[0] <= r.t && x[0] > r.t - 1.6 * HOLD).pop();
+    make('p', 'h3-now', head, hour(r.t)); make('p', 'h3-run', head, [local(r.t, { weekday: 'long', month: 'short', day: 'numeric' }), i && i + ' inside', o && o + ' outside'].filter(Boolean).join(' · ')); const g = r.gaps.find((q) => r.t > q[0] && r.t < q[1]);
+    make('p', 'h3-need', head, r.words || (g ? 'Nothing was recorded from ' + hour(g[0]) + ' to ' + hour(g[1]) + '.' : e ? hour(e[0]) + ', ' + e[1].replace(/^[A-Z]/, (q) => q.toLowerCase()) : act === 'heating' ? 'Heat running' : act === 'cooling' ? 'Air conditioning running' : ' '));
+  }
+  function seek(t) {   // put the house at this moment
+    const r = replay; r.t = Math.max(r.a, Math.min(r.z, t)); const dark = r.gaps.some((q) => r.t > q[0] && r.t < q[1]);
+    Object.keys(r.R).forEach((k) => delete r.R[k]); r.R['zone.home'] = r.home; r.R['sun.sun'] = { entity_id: 'sun.sun', state: '', attributes: sunAt(r.t, r.home.attributes) };
+    if (!dark) Object.keys(r.lanes).forEach((id) => { const l = r.lanes[id]; let i = 0, j = l.length - 1; if (l[0][0] > r.t) return; while (i < j) { const m = (i + j + 1) >> 1; if (l[m][0] <= r.t) i = m; else j = m - 1; } r.R[id] = l[i][1]; });
+    r.slide.value = Math.round((r.t - r.a) / 6e4); r.slide.setAttribute('aria-valuetext', hour(r.t)); dayHead(); const key = KEEP.slice(0, 14).map((id) => (r.R[id] || {}).state).join(); if (key !== r.last) { r.last = key; names(); if (view) go(320); } else if (!alive() && view) later();
+  }
+  function run(on) {
+    const r = replay; if (!r || (on && r.none)) return; r.on = on; r.btn.textContent = on ? 'Pause' : 'Play'; if (!on) return; if (r.t >= r.z - 6e4) seek(r.a); if (alive()) beat(); let was = performance.now(), told2 = 0;
+    (function tick() { if (replay !== r || !r.on) return; const n = performance.now(); if (n - told2 >= (still() ? 250 : 60)) { told2 = n; seek(r.t + Math.min(400, n - was) * DAY / RUN); was = n; } if (r.t >= r.z) { run(false); return; } requestAnimationFrame(tick); })();
+  }
+  playBtn.onclick = () => openDay(0);
+  window.hccHouse = { update, day: openDay, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: replay.ev.length, gaps: replay.gaps.length, day: hour(replay.t) }, open: openRoom, view: setView, look: showOnly, frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
+    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
+  try { setup(); corners(); } catch (e) { console.warn('house model', e); [skyBox, cv, head, beatBox, dayBar, playBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw].forEach((x) => x.remove()); delete window.hccHouse; return; }
   showOnly('');
   // In the app the model comes first. The page on its own is where the plan is edited and printed: that stays the blueprint.
   let first = body.classList.contains('embedded') ? 'house' : 'blueprint'; try { first = localStorage.getItem(KEY) || first; } catch (_) {}

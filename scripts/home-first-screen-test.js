@@ -105,19 +105,20 @@ async function open(browser, o, vp) {
       const box = (e) => e && e.getBoundingClientRect(), id = (i) => box(document.getElementById(i)), vis = (e) => e.offsetParent !== null;
       const small = (sel, w, h) => [...document.querySelectorAll('#section-home ' + sel + ', #sheetBody ' + sel)].filter(vis).map(box).filter((b) => b.width < w - 1 || b.height < h - 1).map((b) => Math.round(b.width) + 'x' + Math.round(b.height));
       const d = box(document.querySelector('.dispatch-card')), s = id('smokeCard'), g = id('guardianCard'), w = box(document.querySelector('.util-w')), e = box(document.querySelector('.util-e')), ga = box(document.querySelector('.util-g'));
-      return { side: document.documentElement.scrollWidth - innerWidth, tabs: document.querySelectorAll('.snav-btn').length,
+      return { side: document.documentElement.scrollWidth - innerWidth, tabs: document.querySelectorAll('.snav-btn').length, tabWord: Math.min(...[...document.querySelectorAll('.snav-btn')].map((x) => parseFloat(getComputedStyle(x).fontSize))),
         tabsOff: [...document.querySelectorAll('.snav-btn')].filter((b) => box(b).right > innerWidth + 0.5 || box(b).left < -0.5).length,
         dispatchSmokeSideBySide: !!(d && s && s.left >= d.right && Math.abs(s.top - d.top) < 60), waterElectricSideBySide: !!(w && e && e.left >= w.right),
         away: ['guardianCard', 'smokeCard', 'doorsCard', 'tstatCard', 'utilWater', 'utilElectric', 'lightsCard'].filter((i) => { const x = document.getElementById(i); return !x || x.offsetParent; }),
         stacked: !!(d && s && g && g.top >= d.bottom - 1 && s.top >= g.bottom - 1), utilOrder: !!(w && e && ga && ga.top >= w.bottom - 1 && e.top >= ga.bottom - 1),
-        smallBtns: { adj: small('.lux-adj-btn', 36, 36), mode: small('.lux-mode-btn', 30, 36), fan: small('.lux-fan-btn', 30, 36), light: small('.grd-light-toggle', 58, 36), call: small('.util-banner-call', 44, 36) } };
+        smallBtns: { adj: small('.lux-adj-btn', 44, 44), mode: small('.lux-mode-btn', 30, 36), fan: small('.lux-fan-btn', 30, 36), light: small('.grd-light-toggle', 58, 36), call: small('.util-banner-call', 44, 36) } };
     });
     r = await open(browser, {}, { width: 1536, height: 864 });
     let L = await layout(r.pg);
     must('TV (1536): dispatch and smoke side by side, water and electric side by side, no sideways scroll', L.dispatchSmokeSideBySide && L.waterElectricSideBySide && L.side <= 0, L); await r.ctx.close();
     for (const [name, width, height] of [['phone', 390, 844], ['small phone', 375, 667], ['iPad', 820, 1180]]) {
       r = await open(browser, {}, { width, height }); L = await layout(r.pg);
-      if (width >= 520) must(name + ' (' + width + '): one column, in order', L.stacked && L.utilOrder && !L.dispatchSmokeSideBySide, L);
+      must(name + ' (' + width + '): the words under the tabs are 10 px or more and all on the screen', L.tabWord >= 10 && L.tabsOff === 0, L);
+      if (width >= 520) must(name + ' (' + width + '): cards two across, the meters one to a row in order, no sideways scroll', L.dispatchSmokeSideBySide && L.utilOrder && !L.waterElectricSideBySide && L.side <= 0, L);
       else {   // since 12-23 a phone shows the photo and a short list; each card comes in a sheet, one at a time
         must(name + ' (' + width + '): the cards are put away until they are asked for', L.away.length === 0, L.away);
         for (const id of ['tstatCard', 'lightsCard', 'utilWater', 'utilGas', 'utilElectric']) {

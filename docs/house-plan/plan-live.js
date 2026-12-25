@@ -717,6 +717,9 @@
     // The battery behind a device: how full, whether to change it, whether it answers. "Really low" is the seven-day low, which one good reading cannot hide.
     battery: n => { const m = MAP[n], S = live.states || {}; if (!m || !m.pct || !S[m.pct]) return null; const v = parseFloat(S[m.pct].state), on = id => !!(id && S[id] && S[id].state === 'on'), week = m.bat && m.bat.replace(/_battery_low$/, '_battery_really_low'), fell = on(week) ? parseFloat((S[week].attributes || {}).lowest_7d) : NaN;
       return { n: +n, fell: fell < v ? Math.round(fell) : null, pct: isFinite(v) ? Math.round(v) : null, gone: !isFinite(v), low: on(m.bat) || on(m.bat && m.bat.replace(/_battery_low$/, '_battery_really_low')) || v < 15 }; },
+    // When a device last sent word itself: the newest report among what it answers with. Nothing for what does not answer.
+    ask: p => { const h = { Authorization: 'Bearer ' + token }; if (base) h['X-HA-Base'] = base; return fetch('/api/ha?path=' + encodeURIComponent(p), { headers: h, cache: 'no-store' }); },   // reading only: a past day for plan-3d.js
+    heard: n => { const m = MAP[n], S = live.states; if (!m || !S) return 0; return [].concat(m.e || [], m.lqi || [], m.pct || [], m.fresh || []).reduce((t, id) => { const e = S[id]; return !e || /^(unavailable|unknown)$/.test(e.state) ? t : Math.max(t, Date.parse(e.last_reported || e.last_updated) || 0); }, 0); },
     get: n => live.res[n], states: () => live.states, err: () => live.err, life: () => { try { paintLife(); } catch (e) { console.warn('life layer', e); } },   // for plan-3d.js
   };
 

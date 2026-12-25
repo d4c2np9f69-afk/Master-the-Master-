@@ -103,7 +103,7 @@ const VIEWS = { tv: { viewport: { width: 1536, height: 864 } }, wide: { viewport
 // each tab: what its cards are, and how many go across at each size
 const TABS = {
   upgrades: { card: '.part-card,.upg-card', n: 20, tv: [2, 3], wide: [2], ipad: [2], phone: [1] },
-  specs: { card: '.card', n: 8, tv: [2], wide: [1], ipad: [1], phone: [1] },
+  specs: { card: '.card', n: 8, tv: [2], wide: [2], ipad: [2], phone: [1] },
   diagnostics: { card: '.diag-item', n: 13, tv: [2], wide: [1], ipad: [1], phone: [1] },
   services: { card: '#serviceList .card', n: 18, tv: [2], wide: [1], ipad: [1], phone: [1] } };
 const OPEN = (name) => { [...document.querySelectorAll('#section-yard .tab')].find((x) => x.textContent.trim().toUpperCase() === name.toUpperCase()).click(); };

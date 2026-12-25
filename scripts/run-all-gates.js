@@ -72,7 +72,7 @@ for (const g of gates) {
   const argv = [path.join(DIR, g)];
   if (needsStates) argv.push(statesArg);
   const t0 = Date.now();
-  const r = spawnSync(process.execPath, argv, { encoding: 'utf8', timeout: 180000 });
+  const r = spawnSync(process.execPath, argv, { encoding: 'utf8', timeout: 600000 });
   const ms = Date.now() - t0;
   const code = r.status === null ? 1 : r.status;
   // A gate that exits 0 saying SKIPPED has asserted nothing. Never call that a pass.

@@ -2194,12 +2194,18 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
 .splash-stat .ss-label,.splash-stat .ss-val{font-size:11px}
 }
 
+/* ── Thumb room (2026-12-24): the number stays its size, the place you press grows to 40px and more. ── */
+.sv[data-story]{position:relative}
+.sv[data-story]::after{content:'';position:absolute;inset:-11px 0}
+.fbtn,.vid-btn{min-height:44px}
+.vid-btn{display:inline-flex;align-items:center}
+
 /* ── PHONE: every tab on screen, and buttons a thumb can hit (2026-12-22) ──
    CAR and STUDIO sat off the right edge with nothing to say so. Same 8px lettering, less air between the
    letters, and all seven fit from 375px up. The thermostat's buttons were 21-23px tall. */
 @media(max-width:520px){
-  .snav-btn{flex:1 1 0;min-width:52px;padding:10px 1px 8px;letter-spacing:.1px}
-  .lux-adj-btn{min-width:36px;min-height:36px;padding:0}
+  .snav-btn{flex:1 1 auto;min-width:44px;padding:10px 1px 8px;letter-spacing:0;font-size:10.5px}   /* as wide as its word, so the words can be bigger */
+  .lux-adj-btn{min-width:44px;min-height:44px;padding:0}
   .lux-mode-btn,.lux-fan-btn,.lux-refresh-btn{min-height:36px}
   .lux-refresh-btn{min-width:36px}
   .util-banner-call{min-height:36px}
@@ -2250,6 +2256,14 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
   .tv-col .wx-layers{flex-wrap:wrap;overflow:visible}   /* the last button was cut off at the column edge */
 }
 
+/* ── IPAD: two columns, the way the TV has them (2026-12-24) ── one card used to run the full width, so the front
+   page was eleven screens tall. Each column is as wide as a phone, so the cards look the way they do there. */
+@media(min-width:768px) and (max-width:1199px){
+  .tv-2col{display:flex;gap:16px;align-items:flex-start}
+  .tv-2col.ipad-1{display:block}   /* the meters: their readings are printed on the photo and need its full width */
+  .tv-col{flex:1 1 0;min-width:0}
+}
+
 /* ── WIDE-SCREEN RESPONSIVE (tablet / web / TV / Fire TV) ─────────────── */
 /* hcc-wrap is now applied via .hcc-section.active above */
 @media(min-width:768px){
@@ -2276,7 +2290,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
   .card{padding:22px}
   .card-title{font-size:12px;letter-spacing:1px}
   .app-hdr-title{font-size:18px}
-  .snav-btn{font-size:9px;padding:12px 8px 10px}
+  .snav-btn{font-size:12px;letter-spacing:.8px;padding:12px 4px 10px}
   .snav-icon{font-size:22px}
   .spec-list .sk{font-size:13px}
   .spec-list .sv{font-size:13px}
@@ -2314,7 +2328,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
   .app-hdr-sub{font-size:11px;letter-spacing:3.55px}
   .app-hdr-badge{padding:7px 14px;font-size:14px;border-radius:8px}
   .sec-nav{justify-content:center}
-  .snav-btn{min-width:120px;font-size:10px;letter-spacing:2px;padding:14px 12px 12px}
+  .snav-btn{min-width:120px;font-size:12px;letter-spacing:2px;padding:14px 12px 12px}
   .snav-icon{font-size:26px}
   .card{padding:26px 28px;border-radius:18px;margin-bottom:18px}
   .card-title{font-size:13px;letter-spacing:1.2px}
@@ -3058,7 +3072,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <span class="sec-hdr-icon">&#128200;</span>
       <span class="sec-hdr-label">Utilities</span>
     </div>
-    <div class="tv-2col"><div class="tv-col">
+    <div class="tv-2col ipad-1"><div class="tv-col">
     <div class="util-list" id="utilitiesList">
 
       <!-- WATER -->
@@ -14080,6 +14094,25 @@ var fdHouse = null;
 document.addEventListener('hcc-alerts', function(){ fdDraw(); });   // loadAlerts() starts long before this line: it only sends word
 function fdSay(bad, warn){ fdHouse = { bad: bad, warn: warn }; fdDraw(); }
 function fdLost(words, why){ fdHouse = { lost: words, why: why, bad: [], warn: [] }; fdDraw(); fdNums([]); }   // no old numbers, and no rain that nobody measures
+// Beside a wet leak sensor: what the water meter counted, with the two reading times it lies between. The meter is only
+// read about once an hour and counts the whole house, so this never says that the water came from the leak.
+function leakMeter(since){
+  if (leakMeter.at && leakMeter.since === since && Date.now() - leakMeter.at < 300000) return;
+  if (leakMeter.since !== since) leakMeter.say = '';
+  leakMeter.at = Date.now(); leakMeter.since = since;
+  var wet = Date.parse(since), G = 'sensor.water_gallons', S = 'sensor.water_meter_last_seen'; if (!wet) return;
+  if (Date.now() - wet > 259200000) return;
+  var clock = function(t){ var d = new Date(t); return d.toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) + (localDay(d) === localDay() ? '' : ' on ' + d.toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'long' })); };
+  haFetch('/api/history/period/' + new Date(wet).toISOString() + '?end_time=' + encodeURIComponent(new Date().toISOString()) + '&filter_entity_id=' + G + ',' + S, { signal: AbortSignal.timeout(20000) }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+    if (!d || leakMeter.since !== since) return;
+    var row = function(id){ return (d.filter(function(l){ return l[0] && l[0].entity_id === id; })[0] || []).filter(function(s){ return !/^(unknown|unavailable|)$/.test(s.state); }); };
+    var g = row(G), s = row(S); if (!g.length || !s.length) return;
+    var a = Date.parse(s[0].state), b = Date.parse(s[s.length - 1].state), used = +g[g.length - 1].state - +g[0].state;
+    if (!a || !b || a > wet + 60000 || !(used >= 0)) return;   // the reading from before it got wet is missing: say nothing
+    leakMeter.say = b <= wet ? 'No water meter reading since then, the last was at ' + clock(b) : 'The water meter counted ' + (used < 1 ? 'less than 1 gallon' : Math.round(used) + (Math.round(used) === 1 ? ' gallon' : ' gallons')) + ' in the whole house from ' + clock(a) + ' to ' + clock(b);
+    fdDraw();
+  }).catch(function(){});
+}
 function fdDraw(){
   var say = document.getElementById('fdSay'), sub = document.getElementById('fdSub'), box = document.getElementById('fdNeeds'), h = fdHouse;
   var warned = stormKept(), storm = stormShow(!!(h && h.bad.length));   // also while the house does not answer
@@ -14087,7 +14120,7 @@ function fdDraw(){
   var lines = [], need = 0, red = h.bad.length;
   function add(text, to, cls){ lines.push({ text: text, to: to, cls: cls }); }
   function card(why){ var to = 'guardianCard'; FD_CARD.some(function(c){ if (c[0].test(why)) { to = c[1]; return true; } }); return to; }
-  h.bad.forEach(function(w){ add(w, card(w), 'bad'); });
+  h.bad.forEach(function(w){ add(w + (/^Water leak: /.test(w) && leakMeter.say ? '. ' + leakMeter.say : ''), card(w), 'bad'); });
   warned.forEach(function(a){
     var ev = a.event || 'Weather alert', c = alertSeverityClass(a), when = nwsFact(a.description, 'WHEN').replace(/^From .* to /, 'Until ').replace(/\s+C[SD]T\b/, '').replace(/\.$/, '');
     if (c === 'al-warning') red++; else if (c === 'al-watch') need++;
@@ -14530,6 +14563,7 @@ function loadGuardian(){
       var wetName = (wetSensor[0].attributes && wetSensor[0].attributes.friendly_name) || wetSensor[0].entity_id;
       grdSet('grd-water', 'LEAK', 'hs-red');
       alertReasons.push('Water leak: ' + wetName);
+      leakMeter(wetSensor[0].last_changed);
     }
     // 2026-12-10 (Jeff: "the guest bathroom needs a battery in the leak sensor so somebody has set
     // that to report okay"). NORMAL used to mean only "nothing is wet". A leak sensor that is not

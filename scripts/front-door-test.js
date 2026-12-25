@@ -71,6 +71,7 @@ async function open(browser, o = {}, size = [390, 844]) {
     const p = u.searchParams.get('path') || '', states = house(api.o, new Date(new Date(at) - 60000).toISOString());
     if (p === '/api/') return json({ message: 'API running.' });
     if (p === '/api/states') return json(states);
+    if (o.meter && p.startsWith('/api/history/period/')) return json([o.meter.gal.map((g) => ({ entity_id: 'sensor.water_gallons', state: String(g) })), o.meter.seen.map((t) => ({ entity_id: 'sensor.water_meter_last_seen', state: t }))]);
     const one = states.find((s) => p === '/api/states/' + s.entity_id);
     return one ? json(one) : json([], p.startsWith('/api/states/') ? 404 : 200);
   });
@@ -105,6 +106,10 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
       ['the garage at noon, on a phone set to another time zone', { garage: 'open', tz: 'Asia/Tokyo' }, 'All is well.', [['tell', 'Garage open']], /./],
       ['the garage at 10:30 PM needs you', { garage: 'open', at: NIGHT }, 'One thing needs you.', [['', 'Garage open']], /./],
       ['water on the floor', { leak: true }, 'Look at this now.', [['bad', /^Water leak: /]], /^Alarms clear, doors closed, garage closed\.$/],
+      // The sensor got wet at 11:59 AM. The two reading times are named, and nothing says that the leak used the water.
+      ['water on the floor, and the meter has been read since', { leak: true, meter: { gal: [30100.2, 30112.4], seen: ['2026-06-10T16:10:00Z', '2026-06-10T16:59:30Z'] } }, 'Look at this now.', [['bad', /^Water leak: .*\. The water meter counted 12 gallons in the whole house from 11:10.AM to 11:59.AM$/]], /./],
+      ['water on the floor, and no meter reading since', { leak: true, meter: { gal: [30100.2], seen: ['2026-06-10T16:10:00Z'] } }, 'Look at this now.', [['bad', /^Water leak: .*\. No water meter reading since then, the last was at 11:10.AM$/]], /./],
+      ['water on the floor, and the reading before it is not known', { leak: true, meter: { gal: ['unavailable'], seen: ['unavailable'] } }, 'Look at this now.', [['bad', /^Water leak: [^.]*$/]], /./],
       ['smoke', { smoke: 'Hall' }, 'Look at this now.', [['bad', /^Smoke alarm: /]], /^Doors closed, garage closed, nothing leaking\.$/],
       ['alarms that do not answer are not "clear"', { smoke: 'gone' }, 'One thing needs you.', [['', /^Smoke alarm not reporting: /]], /^Doors closed/],
       ['a door that does not answer is not "closed"', { lostdoor: true }, 'One thing needs you.', [['', /door|Door/]], /^Alarms clear, garage closed/],
