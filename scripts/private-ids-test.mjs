@@ -51,7 +51,7 @@ console.log('\n-- the search itself --');
 console.log('\n-- the app and the house plan --');
 const list = () => { try { return execFileSync('git', ['ls-files', '-z'], { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }).split('\0').filter(Boolean); } catch (e) { return null; } };
 const read = (f) => { try { const b = fs.readFileSync(path.join(REPO, f)); return b.includes(0) ? null : b.toString('utf8'); } catch (e) { return null; } };
-const APP = ['index.html', 'manifest.json', 'service-worker.js', 'docs/house-plan/index.html', 'docs/house-plan/plan-app.js', 'docs/house-plan/plan-data.js', 'docs/house-plan/plan-demo.js', 'docs/house-plan/plan-live.js'];
+const APP = ['index.html', 'manifest.json', 'service-worker.js', 'docs/house-plan/index.html', 'docs/house-plan/plan-app.js', 'docs/house-plan/plan-data.js', 'docs/house-plan/plan-demo.js', 'docs/house-plan/plan-live.js', 'docs/house-plan/plan-needs.js'];
 for (const f of APP) {
   const t = read(f), hits = t === null ? [['cannot be read', 0]] : find(t);
   check(`${f}: no VIN, position or station ID`, hits.length === 0, show(f, hits));

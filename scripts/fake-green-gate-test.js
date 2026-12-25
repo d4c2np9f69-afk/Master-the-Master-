@@ -88,7 +88,7 @@ must("viewer: motion 'Clear' only on a real off", !/motion\.state === 'on' \? 'D
 // 9. 2026-12-10 round 2 (Jeff: guest bath leak battery "set to report okay", Sharky "not on the
 //    charger", "no way to tell if the doors are locked only closed").
 must('water chip: NORMAL blocked by a not-reporting leak sensor or a dying leak battery',
-  /var moistNr = moist\.filter\(hccNoData\)/.test(app) && /leak\.\*_battery_really_low/.test(app));
+  /var moistNr = moist\.filter\(hccNoData\)/.test(app) && /leakBatt = A\.needs\.filter\(function\(x\)\{ return x\.leak; \}\)/.test(app) && /_battery\(_really\)\?_low\$/.test(app));
 must('doors hero: never "SECURE" (no house locks exist); not-reporting blocks ALL CLOSED',
   !/: 'SECURE'/.test(app) && /nrD \? nrD \+ ' NOT REPORTING' : 'ALL CLOSED'/.test(app));
 must("night check doors: says locks are not monitored", /'All closed \(locks not monitored\)'/.test(app));

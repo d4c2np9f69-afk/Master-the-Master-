@@ -108,6 +108,16 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
     await pg.locator('button', { hasText: 'Stop' }).click(); await stand(pg); must('Stop stops it', (await W(pg, () => window.hccHouse.walk.state().tour)) === -1, 0);
     await pg.locator('button', { hasText: 'Whole house' }).click(); await settle(pg); must('the whole house comes back', await W(pg, () => !window.hccHouse.walk.on() && !document.querySelector('.h3-door:not([hidden])')?.offsetParent && [...document.querySelectorAll('.h3-chip')].some((c) => c.offsetParent)), 0);
 
+    // A name never lies under a button, and the garage keeps its name (12-25: "Garage" was half under "Walk inside" on the phone).
+    { const was = S; S = Object.assign({}, S); ['binary_sensor.garage_man_door_contact', 'binary_sensor.kitchen_sink_leak_battery_really_low'].forEach((id) => { S[id] = E(id, 'on'); });
+      const np = await open(390, 560); await settle(np); const bx = await np.locator('.h3-cv').boundingBox(), y = bx.y + bx.height * .5, bad = []; let seen = 0;
+      for (let n = 0; n < 8; n++) {
+        const r = await W(np, () => { const q = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => ({ t: e.textContent, r: e.getBoundingClientRect() })), tags = q('.h3-tag'), on = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; return { n: q('.h3-play, .h3-deco').length, garage: tags.some((x) => /garage/i.test(x.t)), hit: tags.flatMap((x, i) => q('.h3-play, .h3-deco').concat(tags.slice(i + 1)).filter((o) => on(x.r, o.r)).map((o) => x.t + ' under ' + o.t)) }; });
+        if (r.garage) seen++; if (r.n < 3) bad.push('only ' + r.n + ' buttons'); bad.push(...r.hit);
+        await np.mouse.move(bx.x + 100, y); await np.mouse.down(); await np.mouse.move(bx.x + 140, y, { steps: 3 }); await np.mouse.up(); await settle(np);
+      }
+      must('no name lies under a button or another name, and the garage keeps its name', !bad.length && seen === 8, [bad.slice(0, 4), seen]); await np.close(); S = was; }
+
     // No movement wanted: you are there at once and nothing glides.
     const cp = await open(820, 1180, { ctx: { reducedMotion: 'reduce' } }); await cp.locator('button', { hasText: 'Walk inside' }).click(); await cp.waitForTimeout(300);
     const quietGo = await W(cp, () => { window.hccHouse.walk.go('office'); const s = window.hccHouse.walk.state(); return [s.room, s.moving]; }); must('without movement you are in the next room at once', quietGo[0] === 'office' && !quietGo[1], quietGo);

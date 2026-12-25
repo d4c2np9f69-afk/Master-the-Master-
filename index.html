@@ -2648,7 +2648,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
            (Jeff, 08-06). MOVED from the Home Guardian card, not copied.
            9th added 2026-10-18: SMOKE & CO, for the Kidde hardwired alarms. -->
       <div class="grd-hero-readout" id="grdHeroReadout">
-        <button type="button" class="grd-hero-cell" onclick="homeJump('guardianCard')"><span class="grd-hero-ico">&#128101;</span><span class="grd-hero-lbl">People</span><span class="hs-val hs-dim grd-hero-val" id="grd-people">&mdash;</span><span class="fd-num" id="fdn-people"></span></button>
+        <button type="button" class="grd-hero-cell" onclick="peopleShow()"><span class="grd-hero-ico">&#128101;</span><span class="grd-hero-lbl">People</span><span class="hs-val hs-dim grd-hero-val" id="grd-people">&mdash;</span><span class="fd-num" id="fdn-people"></span></button>
         <button type="button" class="grd-hero-cell" onclick="homeJump('utilWater')"><span class="grd-hero-ico">&#128167;</span><span class="grd-hero-lbl">Water</span><span class="hs-val hs-dim grd-hero-val" id="grd-water">&mdash;</span><span class="fd-num" id="fdn-water"></span></button>
         <button type="button" class="grd-hero-cell" onclick="homeJump('utilElectric')"><span class="grd-hero-ico">&#9889;</span><span class="grd-hero-lbl">Electric</span><span class="hs-val hs-dim grd-hero-val" id="grd-electric">&mdash;</span><span class="fd-num" id="fdn-electric"></span></button>
         <button type="button" class="grd-hero-cell" onclick="homeJump('utilGas')"><span class="grd-hero-ico">&#128293;</span><span class="grd-hero-lbl">Gas</span><span class="hs-val hs-dim grd-hero-val" id="grd-gas">&mdash;</span><span class="fd-num" id="fdn-gas"></span></button>
@@ -3084,6 +3084,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <span class="sec-hdr-icon">&#128200;</span>
       <span class="sec-hdr-label">Utilities</span>
     </div>
+    <div id="billsSlot"></div>
     <div class="tv-2col ipad-1"><div class="tv-col">
     <div class="util-list" id="utilitiesList">
 
@@ -8397,7 +8398,7 @@ function acMasterToggle(){
 function loadAcRelay(){
   var b = document.getElementById('acBanner'); if (!b) return;
   if (!getHaToken()) {
-    b.className = 'wx-banner wx-load'; b.innerHTML = '&#127968; Connect Beehive to see the A/C';
+    b.className = 'wx-banner wx-load'; b.innerHTML = '&#127968; Log in to see the A/C';
     var t0 = document.getElementById('tsBanner'); if (t0) t0.textContent = 'Log in to see the thermostat';   // it said Loading for ever
     return;
   }
@@ -11324,7 +11325,7 @@ function hccSection(id, btn) {
 
   function go(i){
     idx = (i + KIOSK_SECTIONS.length) % KIOSK_SECTIONS.length;
-    var btn = document.getElementById(KIOSK_NAV[idx]); yearClose(); if (typeof weekClose === 'function') weekClose();   // both lie over the others
+    var btn = document.getElementById(KIOSK_NAV[idx]); yearClose(); if (typeof weekClose === 'function') weekClose(); if (typeof billsClose === 'function') billsClose();   // they lie over the others
     if(btn) btn.click();                     // the app's own nav path, nothing bespoke
     drift();
     try{ window.scrollTo({top:0}); }catch(e){ window.scrollTo(0,0); }
@@ -11569,7 +11570,7 @@ var FIRE_TV_ENTITY = 'media_player.fire_tv_viewing_room';
 
 function fireTvOpen() {
   if (!getHaToken()) {
-    grdShow('&#128250; Fire TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Connect Beehive on the <b>301 GUARDIAN</b> tab first to control the Fire TV.</div>');
+    grdShow('&#128250; Fire TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Log in on 301 GUARDIAN to control the Fire TV.</div>');
     return;
   }
   grdShow('&#128250; Fire TV', '<div style="color:var(--muted);text-align:center;padding:20px 0">Loading Fire TV&hellip;</div>');
@@ -11666,7 +11667,7 @@ var ATV_APPS = [
 
 function appleTvOpen() {
   if (!getHaToken()) {
-    grdShow('&#128250; Apple TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Connect Beehive on the <b>301 GUARDIAN</b> tab first to control the Apple TV.</div>');
+    grdShow('&#128250; Apple TV', '<div style="color:var(--muted);font-size:12px;line-height:1.6">Log in on 301 GUARDIAN to control the Apple TV.</div>');
     return;
   }
   grdShow('&#128250; Apple TV', '<div style="color:var(--muted);text-align:center;padding:20px 0">Loading Apple TV&hellip;</div>');
@@ -11985,7 +11986,7 @@ function carAge(id, ent, always){
 
 function carScanEntities() {
   var el = document.getElementById('carEntityScan'); if (!el) return;
-  if (!getHaToken()) { el.innerHTML = '<div style="color:var(--warn);font-size:12px">Connect Beehive first (301 GUARDIAN tab).</div>'; return; }
+  if (!getHaToken()) { el.innerHTML = '<div style="color:var(--warn);font-size:12px">Log in on 301 GUARDIAN first.</div>'; return; }
   el.innerHTML = '<div style="color:var(--muted);font-size:12px">Reading&hellip;</div>';
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(states){
     // Controls (button/switch/cover/lock commands) are left out: this is a list of readings.
@@ -12221,7 +12222,7 @@ function loadCar() {
 }
 
 function carFlashLights() {
-  if (!getHaToken()) { grdShow('Flash Lights', 'Connect Beehive first (301 GUARDIAN tab).'); return; }
+  if (!getHaToken()) { grdShow('Flash Lights', 'Log in on 301 GUARDIAN first.'); return; }
   carMbSvc('sigpos_start').then(function(r){
     if (r.ok) grdShow('&#128261; Flash Lights', 'Flash command sent &mdash; look for your GLE!');
     else carCmdFail('&#128261; Flash Lights', r);
@@ -13611,7 +13612,7 @@ function grdBanner(cls, html){
   if (b){ b.className = 'wx-banner wx-banner-lg ' + cls; b.innerHTML = html; }
 }
 function grdPlaceholder(){
-  grdBanner('wx-load', '&#128737;&#65039; Connect Beehive (key box below) to activate');
+  grdBanner('wx-load', '&#128737;&#65039; Log in to see the house');
   grdConn('', '');
   fdLost('Not connected yet.', 'This device has no key to the house. Log in to see it live.');
   grdSet('grd-people', '—', 'hs-dim');
@@ -13686,6 +13687,17 @@ function hccSmokeFaults(states, base){
   return states.filter(function(s){
     return s.entity_id.indexOf(pre) === 0 && s.attributes && s.attributes.device_class === 'problem';
   });
+}
+// Home Assistant gives everything a new "changed" time when it starts, and so does a hub that comes back. "Closed 3d" would
+// then be the age of the restart. Only a change of its own is worth a time: not within ten minutes of the oldest one, and
+// not together with three other sensors in the same two seconds.
+function hccChangedForReal(states, d){
+  var t = Date.parse(d.last_changed), first = Infinity, same = 0;
+  states.forEach(function(s){
+    var u = Date.parse(s.last_changed); if (u < first) first = u;
+    if (s !== d && s.entity_id.indexOf('binary_sensor.') === 0 && Math.abs(u - t) < 2000) same++;
+  });
+  return t - first > 600000 && same < 3;
 }
 // Smoke & CO card. Same shape as Doors & Contacts, and for the same reason Jeff gave there:
 // a chip can only show a count or a word, and in a fire he needs to know WHICH alarm.
@@ -13821,7 +13833,7 @@ function renderSmokeCard(states){
              + (lowB ? '&#9888;&#65039; ' : '') + bat.state + '%</span>';
     }
     var since = '';
-    if (d.last_changed){
+    if (d.last_changed && hccChangedForReal(states, d)){
       try {
         var mins = Math.round((Date.now() - new Date(d.last_changed).getTime()) / 60000);
         since = mins < 1 ? 'just now'
@@ -14023,7 +14035,7 @@ function renderDoorsCard(states){
              + (lowFlag ? '&#9888;&#65039; ' : '') + bat.state + '%</span>';
     }
     var since = '';
-    if (d.last_changed){
+    if (d.last_changed && hccChangedForReal(states, d)){
       try {
         var mins = Math.round((Date.now() - new Date(d.last_changed).getTime()) / 60000);
         since = mins < 1 ? 'just now'
@@ -14136,13 +14148,12 @@ function frontRow(x){ return '<button type="button" class="fp-need ' + x.k + '" 
 
 // ── THE FRONT DOOR ────────────────────────────────────────────────────────
 // One plain sentence about the house, from the reasons loadGuardian() has just collected.
-var FD_CARD = [[/leak|water/i, 'utilWater'], [/gas/i, 'utilGas'], [/smoke|monoxide/i, 'smokeCard'], [/garage/i, 'garageCard'], [/door/i, 'doorsCard']];
 // The sentence has three sources: what the Guardian found (house), what the Weather Service says (ALERTS), and whether
 // the house answers at all. A warning is red, a watch needs you, an advisory is only told: "All is well" may stand over it.
 var fdHouse = null;
 document.addEventListener('hcc-alerts', function(){ fdDraw(); });   // loadAlerts() starts long before this line: it only sends word
-function fdSay(bad, warn){ fdHouse = { bad: bad, warn: warn }; fdDraw(); }
-function fdLost(words, why){ fdHouse = { lost: words, why: why, bad: [], warn: [] }; fdDraw(); fdNums([]); }   // no old numbers, and no rain that nobody measures
+function fdSay(states){ fdHouse = { states: states }; fdDraw(); }
+function fdLost(words, why){ fdHouse = { lost: words, why: why, states: [] }; fdDraw(); fdNums([]); }   // no old numbers, and no rain that nobody measures
 // Beside a wet leak sensor: what the water meter counted, with the two reading times it lies between. The meter is only
 // read about once an hour and counts the whole house, so this never says that the water came from the leak.
 function leakMeter(since){
@@ -14164,31 +14175,15 @@ function leakMeter(since){
 }
 function fdDraw(){
   var say = document.getElementById('fdSay'), sub = document.getElementById('fdSub'), box = document.getElementById('fdNeeds'), h = fdHouse;
-  var warned = stormKept(), storm = stormShow(!!(h && h.bad.length));   // also while the house does not answer
+  var A = fdAsk((h && h.states) || []), storm = stormShow(A.red.some(function(x){ return !x.alert; }));   // also while the house does not answer
   if (!say || !h) return;
-  var lines = [], need = 0, red = h.bad.length;
-  function add(text, to, cls){ lines.push({ text: text, to: to, cls: cls }); }
-  function card(why){ var to = 'guardianCard'; FD_CARD.some(function(c){ if (c[0].test(why)) { to = c[1]; return true; } }); return to; }
-  h.bad.forEach(function(w){ add(w + (/^Water leak: /.test(w) && leakMeter.say ? '. ' + leakMeter.say : ''), card(w), 'bad'); });
-  warned.forEach(function(a){
-    var ev = a.event || 'Weather alert', c = alertSeverityClass(a), when = nwsFact(a.description, 'WHEN').replace(/^From .* to /, 'Until ').replace(/\s+C[SD]T\b/, '').replace(/\.$/, '');
-    if (c === 'al-warning') red++; else if (c === 'al-watch') need++;
-    if (a !== storm) add(ev + (when && when.length < 40 ? '. ' + when : ''), 'wxAlertsCard', c === 'al-warning' ? 'bad' : c === 'al-watch' ? '' : 'tell');
-  });
-  if (typeof ALERTS_OK !== 'undefined' && ALERTS_OK === false) add('Weather warnings could not be read', 'wxAlertsCard', 'tell');
-  // The garage door stands open on purpose in the heat of the day: said, not asked for. From 10 PM it needs you.
-  var hr = houseParts().h, day = hr >= 6 && hr < 22;
-  var open = hccDoorSensors(window._grdStates || []).filter(hccDoorIsOpen).map(function(s){ return String(s.attributes.friendly_name || '').replace(/(\s+door)(\s+(door|contact))+$/i, '$1').trim(); }).filter(Boolean);
-  h.warn.forEach(function(w){ var fine = day && w === 'Garage open'; if (!fine) need++; add(/^\d+ doors? open$/.test(w) && open.length && open.length < 3 ? open.join(' and ') + ' open' : w, card(w), fine ? 'tell' : ''); });
-  // A tile can be yellow for something that is not among the reasons, such as an alarm that has gone quiet. "All is well"
-  // may not stand over that. A thermostat that is off is off because somebody turned it off.
-  if (!h.lost) [['smoke', 'Smoke & CO alarms'], ['gas', 'Gas meter'], ['electric', 'Electric meter'], ['hvac', 'Thermostat']].forEach(function(t){
-    var e = document.getElementById('grd-' + t[0]), to = { smoke: 'smokeCard', gas: 'utilGas', electric: 'utilElectric', hvac: 'tstatCard' }[t[0]], v = e.textContent.toLowerCase();
-    if (t[0] === 'smoke' && /hs-dim/.test(e.className)) v = 'not found';   // alarms that nobody reads are not "clear"
-    else if (!/hs-warn/.test(e.className) || v === 'off') return;
-    if (!lines.some(function(l){ return l.to === to; })) { need++; add(t[1] + ': ' + v, to, ''); }
-  });
-  say.textContent = red ? 'Look at this now.' : h.lost ? h.lost : need === 1 ? 'One thing needs you.' : need ? need + ' things need you.' : 'All is well.';
+  var lines = [], red = A.red.length;
+  [['red', 'bad'], ['needs', ''], ['tell', 'tell']].forEach(function(k){ A[k[0]].forEach(function(x){
+    if (x.alert && x.alert === storm) return;
+    lines.push({ text: x.text + (x.since && leakMeter.say ? '. ' + leakMeter.say : ''), to: x.go || 'guardianCard', cls: k[1] });
+  }); });
+  if (A.look.length) lines.push({ text: A.lookSay + ': ' + A.look.slice(0, 2).map(function(x){ return A.look.length > 1 ? x.name : x.name + ', ' + x.say; }).join(', ') + (A.look.length > 2 ? ' + ' + (A.look.length - 2) + ' more' : ''), to: 'devices', cls: 'tell' });
+  say.textContent = red ? A.say : h.lost ? h.lost : A.say;
   // Only what has been checked and is fine goes into the line under it.
   var ok = function(k){ return /hs-ok/.test(document.getElementById('grd-' + k).className); };
   var fine = h.lost ? '' : [ok('smoke') && 'alarms clear', ok('doors') && 'doors closed', ok('garage') && 'garage closed', ok('water') && 'nothing leaking'].filter(Boolean).join(', ');
@@ -14200,7 +14195,7 @@ function fdDraw(){
   lines.forEach(function(l){
     var b = document.createElement('button'), t = document.createElement('span');
     b.type = 'button'; b.className = 'fd-need ' + l.cls; t.textContent = l.text; b.appendChild(t);
-    b.onclick = function(){ if (l.to) homeJump(l.to); else { fdDraw.all = true; fdDraw(); } }; box.appendChild(b);
+    b.onclick = function(){ if (l.to === 'devices') guardianDetails(); else if (l.to) homeJump(l.to); else { fdDraw.all = true; fdDraw(); } }; box.appendChild(b);
   });
 }
 function fpEl(id){ return document.getElementById(id); }
@@ -14216,8 +14211,21 @@ function weekGo(){
   if (!getHaToken()) return;
   if (typeof weekOpen === 'function') { weekOpen(); return; }
   if (weekGo.busy) return; weekGo.busy = true;
-  var e = document.createElement('script'), say = fpEl('weekBtn').querySelector('small'); e.src = './js/week.js?v=f53bae9622';
+  var e = document.createElement('script'), say = fpEl('weekBtn').querySelector('small'); e.src = './js/week.js?v=b2c51700d9';
   e.onload = function(){ weekGo.busy = false; weekOpen(); }; e.onerror = function(){ weekGo.busy = false; e.remove(); say.textContent = 'It did not load just now. Touch it again.'; };
+  document.head.appendChild(e);
+}
+// "What will the bills be?" is js/bills.js, the same way (scripts/bills-page-test.js).
+function billsSlot(on){
+  var box = fpEl('billsSlot'); on = on && !!getHaToken(); if (!box || on === !!box.firstChild) return;
+  box.innerHTML = on ? '<button type="button" class="fp-day" id="billsBtn" onclick="billsGo()"><span>What will the bills be?</span><small>Electric, gas and water: so far, where they are heading, and the last cycle</small></button>' : '';
+}
+function billsGo(){
+  if (!getHaToken()) return;
+  if (typeof billsOpen === 'function') { billsOpen(); return; }
+  if (billsGo.busy) return; billsGo.busy = true;
+  var e = document.createElement('script'); e.src = './js/bills.js?v=a39d75bf56';
+  e.onload = function(){ billsGo.busy = false; billsOpen(); }; e.onerror = function(){ billsGo.busy = false; e.remove(); toast('The bills page did not load just now. Try again.'); };
   document.head.appendChild(e);
 }
 function fpTiles(states){
@@ -14228,7 +14236,7 @@ function fpTiles(states){
   fpNew('fpCliV', a.current_temperature == null ? '\u2014' : Math.round(a.current_temperature) + '\u00b0');
   fpEl('fpCliS').textContent = [a.temperature != null ? 'Set to ' + Math.round(a.temperature) + '\u00b0' : '', t && /[a-z]/.test(hv) ? hv : ''].filter(Boolean).join(', ');
   fpNew('fpWxV', out == null ? '\u2014' : Math.round(out) + '\u00b0 <small>' + [rain != null ? rain.toFixed(2) + ' in of rain today' : '', WIND_STUCK ? 'wind sensor stuck' : gust != null ? (gust < 1 ? 'calm' : 'gust ' + Math.round(gust) + ' mph') : ''].filter(Boolean).join(', ') + '</small>');
-  weekSlot(states.length > 0);
+  weekSlot(states.length > 0); billsSlot(states.length > 0);
   if (states.length && (!fpTiles.at || Date.now() - fpTiles.at > 300000)) { fpTiles.at = Date.now(); fpCharts(); }
 }
 // The small pictures: Home Assistant's own hourly statistics, read once per five minutes.
@@ -14611,7 +14619,7 @@ function loadGuardian(){
         return id.indexOf(kw) >= 0;
       });
     }
-    var alertReasons = [], warnReasons = [];
+    var A = fdAsk(states);   // what needs you: one rule, houseNeeds(). The tiles below only show their own reading
 
     // PEOPLE — person.* home count, else device_tracker
     var persons = dom('person.');
@@ -14638,9 +14646,7 @@ function loadGuardian(){
           && s.state === 'on';
     });
     if (wetSensor.length) {
-      var wetName = (wetSensor[0].attributes && wetSensor[0].attributes.friendly_name) || wetSensor[0].entity_id;
       grdSet('grd-water', 'LEAK', 'hs-red');
-      alertReasons.push('Water leak: ' + wetName);
       leakMeter(wetSensor[0].last_changed);
     }
     // 2026-12-10 (Jeff: "the guest bathroom needs a battery in the leak sensor so somebody has set
@@ -14650,11 +14656,9 @@ function loadGuardian(){
     else {
       var moist = states.filter(function(s){ return s.entity_id.indexOf('binary_sensor.') === 0 && s.attributes && s.attributes.device_class === 'moisture'; });
       var moistNr = moist.filter(hccNoData);
-      var leakBatt = states.filter(function(s){ return /^binary_sensor\..*leak.*_battery_really_low$/.test(s.entity_id) && s.state === 'on'; });
-      var nmOf = function(s){ return String((s.attributes && s.attributes.friendly_name) || s.entity_id).replace(/\s+(Moisture|Battery Really Low)$/i, ''); };
-      if (moistNr.length) { grdSet('grd-water', moistNr.length + ' LEAK SENSOR' + (moistNr.length > 1 ? 'S' : '') + ' NOT REPORTING', 'hs-warn'); warnReasons.push('Leak sensor not reporting: ' + moistNr.map(nmOf).join(', ')); }
-      else if (leakBatt.length) { var lb = leakBatt.map(nmOf).join(', '); lb = lb.charAt(0) + lb.slice(1).toLowerCase() + ' sensor' + (leakBatt.length > 1 ? 's' : '');   // "Kitchen Sink Leak: battery low" read like water at the sink
-        grdSet('grd-water', lb + ': battery low', 'hs-warn'); warnReasons.push(lb + ': battery low, change it'); }
+      var leakBatt = A.needs.filter(function(x){ return x.leak; });
+      if (moistNr.length) { grdSet('grd-water', moistNr.length + ' LEAK SENSOR' + (moistNr.length > 1 ? 'S' : '') + ' NOT REPORTING', 'hs-warn'); }
+      else if (leakBatt.length) grdSet('grd-water', leakBatt.length > 1 ? leakBatt.length + ' leak sensors: battery low' : leakBatt[0].name + ': battery low', 'hs-warn');   // "Kitchen Sink Leak: battery low" read like water at the sink
       else if (moist.length || hasSensor('water_meter')) grdSet('grd-water', 'NORMAL', 'hs-ok');
       else grdSet('grd-water', 'Sensor pending', 'hs-dim');
     }
@@ -14679,9 +14683,7 @@ function loadGuardian(){
           && s.state === 'on';
     });
     if (firing.length) {
-      var fName = (firing[0].attributes && firing[0].attributes.friendly_name) || firing[0].entity_id;
       grdSet('grd-gas', 'ALERT', 'hs-red');
-      alertReasons.push('Gas alarm: ' + fName);
     }
     // 2026-12-22: NORMAL used to need only an entity NAMED gas_meter. Now the meter must have a reading and
     // have been heard within 6 hours (it transmits every few minutes; _last_seen is the radio's own clock).
@@ -14705,9 +14707,7 @@ function loadGuardian(){
     var smokeOn  = smokeDet.filter(function(s){ return s.state === 'on'; });
     if (smokeOn.length){
       var isCO  = smokeOn.some(function(s){ return s.attributes.device_class === 'carbon_monoxide'; });
-      var sName = (smokeOn[0].attributes && smokeOn[0].attributes.friendly_name) || smokeOn[0].entity_id;
       grdSet('grd-smoke', isCO ? 'CO ALARM' : 'SMOKE ALARM', 'hs-red');
-      alertReasons.push((isCO ? 'Carbon monoxide' : 'Smoke') + ' alarm: ' + sName);
     }
     else if (smokeDet.length){
       // Jeff, 2026-10-19: this chip read "Off", which looks like the detector is switched off
@@ -14738,7 +14738,6 @@ function loadGuardian(){
       if (sOffline) grdSet('grd-smoke', 'Offline', 'hs-warn');
       else if (sQuiet) grdSet('grd-smoke', sQuiet, 'hs-warn');
       else grdSet('grd-smoke', 'Clear', 'hs-ok');
-      if (sQuiet) warnReasons.push('Smoke alarm not reporting: ' + sQuiet);
     }
     else grdSet('grd-smoke', 'Sensor pending', 'hs-dim');
     renderSmokeCard(states);
@@ -14781,10 +14780,9 @@ function loadGuardian(){
       var gSt = gPick.cover ? String(gPick.cover.state || '') : !gPick.sensor ? 'relay' : hccNoData(gPick.sensor) ? '' : garageSensorIsOpen(gPick.sensor) ? 'open' : 'closed';
       var knownOpen = /^(open|opening|closing)$/.test(gSt);
       if (gSt === 'relay'){ grdSet('grd-garage', 'Installed', 'hs-neutral'); }
-      else if (!knownOpen && gSt !== 'closed'){ grdSet('grd-garage', 'NOT REPORTING', 'hs-warn'); warnReasons.push('Garage door not reporting'); }
+      else if (!knownOpen && gSt !== 'closed'){ grdSet('grd-garage', 'NOT REPORTING', 'hs-warn'); }
       else {
         grdSet('grd-garage', knownOpen ? 'OPEN' : 'CLOSED', knownOpen ? 'hs-warn' : 'hs-ok');
-        if (knownOpen) warnReasons.push('Garage open');
       }
       var gCard = document.getElementById('garageCard'); if (gCard) gCard.style.display = '';
       var gPlan = document.getElementById('garageModulePlanned'); if (gPlan) gPlan.style.display = 'none';
@@ -14808,8 +14806,6 @@ function loadGuardian(){
       // SECURE/LOCKED, and a contact that is not reporting proves nothing.
       var nrD = doors.filter(hccNoData).length;
       grdSet('grd-doors', openD > 0 ? openD + ' OPEN' : nrD ? nrD + ' NOT REPORTING' : 'ALL CLOSED', (openD > 0 || nrD) ? 'hs-warn' : 'hs-ok');
-      if (openD > 0) warnReasons.push(openD + ' door' + (openD > 1 ? 's' : '') + ' open');
-      if (nrD > 0) warnReasons.push(nrD + ' door sensor' + (nrD > 1 ? 's' : '') + ' not reporting');
     } else grdSet('grd-doors', 'Sensor pending', 'hs-dim');
 
     // DEVICES — online vs total across the real device domains
@@ -14834,14 +14830,14 @@ function loadGuardian(){
       // 12-24: "422 / 460 ONLINE" counted readings, not things: 15 of the 38 missing were one robot vacuum.
       var quiet = hccQuietThings(states);
       grdSet('grd-devices', quiet.things.length ? quiet.things.length + ' not answering' : 'All answering', dcls === 'hs-red' ? dcls : (quiet.things.length ? 'hs-neutral' : 'hs-ok'));
-      if (frac > 0.15) warnReasons.push(offline + ' devices offline');
     } else grdSet('grd-devices', '—', 'hs-dim');
 
-    fdSay(alertReasons, warnReasons); fdNums(states);
+    fdSay(states); fdNums(states);
     // OVERALL — banner
-    if (alertReasons.length) grdBanner('wx-no', '&#128721; ALERT &mdash; ' + alertReasons.join(' &middot; '));
-    else if (warnReasons.length) grdBanner('wx-caution', '&#9888;&#65039; ATTENTION &mdash; ' + warnReasons.join(' &middot; '));
-    else grdBanner('wx-go', '&#128737;&#65039; PROTECTED');
+    var words = function(l){ return l.map(function(x){ return escHtml(x.text); }).join(' &middot; '); };
+    if (A.red.length) grdBanner('wx-no', '&#128721; ALERT &mdash; ' + words(A.red));
+    else if (A.needs.length) grdBanner('wx-caution', '&#9888;&#65039; ' + A.say.replace('.', '') + ' &mdash; ' + words(A.needs));
+    else grdBanner('wx-go', '&#128737;&#65039; PROTECTED' + (A.tell.length ? ' &middot; ' + words(A.tell) : ''));
     grdConn('● LIVE', 'var(--ok)');
     grdLastKeep(); picsNow();
   })
@@ -14880,7 +14876,7 @@ function grdNamed(list, what){
 // `away` = the second half of AWAY MODE: the same check, worded for leaving instead of for bed.
 function guardianNightCheck(away){
   var ttl = away ? '&#128663; Away Mode' : '&#127765; Night Check';
-  if (!getHaToken()) { grdShow(ttl, 'Connect Beehive on the <b>301 GUARDIAN</b> tab first — then Night Check verifies your doors, garage, locks and lights before bed.'); return; }
+  if (!getHaToken()) { grdShow(ttl, 'Log in on 301 GUARDIAN first. Then Night Check looks at your doors, garage, locks and lights before bed.'); return; }
   grdShow(ttl, '<div style="color:var(--muted)">Checking the house…</div>');
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ return r.json(); })
@@ -14926,7 +14922,7 @@ function guardianNightCheck(away){
 // and it offered a thermostat setback (the thermostat mode is Jeff's). Now: lights off, then the door and garage check.
 function guardianAwayMode(){
   var ttl = '&#128663; Away Mode';
-  if (!getHaToken()) { grdShow(ttl, 'Connect Beehive on the <b>301 GUARDIAN</b> tab first.'); return; }
+  if (!getHaToken()) { grdShow(ttl, 'Log in on 301 GUARDIAN first.'); return; }
   if (!confirm('Leaving the house?\n\nThis turns off every light, then checks the doors and the garage.\n\nThe thermostat, the cameras and the hot water pump are left as they are.')) return;
   grdShow(ttl, '<div style="color:var(--muted)">Turning the lights off…</div>');
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
@@ -14944,16 +14940,27 @@ function guardianAwayMode(){
   .catch(function(){ grdShow(ttl, 'Couldn\'t reach Beehive. The lights may still be on, and the doors were not checked.'); });
 }
 
+// The People tile: who is home, by name. It opened the Home Guardian card, which says nothing about people.
+function peopleShow(){
+  var ttl = '&#128101; People', states = window._grdStates;
+  if (!getHaToken()) { famAsk(ttl, 'Log in to see who is home.'); return; }
+  if (!states) { grdShow(ttl, 'The house has not answered yet. Open this again in a moment.'); return; }
+  var all = states.filter(function(s){ return s.entity_id.indexOf('person.') === 0; });
+  grdShow(ttl, all.map(function(s){
+    var here = s.state === 'home', no = hccNoData(s);
+    return '<div class="hs-row"><span class="hs-label">' + escHtml((s.attributes && s.attributes.friendly_name) || s.entity_id.slice(7).replace(/_/g, ' ')) + '</span><span class="hs-val ' + (here ? 'hs-ok' : no ? 'hs-warn' : 'hs-neutral') + '">' + (here ? 'Home' : no ? 'Not reporting' : 'Away') + '</span></div>';
+  }).join('') || 'Home Assistant knows no people.');
+}
 function guardianDetails(){
   var states = window._grdStates;
-  if (!states){ grdShow('&#128203; System Details', getHaToken() ? 'Loading… open this again in a moment.' : 'Connect Beehive (key box on this tab) to see system details.'); loadGuardian(); return; }
+  if (!states){ grdShow('&#128203; System Details', getHaToken() ? 'Loading… open this again in a moment.' : 'Log in to see system details.'); loadGuardian(); return; }
   var counts = {}; states.forEach(function(s){ var d = s.entity_id.split('.')[0]; counts[d] = (counts[d] || 0) + 1; });
   var order = Object.keys(counts).sort(function(a,b){ return counts[b] - counts[a]; });
   var rows = ''; order.forEach(function(d){ rows += '<div class="hs-row"><span class="hs-label">' + d + '</span><span class="hs-val hs-neutral">' + counts[d] + '</span></div>'; });
   var quiet = hccQuietThings(states), nm = function(id){ var s = states.filter(function(x){ return x.entity_id === id; })[0]; return (s && s.attributes && s.attributes.friendly_name) || id; };
-  var ask = quiet.things.map(function(n){ return [n, 'Not answering']; }).concat(quiet.blank.map(function(id){ return [nm(id), 'Blank reading']; }))
+  var ask = fdAsk(states).look.map(function(x){ return [x.name, escHtml(x.say.charAt(0).toUpperCase() + x.say.slice(1))]; }).concat(quiet.blank.map(function(id){ return [nm(id), 'Blank reading']; }))
     .map(function(x){ return '<div class="hs-row"><span class="hs-label">' + escHtml(x[0]) + '</span><span class="hs-val hs-neutral">' + x[1] + '</span></div>'; }).join('');
-  grdShow('&#128203; System Details', (ask || '<div class="wx-note">Everything answers.</div>') + '<div class="wx-note" style="margin-bottom:8px">' + states.length + ' entities in Beehive</div>' + rows
+  grdShow('&#128203; System Details', (ask ? '<div class="wx-note">Worth a look</div>' + ask : '<div class="wx-note">Everything answers.</div>') + '<div class="wx-note" style="margin-bottom:8px">' + states.length + ' entities in Beehive</div>' + rows
     + '<button class="btn-full btn-gray" style="margin-top:14px" onclick="openBeehive(\'/lovelace/0\')">Open Beehive Dashboard ↗</button>');
 }
 
@@ -14962,7 +14969,7 @@ function guardianDetails(){
 var HCC_ALERT_PHONES = [['Jeff\'s iPhone', 'mobile_app_jeffs_iphone'], ['Angela\'s iPhone', 'mobile_app_angelas_iphone']];
 function guardianTestAlerts(){
   var ttl = '&#128276; Test Alerts';
-  if (!getHaToken()) { grdShow(ttl, 'Connect Beehive on the <b>301 GUARDIAN</b> tab first.'); return; }
+  if (!getHaToken()) { grdShow(ttl, 'Log in on 301 GUARDIAN first.'); return; }
   var hr = +new Date().toLocaleString('en-US', { timeZone:'America/Chicago', hour:'2-digit', hourCycle:'h23' });
   if (hr >= 22 || hr < 6) { grdShow(ttl, 'It is quiet hours at the house (10 PM to 6 AM), so no test was sent. Real smoke, leak and panic alarms still come through.'); return; }
   if (!confirm('Send a test alert to Jeff\'s and Angela\'s phones now?')) return;
@@ -15102,7 +15109,7 @@ function loadLights(){
   var brow   = document.getElementById('lightsBrightRow');
   function set(cls, html){ if (banner){ banner.className = 'wx-banner ' + cls; banner.innerHTML = html; } }
   if (!getHaToken()){
-    set('wx-load', '&#128161; Connect Beehive on 301 GUARDIAN to control your lights &amp; plugs');
+    set('wx-load', '&#128161; Log in on 301 GUARDIAN to control your lights &amp; plugs');
     if (master) master.style.display = 'none';
     if (hint) hint.style.display = 'none';
     if (conn) conn.textContent = '';
@@ -15238,10 +15245,11 @@ function hccQuietThings(states){
       /^sensor\.home_lightning_/.test(id) ||                        // no strike yet
       /^media_player\.(garagepc|dellmasterbed)$/.test(id) || /alexa_app_for_pc$/.test(id) ||   // computers that are off, app names
       id === 'binary_sensor.gle_350_engine_state' ||                // the car service that ended
+      id.indexOf('sensor.hp_officejet') === 0 ||                    // a printer that is switched off
       (/\.hcc_studio_/.test(id) && acer && acer.state === 'off') || // the studio computer is off
       (/^sensor\.hcc_mower_/.test(id) && !!MOWER_OUT_OF_SERVICE);   // the mower is out of service
   }
-  var things = {}, blank = [];
+  var things = {}, blank = [], list = {};
   all.forEach(function(s){
     if (!dead(s) || known(s)) return;
     var p = tail(s).split('_'), root = '', n = 0, kin = [];
@@ -15249,13 +15257,15 @@ function hccQuietThings(states){
       var pre = p.slice(0, i).join('_'); kin = all.filter(function(x){ var t = tail(x); return t === pre || t.indexOf(pre + '_') === 0; });
       if (kin.every(dead)){ root = pre; n = kin.length; }
     }
+    if (!root){ root = tail(s); n = 1; kin = [s]; }   // others of its family still answer: then it is this one alone, under its own name
     var solo = /^(light|switch|cover|lock|climate|media_player|fan|vacuum)\./.test(s.entity_id);
     // 'unknown' = the thing answers but has no value; only 'unavailable' means nobody is answering
     if (kin.some(function(x){ return x.state === 'unavailable'; }) && (n > 1 || solo || root === p[0])) things[root] = (n === 1 && s.attributes && s.attributes.friendly_name) || root.replace(/_/g, ' ').replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); });
-    else blank.push(s.entity_id);
+    else { blank.push(s.entity_id); return; }
+    list[root] = { name: things[root], ids: kin.map(function(x){ return x.entity_id; }), first: s };
   });
   var names = Object.keys(things).map(function(k){ return things[k]; });
-  return { things: names, blank: blank, say: names.slice(0, 2).join(', ') + (names.length > 2 ? ' + ' + (names.length - 2) + ' more' : '') +
+  return { things: names, list: Object.keys(list).map(function(k){ return list[k]; }), blank: blank, say: names.slice(0, 2).join(', ') + (names.length > 2 ? ' + ' + (names.length - 2) + ' more' : '') +
     (blank.length ? (names.length ? ', ' : '') + blank.length + ' blank reading' + (blank.length > 1 ? 's' : '') : '') };
 }
 function hccNormallyUnknown(id){
@@ -15276,6 +15286,121 @@ function hccNormallyUnknown(id){
   if (id === 'select.301_alarm_volume') return true;
   return false;
 }
+
+// ── WHAT NEEDS YOU, AND WHAT IS WORTH A LOOK (2026-12-25) ─────────────────
+// One rule for every view: the front page asks fdAsk(), the house model asks the page around it, and a model opened on its
+// own carries this same code in docs/house-plan/plan-needs.js (made from these lines by asset-version-gate-test.js --record).
+//   red    water, smoke, CO, gas, a storm warning
+//   needs  a person has to do something: a low battery, a door that stands open (the garage only from 10 PM), a cold house,
+//          a storm watch, or something that guards the house and has gone silent
+//   look   anything else that does not answer or has stopped. Never called fine, never counted as "needs you"
+//   tell   said, not counted: the garage open in the day, an advisory
+// The camera batteries are left low on purpose, and machines that are switched off are no fault: they are in no list.
+function houseNeeds(states, warned, warnedOk){
+  var out = { red: [], needs: [], look: [], tell: [] }, by = {}, now = Date.now(), used = {}; states.forEach(function(s){ by[s.entity_id] = s; });
+  function add(k, name, say, go, ids, text){ var x = { name: name, say: say, text: text || name + ': ' + say, go: go, ids: ids || [] }; out[k].push(x); x.ids.forEach(function(i){ used[i] = 1; }); return x; }
+  function nm(s){ return String((s.attributes && s.attributes.friendly_name) || s.entity_id.split('.')[1].replace(/_/g, ' ')).trim(); }
+  function low(t){ return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); }
+  function span(ms){ var m = Math.round(ms / 60000); return m < 90 ? m + ' minutes' : m < 2880 ? Math.round(m / 60) + ' hours' : Math.round(m / 1440) + ' days'; }
+  function mute(s){ var t = s && now - Date.parse(s.last_changed); return 'not answering' + (t > 5400000 ? ' for ' + span(t) : ''); }
+  function sensor(cls, end){ return states.filter(function(s){ return s.entity_id.indexOf('binary_sensor.') === 0 && ((s.attributes && s.attributes.device_class === cls) || (end && end.test(s.entity_id))); }); }
+
+  sensor('moisture', /_water_leak$/).forEach(function(s){
+    var n = nm(s).replace(/\s+(Moisture|Water leak)$/i, '');
+    if (s.state === 'on') add('red', 'Water leak', n, 'utilWater', [s.entity_id]).since = s.last_changed;
+    else if (hccNoData(s)) add('needs', low(n) + ' sensor', mute(s), 'utilWater', [s.entity_id]);
+  });
+  sensor('gas').forEach(function(s){ if (s.state === 'on') add('red', 'Gas alarm', nm(s), 'utilGas', [s.entity_id]); });
+  var smoke = hccSmokeDetectors(states), on = smoke.filter(function(s){ return s.state === 'on'; });
+  on.forEach(function(s){ add('red', (s.attributes.device_class === 'carbon_monoxide' ? 'Carbon monoxide' : 'Smoke') + ' alarm', nm(s), 'smokeCard', [s.entity_id]); });
+  if (!smoke.length) { if (states.length) add('needs', 'Smoke & CO alarms', 'not found', 'smokeCard'); }
+  else if (!on.length) {
+    var base = hccSmokeBase(smoke[0]), seen = hccSmokeSib(states, base, 'sensor', '_last_seen'), onl = hccSmokeSib(states, base, 'binary_sensor', '_online'), lost = hccSmokeSib(states, base, 'binary_sensor', '_lost');
+    var q = (onl && onl.state === 'off') || (lost && lost.state === 'on') ? 'Offline' : smoke.every(hccNoData) ? 'Not updating' : seen && now - Date.parse(seen.state) > 26 * 3600000 ? 'No check-in' : '';
+    if (q) add('needs', 'Smoke alarm', q.toLowerCase(), 'smokeCard', smoke.map(function(s){ return s.entity_id; }), 'Smoke alarm not reporting: ' + q);
+    hccSmokeFaults(states, base).filter(function(s){ return /_fault$/.test(s.entity_id) && s.state === 'on'; }).forEach(function(s){ add('needs', 'Smoke alarm fault', nm(s), 'smokeCard', [s.entity_id]); });
+  }
+
+  var h = houseParts().h, g = garagePick(states), gs = g.cover || g.sensor;
+  if (gs) {
+    var open = g.cover ? /^(open|opening|closing)$/.test(gs.state) : !hccNoData(gs) && garageSensorIsOpen(gs), ids = [gs.entity_id];
+    if (open) add(h >= 6 && h < 22 ? 'tell' : 'needs', 'Garage', 'open', 'garageCard', ids, 'Garage open');
+    else if (g.cover ? gs.state !== 'closed' : hccNoData(gs)) add('needs', 'Garage door', mute(gs), 'garageCard', ids);
+  }
+  hccDoorSensors(states).forEach(function(s){
+    var n = nm(s).replace(/(\s+door)(\s+(door|contact))+$/i, '$1').trim();
+    if (hccDoorIsOpen(s)) add('needs', n, 'open', 'doorsCard', [s.entity_id], n + ' open'); else if (hccNoData(s)) add('needs', n, mute(s), 'doorsCard', [s.entity_id]);
+  });
+  states.forEach(function(s){
+    var b = /^binary_sensor\.((?!.*(blink|camera|doorbell)).*(door|leak|contact|window).*)_battery(_really)?_low$/.exec(s.entity_id), p; if (!b || used['battery ' + b[1]]) return;
+    p = by['sensor.' + b[1] + '_battery']; if (s.state !== 'on' && !(p && !hccNoData(p) && +p.state < 15)) return;
+    used['battery ' + b[1]] = 1; var leak = /leak/.test(b[1]), wk = by['binary_sensor.' + b[1] + '_battery_really_low'], fell = wk && wk.state === 'on' && wk.attributes ? +wk.attributes.lowest_7d : NaN;
+    add('needs', low(nm(s).replace(/\s+Battery( Really)? Low$/i, '').replace(/(\s+door)\s+door$/i, '$1')) + ' sensor', 'battery low, change it' + (p && fell < +p.state ? ', fell to ' + Math.round(fell) + '% this week' : ''), leak ? 'utilWater' : 'doorsCard', [s.entity_id, 'binary_sensor.' + b[1] + '_battery_low']).leak = leak;
+  });
+  var t = by['climate.hcc_thermostat'], warm = t && t.attributes ? t.attributes.current_temperature : null;
+  if (t && hccNoData(t)) add('needs', 'Thermostat', mute(t), 'tstatCard', [t.entity_id]);
+  else if (typeof warm === 'number' && warm < 50) add('needs', 'Cold inside', Math.round(warm) + '\u00b0', 'tstatCard', [t.entity_id]);
+  states.forEach(function(s){ if (s.entity_id.indexOf('siren.') === 0 && hccNoData(s)) add('needs', nm(s) + ' siren', mute(s), '', [s.entity_id]); });
+  s = by['binary_sensor.zigbee2mqtt_bridge_connection_state']; if (s && s.state === 'off') add('needs', 'Zigbee', 'down, so doors and leaks cannot be seen', '', [s.entity_id]);
+  (warned || []).forEach(function(a){
+    var c = alertSeverityClass(a), w = nwsFact(a.description, 'WHEN').replace(/^From .* to /, 'Until ').replace(/\s+C[SD]T\b/, '').replace(/\.$/, ''), ev = a.event || 'Weather alert';
+    add(c === 'al-warning' ? 'red' : c === 'al-watch' ? 'needs' : 'tell', ev, w, 'wxAlertsCard', [], ev + (w && w.length < 40 ? '. ' + w : '')).alert = a;
+  });
+  if (warnedOk === false) add('tell', 'Weather warnings', 'could not be read', 'wxAlertsCard', [], 'Weather warnings could not be read');
+
+  // Worth a look.
+  var s = by['binary_sensor.hcc_machines_beast_online']; if (s && s.state === 'off') add('look', 'The Beast', 'not answering', '', [s.entity_id]);
+  s = by['binary_sensor.remote_ui']; if (s && s.state === 'off') add('look', 'Home Assistant cloud link', 'down', '', [s.entity_id]);
+  ['Water', 'Gas'].forEach(function(k){
+    var l = k.toLowerCase(), e = by['sensor.' + l + '_meter_last_seen'], v = by['sensor.gas_meter_reading'], old = e ? now - Date.parse(e.state) : 0;
+    if (old > 6 * 3600000) add('look', k + ' meter', 'quiet for ' + span(old), 'util' + k, [e.entity_id]); else if (k === 'Gas' && v && hccNoData(v)) add('look', 'Gas meter', 'no reading', 'utilGas', [v.entity_id]);
+  });
+  var pow = states.filter(function(x){ return x.entity_id.indexOf('sensor.') === 0 && x.attributes && (x.attributes.device_class === 'power' || /^k?W$/.test(x.attributes.unit_of_measurement)); });
+  if (pow.length && pow.every(hccNoData)) add('look', 'Electric meter', 'no reading', 'utilElectric', pow.map(function(x){ return x.entity_id; }));
+  s = by['sensor.my_weather_station_temperature'];
+  if (s && hccNoData(s)) add('look', 'Weather station', mute(s), '', [s.entity_id]); else if (s && now - Date.parse(s.last_reported || s.last_updated) > 3600000) add('look', 'Weather station', 'no new reading for ' + span(now - Date.parse(s.last_reported || s.last_updated)), '', [s.entity_id]);
+  if (by[INV_SERVER] && by[INV_SERVER].state === 'on') {
+    s = by['sensor.hcc_studio_studio_driver_heartbeat']; if (s && !(now - Date.parse(s.state) <= 720000)) add('look', 'Studio driver', isNaN(Date.parse(s.state)) ? mute(s) : 'last ran ' + span(now - Date.parse(s.state)) + ' ago', '', [s.entity_id]);
+    s = by['sensor.hcc_studio_lab_ready'];
+    if (s) {
+      var a = s.attributes || {}, late = now - Date.parse(a.checked), bad = hccNoData(s) ? mute(s) : +a.fail > 0 ? a.fail + ' failing' : isNaN(late) ? 'no check time' : late > 2700000 ? 'last checked ' + span(late) + ' ago' : '';
+      if (bad) add('look', 'Studio go-live board', bad, '', [s.entity_id]);
+    }
+  }
+  s = by['sensor.hp_officejet_4650_series']; if (s && s.state === 'stopped') add('look', 'Printer', 'stopped', '', [s.entity_id]);
+  states.forEach(function(x){ if (/^binary_sensor\..*_contact$/.test(x.entity_id) && hccNoData(x) && !used[x.entity_id]) add(/garage_door_down/.test(x.entity_id) ? 'needs' : 'look', low(nm(x).replace(/\s+(door|contact)$/i, '')) + ' sensor', mute(x), 'doorsCard', [x.entity_id]); });
+  // What the house map keeps an eye on, by name: only who knows what should be there can miss a thing Home Assistant has lost altogether.
+  // '!' = it guards the house or closes it. Less than half of them there: Home Assistant is still starting; that is one thing, not forty.
+  var HAS = { '!Front door': 'binary_sensor.front_door_contact', '!Back deck door': 'binary_sensor.back_deck_door_contact', '!Garage man door': 'binary_sensor.garage_man_door_contact', '!Garage door down sensor': 'binary_sensor.garage_door_down_contact',
+    '!Guest bath leak sensor': 'binary_sensor.guest_bath_leak_water_leak', '!Kitchen sink leak sensor': 'binary_sensor.kitchen_sink_leak_water_leak', '!Kitchen refrigerator leak sensor': 'binary_sensor.kitchen_refrigerator_leak_water_leak',
+    '!Garage door': 'cover.garage_door', '!Garage door opener': 'switch.garage_garage_door_opener', '!Thermostat': 'climate.hcc_thermostat', '!301 alarm siren': 'siren.301_alarm', '!Zigbee': 'binary_sensor.zigbee2mqtt_bridge_connection_state',
+    'Smoke alarm check-in time': 'sensor.smoke_and_co2_last_seen', 'Spare contact': 'binary_sensor.spare_contact_1_contact', 'The Beast': 'binary_sensor.hcc_machines_beast_online', 'Home Assistant cloud link': 'binary_sensor.remote_ui',
+    'Front doorbell camera': 'binary_sensor.301_front_doorbell_motion', 'Driveway camera': 'binary_sensor.301_driveway_motion', 'Front right camera': 'binary_sensor.front_right_motion', 'Back left camera': 'binary_sensor.back_left_motion', 'Backyard camera': 'binary_sensor.301_backyard_motion', 'Garage camera': 'binary_sensor.garage_motion',
+    'Bedroom cans': 'light.bedroom_cans', 'Kitchen and dining cans': 'light.kitchen_dining_room_cans', 'Living room cans': 'light.livingroom_cans', 'Master bath cans': 'switch.masterbath_cans', 'Jeff\u2019s bed lamp': 'switch.bed_lamp_socket_1', 'Angela\u2019s bed lamp': 'switch.smart_socket_2_socket_1',
+    'Garage fan plug': 'switch.mini_smart_socket11_2_socket_1', 'Hot water pump': 'switch.hot_water_heater_socket_1', 'Garage repeater plug': 'light.garage_repeater', 'Floating repeater plug': 'light.floating_repeater', 'Fire TV': 'media_player.jeffrey_s_fire_tv', 'Apple TV': 'media_player.bedroom_apple_tv',
+    'Living room Echo Dot': 'media_player.living_room_echo_dot', 'Sharky': 'vacuum.sharky', 'Weather station': 'sensor.my_weather_station_temperature', 'Grandfather clock': 'input_boolean.grandfather_clock', 'Garage laptop watch': 'binary_sensor.hcc_machines_garage_laptop_online', 'KitchenPC watch': 'binary_sensor.hcc_machines_kitchenpc_online',
+    'Garage PC': 'media_player.garagepc', 'Printer': 'sensor.hp_officejet_4650_series', 'Watering timer': 'switch.z1_front_right switch.z2_front_left switch.z3_back_left switch.z4_back_right switch.z5_right_side_drive switch.garden' };
+  HAS['Acer laptop watch'] = INV_SERVER;
+  if (by[INV_SERVER] && by[INV_SERVER].state === 'on') { HAS['Studio driver'] = 'sensor.hcc_studio_studio_driver_heartbeat'; HAS['Studio go-live board'] = 'sensor.hcc_studio_lab_ready'; }
+  var names = Object.keys(HAS), there = names.filter(function(k){ return HAS[k].split(' ').some(function(i){ return by[i]; }); }).length;
+  if (there * 2 >= names.length) names.forEach(function(k){
+    // the Garage PC and the printer do not answer when they are switched off, and that is no fault
+    var ids = HAS[k].split(' '), gone = ids.filter(function(i){ return !by[i]; }), dumb = ids.filter(function(i){ return by[i] && hccNoData(by[i]) && !(by[i].state === 'unavailable' && /garagepc|officejet/.test(i)); });
+    if ((gone.length || dumb.length) && !ids.some(function(i){ return used[i]; })) add(k.charAt(0) === '!' ? 'needs' : 'look', k.replace('!', ''), dumb.length ? mute(by[dumb[0]]) : 'not in Home Assistant any more', '', ids);
+  });
+  else if (states.length > 100) add('needs', 'Home Assistant', 'most of the house is not there yet', 'guardianCard');
+  var quiet = hccQuietThings(states);
+  quiet.list.forEach(function(x){ if (!x.ids.some(function(i){ return used[i]; })) add('look', x.name, mute(x.first), 'devices', x.ids); });
+  var all = states.filter(function(x){ return /^(light|switch|sensor|binary_sensor|cover|lock|climate|camera|media_player|fan|vacuum|number|select)\./.test(x.entity_id); });
+  var off = all.filter(function(x){ return /^(unavailable|unknown)$/.test(x.state) && !hccNormallyUnknown(x.entity_id); }).length;
+  if (off > 0.15 * all.length) add('needs', off + (off === 1 ? ' device' : ' devices'), 'offline', 'guardianCard', [], off + (off === 1 ? ' device' : ' devices') + ' offline');
+
+  var n = out.needs.length, l = out.look.length;
+  out.say = out.red.length ? 'Look at this now.' : n === 1 ? 'One thing needs you.' : n ? n + ' things need you.' : l ? 'Nothing needs you.' : 'All is well.';
+  out.lookSay = l === 1 ? 'One thing worth a look' : l ? l + ' things worth a look' : '';
+  return out;
+}
+function fdAsk(states){ return houseNeeds(states, stormKept(), ALERTS_OK); }
 
 // ── GARAGE DOOR (Home Guardian) ───────────────────────────────────────────
 // Two independent HA entity shapes, per docs/beehive/garage_door_sonoff_mini_dry_setup_2026-08-06.md:
@@ -15354,7 +15479,7 @@ function loadStudio(){
   var pc     = document.getElementById('studioPc');
   function set(cls, html){ if (banner){ banner.className = 'wx-banner ' + cls; banner.innerHTML = html; } }
   if (!getHaToken()){
-    set('wx-load', '&#128161; Connect Beehive on 301 GUARDIAN to control the bench lights and plugs');
+    set('wx-load', '&#128161; Log in on 301 GUARDIAN to control the bench lights and plugs');
     if (pCard) pCard.style.display = 'none';
     if (dCard) dCard.style.display = 'none';
     if (conn) conn.textContent = '';

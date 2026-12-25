@@ -128,7 +128,7 @@
   const COLORS = { ok: '#23a55a', warn: '#e39b00', down: '#d7263d', alarm: '#d7263d', off: '#0a0d12', unknown: '#c3c9d0' };
   const WORDS = { ok: 'Reporting', warn: 'Needs a look', down: 'DOWN', alarm: 'ALARM', off: 'Switched off', unknown: 'Unknown' };
 
-  const live = { on: false, states: null, mower: null, when: null, err: '', res: {} };
+  const live = { on: false, states: null, mower: null, when: null, err: '', res: {}, warn: null, needs: null };
   let token = '', base = '';
   try { token = localStorage.getItem('ha_token') || ''; base = localStorage.getItem('ha_base') || ''; } catch (e) {}
 
@@ -236,7 +236,21 @@
     else { const age = Date.now() - seen; if (age > 26 * 3600000) { bump('warn'); lines.push('No check-in for ' + Math.round(age / 3600000) + ' h (gaps up to ~19 h are normal)'); } else lines.push('Last check-in ' + ago(age)); }
     return { lvl, lines };
   }
+  /* WHAT NEEDS YOU (2026-12-25). The lamps say how each device is; this says what a person should know, and it is the app's own
+     rule (houseNeeds in index.html). Inside the app the page around the plan is asked, so both always say the same; on its own the
+     plan asks its copy, plan-needs.js, and reads the storm warnings itself. scripts/one-truth-test.js holds every lamp that is out of order against that list. */
+  const app = () => { try { return window.parent !== window && window.parent.fdAsk ? window.parent : null; } catch (e) { return null; } };
+  const idsOf = m => [].concat(m.e || [], m.bat || [], m.leak || [], m.fresh || [], m.beat || [], m.board || []);
+  function needs() {
+    if (!live.states) return null;
+    const L = Object.values(live.states), P = app(), w = live.warn || {}, A = P ? P.fdAsk(L) : window.hccNeeds.ask(L, w.alerts, w.ok), all = [].concat(A.red, A.needs, A.look);
+    const plan = window.PLAN.devices, on = n => plan.some(d => d.n === n);
+    all.forEach(x => { x.n = +Object.keys(MAP).find(n => on(+n) && (idsOf(MAP[n]).some(i => x.ids.indexOf(i) >= 0) || (MAP[n].smoke && x.go === 'smokeCard'))) || 0; });
+    A.red.forEach(x => { x.k = 'red'; }); A.needs.forEach(x => { x.k = 'needs'; }); A.look.forEach(x => { x.k = 'look'; });
+    return A;
+  }
   function judgeMower() {
+    if (window.hccNeeds.mowerOut) return { lvl: 'unknown', lines: ['Out of service, so its box is not expected to report'] };
     const h = live.mower;
     if (!h) return { lvl: 'unknown', lines: ['Waiting for the mower box'] };
     if (h.source === 'stub' || !h.lastSync) return { lvl: 'down', lines: ['The mower box has never reported'] };
@@ -262,8 +276,10 @@
       live.states = S; live.err = '';
     } catch (e) { live.err = (e && e.message) || 'no answer'; live.states = null; }
     try { const r = await fetch('/api/hours', { cache: 'no-store' }); if (r.ok) live.mower = await r.json(); } catch (e) { /* mower stays as last known */ }
+    if (!app() && !(live.warn && live.warn.ok && Date.now() - live.warn.at < 300000)) try { const d = await (await fetch('/api/alerts', { cache: 'no-store' })).json(); live.warn = d.ok ? { alerts: d.alerts || [], ok: true, at: Date.now() } : { alerts: (live.warn || {}).alerts, ok: d.ok }; } catch (e) { live.warn = { alerts: (live.warn || {}).alerts, ok: false }; }
     live.when = new Date();
     live.res = {}; Object.keys(MAP).forEach(n => { live.res[n] = judge(+n); });
+    live.needs = needs();
     paintBar();
     try { paintCluster(); } catch (e) { console.warn('cluster', e); }   // gauges must never break the status lights
     if (window.hccPlan) window.hccPlan.rerender();
@@ -631,16 +647,15 @@
     }
     if (!live.when) { bar.className = 'live'; bar.innerHTML = '<span class="led pulse" style="background:' + COLORS.unknown + '"></span>Checking every device…'; return; }
     const c = counts(), t = live.when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const bad = c.down + c.alarm;
-    bar.className = 'live' + (live.err ? '' : c.alarm ? ' alarm' : bad ? ' bad' : c.warn ? ' warn' : ' good');
+    const A = live.needs || { red: [], needs: [], look: [] };
+    bar.className = 'live' + (live.err ? '' : A.red.length ? ' alarm' : A.needs.length ? ' bad' : A.look.length ? ' warn' : ' good');
     bar.innerHTML = (live.err ? '<span class="led" style="background:' + COLORS.unknown + '"></span><b>Can’t reach Home Assistant</b> · ' + esc(live.err) + ' · retrying every minute'
-      : '<span class="led pulse" style="background:' + (bad ? COLORS.down : c.warn ? COLORS.warn : COLORS.ok) + '"></span><b>LIVE</b>'
+      : '<span class="led pulse" style="background:' + (A.red.length || A.needs.length ? COLORS.down : A.look.length ? COLORS.warn : COLORS.ok) + '"></span><b>LIVE</b> <span class="ct">' + esc(A.say || '') + '</span>'
+        + (A.lookSay ? ' <span class="ct"><i style="background:' + COLORS.warn + '"></i>' + A.lookSay + '</span>' : '')
         + ' <span class="ct"><i style="background:' + COLORS.ok + '"></i>' + c.ok + ' reporting</span>'
-        + (c.warn ? ' <span class="ct"><i style="background:' + COLORS.warn + '"></i>' + c.warn + ' need a look</span>' : '')
-        + ' <span class="ct"><i style="background:' + COLORS.down + '"></i>' + bad + ' down</span>'
         + (c.off ? ' <span class="ct"><i style="background:' + COLORS.off + '"></i>' + c.off + ' off</span>' : ''))
       + ' <span class="when">' + t + '</span>';
-    bar.title = (bad + c.warn) ? 'Tap to jump to the first device that needs attention' : 'Everything that reports to Home Assistant is answering';
+    bar.title = A.red.length + A.needs.length + A.look.length ? 'Tap to go to the first of them' : 'Everything that reports to Home Assistant is answering';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -712,7 +727,9 @@
       const line = why || r.lines[0];
       return WORDS[r.lvl] + (line ? ' · ' + line : '');
     },
-    problems() { return Object.keys(live.res).map(Number).filter(n => { const r = live.res[n]; return r && RANK[r.lvl] >= RANK.warn; }).sort((a, b) => RANK[live.res[b].lvl] - RANK[live.res[a].lvl] || a - b); },
+    // Red first, then what needs you, then what is worth a look: the devices behind the app's own list.
+    problems() { const A = live.needs; return A ? [].concat(A.red, A.needs, A.look).map(x => x.n).filter((n, i, l) => n && l.indexOf(n) === i) : []; },
+    needs: () => live.needs, item: n => { const A = live.needs; return (A && [].concat(A.red, A.needs, A.look).find(x => x.n === +n)) || null; },
     again: poll, words: WORDS, colors: COLORS, level: n => (live.res[n] || {}).lvl,
     // The battery behind a device: how full, whether to change it, whether it answers. "Really low" is the seven-day low, which one good reading cannot hide.
     battery: n => { const m = MAP[n], S = live.states || {}; if (!m || !m.pct || !S[m.pct]) return null; const v = parseFloat(S[m.pct].state), on = id => !!(id && S[id] && S[id].state === 'on'), week = m.bat && m.bat.replace(/_battery_low$/, '_battery_really_low'), fell = on(week) ? parseFloat((S[week].attributes || {}).lowest_7d) : NaN;

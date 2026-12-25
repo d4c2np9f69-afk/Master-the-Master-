@@ -61,6 +61,7 @@ if (!fs.existsSync(PAGE)) {
   process.exit(0);
 }
 
+if (RECORD) pack.writeNeeds();   // first: its print goes into the manifest
 const html = fs.readFileSync(PAGE, 'utf8');
 const refs = [...html.matchAll(/(?:src|href)\s*=\s*"([^"?]+)\?v=([^"]+)"/g)]
   .map((m) => ({ file: m[1], ver: m[2] }));
@@ -122,6 +123,8 @@ if (changed.length && token === prior.version) {
   }
 }
 
+check('plan-needs.js says the same as houseNeeds() in the app', pack.needsFresh(),
+  'the map and the front page would count differently. Bump ?v=, then: node scripts/asset-version-gate-test.js --record');
 check('the copy the site hands out (served.js) is up to date', pack.upToDate(),
   'the site would keep serving the old map. Run: node scripts/asset-version-gate-test.js --record');
 

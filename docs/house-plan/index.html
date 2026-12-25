@@ -301,8 +301,8 @@
   body.house3d .h3-head{display:block;position:absolute;left:0;right:0;top:0;padding:12px 16px 0;pointer-events:none;color:#f2f6fb;z-index:4}
   body.house3d.h3-day .h3-head{color:#14202b}
   .h3-head.over::before{content:'';position:absolute;inset:0 0 -26px;z-index:-1;background:linear-gradient(rgba(11,17,24,.86) 55%,rgba(11,17,24,0))} body.house3d.h3-day .h3-head.over{color:#f2f6fb} .h3-head.over .h3-need,.h3-head.over .h3-go:not(.lv-alarm),.h3-head.over .h3-more{display:none}
-  .h3-now{font:700 28px/1.1 var(--display);margin:0} .h3-need,.h3-run{font:500 15px/1.35 var(--body);margin:4px 0 0}
-  .h3-go{pointer-events:auto;font:600 14px/1.25 var(--body);text-align:left;min-height:44px;margin:7px 8px 0 0;padding:6px 14px;border-radius:22px;border:0;background:#ffd166;color:#241a02;cursor:pointer} .h3-go.lv-alarm{background:#c81e33;color:#fff} .h3-more{font:500 14px var(--body)} .h3-fold{display:none} @media screen and (max-width:699px){ .h3-fold{display:block;pointer-events:auto;min-height:44px;margin:6px 0 0;padding:0 16px;border:0;border-radius:22px;background:#ffd166;color:#241a02;font:600 15px var(--body);cursor:pointer} .h3-fold~.h3-need,.h3-head:not(.all) .h3-fold~.h3-go:not(.lv-alarm),.h3-head:not(.all) .h3-fold~.h3-more,.h3-in .h3-fold,.h3-head.over .h3-fold{display:none} body.house3d .h3-dbox:not([hidden]){left:14px;right:14px;width:auto;padding:6px 12px;display:flex;flex-wrap:wrap;gap:0 14px} .h3-dbox p{flex:1 1 100%;margin:2px 0 0;font-size:12.5px} .h3-dbox button{flex:1 1 0;width:auto} .h3-dbox button::after{padding:3px 9px} .h3-dbox p i{display:none} }
+  .h3-head.all:not(.over) .h3-fold~.h3-also{display:block} .h3-now{font:700 28px/1.1 var(--display);margin:0} .h3-need,.h3-run{font:500 15px/1.35 var(--body);margin:4px 0 0}
+  .h3-go{pointer-events:auto;font:600 14px/1.25 var(--body);text-align:left;min-height:44px;margin:7px 8px 0 0;padding:6px 14px;border-radius:22px;border:0;background:#ffd166;color:#241a02;cursor:pointer} .h3-go.lv-alarm{background:#c81e33;color:#fff} .h3-go.lv-look{background:#dce4ec;color:#17212b} .h3-more{font:500 14px var(--body)} .h3-fold{display:none} @media screen and (max-width:699px){ .h3-fold{display:block;pointer-events:auto;min-height:44px;margin:6px 0 0;padding:0 16px;border:0;border-radius:22px;background:#ffd166;color:#241a02;font:600 15px var(--body);cursor:pointer} .h3-fold~.h3-need,.h3-head:not(.all) .h3-fold~.h3-go:not(.lv-alarm),.h3-head:not(.all) .h3-fold~.h3-more,.h3-in .h3-fold,.h3-head.over .h3-fold{display:none} body.house3d .h3-dbox:not([hidden]){left:14px;right:14px;width:auto;padding:6px 12px;display:flex;flex-wrap:wrap;gap:0 14px} .h3-dbox p{flex:1 1 100%;margin:2px 0 0;font-size:12.5px} .h3-dbox button{flex:1 1 0;width:auto} .h3-dbox button::after{padding:3px 9px} .h3-dbox p i{display:none} }
   body.house3d .h3-tags{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
   .h3-tag{pointer-events:auto;position:absolute;left:0;top:0;border:0;border-radius:9px;padding:4px 9px;background:rgba(11,17,24,.8);color:#f2f6fb;font:600 13px/1.2 var(--body);text-align:center;cursor:pointer;white-space:nowrap} .h3-tag[hidden]{display:none}
   .h3-tag b{display:block;font-weight:600} .h3-tag span{display:block;font-weight:500;font-size:12px;color:#c3ced9} .h3-tag span:empty{display:none}
@@ -425,8 +425,8 @@
 </main>
 
 <!-- SHOWCASE ONLY. Never used when an HA token is present - see plan-demo.js header. -->
-<script src="plan-demo.js?v=20261225d"></script>
-<script src="plan-data.js?v=20261225d"></script>
+<script src="plan-demo.js?v=20261225e"></script>
+<script src="plan-data.js?v=20261225e"></script>
 <script>
   (function () { const ol = document.getElementById('scope'); window.PLAN.duct.scope.forEach(s => { const li = document.createElement('li'); li.innerHTML = '<b>' + s[0] + ':</b> ' + s[1]; ol.appendChild(li); });
     const lg = document.getElementById('cat-legend'); window.PLAN.cats.forEach(c => { const d = document.createElement('div'); d.innerHTML = '<i style="background:' + c.color + '"></i> ' + c.name; lg.appendChild(d); }); })();
@@ -459,8 +459,9 @@
     });
   })();
 </script>
-<script src="plan-live.js?v=20261225d"></script>
-<script src="plan-app.js?v=20261225d"></script>
-<script src="plan-walk.js?v=20261225d"></script>
-<script src="plan-3d.js?v=20261225d"></script>
-<script src="plan-out.js?v=20261225d"></script>
+<script src="plan-needs.js?v=20261225e"></script>
+<script src="plan-live.js?v=20261225e"></script>
+<script src="plan-app.js?v=20261225e"></script>
+<script src="plan-walk.js?v=20261225e"></script>
+<script src="plan-3d.js?v=20261225e"></script>
+<script src="plan-out.js?v=20261225e"></script>

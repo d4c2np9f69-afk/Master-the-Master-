@@ -151,8 +151,8 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
       const { ctx, pg } = await open(browser, { alerts: ['Tornado Warning'] });
       const at = () => pg.evaluate(() => { const s = document.getElementById('storm'), h = document.querySelector('.sec-hero-guardian'), a = [...s.querySelectorAll('.st-c a')]; return { top: s.getBoundingClientRect().top < h.getBoundingClientRect().top, shown: !s.hidden, wide: document.documentElement.scrollWidth - innerWidth, small: [...s.querySelectorAll('a,button')].filter((b) => b.getBoundingClientRect().height < 44).length, dial: a.filter((b) => /^tel:/.test(b.getAttribute('href') || '')).length, name: s.querySelector('.st-h b').textContent }; });
       let q = await at(); check('storm mode leads the page, fits, and its numbers dial', q.top && q.shown && q.wide <= 0 && !q.small && q.dial === 6, q);
-      await pg.evaluate(() => fdSay(['Water leak'], [])); q = await at(); check('an alarm in the house goes above the storm', !q.top && q.shown, q);
-      await pg.evaluate(() => { fdSay([], []); ALERTS = []; ALERTS_OK = true; fdDraw(); }); q = await pg.evaluate(() => document.getElementById('storm').hidden); check('the warning is over: the panel is gone', q === true, q);
+      await pg.evaluate(() => fdSay([{ entity_id: 'binary_sensor.example_water_leak', state: 'on', attributes: { friendly_name: 'Example', device_class: 'moisture' } }])); q = await at(); check('an alarm in the house goes above the storm', !q.top && q.shown, q);
+      await pg.evaluate(() => { ALERTS = []; ALERTS_OK = true; fdDraw(); }); q = await pg.evaluate(() => document.getElementById('storm').hidden); check('the warning is over: the panel is gone', q === true, q);
       await pg.evaluate(() => stormPractice()); q = await at(); check('practice says PRACTICE and dials nobody', q.shown && /^PRACTICE/.test(q.name) && q.dial === 0, q);
       await ctx.close();
     }
@@ -181,7 +181,7 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
       check('the page is a third of what it was: under five screens', screens < 5, screens);
 
       console.log('\nthe sheet');
-      const CARD = { people: 'guardianCard', water: 'utilWater', electric: 'utilElectric', gas: 'utilGas', hvac: 'tstatCard', garage: 'garageCard', doors: 'doorsCard', smoke: 'smokeCard' };
+      const CARD = { water: 'utilWater', electric: 'utilElectric', gas: 'utilGas', hvac: 'tstatCard', garage: 'garageCard', doors: 'doorsCard', smoke: 'smokeCard' };
       const spot = (id) => pg.evaluate((id) => { const e = document.getElementById(id), k = [...e.parentNode.children]; return [e.parentNode.className, k.indexOf(e), k.length].join(); }, id);
       for (const [k, id] of Object.entries(CARD)) {
         const was = await spot(id), mark = await pg.evaluate((id) => { document.getElementById(id)._mark = id; return scrollY; }, id);
@@ -191,6 +191,8 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
         await pg.click('.sheet-x', { timeout: 2000 }).catch(() => {});
         check(`${k}: brings the real ${id}; Done puts it back and leaves you where you were`, got === id && same && !!seen && seen.h > 60 && (await opened(pg)) === '' && (await spot(id)) === was && await pg.evaluate(() => scrollY) === mark, { got, same, seen, was, now: await spot(id) });
       }
+      await pg.click('button:has(#grd-people)'); await pg.waitForTimeout(80);   // no card says who is home, so the tile says it itself
+      const who = await pg.evaluate(() => { const m = document.getElementById('grdModal'), t = m.classList.contains('show') ? m.innerText : ''; grdClose(); return t; }); check('people: opens a list of the people', /People/.test(who) && (await opened(pg)) === '', who.slice(0, 80));
       await pg.click('button:has(#grd-devices)'); await pg.waitForTimeout(80);   // the list that names what is not answering, not the card that does not
       const det = await pg.evaluate(() => { const m = document.getElementById('grdModal'), t = m.classList.contains('show') ? m.innerText : ''; grdClose(); return t; }); check('devices: opens System Details', /System Details/.test(det) && (await opened(pg)) === '', det.slice(0, 80));
       const tapHvac = async () => { await pg.click('button:has(#grd-hvac)'); await pg.waitForTimeout(80); return opened(pg); };

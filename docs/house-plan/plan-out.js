@@ -17,7 +17,7 @@
   const live = () => window.hccLive || {}, body = document.body, stage = document.querySelector('.stage');
   const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && v.t > 0 && Array.isArray(v.bad) ? v : null; } catch (_) { return null; } };
   const save = (bad) => { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), bad })); } catch (_) {} };
-  const trouble = () => live().problems().filter((n) => { const d = P.devices.find((x) => x.n === n); return d && d.cat !== 'CAM'; });
+  const trouble = () => live().problems().filter((n) => { const d = P.devices.find((x) => x.n === n); return d && d.cat !== 'CAM' && (live().item(n) || {}).say !== 'open'; });   // a door that is open now is told below, with its time
   const day = (t) => A.local(t, { year: 'numeric', month: 'numeric', day: 'numeric' });
   const when = (t) => (day(t) === day(Date.now()) ? '' : day(t) === day(Date.now() - 864e5) ? 'yesterday ' : A.local(t, { weekday: 'long' }) + ' ') + A.hour(t);
   const long = (ms) => { const m = Math.max(1, Math.round(ms / 6e4)), h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; };

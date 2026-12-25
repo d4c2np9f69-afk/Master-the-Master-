@@ -4,6 +4,18 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const DIR = path.join(__dirname, '..', 'docs', 'house-plan'), OUT = path.join(DIR, 'served.js');
+// The rule for what needs you is written once, in the app's own index.html. The house plan can be opened without the app,
+// so it carries the same lines as plan-needs.js, taken from there function by function and never edited by hand.
+const NEEDS = ['MOWER_OUT_OF_SERVICE', 'INV_SERVER'], RULE = ['houseNeeds', 'hccQuietThings', 'hccNormallyUnknown', 'hccNoData', 'houseParts', 'alertSeverityClass', 'nwsFact', 'hccDoorSensors', 'hccDoorIsOpen',
+  'garageIsOverheadDoor', 'garagePickOne', 'garagePick', 'garageOpenerId', 'garagePositionId', 'garageSensorIsOpen', 'hccSmokeDetectors', 'hccSmokeBase', 'hccSmokeSib', 'hccSmokeFaults'];
+const NEEDS_FILE = path.join(DIR, 'plan-needs.js');
+function needs() {
+  const { takeFrom } = require('./lib/page-functions'), take = takeFrom(path.join(__dirname, '..'));
+  return '// MADE from index.html by scripts/house-plan-pack.js: what needs you, and what is worth a look. Do not edit: change houseNeeds() in\n// index.html, then  node scripts/asset-version-gate-test.js --record\n(function () {\n'
+    + NEEDS.map((n) => take('var ' + n + ' ')).concat(RULE.map((n) => take('function ' + n + '('))).join('\n') + '\nwindow.hccNeeds = { ask: houseNeeds, mowerOut: !!MOWER_OUT_OF_SERVICE };\n})();\n';
+}
+const needsFresh = () => fs.existsSync(NEEDS_FILE) && fs.readFileSync(NEEDS_FILE, 'utf8').replace(/\r\n/g, '\n') === needs();
+const writeNeeds = () => fs.writeFileSync(NEEDS_FILE, needs());
 /** The page, and every script and style it names from its own folder. */
 function served() {
   const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n'), html = read('index.html');
@@ -13,4 +25,4 @@ function served() {
 }
 const upToDate = () => fs.existsSync(OUT) && fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === served();
 const write = () => fs.writeFileSync(OUT, served());
-module.exports = { served, upToDate, write, OUT };
+module.exports = { needs, needsFresh, writeNeeds, served, upToDate, write, OUT };

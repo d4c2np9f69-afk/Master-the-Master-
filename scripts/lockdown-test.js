@@ -154,7 +154,7 @@ const as = (t) => ({ headers: { 'X-HCC-Ctrl': t } });
   check('and no login', !front.includes(HOUSE) && !/eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}/.test(front));
 
   console.log('\n-- the house plan --');
-  const MAP = '/docs/house-plan/', planFiles = ['index.html', 'plan-3d.js', 'plan-app.js', 'plan-data.js', 'plan-demo.js', 'plan-live.js', 'plan-walk.js', 'plan-out.js'];
+  const MAP = '/docs/house-plan/', planFiles = ['index.html', 'plan-3d.js', 'plan-app.js', 'plan-data.js', 'plan-demo.js', 'plan-live.js', 'plan-needs.js', 'plan-walk.js', 'plan-out.js'];
   const real = Object.fromEntries(planFiles.map((f) => [f, fs.readFileSync(path.join(REPO, 'docs/house-plan', f), 'utf8').replace(/\r\n/g, '\n')]));
   const inIt = (t) => planFiles.some((f) => t.includes(real[f].slice(900, 1000)));       // any piece of the real thing
   const ways = [MAP, MAP + '?embed=1', MAP.slice(0, -1), MAP.toUpperCase(), '/' + MAP, '/docs//house-plan/', '/docs/%68ouse-plan/', MAP + '../house-plan/', ...planFiles.concat('served.js', '.asset-version.json').flatMap((f) => [MAP + f, MAP + f + '?v=1', MAP + f + '/', '/' + MAP + f, MAP + '/' + f, MAP + 'x/..%2f' + f])];

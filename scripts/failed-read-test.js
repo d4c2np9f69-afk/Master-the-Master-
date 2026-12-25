@@ -80,7 +80,7 @@ const RELAY = { temp: 51, dewpt: 38, humidity: 61, windSpeed: 4, windGust: 6, pr
     // The house answers, the garage door does not: until 2026-12-23 that was a green CLOSED (the test was "not open").
     const cell = (i) => pg.evaluate((id) => { const e = document.getElementById(id); return e.textContent.trim() + ' ' + e.className; }, i), door = HOUSE.find((s) => s.entity_id === 'cover.garage_door'), smoke = HOUSE.find((s) => /smoke_alarm$/.test(s.entity_id));
     for (const st of ['unavailable', 'unknown']) { door.state = st; r = await read(); const c = await cell('grd-garage');
-      must('garage door ' + st + ': not CLOSED, not green, and the banner says so', /NOT REPORTING.*hs-warn/.test(c) && /Garage door not reporting/.test(r.guardianBanner) && !/^closed$/i.test(r.garageState), [c, r.guardianBanner, r.garageState]); }
+      must('garage door ' + st + ': not CLOSED, not green, and the banner says so', /NOT REPORTING.*hs-warn/.test(c) && /Garage door: not answering/.test(r.guardianBanner) && !/^closed$/i.test(r.garageState), [c, r.guardianBanner, r.garageState]); }
     door.state = 'open'; r = await read(); must('garage door open: OPEN in amber', /^OPEN .*hs-warn/.test(await cell('grd-garage')) && /Garage open/.test(r.guardianBanner), [await cell('grd-garage'), r.guardianBanner]);
     door.state = 'closed'; smoke.state = 'unavailable'; r = await read();
     must('a smoke alarm nobody hears from: the banner is not PROTECTED', /Smoke alarm not reporting/.test(r.guardianBanner) && /hs-warn/.test(await cell('grd-smoke')), [r.guardianBanner, await cell('grd-smoke')]);

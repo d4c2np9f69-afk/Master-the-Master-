@@ -13,6 +13,7 @@
 /manifest.json /manifest.json 200
 /service-worker.js /service-worker.js 200
 /js/week.js /js/week.js 200
+/js/bills.js /js/bills.js 200
 
 # the house plan is answered by a Function that checks the login (functions/docs/house-plan). This line only adds
 # the slash at the end; without that Function the plan is closed like the rest.

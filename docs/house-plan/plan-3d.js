@@ -665,7 +665,7 @@
   lookBox.setAttribute('role', 'group'); lookBox.setAttribute('aria-label', 'What to show');
   const lookBtn = LOOKS.map((l) => { const b = make('button', '', lookBox, l[1]); b.type = 'button'; b.dataset.look = l[0]; b.onclick = () => showOnly(l[0]); return b; }), foot = () => replay ? dayBar.offsetHeight + 8 : strip.offsetHeight + lookBox.offsetHeight;
   function showOnly(l) { look = LOOKS.some((q) => q[0] === l) ? l : ''; lookBtn.forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === look ? 'true' : 'false')); drawn = ''; if (W) update(); }
-  const BAD = { warn: 1, down: 1, alarm: 1 }, COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  const BAD = { warn: 1, down: 1, alarm: 1 };
   const short = (d) => d.name.replace(/\s*[·(+].*$/, '').replace(/ (leak sensor|contact)$/i, '');
   const full = (d) => d.name.replace(/\s*[·(+].*$/, '');   // where the room alone could be read as the trouble: "Kitchen sink leak sensor, battery low"
   const why = (r) => (BAD[r.lvl] && r.lines.find((l) => /LOW|unavailable|not found|WATER|SMOKE|MONOXIDE|No new|Last meter|DISCONNECTED|NOT ANSWERING|down|never|unknown|FAULT|FAIL|offline/i.test(l))) || r.lines[0] || '';
@@ -676,7 +676,7 @@
     if (w === 'On' && a && a.brightness != null) w = 'on, ' + Math.round(a.brightness / 2.55) + '%';
     return /^[A-Z]{2}/.test(w) ? w : w.charAt(0).toLowerCase() + w.slice(1);
   }
-  const failing = () => devs().filter((d) => { const r = res(d.n); return r && BAD[r.lvl]; });
+  const item = (n) => (live().item ? live().item(n) : null);   // what needs you or is worth a look: the app's own list, through plan-live.js
   const temp = (id) => { const e = st(id), v = e ? parseFloat(e.state) : NaN; return isFinite(v) ? Math.round(v) + '°' : null; };
   function running() {   // what the house is doing right now, in one line: only what it reports itself
     const out = [], c = st('climate.hcc_thermostat'), a = (c && c.attributes) || {}, on = c && /^(heat|cool)$/.test(c.state), hot = st('switch.hot_water_heater_socket_1');
@@ -685,29 +685,32 @@
     if (hot && hot.state === 'on') out.push('Hot water pump on');
     return out.join(' · ');
   }
+  const toApp = (id) => { let a = null; try { a = window.parent !== window && window.parent.homeJump ? window.parent : null; } catch (_) {} if (!a) return; a.hccSection('home', a.document.getElementById('snav-home')); a.setTimeout(() => (id === 'devices' ? a.guardianDetails() : a.homeJump(id || 'guardianCard')), 250); };
   let unfolded = false;
   function sayHead() {
     if (replay) return dayHead(); if (inside) return WK.sayHead(head);
     const L = live(), have = !!S(), down = L.err && L.err(), i = temp('sensor.my_weather_station_inside_temperature'), o = temp('sensor.my_weather_station_temperature'); head.textContent = '';
     make('p', 'h3-now', head, have ? [i && i + ' inside', o && o + ' outside'].filter(Boolean).join(', ') || 'The house' : down ? 'The house is not answering.' : 'Asking the house…');
-    const n = failing(), sub = make('p', 'h3-need', head); head.classList.toggle('all', unfolded);
+    const sub = make('p', 'h3-need', head); head.classList.toggle('all', unfolded);
     if (!have) { sub.textContent = down ? 'The drawing is right, but nothing on it is live.' : ''; return; }
-    if (!L.active || !L.active()) { sub.textContent = 'An example, not live readings.'; return; }
+    if (!L.active || !L.active()) { sub.textContent = 'An example, not live readings. Log in to see your house.'; return; }
     const run = look ? sayLook() : running(); if (run) head.insertBefore(make('p', 'h3-run', head, run), sub);
-    if (!n.length) { sub.textContent = 'Everything that reports is answering.'; return; }
-    const loud = n.filter((d) => res(d.n).lvl === 'alarm');   // one thing at a time: only an alarm keeps its line, the rest is one tap away
-    sub.textContent = (COUNT[n.length] || n.length) + (n.length === 1 ? ' thing to look at' : ' things to look at') + (look ? '.' : ':');
+    const A = L.needs() || { red: [], needs: [], look: [], say: '' }, loud = A.red, n = loud.concat(A.needs, A.look);
+    sub.textContent = A.say; if (!n.length) return;
     if (look && loud.length < n.length) { const b = make('button', 'h3-back', sub, 'Show'); b.type = 'button'; b.onclick = () => showOnly(''); }
-    (look ? loud : n).sort((a, b) => (res(b.n).lvl === 'alarm') - (res(a.n).lvl === 'alarm')).slice(0, 4).forEach((d) => { const b = make('button', 'h3-go lv-' + res(d.n).lvl, head, full(d)); make('span', '', b, ', ' + plain(d, res(d.n))); b.type = 'button'; b.onclick = () => openRoom(PUT[d.n] || placeAt(d.x, d.y)); });
-    if (!look && n.length > 4) make('span', 'h3-more', head, (n.length - 4) + ' more');
-    if (!look && n.length > 1) { const b = make('button', 'h3-fold', head, unfolded ? 'Hide them' : sub.textContent.replace(':', '')); b.type = 'button'; b.setAttribute('aria-expanded', String(unfolded)); b.onclick = () => { unfolded = !unfolded; sayHead(); drawn = ''; if (W) update(); }; head.insertBefore(b, sub); }   // a phone: one line, so the house keeps its room
+    const line = (x) => { const d = P.devices.find((q) => q.n === x.n), b = make('button', 'h3-go lv-' + (x.k === 'red' ? 'alarm' : x.k), head, x.text); b.type = 'button'; b.onclick = () => (d ? openRoom(PUT[d.n] || placeAt(d.x, d.y)) : toApp(x.go)); };
+    (look ? loud : loud.concat(A.needs)).slice(0, 4).forEach(line);   // one thing at a time: only an alarm keeps its line, the rest is one tap away
+    if (!look && A.look.length) { make('p', 'h3-need h3-also', head, A.lookSay + ':'); A.look.slice(0, Math.max(1, 4 - loud.length - A.needs.length)).forEach(line); }
+    const left = n.length - head.querySelectorAll('.h3-go').length; if (!look && left > 0) make('span', 'h3-more', head, left + ' more');
+    if (!look && n.length > 1) { const b = make('button', 'h3-fold', head, unfolded ? 'Hide them' : A.say + (A.lookSay ? ' ' + A.lookSay + '.' : '')); b.type = 'button'; b.setAttribute('aria-expanded', String(unfolded)); b.onclick = () => { unfolded = !unfolded; sayHead(); drawn = ''; if (W) update(); }; head.insertBefore(b, sub); }   // a phone: one line, so the house keeps its room
   }
   function stateOf(id) {   // the most important thing about a room, in two or three words
     const r = inPlace(id).map((x) => [x, res(x.n)]).filter((x) => x[1]), alarm = r.find((x) => x[1].lvl === 'alarm'), door = { foyer: 'front', living: 'deck', garage: 'man' }[id], big = id === 'garage' ? garageNow() : 0;
     if (alarm) return { rank: 5, cls: 'alarm', say: alarm[0].cat === 'LEA' ? 'water' : 'alarm' };
     if (look) return seen(id) || { rank: -1, cls: 'none', say: '' };
-    if (r.some((x) => BAD[x[1].lvl])) return { rank: 4, cls: 'warn', say: 'look here' };
+    const it = inPlace(id).map((x) => item(x.n)).filter(Boolean); if (it.some((x) => x.k === 'needs' && !/open$/.test(x.text))) return { rank: 4, cls: 'warn', say: 'needs you' };
     if (big || (door && doorNow(door))) return { rank: 3, cls: 'open', say: big === .5 ? 'door moving' : 'door open' };
+    if (it.length) return { rank: 2.5, cls: 'warn', say: 'look here' };
     if (r.some((x) => isOn(CANS[x[0].n]) || isOn(LAMPS[x[0].n]))) return { rank: 2, cls: 'lit', say: 'lamp on' };
     return r.some((x) => x[0].cat === 'LEA' && x[1].lvl === 'ok') ? { rank: 1, cls: '', say: 'dry' } : { rank: 0, cls: '', say: '' };
   }
@@ -718,11 +721,14 @@
   const area = (id) => { const r = room(id); return r.rect ? r.rect[2] * r.rect[3] : 200; };
   function tags() {   // the names stand on their rooms; where two would touch, the more important one stays
     if (inside) return WK.tags();
+    const btns = [walkBtn, decorBtn, playBtn].filter((o) => !o.hidden && o.offsetWidth).map((o) => [o.offsetLeft - 6, o.offsetTop - 4, o.offsetLeft + o.offsetWidth, o.offsetTop + o.offsetHeight + 4]);
     const taken = [], first = head.offsetHeight + 14, last = H - (!list.hidden && !wide() ? list.offsetHeight : foot()) - 8, right = W - (!list.hidden && wide() ? list.offsetWidth + 14 : 0);
     Object.keys(tagOf).sort((a, b) => (b === pick) - (a === pick) || tagOf[b].rank - tagOf[a].rank || area(b) - area(a)).forEach((id) => {
       const t = tagOf[id], r = room(id), l = r.label || [r.rect[0] + r.rect[2] / 2, r.rect[1] + r.rect[3] / 2], p = spot(mat, l[0], 1.2, l[1]), x = (p[0] + 1) / 2 * W, y = (1 - p[1]) / 2 * H;
       if (!t.size) { t.hidden = false; t.size = [t.offsetWidth / 2 + 3, t.offsetHeight / 2 + 2]; }
-      const b = [x - t.size[0], y - t.size[1], x + t.size[0], y + t.size[1]]; t.hidden = (look && !t.lastChild.textContent && pick !== id) || b[0] < 0 || b[2] > right || b[1] < first || b[3] > last || (pick && pick !== id) || taken.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+      const at = [x - t.size[0], y - t.size[1], x + t.size[0], y + t.size[1]], on = (b, o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1], bad = (b) => b[0] < 0 || b[2] > right || b[1] < first || b[3] > last || btns.some((o) => on(b, o)) || taken.some((o) => on(b, o));
+      let b = at; if (btns.some((o) => on(at, o))) { const l = Math.min.apply(0, btns.map((o) => o[0])) - at[2], u = Math.min.apply(0, btns.map((o) => o[1])) - at[3], e = right - 8 - at[2]; b = [[0, u], [e, u], [l, 0], [l, u]].map((m) => [at[0] + m[0], at[1] + m[1], at[2] + m[0], at[3] + m[1]]).find((q) => !bad(q)) || at; }   // above or beside a button, never under it
+      t.hidden = (look && !t.lastChild.textContent && pick !== id) || (pick && pick !== id) || bad(b);
       if (!t.hidden) { taken.push(b); t.style.transform = 'translate(' + (b[0] + 3).toFixed(1) + 'px,' + (b[1] + 2).toFixed(1) + 'px)'; } });
   }
   function sayList() {
@@ -867,7 +873,7 @@
   playBtn.onclick = () => openDay(0); walkBtn.onclick = () => WK.start();
   // For plan-out.js: the same records and the same drawing, stop by stop.
   const past = { KEEP, ask, local, hour, stamp, isUp, gone, fill, ready: () => !inside && alive() && !resting && !crawl && !slowed && !!S(),
-    about: (n) => { const d = devs().find((x) => x.n === n), r = d && res(n); return r ? { name: full(d), say: plain(d, r), room: PUT[n] || placeAt(d.x, d.y), fine: !BAD[r.lvl] && !!r.lvl } : null; },
+    about: (n) => { const d = devs().find((x) => x.n === n), r = d && res(n), x = item(n); return r ? { name: x ? x.name : full(d), say: x ? x.say : plain(d, r), room: PUT[n] || placeAt(d.x, d.y), fine: !x && /^(ok|off)$/.test(r.lvl) } : null; },
     begin: (r) => { dayNo++; pulses = []; replay = r; body.classList.add('h3-replay'); clearTimeout(speak.t); tagBox.classList.add('quiet'); playBtn.hidden = decorBtn.hidden = walkBtn.hidden = true; dayBar.hidden = false; return dayBar; },
     aim: (id, ms, spot) => { aim = id; near = spot || null; sayHead(); names(); go(ms); },
     end: () => { aim = near = null; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; dayBar.setAttribute('aria-label', 'Play the day'); orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); drawn = ''; speak(); update(); } };

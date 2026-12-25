@@ -86,8 +86,8 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
   ok((await page.locator('#studioDoorCard .card-title').count()) === 1, 'the Garage Door card is built');
 
   // ── 4. honesty with no HA token: no fake green, no empty shells ──────────────
-  ok(/Connect Beehive/i.test(await page.locator('#studioBanner').innerText()),
-     'with no HA token the banner says CONNECT BEEHIVE, not a green all-clear');
+  ok(/Log in/i.test(await page.locator('#studioBanner').innerText()),
+     'with no HA token the banner says LOG IN, not a green all-clear');
   ok(!(await page.locator('#studioPowerCard').isVisible()), 'the power card stays hidden with no token');
   ok(!(await page.locator('#studioDoorCard').isVisible()), 'the door card stays hidden with no token');
 

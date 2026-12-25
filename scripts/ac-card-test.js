@@ -214,7 +214,7 @@ async function run(browser, { payload, token = true, status = 200 }) {
 
   console.log('\n  NO HA TOKEN ON THIS DEVICE');
   r = await run(browser, { payload: LIVE, token: false });
-  check('asks to connect Beehive', /Connect Beehive/.test(r.banner), true);
+  check('asks to log in', /Log in/.test(r.banner), true);
   check('fires NO request without a token', r.acCallsAfterRefresh, 0);
 
   await browser.close();

@@ -4,7 +4,7 @@
 //   const { w, els } = openPage(code, { clock, fields });     // w = the page's globals, els = elements by id
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
-function readPage(dir, lists) {
+function takeFrom(dir, all) {
   const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/\r/g, '');
   const js = html.slice(html.lastIndexOf('\n<script>') + 9, html.lastIndexOf('\n</script>')).split('\n');
   // a statement ends at the first line where what has been read so far is valid code
@@ -14,9 +14,11 @@ function readPage(dir, lists) {
     let src = js[i], n = i;
     for (;;) { try { new vm.Script(src); return src; } catch (e) { if (++n >= js.length || n > i + 900) throw new Error('could not read ' + start); src += '\n' + js[n]; } }
   };
+  if (!all) return take;
   const names = js.map((l) => (/^function (\w+)\(/.exec(l) || [])[1]).filter(Boolean);
-  return names.map((n) => 'function ' + n + '(').concat(lists || []).map(take).join('\n');
+  return names.map((n) => 'function ' + n + '(').concat(all).map(take).join('\n');
 }
+const readPage = (dir, lists) => takeFrom(dir, lists || []);
 
 function openPage(code, { clock, fields } = {}) {
   const now = clock ? new Date(clock).getTime() : Date.now(), els = {};
@@ -33,4 +35,4 @@ function openPage(code, { clock, fields } = {}) {
   return { w, els };
 }
 
-module.exports = { readPage, openPage };
+module.exports = { takeFrom, readPage, openPage };

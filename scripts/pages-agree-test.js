@@ -10,7 +10,7 @@ const NOW = '2026-12-25T12:50:00Z', DAY = 86400000;   // 6:50 AM at the house
 let fails = 0; const ok = (n, got, want) => { const good = want instanceof RegExp ? want.test(got) : got === want; if (!good) fails++; console.log((good ? '  PASS  ' : '  FAIL  ') + n + (good ? '' : '   got ' + JSON.stringify(got))); };
 const code = readPage(DIR, ['var FS_W', 'var FS_R', 'var fpDrawn', 'var CAR_FRESH_MS']);
 const wait = () => new Promise((r) => setTimeout(r, 30));
-function open(more) { const o = openPage(code, { clock: NOW }); Object.assign(o.w, { getHaToken: () => 'x', getCtrlToken: () => '', grdShow: (t, h) => { o.shown = h; } }, more); return o; }
+function open(more) { const o = openPage(code, { clock: NOW }); Object.assign(o.w, { stormKept: () => [], ALERTS_OK: true, getHaToken: () => 'x', getCtrlToken: () => '', grdShow: (t, h) => { o.shown = h; } }, more); return o; }
 
 // a pop-up: rows = what the statistics call would hold (Home Assistant also gives the day or hour the start falls in); the page asks for as many hours as it likes
 async function story(key, range, rows, state, answer) {
