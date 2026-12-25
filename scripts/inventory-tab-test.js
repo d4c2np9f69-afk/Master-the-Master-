@@ -74,6 +74,9 @@ async function open(browser, where, opts = {}) {
   ok(r.known && r.home === true && !JSON.stringify(r).includes('1.2.3.4'), 'API: same address = home, and the IP is never returned', r);
   r = await (await api.onRequestGet({ request: req('9.9.9.9'), env })).json();
   ok(r.known && r.home === false, 'API: another address = away', r);
+  await api.onRequestPost({ request: req('1.2.3.4', { ctrl_token: store.ctrl_token, homebox: false }), env });
+  r = await (await api.onRequestGet({ request: req('1.2.3.4'), env })).json(); ok(r.home && r.homebox === false, 'API: a device at home is told that Homebox does not answer', r);
+  r = await (await api.onRequestGet({ request: req('9.9.9.9'), env })).json(); ok(!r.home && !('homebox' in r), 'API: anybody else is told nothing about it', r);
   store.home_ip = JSON.stringify({ ip: '1.2.3.4', at: Date.now() - 3 * 3600 * 1000 });
   r = await (await api.onRequestGet({ request: req('1.2.3.4'), env })).json();
   ok(r.known === false && r.home === false, 'API: a beacon silent for 3 h = unknown (never a stale "home")', r);
@@ -151,6 +154,12 @@ async function open(browser, where, opts = {}) {
     o = await open(browser, { ok: true, home: true, known: true }, { acer: 'on' });
     await Promise.all([o.pg.waitForURL(HB + '**', { timeout: 5000 }).catch(() => {}), o.pg.click('#snav-inv')]);
     ok(o.pg.url().startsWith(HB), 'home, Acer on: tapping INVENTORY opens Homebox', o.pg.url());
+    await o.ctx.close();
+
+    // A guest at home, not logged in, was sent to a page that never loads (2026-12-25).
+    o = await open(browser, { ok: true, home: true, known: true, homebox: false }, { stored: '', device: devices['iPhone 13'] });
+    await o.pg.evaluate(() => localStorage.removeItem('ha_token')); await o.pg.evaluate(() => document.getElementById('snav-inv').click()); await o.pg.waitForTimeout(1500);
+    ok(o.pg.url().startsWith(ORIGIN) && o.seen.hb.length === 0 && /not running right now/.test(await o.pg.locator('#invWhere').innerText()), 'home, not logged in, Homebox not answering: stays in the app and says why', o.pg.url());
     await o.ctx.close();
 
     // ── HOME, phone: arriving by swipe does NOT leave the app ───────────

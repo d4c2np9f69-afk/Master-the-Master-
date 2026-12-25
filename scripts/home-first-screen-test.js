@@ -17,6 +17,7 @@ const { chromium } = require(path.join(REPO, 'node_modules', 'playwright'));
 const { ORIGIN, serveFromDisk, watchLoads } = require('./lib/disk-origin');
 
 let fails = 0;
+const same = (a, b) => String(a).toLowerCase() === b.toLowerCase(); // tiles are written one way since v192; readable-text-test.js holds the capitals
 function must(name, ok, got) { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '   got: ' + JSON.stringify(got))); if (!ok) fails++; }
 
 const NOW = Date.now(), H = 3600000;
@@ -77,10 +78,10 @@ async function open(browser, o, vp) {
     for (const [mode, action, want] of [['heat', 'idle', 'Idle'], ['heat', 'heating', 'Heating normally'], ['cool', 'idle', 'Idle'], ['cool', 'cooling', 'Cooling normally'],
       ['off', 'off', 'Off'], ['heat', null, 'heat mode'], ['unavailable', null, 'NOT REPORTING']]) {
       const r = await open(browser, { mode, action });
-      must('thermostat set to ' + mode + ', doing ' + (action || '(not said)') + ' -> HVAC reads "' + want + '"', r.text.hvac === want, r.text.hvac);
+      must('thermostat set to ' + mode + ', doing ' + (action || '(not said)') + ' -> HVAC reads "' + want + '"', same(r.text.hvac, want), r.text.hvac);
       if (mode === 'heat' && action === 'idle') {
         must('no page errors', r.errs.length === 0, r.errs);
-        must('GAS and ELECTRIC read NORMAL while both meters report', r.text.gas === 'NORMAL' && r.text.elec === 'NORMAL', r.text);
+        must('GAS and ELECTRIC read NORMAL while both meters report', same(r.text.gas, 'NORMAL') && same(r.text.elec, 'NORMAL'), r.text);
         const h = new Date(POSTED).getHours(), h2 = (h + 1) % 24, want2 = '1.5kWh · ' + (h % 12 || 12) + '-' + (h2 % 12 || 12) + ' ' + (h2 < 12 ? 'AM' : 'PM');
         must('electric card shows the newest hour the power company posted, not the empty ones after it', r.text.hour.replace(/\s*kWh/, 'kWh').indexOf(want2) === 0, { got: r.text.hour, want: want2 });
         must('and calls it Latest Hour, not Now', /^latest hour$/i.test(r.text.hourLbl), r.text.hourLbl);
@@ -89,9 +90,9 @@ async function open(browser, o, vp) {
       await r.ctx.close();
     }
     let r = await open(browser, { gas: 'unavailable', elec: 'unavailable' });
-    must('a meter with no reading is not NORMAL', r.text.gas === 'NO READING' && r.text.elec === 'NO READING', r.text); await r.ctx.close();
+    must('a meter with no reading is not NORMAL', same(r.text.gas, 'NO READING') && same(r.text.elec, 'NO READING'), r.text); await r.ctx.close();
     r = await open(browser, { gasSeen: iso(NOW - 30 * H) });
-    must('a gas meter last heard 30 hours ago says so', r.text.gas === 'QUIET 30 H', r.text.gas); await r.ctx.close();
+    must('a gas meter last heard 30 hours ago says so', same(r.text.gas, 'QUIET 30 H'), r.text.gas); await r.ctx.close();
     r = await open(browser, { livePower: true });
     must('a real power monitor, if one is ever added, takes the tile back as Now in kW', /^now$/i.test(r.text.hourLbl) && /^2\.35\s*kW$/.test(r.text.hour), r.text); await r.ctx.close();
 

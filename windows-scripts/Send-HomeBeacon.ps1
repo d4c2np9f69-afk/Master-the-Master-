@@ -13,7 +13,9 @@ $tokFile = Join-Path $env:USERPROFILE 'HCC-secrets\hcc_family_ctrl_token.txt'
 function Write-Log($m) { Add-Content -Path $log -Value ("{0:yyyy-MM-dd HH:mm:ss} {1}" -f (Get-Date), $m) }
 try {
   $tok = (Get-Content -Raw $tokFile).Trim()
-  $body = @{ ctrl_token = $tok } | ConvertTo-Json -Compress
+  # Does Homebox answer? A device at home that has not logged in cannot ask Beehive (2026-12-25).
+  $hb = $true; try { $null = Invoke-WebRequest -UseBasicParsing -Uri 'http://192.168.1.159/' -TimeoutSec 8 } catch { $hb = $false }
+  $body = @{ ctrl_token = $tok; homebox = $hb } | ConvertTo-Json -Compress
   $r = Invoke-RestMethod -Method Post -Uri 'https://loewenhome.com/api/athome' -ContentType 'application/json' -Body $body -TimeoutSec 20
   if (-not $r.stored) { throw "not stored: $($r | ConvertTo-Json -Compress)" }
   # keep the log small: one line per hour on success

@@ -636,6 +636,9 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
   font-size:clamp(11px,1.75vw,23px);font-weight:700;line-height:1.15;margin:0;
   text-shadow:0 1px 6px rgba(0,0,0,.85);max-width:100%;overflow-wrap:break-word; /* wraps: "NOT REPORTING" was cut to "NOT REPOR..." */
 }
+/* one way of writing on all nine, at every size; an alarm keeps its capitals */
+.sec-hero-guardian .grd-hero-cell .hs-val:not(.hs-red){display:block;text-transform:lowercase}
+.sec-hero-guardian .grd-hero-cell .hs-val:not(.hs-red)::first-letter{text-transform:uppercase}
 .grd-hero-readout .grd-hero-cell .hs-dim{color:rgba(247,241,231,.6)}
 .grd-hero-readout .grd-hero-cell .hs-ok{color:#86efac}
 .grd-hero-readout .grd-hero-cell .hs-warn{color:#ffd88a}
@@ -766,9 +769,6 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
   .sec-hero-guardian .grd-hero-ico{grid-row:1/span 3;align-self:center;font-size:22px}
   .sec-hero-guardian .grd-hero-lbl{font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;color:rgba(247,241,231,.72)}
   .sec-hero-guardian .grd-hero-cell .hs-val{display:block;font-size:15px}
-  /* one way of writing on all nine; an alarm keeps its capitals */
-  .sec-hero-guardian .grd-hero-cell .hs-val:not(.hs-red){text-transform:lowercase}
-  .sec-hero-guardian .grd-hero-cell .hs-val:not(.hs-red)::first-letter{text-transform:uppercase}
   .sec-hero-guardian .hs-warn + .fd-num,.sec-hero-guardian .hs-red + .fd-num{display:none}   /* the word matters more */
   /* The seven tabs move to the bottom edge, under the thumb. */
   .sec-nav{position:fixed;left:0;right:0;bottom:0;z-index:300;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--border);border-bottom:0;box-shadow:0 -6px 24px rgba(0,0,0,.12)}
@@ -1649,7 +1649,7 @@ html.light #kioskHint{background:rgba(255,255,255,.9)}
 .spec-val{font-size:11px;font-weight:800;color:var(--text)}
 .hour-meter-box{display:inline-block;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);border-radius:5px;padding:1px 5px}
 .hour-meter-num{font-size:16px;font-weight:900;color:#e8e8e8;letter-spacing:2px}
-.hour-meter-unit{font-size:11px;color:var(--muted);letter-spacing:0px;font-weight:700}
+.hour-meter-unit{display:inline-block;margin-left:4px;font-size:11px;color:var(--muted);letter-spacing:0px;font-weight:700}
 .main-meter{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:16px;text-align:center;background:linear-gradient(180deg,#000,#080808);box-shadow:inset 0 2px 12px rgba(0,0,0,.9),0 0 16px rgba(224,28,28,.06);margin-bottom:12px}
 .meter-lbl{font-size:11px;color:var(--muted);letter-spacing:0.6px;text-transform:uppercase;font-weight:700;margin-bottom:4px}
 .meter-num{font-size:40px;font-weight:900;color:#e8e8e8;letter-spacing:2px;line-height:1}
@@ -11074,7 +11074,7 @@ function invWhere() {   // -> Promise<{home, known, down}>, cached 2 min
   var c = window._invWhereC; if (c && Date.now() - c.t < 120000) return Promise.resolve(c.v);
   return Promise.all([fetch('/api/athome', { cache: 'no-store' }).then(function(r){ return r.json(); }), invServerDown()])
     .then(function(a){
-      var d = a[0], home = !!(d && d.home), v = { home: home, known: !!(d && d.known), down: home && a[1] };
+      var d = a[0], home = !!(d && d.home), v = { home: home, known: !!(d && d.known), down: home && (a[1] || d.homebox === false) };   // the beacon's word also reaches a device that has not logged in
       window._invWhereC = { t: Date.now(), v: v }; return v;
     })
     .catch(function(){ return { home: false, known: false, down: false }; });
@@ -13604,14 +13604,14 @@ function grdPlaceholder(){
   grdConn('', '');
   fdLost('Not connected yet.', 'This device has no key to the house. Log in to see it live.');
   grdSet('grd-people', '—', 'hs-dim');
-  grdSet('grd-water', 'Sensor pending', 'hs-dim');
-  grdSet('grd-electric', 'Meter pending', 'hs-dim');
-  grdSet('grd-gas', 'Sensor pending', 'hs-dim');
+  grdSet('grd-water', '—', 'hs-dim');
+  grdSet('grd-electric', '—', 'hs-dim');
+  grdSet('grd-gas', '—', 'hs-dim');
   grdSet('grd-hvac', '—', 'hs-dim');
-  grdSet('grd-garage', 'Sensor pending', 'hs-dim');
-  grdSet('grd-doors', 'Sensor pending', 'hs-dim');
+  grdSet('grd-garage', '—', 'hs-dim');
+  grdSet('grd-doors', '—', 'hs-dim');
   grdSet('grd-devices', '—', 'hs-dim');
-  grdSet('grd-smoke', 'Sensor pending', 'hs-dim');
+  grdSet('grd-smoke', '—', 'hs-dim');   // nothing is known without a login; "Sensor pending" read like broken sensors
   var s = document.getElementById('guardianSetupCard'); if (s) s.style.display = 'block';
 }
 // ── SMOKE & CO ────────────────────────────────────────────────────────────

@@ -10,7 +10,8 @@
 // 10 minutes with the family login key, and this stores the address it arrived from.
 //   GET                          -> { ok, home: true|false, known: true|false }
 //                                   known=false: no beacon in the last 2 h, so home is unknowable
-//   POST { ctrl_token }          -> { ok, stored: true }    (family only)
+//                                   + homebox: true|false, ONLY to a device that is home: does Homebox answer
+//   POST { ctrl_token, homebox } -> { ok, stored: true }    (family only)
 // The IP itself is never returned: the repo and the site are public.
 
 import { signedIn } from './_login.js';
@@ -27,8 +28,8 @@ export async function onRequestGet({ request, env }) {
   const kv = getKV(env); if (!kv) return json({ ok: false, error: 'no_kv' }, 500);
   let rec = null; try { rec = JSON.parse((await kv.get(KEY)) || 'null'); } catch (_) {}
   const known = !!(rec && rec.ip && Date.now() - (rec.at || 0) < FRESH_MS);
-  const ip = callerIp(request);
-  return json({ ok: true, known, home: known && !!ip && ip === rec.ip });
+  const ip = callerIp(request), home = known && !!ip && ip === rec.ip;
+  return json(Object.assign({ ok: true, known, home }, home && typeof rec.homebox === 'boolean' ? { homebox: rec.homebox } : {}));
 }
 
 export async function onRequestPost({ request, env }) {
@@ -36,6 +37,6 @@ export async function onRequestPost({ request, env }) {
   let body = {}; try { body = await request.json(); } catch (_) { return json({ ok: false, error: 'bad_json' }, 400); }
   if (!(await signedIn(kv, body && body.ctrl_token))) return json({ ok: false, error: 'unauthorised' }, 401);
   const ip = callerIp(request); if (!ip) return json({ ok: false, error: 'no_ip' }, 400);
-  await kv.put(KEY, JSON.stringify({ ip, at: Date.now() }));
+  await kv.put(KEY, JSON.stringify({ ip, at: Date.now(), homebox: typeof body.homebox === 'boolean' ? body.homebox : undefined }));
   return json({ ok: true, stored: true });
 }

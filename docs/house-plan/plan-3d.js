@@ -777,7 +777,9 @@
   // One entity's day as [from, row]; what lasted only a moment is held long enough to see. Its true start time goes in the words.
   function lane(rows, a, z) {
     const hot = (x) => isUp(x) || /^(heating|cooling)$/.test((x.attributes || {}).hvac_action || ''), out = rows.map((x) => [Math.max(a, stamp(x)), x]).sort((p, q) => p[0] - q[0]);
-    for (let i = 1, on = hot(out[0][1]) ? out[0][0] : 0; i < out.length; i++) { const h = hot(out[i][1]); if (h && !on) on = out[i][0]; else if (!h && on) { const until = Math.min(z, on + HOLD); if (out[i][0] < until && !gone(out[i][1])) out[i][0] = until; on = 0; } }
+    for (let i = 1, until = 0, on = hot(out[0][1]) ? out[0][0] : 0; i < out.length; i++) {   // a furnace run ends in two rows, fan and then idle: both wait
+      if (hot(out[i][1])) { if (!on) on = out[i][0]; continue; } if (on) until = Math.min(z, on + HOLD); on = 0;
+      if (gone(out[i][1])) until = 0; else if (out[i][0] < until) out[i][0] = until; }
     const kept = []; for (let i = out.length - 1, t = Infinity; i >= 0; i--) if (out[i][0] < t) { kept.unshift(out[i]); t = out[i][0]; } else if (hot(out[i][1]) && kept.length && !hot(kept[0][1])) { kept[0][0] = Math.min(z, Math.max(kept[0][0], out[i][0] + HOLD)); kept.unshift(out[i]); t = out[i][0]; }
     return kept;
   }
@@ -786,10 +788,11 @@
     const no = ++dayNo, home = (window.hccLive.states() || {})['zone.home'], a = midnight(back), z = Math.min(midnight(back - 1) - 1, Date.now()); if (!home) return;
     if (pick) openRoom(null); if (look) showOnly(''); pulses = []; anim++; gliding = false; flown = flown || 1; clearTimeout(speak.t); tagBox.classList.add('quiet');
     const R = {}, L = { states: () => R, active: () => true, get: () => null, ask: window.hccLive.ask, air: () => window.hccLive.air.call({ states: () => R }) };
-    replay = { back, a, z, t: a, L, R, home, lanes: {}, gaps: [], ev: [], on: false, words: 'Reading the day…', last: '' }; body.classList.add('h3-replay'); playBtn.hidden = true; dayBar.hidden = false; bar(); seek(a); drawn = ''; view = null; update();
+    replay = { back, a, z, t: a, L, R, home, lanes: {}, gaps: [], ev: [], air: [], on: false, words: 'Reading the day…', last: '' }; body.classList.add('h3-replay'); playBtn.hidden = true; dayBar.hidden = false; bar(); seek(a); drawn = ''; view = null; update();
     ask('/api/history/period/' + new Date(a).toISOString() + '?end_time=' + encodeURIComponent(new Date(z).toISOString()) + '&filter_entity_id=' + KEEP.join(',')).then((h) => {
       if (no !== dayNo || !replay) return; const all = [];
-      (h || []).forEach((l) => { if (!l.length) return; const id = l[0].entity_id; l.forEach((x) => { x.attributes = x.attributes || {}; const t = stamp(x); if (t > a + 1000) all.push(t); }); replay.lanes[id] = lane(l, a, z); let was = isUp(l[0]); l.slice(1).forEach((x) => { const u = isUp(x); if (u && !was && SAY[id]) replay.ev.push([stamp(x), SAY[id]]); if (!gone(x)) was = u; }); });
+      (h || []).forEach((l) => { if (!l.length) return; const id = l[0].entity_id; l.forEach((x) => { x.attributes = x.attributes || {}; const t = stamp(x); if (t > a + 1000) all.push(t); }); replay.lanes[id] = lane(l, a, z); let was = isUp(l[0]); l.slice(1).forEach((x) => { const u = isUp(x); if (u && !was && SAY[id]) replay.ev.push([stamp(x), SAY[id], id]); if (!gone(x)) was = u; });
+        if (id === 'climate.hcc_thermostat') l.forEach((x) => { const act = x.attributes.hvac_action, w = act === 'heating' ? 'Heat' : act === 'cooling' ? 'Air conditioning' : '', p = replay.air[replay.air.length - 1]; if (p && !p[1] && p[2] !== w) p[1] = stamp(x); if (w && (!p || p[1])) replay.air.push([Math.max(a, stamp(x)), 0, w]); }); });
       if (all.length < 3) { replay.words = 'Home Assistant kept nothing for this day.'; replay.none = true; replay.lanes = {}; seek(a); return; }
       all.push(z); all.sort((p, q) => p - q); all.reduce((p, t) => { if (t - p > 75 * 6e4) replay.gaps.push([p, t]); return t; }, a); replay.ev.sort((p, q) => p[0] - q[0]);
       const pc = (t) => ((t - a) / DAY * 100).toFixed(2) + '%'; replay.track.style.backgroundImage = 'linear-gradient(90deg,transparent ' + replay.gaps.map((g) => pc(g[0]) + ',#8b97a3 ' + pc(g[0]) + ',#8b97a3 ' + pc(g[1]) + ',transparent ' + pc(g[1])).concat([pc(z), '#3a4652 ' + pc(z)]).join(',') + ')';
@@ -810,15 +813,18 @@
   }
   function shutDay() { dayNo++; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); view = null; drawn = ''; speak(); update(); }
   function dayHead() {
-    head.textContent = ''; const r = replay, i = temp(T_IN), o = temp(T_OUT), c = st('climate.hcc_thermostat'), act = ((c && c.attributes) || {}).hvac_action, e = r.ev.filter((x) => x[0] <= r.t && x[0] > r.t - 1.6 * HOLD).pop();
+    head.textContent = ''; const r = replay, i = temp(T_IN), o = temp(T_OUT), blow = /^(heat|cool)$/.test(blowing()) && r.air.filter((x) => x[0] <= r.t).pop(),
+      e = r.ev.filter((x) => x[0] <= r.t && x[0] > r.t - 1.6 * HOLD && isUp(r.R[x[2]] || {})).pop();   // said only while it is still so in the picture
     make('p', 'h3-now', head, hour(r.t)); make('p', 'h3-run', head, [local(r.t, { weekday: 'long', month: 'short', day: 'numeric' }), i && i + ' inside', o && o + ' outside'].filter(Boolean).join(' · ')); const g = r.gaps.find((q) => r.t > q[0] && r.t < q[1]);
-    make('p', 'h3-need', head, r.words || (g ? 'Nothing was recorded from ' + hour(g[0]) + ' to ' + hour(g[1]) + '.' : e ? hour(e[0]) + ', ' + e[1].replace(/^[A-Z]/, (q) => q.toLowerCase()) : act === 'heating' ? 'Heat running' : act === 'cooling' ? 'Air conditioning running' : ' '));
+    const said = r.words || (g ? 'Nothing was recorded from ' + hour(g[0]) + ' to ' + hour(g[1]) + '.' : e ? hour(e[0]) + ', ' + e[1].replace(/^[A-Z]/, (q) => q.toLowerCase()) : '');
+    const air = !blow ? '' : blow[1] && blow[1] < r.t ? blow[2] + ' ran ' + hour(blow[0]) + ' to ' + hour(blow[1]) : blow[2] + ' running since ' + hour(blow[0]);
+    [said && ['h3-need', said], air && ['h3-need h3-air', air], ['h3-need', '\u00a0'], ['h3-need', '\u00a0']].filter(Boolean).slice(0, 2).forEach((x) => make('p', x[0], head, x[1]));   // always two lines, so nothing jumps
   }
   function seek(t) {   // put the house at this moment
     const r = replay; r.t = Math.max(r.a, Math.min(r.z, t)); const dark = r.gaps.some((q) => r.t > q[0] && r.t < q[1]);
     Object.keys(r.R).forEach((k) => delete r.R[k]); r.R['zone.home'] = r.home; r.R['sun.sun'] = { entity_id: 'sun.sun', state: '', attributes: sunAt(r.t, r.home.attributes) };
     if (!dark) Object.keys(r.lanes).forEach((id) => { const l = r.lanes[id]; let i = 0, j = l.length - 1; if (l[0][0] > r.t) return; while (i < j) { const m = (i + j + 1) >> 1; if (l[m][0] <= r.t) i = m; else j = m - 1; } r.R[id] = l[i][1]; });
-    r.slide.value = Math.round((r.t - r.a) / 6e4); r.slide.setAttribute('aria-valuetext', hour(r.t)); dayHead(); const key = KEEP.slice(0, 14).map((id) => (r.R[id] || {}).state).join(); if (key !== r.last) { r.last = key; names(); if (view) go(320); } else if (!alive() && view) later();
+    r.slide.value = Math.round((r.t - r.a) / 6e4); r.slide.setAttribute('aria-valuetext', hour(r.t)); dayHead(); const key = KEEP.slice(0, 14).map((id) => (r.R[id] || {}).state).concat(blowing()).join(); if (key !== r.last) { r.last = key; names(); if (view) go(320); } else if (!alive() && view) later();
   }
   function run(on) {
     const r = replay; if (!r || (on && r.none)) return; r.on = on; r.btn.textContent = on ? 'Pause' : 'Play'; if (!on) return; if (r.t >= r.z - 6e4) seek(r.a); if (alive()) beat(); let was = performance.now(), told2 = 0;

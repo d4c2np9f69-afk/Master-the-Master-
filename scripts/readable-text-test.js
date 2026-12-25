@@ -134,11 +134,16 @@ const measure = ({ LONG, UNIT, MONEY, MIN }) => {
     // The weather photo is dark in both themes, so its status words need the bright colours, not the ones made for white cards.
     const dull = await page.evaluate(() => { document.documentElement.classList.add('light'); const c = getComputedStyle(document.querySelector('.wx-hero-readout')), root = getComputedStyle(document.documentElement);
       return ['--ok', '--warn', '--bad', '--info'].filter((k) => c.getPropertyValue(k).trim() === root.getPropertyValue(k).trim()); });
+    // One way of writing on the nine front page tiles at every size (2026-12-25: "Idle" beside "ALL CLOSED"); an alarm keeps its capitals.
+    const mixed = await page.evaluate(() => [...document.querySelectorAll('.grd-hero-cell .hs-val')].filter((e, i, all) => { e.className = 'hs-val ' + (i === all.length - 1 ? 'hs-red' : 'hs-ok'); return getComputedStyle(e).textTransform !== (i === all.length - 1 ? 'none' : 'lowercase'); }).map((e) => e.id));
+    const hrs = await page.evaluate(() => { hccSection('yard', document.getElementById('snav-yard')); const n = document.getElementById('hdrHours').getBoundingClientRect(), u = document.querySelector('.hour-meter-unit').getBoundingClientRect(); return { n: [n.top, n.bottom], u: [u.top, u.bottom], w: u.width }; });
     const show = (a) => `${a.length}: ${a.slice(0, SHOTS ? 200 : 8).join(' | ')}`;
     check(`no visible text under ${MIN} px on ${TABS.length} tabs`, !tiny.length, show(tiny));
     check('no tab scrolls sideways', !side.length, show(side));
     check('every word on a photo is whole and inside its panel', !bad.length, show(bad));
     check('status words on the weather photo keep their bright colours', !dull.length, dull.join(', '));
+    check('the front page tiles are all written the same way', !mixed.length, mixed.join(', '));
+    check('HRS stands beside the hour meter number, not under it', hrs.w > 0 && hrs.u[0] < hrs.n[1] && hrs.u[1] > hrs.n[0], JSON.stringify(hrs));
     check('no page errors', !errs.length, show([...new Set(errs)]));
     await ctx.close();
   }

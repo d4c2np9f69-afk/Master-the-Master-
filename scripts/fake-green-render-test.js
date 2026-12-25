@@ -117,8 +117,8 @@ async function run(browser, states) {
   const nc = (b) => (b.match(/Night Check.{0,400}/) || [''])[0];
   try {
     const d = await run(browser, base({ dead: true }));
-    must('DEAD water chip: not NORMAL, says NOT REPORTING', !/NORMAL/.test(d.water) && /NOT REPORTING/.test(d.water), d.water);
-    must('DEAD doors hero: not ALL CLOSED/SECURE, says NOT REPORTING', !/ALL CLOSED|SECURE/.test(d.doors) && /NOT REPORTING/.test(d.doors), d.doors);
+    must('DEAD water chip: not NORMAL, says NOT REPORTING', !/NORMAL/i.test(d.water) && /NOT REPORTING/i.test(d.water), d.water);
+    must('DEAD doors hero: not ALL CLOSED/SECURE, says NOT REPORTING', !/ALL CLOSED|SECURE/i.test(d.doors) && /NOT REPORTING/i.test(d.doors), d.doors);
     must('DEAD doors card: the dead contact reads NO DATA', /NO DATA/.test(d.doorsCard), d.doorsCard);
     must('DEAD vacuum: OFFLINE + last real report, never "Docked"', /OFFLINE/.test(d.vac) && /Last real report/.test(d.vac) && !/Docked/.test(d.vac), d.vac);
     must('DEAD car banner: not an all-clear', !/No warnings from the car|Everything in Control/.test(d.car), d.car);
@@ -132,8 +132,8 @@ async function run(browser, states) {
     must('DEAD studio banner: an unavailable studio entity is not counted as reporting', /not reporting/.test(d.studio) && !/Garage online/.test(d.studio), d.studio);
 
     const g = await run(browser, base({ dead: false, lowBatt: true }));
-    must('LOWBATT water chip: says BATTERY LOW: Guest Bath Leak, not NORMAL', /BATTERY LOW: Guest Bath Leak/.test(g.water) && !/NORMAL/.test(g.water), g.water);
-    must('LOWBATT doors hero: ALL CLOSED (never SECURE)', /ALL CLOSED/.test(g.doors) && !/SECURE/.test(g.doors), g.doors);
+    must('LOWBATT water chip: says BATTERY LOW: Guest Bath Leak, not NORMAL', /BATTERY LOW: Guest Bath Leak/i.test(g.water) && !/NORMAL/i.test(g.water), g.water);
+    must('LOWBATT doors hero: ALL CLOSED (never SECURE)', /ALL CLOSED/i.test(g.doors) && !/SECURE/i.test(g.doors), g.doors);
     must('LOWBATT night check: "All closed (locks not monitored)", never "All secure" (no house locks exist)',
       /All closed \(locks not monitored\)/.test(g.body) && /door locks are not monitored/.test(g.body) && !/All secure/.test(g.body), nc(g.body));
     must('LOWBATT car banner: real all-clear only now, unlocked not an issue', /No warnings from the car/.test(g.car), g.car);
@@ -162,7 +162,7 @@ async function run(browser, states) {
     must('LIGHT ON lights card: a light GROUP is not a device - "1 of 2 on", no "All Lights" row', /1 of 2 on/.test(l.extra.lightsBanner) && !l.extra.lightsRows.includes('All Lights'), [l.extra.lightsBanner, l.extra.lightsRows]);
     const z = await run(browser, base({ dead: false, noise: true }));
     must('NOISE doors hero: a door battery-low flag, doorbell motion and a camera AI sensor are not open doors',
-      /ALL CLOSED/.test(z.doors) && !/OPEN/.test(z.doors), z.doors);
+      /ALL CLOSED/i.test(z.doors) && !/OPEN/i.test(z.doors), z.doors);
     // 2026-12-22: Night Check read light.* only and gave a bare number. It now counts wall switches and lamps, and names them.
     must('LIGHT ON night check: names the light that is on', /1 still on: Livingroom Cans/.test(l.body), nc(l.body));
     must('DEAD night check: names the door and the light that are not reporting',
