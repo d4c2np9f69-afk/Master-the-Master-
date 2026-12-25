@@ -308,6 +308,7 @@
     if (s < .98) for (let i = 0; i < 4; i++) box(g.a, y0 + i * h, g.c - .12, g.b, y0 + (i + 1) * h - .06, g.c + .12, garageNow() === null ? '#8b9096' : '#f0f1ef', PLAIN, { top: '#dcdedb' });
     if (s < .98) for (let i = 0; i < 4; i++) { const a = y0 + i * h, e = a + h - .06; box(g.a + .02, a + .02, g.c + .12, g.b - .02, e, g.c + .15, '#26282b'); if (i === 2) for (let k = 0; k < 4; k++) { const x = g.a + .5 + k * 2.15, q = Math.min(h - .25, .7); box(x, a + .12, g.c + .15, x + 1.6, a + .12 + q, g.c + .18, '#b3262b'); box(x + .12, a + .22, g.c + .18, x + 1.48, a + .02 + q, g.c + .2, '#9fb4bd'); } }   // inside: black, with red window frames
     if (s > .3) { box(g.a, TOP - .2, g.c, g.b, TOP - .05, g.c + 5 * s, '#e3e5e3'); quad([g.a, GROUND + .1, g.c - 3], [g.b, GROUND + .1, g.c - 3], [g.b, GROUND + .1, g.c], [g.a, GROUND + .1, g.c], [0, 1, 0], rgb('#ffa51f'), GLOW); }
+    mast();
     tvs.forEach((x, i) => { const e = st(TV[i]), r = x.rect, y = x.over ? 2.6 : 2; as(x.over ? .5 : 1.4, () => { box(r[0], y, r[1], r[0] + r[2], TOP - .1, r[1] + r[3], '#101316'); if (e && /^(playing|on)$/.test(e.state)) box(r[0] - .06, y + .15, r[1] + .15, r[0], TOP - .25, r[1] + r[3] - .15, e.state === 'playing' ? '#9fd0ff' : '#4f7fb0', GLOW); }); });
     // The lamps themselves: two bedside lamps, and the ceiling lights where the ceiling would be. A lit one glows, in the color of its brightness.
     Object.keys(LAMPS).forEach((n) => { const d = devs().find((x) => x.n === +n), on = isOn(LAMPS[n]); if (!d) return; lamp(d.x, d.y, 2.1, 1.6, on); });
@@ -327,7 +328,7 @@
      Only when the thermostat reports that it heats or cools, not when it is merely set to. The ducts lie under the floor, so they are drawn on it. */
   const AIRS = { heat: '#ff8a3a', cool: '#5fd0ff', fan: '#e6edf2' }, blowing = () => (S() && live().air && live().air()) || '';
   function airs(t) {
-    buf = []; const a = !look || look === 'heat' ? blowing() : '', runs = [trunk()].concat(vents()); if (!a && look !== 'heat') return;
+    buf = []; station(t); const a = !look || look === 'heat' ? blowing() : '', runs = [trunk()].concat(vents()); if (!a && look !== 'heat') return;
     if (!inside) runs.forEach((r) => { const w = r.size / 24; for (let i = 0; i < r.path.length - 1; i++) { const p = r.path[i], q = r.path[i + 1]; box(Math.min(p[0], q[0]) - w, .04, Math.min(p[1], q[1]) - w, Math.max(p[0], q[0]) + w, .045, Math.max(p[1], q[1]) + w, '#4d6475', GLASS); } });
     if (!a) return;
     const col = rgb(AIRS[a]);
@@ -346,7 +347,10 @@
   /* ---------- 4c. Life: small soft lights and mist, each for something the house itself reports ----------
      A device that sends word to Home Assistant sends a light to its hub, at the pace the words really came (one round of
      asking later). The unit in the yard steams while the heat runs and its fan turns while the A/C runs. A television that
-     plays flickers. The pump circles while it is on. The cameras are left out. Nothing here is drawn without a reading. */
+     plays flickers. The pump circles while it is on. The cameras are left out. Nothing here is drawn without a reading.
+     Since 25 Dec 2026 also: the weather station on its mast turns with the wind and points into it, gusts run over the grass, the
+     shade of the clouds drifts over house and lawn, the moon lights the yard from where it stands, and a lit room or a playing
+     television shines out of its windows after dark. */
   const TINT_OF = {}, ink = (h) => TINT_OF[h] || (TINT_OF[h] = rgb(h)), BEAT = 3800, CAMERA = { 10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 15: 1 };
   let pulses = [], known = null, eyeR = [1, 0, 0], eyeU = [0, 1, 0];
   const puff = (x, y, z, r, col, a, mat) => { const c = ink(col), p = (u, v) => buf.push(x + (eyeR[0] * u + eyeU[0] * v) * r, y + (eyeR[1] * u + eyeU[1] * v) * r, z + (eyeR[2] * u + eyeU[2] * v) * r, a, u, v, c[0], c[1], c[2], mat || SHINE); p(-1, -1); p(1, -1); p(1, 1); p(-1, -1); p(1, 1); p(-1, 1); };
@@ -393,24 +397,58 @@
       Object.keys(LAMPS).forEach((n) => { const d = byNo(+n); if (d && isOn(LAMPS[n])) puff(d.x, 3.2, d.y, 1.9, '#ffb45e', .5); });
     }
     if (!look || look === 'water') { const h = P.fixtures.find((x) => x.kind === 'wh'); if (h && !inside && isOn('switch.hot_water_heater_socket_1')) for (let i = 0; i < 22; i++) { const q = t * 2.2 - i * .16; puff(h.at[0] + 1.35 * Math.cos(q), .5 + ((i * .13 + t * .5) % 3), h.at[1] + 1.35 * Math.sin(q), .32, '#ff8a5c', .75 * (1 - i / 22)); } }
+    shineOut(t, 1 - sky().d);
     if (!look) falling(t); if (inside) { const a0 = buf.length; sparkle(t); for (let i = a0; i < buf.length; i += 10) if (buf[i + 1] > TOP + .05 && !within(buf[i], buf[i + 2], P.outline)) buf[i + 1] = 8.2; } else sparkle(t);
     { const d = byNo(23); if (!look && d && isOn('switch.mini_smart_socket11_2_socket_1')) for (let i = 0; i < 3; i++) { const q = t * 8 + i * 2.094, c = Math.cos(q), n = Math.sin(q); quad([d.x, 3, d.y], [d.x + 1.1 * c - .3 * n, 3, d.y + 1.1 * n + .3 * c], [d.x + 1.1 * c + .3 * n, 3, d.y + 1.1 * n - .3 * c], [d.x, 3, d.y], [0, 1, 0], ink('#d9e4ea'), GLOW); } }
   }
-  // The weather over the house. Rain falls only while the station's own gauge counts it. The gauge cannot count snow, and its wind
-  // cups are stuck, so snow, clouds and wind come from the forecast for this hour, and the words say so.
+  // The weather over the house. Rain falls only while the station's own gauge counts it. The gauge cannot count snow, so snow and
+  // clouds come from the forecast for this hour. The wind is our own station's while its cups turn: under 1.5 mph they may be stuck
+  // (index.html, "IS THE WIND SENSOR STILL TURNING?") and the forecast speaks. The words say which.
+  const WIND_CREEP = 1.5, heardOf = (e) => (e ? nowMs() - Date.parse(e.last_reported || e.last_updated) : NaN);
+  function ownWind() {
+    const id = 'sensor.my_weather_station_wind_', e = st(id + 'speed'), v = num(id + 'speed'), b = num(id + 'direction'), g = num(id + 'gust'); if (replay || v === null || b === null || v < WIND_CREEP || !(heardOf(e) < 12e5)) return null;
+    const u = (e.attributes || {}).unit_of_measurement || 'mph', k = /km/.test(u) ? .621 : /m\/s/.test(u) ? 2.237 : 1; return { wind: v * k, from: b, gust: Math.max(v, g || 0) * k };
+  }
   const num = (id) => { const e = st(id), v = e ? parseFloat(e.state) : NaN; return isNaN(v) ? null : v; };
   function weather() {
     const f = st('weather.forecast_home'), a = (f && f.attributes) || {}, w = f && !/^(unavailable|unknown)$/.test(f.state) ? f.state : '', out = num('sensor.my_weather_station_temperature'), rain = num('sensor.my_weather_station_precipitation_intensity') || 0;
-    const kmh = /km/.test(a.wind_speed_unit || '') ? .621 : 1, CLOUD = { cloudy: 1, partlycloudy: .45, rainy: 1, pouring: 1, snowy: 1, 'snowy-rainy': 1, fog: 1, 'lightning-rainy': 1, lightning: .9 };
-    return { word: w, rain: rain > 0 ? Math.min(1, .35 + rain) : 0, snow: !rain && /^snowy/.test(w) && out !== null && out <= 36 ? .7 : 0, wind: w && a.wind_speed != null ? a.wind_speed * kmh : null, from: w && a.wind_bearing != null && !isNaN(+a.wind_bearing) ? +a.wind_bearing : null, cloud: !w ? 0 : a.cloud_coverage != null ? a.cloud_coverage / 100 : CLOUD[w] || 0 };
+    const own = ownWind(), kmh = /km/.test(a.wind_speed_unit || '') ? .621 : 1, CLOUD = { cloudy: 1, partlycloudy: .45, rainy: 1, pouring: 1, snowy: 1, 'snowy-rainy': 1, fog: 1, 'lightning-rainy': 1, lightning: .9 };
+    return { word: w, rain: rain > 0 ? Math.min(1, .35 + rain) : 0, snow: !rain && /^snowy/.test(w) && out !== null && out <= 36 ? .7 : 0, own: !!own, gust: own ? own.gust : null, wind: own ? own.wind : w && a.wind_speed != null ? a.wind_speed * kmh : null, from: own ? own.from : w && a.wind_bearing != null && !isNaN(+a.wind_bearing) ? +a.wind_bearing : null, cloud: !w ? 0 : a.cloud_coverage != null ? a.cloud_coverage / 100 : CLOUD[w] || 0 };
   }
   const SKYWORD = { cloudy: 'Cloudy', partlycloudy: 'Partly cloudy', sunny: 'Sunny', 'clear-night': 'Clear', rainy: 'Rain near', pouring: 'Heavy rain near', snowy: 'Snow', 'snowy-rainy': 'Sleet', fog: 'Fog', lightning: 'Lightning near', 'lightning-rainy': 'Storms near', windy: 'Windy', 'windy-variant': 'Windy', hail: 'Hail', exceptional: 'Unusual weather' };
-  const skyWords = () => { const w = weather(); const at = replay && replay.sky ? replay.sky + ': ' : ''; return !live().active || !live().active() ? '' : w.rain ? at + (replay ? 'Rain' : 'Raining now') + ', by our own gauge' : w.word ? at + (SKYWORD[w.word] || w.word) + (w.wind == null ? '' : ', wind ' + Math.round(w.wind) + ' mph') + ', by the forecast' : ''; };
-  // Wind you can see: thin streaks over the lawn, the way the forecast says it blows. Under 7 mph there are none.
+  const skyWords = () => { const w = weather(); const at = replay && replay.sky ? replay.sky + ': ' : ''; return !live().active || !live().active() ? '' : w.rain ? at + (replay ? 'Rain' : 'Raining now') + ', by our own gauge' : w.own ? 'Wind ' + Math.round(w.wind) + ' mph, by our own station' + (w.word ? '. ' + (SKYWORD[w.word] || w.word) + ', by the forecast' : '') : w.word ? at + (SKYWORD[w.word] || w.word) + (w.wind == null ? '' : ', wind ' + Math.round(w.wind) + ' mph') + ', by the forecast' : ''; };
+  // Wind you can see: thin streaks over the lawn, the way the forecast says it blows. Under 7 mph there are none; under 4 where our own station measured it, between houses and trees.
+  const blows = (w) => w.from != null && w.wind >= (w.own ? 4 : 7);
   let streaks = 0; function gusts(t, w) {
-    streaks = 0; if (inside || !w.wind || w.wind < 7 || w.from == null) return; const b = w.from * Math.PI / 180, dx = -Math.sin(b), dz = Math.cos(b), n = Math.min(14, Math.round(w.wind * .7)), v = w.wind * .9, c = ink('#eaf4ff'); streaks = n;
-    for (let i = 0; i < n; i++) { const span = 96, u = ((t * v / span + i * .618) % 1), s = (i * .382 % 1 - .5) * 84, y = 6.5 + (i % 4) * 1.4, len = 5 + w.wind * .3, a = .3 * Math.sin(u * Math.PI); let px = null;
-      for (let k = 0; k <= 6; k++) { const m = (u - .5) * span - len * k / 6, off2 = Math.sin(m * .13 + i * 2) * 1.1, x = 27 + dx * m - dz * (s + off2), z = 17 + dz * m + dx * (s + off2), h = .055 * (1 - Math.abs(k / 6 - .4)); if (px) quad([px[0], y - h, px[1]], [x, y - h, z], [x, y + h, z], [px[0], y + h, px[1]], [a, 0, 0], c, SHINE); px = [x, z]; } }
+    streaks = 0; if (inside || !blows(w)) return; const b = w.from * Math.PI / 180, dx = -Math.sin(b), dz = Math.cos(b), n = Math.min(14, Math.round(4 + w.wind * .6)), v = 4 + w.wind * .8, Z = Math.max(1, Math.min(2.2, view.dist / 95)), c = ink('#eaf4ff'); streaks = n;
+    for (let i = 0; i < n; i++) { const span = 96, u = ((t * v / span + i * .618) % 1), s = (i * .382 % 1 - .5) * 84, y = 6.5 + (i % 4) * 1.4, len = 5 + w.wind * .3, a = .5 * Math.sin(u * Math.PI); let px = null;
+      for (let k = 0; k <= 6; k++) { const m = (u - .5) * span - len * k / 6, off2 = Math.sin(m * .13 + i * 2) * 1.1, x = 27 + dx * m - dz * (s + off2), z = 17 + dz * m + dx * (s + off2), h = .06 * Z * (1 - Math.abs(k / 6 - .4)); if (px) quad([px[0], y - h, px[1]], [x, y - h, z], [x, y + h, z], [px[0], y + h, px[1]], [a, 0, 0], c, SHINE); px = [x, z]; } }
+  }
+  // The weather station on its mast, drawn larger than it is: the cups turn as fast as the wind it measures, the arrow points into the
+  // wind. Silent for 20 minutes: gray and still. Calm, or cups that may be stuck: it stands still in its own color.
+  let spin = 0, spinAt = 0, turns = 0; const PWS = 67, MAST = 6.4, heardStation = () => { const e = st('sensor.my_weather_station_wind_speed'); return !!replay || (!!e && num(e.entity_id) !== null && heardOf(e) < 12e5); };
+  function mast() { const d = byNo(PWS); if (!d || inside) return; const ok = heardStation(), c = ok ? '#e9edf0' : '#8b9096'; cone(d.x, d.y, .16, .12, GROUND, MAST + 2.1, c, STEEL); box(d.x - .32, MAST - 1.5, d.y - .32, d.x + .32, MAST - .5, d.y + .32, c); }
+  function station(t) {
+    const d = byNo(PWS), w = weather(); turns = 0; if (!d || inside || look) return; const ok = heardStation(), own = ok && w.own, dt = Math.max(0, Math.min(.1, t - spinAt)); spinAt = t; if (own && !still()) { turns = Math.min(11, .8 * w.wind + 1); spin = (spin + dt * turns) % 6.2832; }
+    const c = rgb(ok ? '#f4f7f9' : '#8b9096'), red = rgb(ok ? '#d8452f' : '#8b9096'), up = [0, 1, 0], y = MAST + .7;
+    for (let i = 0; i < 3; i++) { const q = spin + i * 2.0944, a = Math.cos(q), n = Math.sin(q), X = d.x + 1.75 * a, Z = d.y + 1.75 * n; quad([d.x - .1 * n, y, d.y + .1 * a], [X - .1 * n, y, Z + .1 * a], [X + .1 * n, y, Z - .1 * a], [d.x + .1 * n, y, d.y - .1 * a], up, c, PLAIN); ball(X, y, Z, .62, .5, i ? (ok ? '#f4f7f9' : '#8b9096') : ok ? '#d8452f' : '#8b9096'); }
+    if (!own) return; const b = w.from * Math.PI / 180 + (still() ? 0 : .1 * Math.sin(t * 1.9) + .06 * Math.sin(t * 4.3)), fx = Math.sin(b), fz = -Math.cos(b), h = MAST + 2.1, at = (s, o) => [d.x + fx * s - fz * o, h, d.y + fz * s + fx * o];
+    quad(at(-1.9, -.12), at(1.3, -.12), at(1.3, .12), at(-1.9, .12), up, red, PLAIN); quad(at(1.2, -.55), at(2.5, 0), at(2.5, 0), at(1.2, .55), up, red, PLAIN); quad(at(-2.5, -.6), at(-1.5, -.12), at(-1.5, .12), at(-2.5, .6), up, red, PLAIN);
+  }
+  // After dark the light of a room falls out of its windows: warm for a lamp that is on, blue and restless for a television that plays.
+  let panes = null, shining = 0; const DECK = P.yard.find((y) => y.kind === 'deck');
+  function windows() {
+    const sl = P.bigDoors.find((d) => d.id === 'kitchen-deck'); return wins.concat(sl ? [Object.assign({ low: .1 }, seg(sl.seg))] : []).map((w) => { const m = (w.a + w.b) / 2, side = (d) => (w.v ? [w.c + d, m] : [m, w.c + d]), d = within(...side(1.2), P.outline) ? -1 : 1, i = side(-d * 1.2), o = side(d * 2); return { w, d, room: placeAt(i[0], i[1]), y: (DECK && within(o[0], o[1], DECK.poly) ? 0 : GROUND) + .14 }; });
+  }
+  function shineOut(t, dark) {
+    shining = 0; if (inside || dark < .25 || (look && look !== 'lamps')) return; panes = panes || windows();
+    const on = {}, tv = {}; [CANS, LAMPS].forEach((m) => Object.keys(m).forEach((n) => { const d = byNo(+n), e = st(m[n]), a = (e && e.attributes) || {}; if (!d || !isOn(m[n])) return; const id = PUT[+n] || placeAt(d.x, d.y); on[id] = Math.max(on[id] || 0, a.brightness != null ? .35 + .65 * a.brightness / 255 : m === LAMPS ? .75 : 1); }));
+    tvs.forEach((x, i) => { const e = st(TV[i]); if (e && e.state === 'playing') tv[placeAt(x.rect[0] - 1, x.rect[1] + x.rect[3] / 2)] = i + 1; });
+    panes.forEach((p) => { const lampOn = on[p.room], k = tv[p.room]; if (!lampOn && !k) return; shining++;
+      const w = p.w, m = (w.a + w.b) / 2, half = (w.b - w.a) / 2, lay = (col, a, far) => { const c = ink(col), P2 = (u, v, y) => (w.v ? [w.c + p.d * (.3 + v), y, m + u] : [m + u, y, w.c + p.d * (.3 + v)]), put = (q, n) => buf.push(q[0], q[1], q[2], n[0], n[1], n[2], c[0], c[1], c[2], SHINE);
+        [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]].forEach((q) => put(P2(q[0] * (half + 1.2 + q[1] * far * .45), q[1] * far, p.y), [a, q[0] * (q[1] ? 1 : .8), q[1]]));   // on the ground, wider with the distance
+        const y0 = w.low || 2.3; [[-1, y0], [1, y0], [1, TOP - .15], [-1, y0], [1, TOP - .15], [-1, TOP - .15]].forEach((q) => put(P2(q[0] * half, 0, q[1]), [a * .55, 0, 0])); };
+      if (lampOn) lay('#ffb765', 1.15 * lampOn * dark, 11); if (k) lay(['#6fa8ff', '#9fc4ff', '#7fe0ff', '#c8b4ff'][Math.floor(t * 1.3 + k - 1) % 4], (.45 + .4 * wobble(t, (k - 1) * 3)) * dark, 9); });
   }
   let drops = null; const under = (x, z) => within(x, z, P.outline) || (z > 28 && z < 39 && x > 22 && x < 52);
   function falling(t) {
@@ -425,6 +463,14 @@
     const M = R * (134.963 + 13.064993 * d), F = R * (93.272 + 13.22935 * d), l = R * (218.316 + 13.176396 * d) + R * 6.289 * sin(M), b = R * 5.128 * sin(F), dec = Math.asin(sin(b) * cos(ob) + cos(b) * sin(ob) * sin(l)), ra = Math.atan2(sin(l) * cos(ob) - Math.tan(b) * sin(ob), cos(l)), ph = R * a.latitude, H1 = R * (280.16 + 360.9856235 * d) + R * a.longitude - ra;
     return { el: Math.asin(sin(ph) * sin(dec) + cos(ph) * cos(dec) * cos(H1)), az: Math.PI + Math.atan2(sin(H1), cos(H1) * sin(ph) - Math.tan(dec) * cos(ph)), age: (((d - 5.26) / 29.530588861) % 1 + 1) % 1 };
   }
+  // The light of the moon on the yard: how much of it is lit, how dark the sky is, how much cloud. Low, new or hidden: none.
+  function moonlight(dark, w) {
+    const m = moon(); if (!m || m.el < .1 || dark <= 0) return null; const k = dark * (1 - w.cloud * .9) * (1 - Math.cos(m.age * 6.2832)) / 2, h = Math.max(.35, m.el); return k < .08 ? null : { k, dir: [Math.sin(m.az) * Math.cos(h), Math.sin(h), -Math.cos(m.az) * Math.cos(h)] };
+  }
+  // The shade of the clouds: only between "a few" and "closed", by the forecast's cover, and only where sun or moon really shine. It
+  // drifts the way the wind blows. No cover, no wind direction, no light: no shade.
+  const step2 = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const cloudShade = (w, bright) => (inside || look || still() || w.from == null || w.rain ? 0 : step2(.12, .35, w.cloud) * (1 - step2(.82, .97, w.cloud)) * bright);
   const skyMoves = () => clouds.classList.toggle('go', alive() && weather().cloud > .05);
   function sunAt(ms, home) {   // the sun over the house at any moment, the same sums as for the moon
     const R = Math.PI / 180, d = ms / 864e5 - 10957.5, sin = Math.sin, cos = Math.cos, ob = R * 23.4397, M = R * (357.5291 + .98560028 * d), L = M + R * (1.9148 * sin(M) + .02 * sin(2 * M)) + R * 282.9372, dec = Math.asin(sin(ob) * sin(L)), ra = Math.atan2(sin(L) * cos(ob), cos(L)), ph = R * home.latitude, H1 = R * (280.16 + 360.9856235 * d) + R * home.longitude - ra;
@@ -481,7 +527,7 @@
   // The shadow of the house: how far the sun sees, drawn only when the sun or a door has moved, and then looked up.
   const VD = 'attribute vec3 p,n,c;attribute float m;uniform mat4 L;varying float K;void main(){K=m;gl_Position=L*vec4(p,1.);}';
   const FD = 'precision highp float;varying float K;void main(){if((K>7.5&&K<10.5)||K>17.5)discard;vec4 e=fract(gl_FragCoord.z*vec4(1.,255.,65025.,16581375.));gl_FragColor=e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);}';
-  const FS = 'precision highp float;uniform sampler2D T,D;uniform vec4 G,B;uniform vec3 amb,sun,dir,eye,wv;uniform float pq,sh;float px;uniform highp vec2 wd;varying vec3 P,N0,C,Q;varying float K;'
+  const FS = 'precision highp float;uniform sampler2D T,D;uniform vec4 G,B,cl;uniform vec3 amb,sun,dir,eye,wv;uniform float pq,sh;float px;uniform highp vec2 wd;varying vec3 P,N0,C,Q;varying float K;'
     + 'float dp(vec2 v,float z){return step(z,dot(texture2D(D,v),vec4(1.,1./255.,1./65025.,1./16581375.)));}'
     + 'float h(vec2 v){return fract(sin(dot(v,vec2(12.99,78.23)))*43758.55);}float ns(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}'
     + 'float ln(float v,float s,float w){float d=(.5-abs(fract(v/s)-.5))*s;return (1.-smoothstep(w,w+px*1.3,d))*clamp(w*2.6/px,0.,1.);}'
@@ -495,7 +541,7 @@
     + 'else if(K<3.5&&K>2.5){c*=.9+.12*ns(u*9.)+.06*ns(u*1.3);}'
     + 'else if(K<4.5&&K>3.5){c*=.86+.16*ns(u*1.1)+.08*ns(u*7.);if(P.z<-8.3)a=far;}'
     + 'else if(K<5.5&&K>4.5){float r=floor(u.y/.27),o=mod(r,2.)*.4;c*=.78+.4*h(vec2(r,floor((u.x+o)/.8)));c=mix(c,vec3(.55,.5,.44),.7*max(ln(u.y,.27,.02),ln(u.x+o,.8,.02)));}'
-    + 'else if(K<6.5&&K>5.5){c*=.66+.4*ns(u*.55)+.28*ns(u*3.1);c*=1.+wd.y*1.1*1.5*(ns(u*.16-wv.xy*wd.x*.55)-.45)*(.7+.6*ns(u*vec2(2.6,.9)-wv.xy*wd.x));a=far;}'
+    + 'else if(K<6.5&&K>5.5){c*=.66+.4*ns(u*.55)+.28*ns(u*3.1);c*=1.+wd.y*1.1*1.5*(ns(u*.16-wv.xy*wd.x*.55)-.45)*(.7+.6*ns(u*vec2(2.6,.9)-wv.xy*wd.x));vec2 q=vec2(dot(u,wv.xy),dot(u,vec2(-wv.y,wv.x)));float g=ns(vec2(q.x*.13-wd.x*(.5+wd.y),q.y*.04+3.*ns(q*.05)));c*=1.+min(1.,wd.y*2.2)*(.95*smoothstep(.56,.86,g)-.16);a=far;}'
     + 'else if(K>10.5&&K<11.5){float v=ns(u*4.5+3.*ns(u*2.6)),q=ns(u*16.);c*=.62+.42*smoothstep(.2,.8,v)*(.7+.6*q);c=mix(c,vec3(.85,.8,.7),.35*smoothstep(.05,0.,abs(v-.5)));gl=.8;}'
     + 'else if(K>11.5&&K<12.5){c*=.8+.25*ns(P.xz*2.+P.y)+.12*ns(u*14.);gl=.4;}'
     + 'else if(K>12.5&&K<13.5){c*=.72+.3*ns(u*1.2)+.5*step(.86,h(floor(u*11.)));gl=.3;}'
@@ -508,13 +554,14 @@
     + 'float o=mix(mix(t.a,1.,.55),t.a,up);o=mix(o,1.,cap);o=mix(o,1.,up*smoothstep(.3,1.1,P.y)*.75);if(up<.5)o*=mix(.72,1.,smoothstep(0.,2.6,P.y));'
     + 'float wet=wv.z*up*step(P.y,-.3);c*=1.-.34*wet;gl+=wet*(K<4.5?1.3:.35);'
     + 'float s=1.;if(sh>0.&&Q.x>.01&&Q.x<.99&&Q.y>.01&&Q.y<.99){float z=Q.z-.0022-.004*(1.-max(dot(N,dir),0.)),e=.0009;s=.25*(dp(Q.xy+vec2(-e,-e),z)+dp(Q.xy+vec2(e,-e),z)+dp(Q.xy+vec2(-e,e),z)+dp(Q.xy+vec2(e,e),z));s=max(0.,1.-(1.-s)*sh*mix(1.,.6,in_));}'
+    + 'if(cl.z>0.){vec2 q=(P.xz-cl.xy)*.042;float d=cl.z*smoothstep(cl.w-.1,cl.w+.1,ns(q)*.72+ns(q*2.7)*.28);s*=1.-.85*d;o*=1.-.22*d;}'
     + 'float ins=step(pq,0.);vec3 w=amb*(mix(.62,1.02,ins)+mix(.38,.16,ins)*N.y+.12*N.x)*mix(o,1.,ins*.3)+sun*s*max(dot(N,dir),0.)*mix(1.,o,.6)+l*mix(1.15,.42,cap)*mix(.7,1.,up)*in_;vec2 bi=smoothstep(B.xy-.4,B.xy,P.xz)*(1.-smoothstep(B.zw,B.zw+.4,P.xz));w+=vec3(.46,.45,.43)*bi.x*bi.y*in_*(1.-amb.x*1.6)*o*(.75+.25*N.y+.1*N.x);'
     + 'vec3 V=normalize(eye-P);float fr=pow(1.-max(dot(N,V),0.),3.);c*=w;c+=gl*(sun*s*pow(max(dot(N,normalize(dir+V)),0.),36.)*.5+amb*(.05+.3*fr)*o+l*.07*in_*up);c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(.4545));c+=(h(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(c*a,a);}';
   let main, sunMap = null, shadeKey = '', shades = 0, U = {}, vb1, vb2, vb3, vb4, n1 = 0, n2 = 0, tex, lost = false;
   function setup() {
     const prog = gl.createProgram(), sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(prog, x); };
     sh(gl.VERTEX_SHADER, VS); sh(gl.FRAGMENT_SHADER, FS); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(prog, i, a)); gl.linkProgram(prog); gl.useProgram(prog);
-    ['M', 'T', 'G', 'B', 'amb', 'sun', 'dir', 'eye', 'pq', 'wd', 'L', 'D', 'sh', 'wv'].forEach((x) => { U[x] = gl.getUniformLocation(prog, x); });
+    ['M', 'T', 'G', 'B', 'amb', 'sun', 'dir', 'eye', 'pq', 'wd', 'L', 'D', 'sh', 'wv', 'cl'].forEach((x) => { U[x] = gl.getUniformLocation(prog, x); });
     main = prog; sunMap = null; shadeKey = ''; { const p2 = gl.createProgram(); [[gl.VERTEX_SHADER, VD], [gl.FRAGMENT_SHADER, FD]].forEach((q) => { const x = gl.createShader(q[0]); gl.shaderSource(x, q[1]); gl.compileShader(x); gl.attachShader(p2, x); }); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(p2, i, a)); gl.linkProgram(p2);
       const t = gl.createTexture(), f = gl.createFramebuffer(), d = gl.createRenderbuffer(), n = 1024; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE));
       gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, n, n); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
@@ -530,7 +577,7 @@
     else { if (outBuf) { vb1 = outBuf[0]; n1 = outBuf[1]; } inside = false; } shadeKey = '';
   }
   const feed = (v) => { gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); [3, 3, 3, 1].reduce((o, n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); return o + n * 4; }, 0); gl.drawArrays(gl.TRIANGLES, 0, v[1]); };
-  // The sun's own picture of the house. `strong` is 0 at night and under full cloud: no sun, no shadow.
+  // The sun's own picture of the house, at night the moon's. `strong` is 0 without either and under full cloud: no light, no shadow.
   let shadeNow = 0, sunL = null; function shadow(s, strong) {
     if (!sunMap || strong <= .02) return 0; const step = replay ? 50 : 200, dir = s.dir.map((v) => Math.round(v * step) / step), len = Math.hypot(dir[0], dir[1], dir[2]), d = dir.map((v) => v / len), key = d.concat(n1, Object.keys(swing).map((q) => Math.round(swing[q] * 8)), n2).join();
     if (key !== shadeKey) { shadeKey = key; shades++; const rl = Math.hypot(d[2], d[0]) || 1, R = [d[2] / rl, 0, -d[0] / rl], Up = [d[1] * R[2] - d[2] * R[1], d[2] * R[0] - d[0] * R[2], d[0] * R[1] - d[1] * R[0]], c = [29, 0, 19], k = 1 / 46, f = 1 / 80, dot = (a) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
@@ -569,18 +616,18 @@
     if (inside) view = WK.view(); mat = matrix(view); paint(); tags(); window.hccHouse.frames++; beat();
   }
   // A lamp that goes on or off comes and goes within a second, as the eye expects of a lamp.
-  let shown = null, dimFrom = null, dimAt = 0;
+  let shadeOf = 0, moonK = 0, shown = null, dimFrom = null, dimAt = 0;
   const onto = (b) => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); };
   function dim(ms) { if (!dimFrom) return; const k = alive() ? Math.min(1, (ms - dimAt) / 900) : 1, e = k * k * (3 - 2 * k); for (let i = 0; i < shown.length; i++) shown[i] = dimFrom[i] + (light[i] - dimFrom[i]) * e; onto(shown); if (k === 1) dimFrom = null; }
   function paint() {
     const ms = performance.now(); dim(ms); eyeR = [Math.cos(view.yaw), 0, -Math.sin(view.yaw)]; eyeU = [-Math.sin(view.yaw) * Math.sin(view.pitch), Math.cos(view.pitch), -Math.cos(view.yaw) * Math.sin(view.pitch)];
     lively(still() ? 400 : ms); const n4 = buf.length / 10; if (n4) { gl.bindBuffer(gl.ARRAY_BUFFER, vb4); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW); }
     airs(still() ? .4 : ms / 1000); const n3 = buf.length / 10; if (n3) { gl.bindBuffer(gl.ARRAY_BUFFER, vb3); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW); }
-    const s = sky(), mix = (a, b) => a.map((v, i) => v + (b[i] - v) * s.d), w0 = weather(), sh = shadeNow = inside ? shadow(s.d > .05 ? s : { dir: [-.4, .8, -.45] }, 1.667) : shadow(s, Math.max(0, s.d * 2 - 1) * (1 - w0.cloud * .85)), br = (w0.from == null ? 250 : w0.from) * Math.PI / 180; if (body.classList.contains('h3-day') !== s.d > .5) body.classList.toggle('h3-day');
+    const s = sky(), mix = (a, b) => a.map((v, i) => v + (b[i] - v) * s.d), w0 = weather(), mn = inside ? null : moonlight(1 - Math.min(1, s.d / .05), w0), sh = shadeNow = inside ? shadow(s.d > .05 ? s : { dir: [-.4, .8, -.45] }, 1.667) : mn ? shadow(mn, Math.min(.9, mn.k)) : shadow(s, Math.max(0, s.d * 2 - 1) * (1 - w0.cloud * .85)), cs = shadeOf = cloudShade(w0, mn ? mn.k : Math.max(0, s.d * 2 - 1)), br = (w0.from == null ? 250 : w0.from) * Math.PI / 180; if (body.classList.contains('h3-day') !== s.d > .5) body.classList.toggle('h3-day');
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.uniformMatrix4fv(U.M, false, mat); gl.uniform1i(U.T, 0); gl.uniform4f(U.G, LX, LZ, 1 / LW, 1 / LH); if (inside) gl.uniform4f(U.B, 0, 0, 54.25, 34.83); else { const q0 = aim || pick, p = q0 && room(q0) ? polyOf(room(q0)) : null, a = p ? p.map((q) => q[0]) : [0], b = p ? p.map((q) => q[1]) : [0]; gl.uniform4f(U.B, p ? Math.min(...a) : 900, p ? Math.min(...b) : 900, p ? Math.max(...a) : 901, p ? Math.max(...b) : 901); }   // the picked room is bright enough to look into, whatever is lit
-    gl.uniform1i(U.D, 1); gl.uniform1f(U.sh, sh); gl.uniform3f(U.wv, -Math.sin(br), Math.cos(br), w0.rain ? 1 : 0); gl.uniform2f(U.wd, still() ? 0 : (ms / 1000) % 3600, Math.min(1, (weather().wind || 0) / 25)); paintSky();
-    gl.uniform3fv(U.amb, inside ? mix([.24, .28, .39], [.66, .67, .7]) : mix([.21, .26, .4], [.5, .53, .6])); { const g = inside ? (sh && s.d > .05 ? 1 - w0.cloud * .85 : 0) : 1 - w0.cloud * .35 * s.d, a = mix([.2, .25, .38], [.92, .8, .6]); gl.uniform3fv(U.sun, a.map((v) => v * g)); } gl.uniform3fv(U.dir, s.d > .05 ? s.dir : [-.4, .8, -.45]); if (inside) gl.uniform3fv(U.eye, view.eye); else gl.uniform3f(U.eye, view.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist, 1 + Math.sin(view.pitch) * view.dist, view.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist); gl.uniform1f(U.pq, inside ? -2 * Math.tan(view.f) / Math.min(cv.width, cv.height) : view.dist * .49 / Math.min(cv.width, cv.height));
+    gl.uniform1i(U.D, 1); gl.uniform1f(U.sh, sh); moonK = mn ? mn.k : 0; { const v = (3 + (w0.wind || 0) * .45) * ((ms / 1000) % 3600); gl.uniform4f(U.cl, -Math.sin(br) * v, Math.cos(br) * v, cs, .66 - .3 * w0.cloud); } gl.uniform3f(U.wv, -Math.sin(br), Math.cos(br), w0.rain ? 1 : 0); gl.uniform2f(U.wd, still() ? 0 : (ms / 1000) % 3600, Math.min(1, (w0.wind || 0) / (w0.own ? 16 : 25))); paintSky();
+    gl.uniform3fv(U.amb, inside ? mix([.24, .28, .39], [.66, .67, .7]) : mix([.21, .26, .4], [.5, .53, .6]).map((v) => v * (1 - .22 * moonK))); { const g = inside ? (sh && s.d > .05 ? 1 - w0.cloud * .85 : 0) : 1 - w0.cloud * .35 * s.d, a = mix([.2, .25, .38], [.92, .8, .6]); gl.uniform3fv(U.sun, a.map((v, i) => v * g + [.42, .5, .68][i] * moonK)); } gl.uniform3fv(U.dir, mn ? mn.dir : s.d > .05 ? s.dir : [-.4, .8, -.45]); if (inside) gl.uniform3fv(U.eye, view.eye); else gl.uniform3f(U.eye, view.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist, 1 + Math.sin(view.pitch) * view.dist, view.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist); gl.uniform1f(U.pq, inside ? -2 * Math.tan(view.f) / Math.min(cv.width, cv.height) : view.dist * .49 / Math.min(cv.width, cv.height));
     [[vb1, n1], [vb3, n3], [vb2, n2], [vb4, n4]].forEach((v) => { if (!v[1]) return; gl.depthMask(v[0] !== vb4); gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); [3, 3, 3, 1].reduce((o, n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); return o + n * 4; }, 0); gl.drawArrays(gl.TRIANGLES, 0, v[1]); }); gl.depthMask(true);
   }
   // How long it moves: "still" comes from plan-app.js, a minute after the last touch. A device that is held in the hand, or has
@@ -594,7 +641,7 @@
   const alive = () => showing() && W && view && !lost && !document.hidden && !still() && awake();
   let shownAt = 0; const speak = () => { shownAt = performance.now(); tagBox.classList.remove('quiet'); clearTimeout(speak.t); speak.t = setTimeout(() => { if (!pick && !look) tagBox.classList.add('quiet'); }, 7000); };
   const drifts = () => !inside && !crawl && !pick && !ptr.size && performance.now() - touched > 5000;
-  const busy = () => replay || drifts() || (crawl && !pick && !look && performance.now() - rest > 12000) || dimFrom || weather().rain || weather().snow || (weather().wind >= 7 && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
+  const busy = () => replay || drifts() || (crawl && !pick && !look && performance.now() - rest > 12000) || dimFrom || weather().rain || weather().snow || ((blows(weather()) || weather().own || (weather().cloud > .12 && weather().from != null)) && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
   function beat() {
     if (gust || !alive()) return;
     gust = setTimeout(() => { requestAnimationFrame((ms) => { gust = 0; if (!alive()) { skyMoves(); return; } const dt = Math.min(100, ms - lastBeat); lastBeat = ms;
@@ -795,7 +842,7 @@
   function update() {
     if (!showing() || (!W && !measure())) return;
     { const L = live(); playBtn.hidden = inside || !!replay || !!pick || !L.ask || !L.active || !L.active() || !S(); playBtn.style.bottom = foot() + 4 + 'px'; walkBtn.hidden = inside || !!replay || !!pick; decorBtn.hidden = inside || !!replay || !!pick || !!look; if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
-    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e) => (st(e) || {}).state), wet().map((d) => d.n), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
+    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e) => (st(e) || {}).state), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
     if (now !== drawn || !view) { drawn = now; go(700); }
   }
   if (window.ResizeObserver) new ResizeObserver(() => { const w = W, h = H; if (showing() && measure() && (w !== W || h !== H)) { view = null; drawn = ''; update(); } }).observe(stage); else window.addEventListener('resize', () => { if (showing() && measure()) { view = null; go(0); } });
@@ -878,7 +925,7 @@
     aim: (id, ms, spot) => { aim = id; near = spot || null; sayHead(); names(); go(ms); },
     end: () => { aim = near = null; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; dayBar.setAttribute('aria-label', 'Play the day'); orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); drawn = ''; speak(); update(); } };
   window.hccHouse = { past, update, walk: WK, day: openDay, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: replay.ev.length, gaps: replay.gaps.length, day: hour(replay.t) }, open: openRoom, view: setView, look: showOnly, frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
-    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
+    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, life: { turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
   try { setup(); corners(); } catch (e) { console.warn('house model', e); [walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw].forEach((x) => x.remove()); delete window.hccHouse; return; }
   showOnly('');
   // In the app the model comes first. The page on its own is where the plan is edited and printed: that stays the blueprint.

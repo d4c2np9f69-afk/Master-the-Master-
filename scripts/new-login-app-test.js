@@ -19,7 +19,7 @@ const SIZES = [['phone', 390, 844, true], ['kitchen iPad', 1024, 768, false], ['
     if (u.pathname === '/') { r.setHeader('Content-Type', 'text/html; charset=utf-8'); return r.end(fs.readFileSync(HTML)); }
     r.setHeader('Content-Type', 'application/json'); if (!fn) { r.statusCode = 404; return r.end('{}'); }
     const headers = {}; for (const h of ['content-type', 'x-hcc-ctrl', 'authorization']) if (q.headers[h]) headers[h] = q.headers[h];
-    const a = await (fn.onRequest || fn[q.method === 'POST' ? 'onRequestPost' : 'onRequestGet'])({ request: new Request('http://x' + q.url, { method: q.method, headers, body: q.method === 'POST' ? b : undefined }), env: { HCC_KV: kv, HA_BASE: 'https://x.ui.nabu.casa' }, waitUntil() {} });
+    const a = await (async (c) => (fn.onRequest || fn[q.method === 'POST' ? 'onRequestPost' : 'onRequestGet'])(c))({ request: new Request('http://x' + q.url, { method: q.method, headers, body: q.method === 'POST' ? b : undefined }), env: { HCC_KV: kv, HA_BASE: 'https://x.ui.nabu.casa' }, waitUntil() {} }).catch(() => new Response('{}', { status: 500 }));   // as the real place does when the store is down: a page asking just then ended the whole test
     r.statusCode = a.status; r.end(Buffer.from(await a.arrayBuffer())); }); });
   await new Promise((s) => srv.listen(0, '127.0.0.1', s)); const url = 'http://127.0.0.1:' + srv.address().port + '/';
   const pcSecret = sha('pc'), pc = 'd.' + await L.deviceNumber(pcSecret) + '.' + pcSecret; L.PC.hash = sha(pc);

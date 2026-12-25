@@ -804,6 +804,7 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
 .sheet .card{margin-bottom:4px}
 @keyframes sheetUp{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet.held{animation:none;transition:none}.sheet.free{animation:none;transition:transform .2s ease-out}
 /* All heroes MUST stay full-bleed width -- without an explicit width, `height:auto` +
    `aspect-ratio` + `max-height` fight each other: once the aspect-ratio-driven height would
    exceed max-height, the browser shrinks WIDTH instead (so both constraints hold), leaving a
@@ -990,6 +991,17 @@ html.light .car-tabs{background:#fff}
 .jump-row{display:flex;gap:8px;margin:0 -14px 16px;padding:0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .jump-row::-webkit-scrollbar{display:none}
 #pullNote{position:fixed;left:50%;top:calc(env(safe-area-inset-top) - 70px);z-index:390;box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:10px 18px;border:1px solid var(--border);border-radius:22px;background:var(--card);color:var(--text);font-size:15px;font-weight:700;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.25);transform:translate(-50%,0);visibility:hidden;pointer-events:none;transition:transform .2s ease-out,visibility 0s .2s}
+/* A tap is a tap: no wait for a second one, and the tab under the finger answers at once. */
+button,a,summary,select,label,[onclick]{touch-action:manipulation}
+.snav-btn:active .snav-icon{transform:scale(.88);opacity:.6}
+/* The clock strip of an iPhone (white figures) stays readable when the page has slid under it. Zero high everywhere else. */
+#clockBar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:295;background:#0a0809;opacity:0;pointer-events:none}
+#clockBar.on{opacity:.94}
+/* One line that says when the page is old: no internet, no answer, or being asked again. */
+#lineNote{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:395;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);padding:9px 16px;border:1px solid var(--border);border-radius:20px;background:var(--card);color:var(--text);font-size:14px;font-weight:700;line-height:1.3;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.25);pointer-events:none}
+#lineNote[hidden]{display:none}
+body.line-on .top-btn,body.line-on .cart-fab{bottom:calc(env(safe-area-inset-bottom) + 84px)}
+@media(max-width:767px){#lineNote{bottom:calc(env(safe-area-inset-bottom) + 72px)}body.line-on .top-btn,body.line-on .cart-fab{bottom:calc(env(safe-area-inset-bottom) + 136px)}body.line-on #toast{bottom:calc(env(safe-area-inset-bottom) + 190px) !important}}
 #pullNote.on{visibility:visible;transition:transform .2s ease-out}#pullNote.drag{transition:none}
 @media(prefers-reduced-motion:reduce){#pullNote,#pullNote.on{transition:none}}
 .fam-say{font-size:20px;font-weight:700;text-align:center;margin:6px 0 10px;color:var(--text)}
@@ -4982,6 +4994,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
 </div><!-- /section-studio -->
 
 
+<div id="clockBar" aria-hidden="true"></div><div id="lineNote" role="status" hidden></div>
 <button type="button" class="top-btn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to the top" hidden>&#8593; Top</button>
 
 <!-- CART FAB -->
@@ -9523,7 +9536,7 @@ if('serviceWorker' in navigator){
       var t = (el.tagName || '').toUpperCase();
       return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || el.isContentEditable === true;
     };
-    var go = function(){ location.reload(); };
+    var go = function(){ placeNote(); location.reload(); };
     if(!isTyping()){ go(); return; }
     document.addEventListener('visibilitychange', function(){ if(document.hidden) go(); });
     document.addEventListener('focusout', function(){
@@ -11010,10 +11023,37 @@ function sheetClose() {
   if (_sheetFrom && _sheetFrom.focus) _sheetFrom.focus({ preventScroll: true });
 }
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') sheetClose(); });
-(function(){   // pulling the bar down closes the sheet, like everywhere else on the phone
-  var bar = document.querySelector('.sheet-bar'), y = 0;
-  bar.addEventListener('touchstart', function(e){ y = e.touches[0].clientY; }, { passive: true });
-  bar.addEventListener('touchend', function(e){ if (e.changedTouches[0].clientY - y > 50) sheetClose(); }, { passive: true });
+(function(){   // the sheet comes down with the finger, by its bar or from the top of its text; let go early and it springs back
+  var box = document.querySelector('.sheet'), ov = document.getElementById('sheetOv'), x0 = 0, y0 = 0, can = false, by = 0, way = [];   // way: where the finger was in the last tenth of a second
+  function put(y){ by = y; box.style.transform = y ? 'translateY(' + y + 'px)' : ''; ov.style.background = y ? 'rgba(0,0,0,' + Math.max(.08, .5 - y / 1200).toFixed(3) + ')' : ''; }
+  function done(){ clearTimeout(done.t); box.classList.remove('held', 'free'); put(0); }
+  box.addEventListener('touchstart', function(e){
+    var t = e.target; if (done.shut) return; done(); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; way = [[Date.now(), 0]];
+    can = e.touches.length === 1 && (!!t.closest('.sheet-bar') || box.scrollTop <= 0 && !t.closest('input,select,textarea,canvas,iframe'));
+    for (; can && t && t !== box; t = t.parentElement) if (t.scrollTop > 0) can = false;
+  }, { passive: true });
+  box.addEventListener('touchmove', function(e){
+    if (!can) return;
+    var dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+    if (e.touches.length > 1 || !by && (dy < -3 || dx > 8 && dx > dy)) { can = false; put(0); box.classList.remove('held'); return; }
+    if (!by && dy < 6) return;
+    if (e.cancelable) e.preventDefault();
+    box.classList.add('held'); put(Math.max(1, dy));
+    var t = Date.now(); way.push([t, dy]); while (way.length > 2 && t - way[0][0] > 100) way.shift();
+  }, { passive: false });
+  function end(e){
+    if (can && !by && e.type === 'touchend') {   // so quick that no move was told in between: only where it was let go
+      var c = e.changedTouches[0]; can = false; if (c.clientY - y0 > 70 && c.clientY - y0 > 2 * Math.abs(c.clientX - x0)) sheetClose(); return;
+    }
+    if (!can || !by) { can = false; return; }
+    can = false; box.classList.remove('held');
+    var t = Date.now(), fast = way.length > 1 && t - way[way.length - 1][0] < 80 && (by - way[0][1]) / Math.max(1, t - way[0][0]) > .3;
+    var shut = e.type === 'touchend' && (by > 130 || by > 30 && fast);
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) { done(); if (shut) sheetClose(); return; }
+    void box.offsetHeight; box.classList.add('free'); put(shut ? box.offsetHeight : 0); done.shut = shut;
+    done.t = setTimeout(function(){ if (done.shut) sheetClose(); done.shut = false; done(); }, 210);
+  }
+  box.addEventListener('touchend', end, { passive: true }); box.addEventListener('touchcancel', end, { passive: true });
 })();
 // The rows under the photo (phones), and the small numbers on the meter tiles. The words come from the card itself, so
 // the row and the card cannot differ; a row shows only while its card does.
@@ -11052,6 +11092,7 @@ function fdWords(id) {
 // TOP shows after two screens of scrolling, on every tab but the map and the inventory.
 window.addEventListener('scroll', function(){
   var sec = document.querySelector('.hcc-section.active');
+  document.getElementById('clockBar').className = window.pageYOffset > 30 ? 'on' : '';
   document.getElementById('topBtn').hidden = window.pageYOffset <= 2 * window.innerHeight || !sec || /-(hmap|inv)$/.test(sec.id);
 }, { passive: true });
 
@@ -11158,6 +11199,7 @@ function hccSection(id, btn) {
   // 'guardian' (kiosk, jump buttons, swipe) land on the one tab.
   if (id === 'guardian') id = 'home';
   sheetClose();
+  var spot = placeOf(id);   // before anything moves
   document.querySelectorAll('.hcc-section').forEach(function(s){s.classList.remove('active')});
   document.querySelectorAll('.snav-btn').forEach(function(b){b.classList.remove('active')});
   document.querySelectorAll('.hero-slot').forEach(function(h){h.classList.remove('active')});
@@ -11181,32 +11223,34 @@ function hccSection(id, btn) {
   // 🔴 2026-09-05: the `!window._irrLoaded` guard meant this fetched ONCE, ever. Opening
   // the IRRIGATION tab again showed the same frozen snapshot. Zones start and stop on
   // their own, so this card is stale the moment anything happens. Always refetch on open.
-  if (id === 'irrigation') { window._irrLoaded = true; loadIrrigation();
+  // The page is shown first and its numbers are asked for right after, one at a time (afterPaint). All of it used to
+  // run before the first picture: 0.6 s between the finger and the page on a slowed phone.
+  var ask = [];
+  if (id === 'irrigation') { window._irrLoaded = true; ask.push(loadIrrigation);
     // 2026-12-11: the Drought Status cell lives on THIS tab but loadDrought() only ran on WEATHER open,
     // so it showed a dash unless WEATHER had been opened first. /api/drought was answering fine.
-    if (!window._droughtLoaded) { window._droughtLoaded = true; loadDrought(); } }
+    ask.push(function(){ if (!window._droughtLoaded) { window._droughtLoaded = true; loadDrought(); } }); }
   if (id === 'home') {
-    if (!window._beehiveChecked) { window._beehiveChecked = true; checkBeehive(false); }
-    loadUtilities(); loadCameras(); loadThermostat(); loadStation();
-    loadGuardian(); loadLights(); loadGarage(); loadMail(); loadVacuum(); loadClock(); loadHouseExtras();
+    ask.push(function(){ if (!window._beehiveChecked) { window._beehiveChecked = true; checkBeehive(false); } },
+      loadGuardian, loadUtilities, loadCameras, loadThermostat, loadStation, loadLights, loadGarage, loadMail, loadVacuum, loadClock, loadHouseExtras);
   }
   if (id === 'car') { carSwitchVehicle(_activeVehicle); }
   if (id === 'car' || id === 'weather') privLoad();
-  if (id === 'yard') { mowerSync(false); }
-  if (id === 'studio') { loadStudio(); }
+  if (id === 'yard') ask.push(function(){ mowerSync(false); });
+  if (id === 'studio') { if (window._grdStates && window._grdStates.length && Date.now() - window._grdReadAt < 180000) loadStudio(window._grdStates); ask.push(function(){ loadStudio(); }); }
   document.body.classList.toggle('hmap-on', id === 'hmap');
   if (id === 'hmap') { hmapOpen(); }
   if (id === 'inv') { invOpen(); }
   if (id === 'weather') {
-    loadWeather();
+    ask.unshift(loadWeather);
     // 2026-09-16: the station card (dew point, rain week/month, last rain, gust,
     // pressure) LIVES on this tab but was only ever refreshed by the HOME branch
     // and the boot call - so opening WEATHER showed whatever was fetched at
     // start-up. Same lesson as the irrigation note above: always refetch on open.
-    loadThermostat(); loadStation();
-    if (!window._layerRestored) { window._layerRestored = true; restoreRadarLayer(); }
-    if (!window._forecastLoaded) { window._forecastLoaded = true; loadForecast(); }
-    if (!window._droughtLoaded) { window._droughtLoaded = true; loadDrought(); }
+    ask.push(loadThermostat, loadStation,
+      function(){ if (!window._layerRestored) { window._layerRestored = true; restoreRadarLayer(); } },
+      function(){ if (!window._forecastLoaded) { window._forecastLoaded = true; loadForecast(); } },
+      function(){ if (!window._droughtLoaded) { window._droughtLoaded = true; loadDrought(); } });
     // Auto-request notification permission on first WEATHER tab visit (this tap IS a user gesture)
     if (!window._notifAsked && 'Notification' in window && Notification.permission === 'default') {
       window._notifAsked = true;
@@ -11226,12 +11270,75 @@ function hccSection(id, btn) {
     }
   }
 
-  if (id === 'yard' && typeof drawYardMap === 'function') {
+  if (id === 'yard' && typeof drawYardMap === 'function') ask.push(function(){
     var yt = (typeof S !== 'undefined' && S.sensorTrack && S.sensorTrack.length >= 2) ? S.sensorTrack : [];
     drawYardMap(yt);
-  }
-  window.scrollTo({top:0, behavior:'smooth'});
+  });
+  placeGo(spot);
+  afterPaint(id, ask);
 }
+// Runs a list after the next picture is on the screen, with a breath between two jobs so a finger is always heard.
+// Somebody who has gone on to another tab meanwhile does not wait for this one.
+function afterPaint(id, jobs) {
+  var on = false;
+  function next(){
+    var sec = document.getElementById('section-' + id);
+    if (!jobs.length || !sec || !sec.classList.contains('active')) return;
+    setTimeout(next, 0); jobs.shift()();
+  }
+  function go(){ if (!on) { on = true; next(); } }
+  requestAnimationFrame(function(){ setTimeout(go, 0); }); setTimeout(go, 300);   // no pictures are drawn in the background
+}
+// The first time a tab was opened, half a second on a slowed phone went into measuring words it had never drawn. Once the
+// start is over each card of the other tabs is measured in a quiet moment, one at a time and never on the screen: it is
+// put back before the next picture. A finger on the page goes first.
+var warmHand = 0;
+['touchstart', 'wheel', 'mousedown', 'keydown'].forEach(function(ev){ window.addEventListener(ev, function(){ warmHand = Date.now(); }, { passive: true }); });
+function warmTabs() {
+  var list = [], back = function(e, st){ e.setAttribute('style', st || ''); if (st === null) e.removeAttribute('style'); };   // exactly as it was; Chrome leaves an empty one behind when it is only taken off
+  document.querySelectorAll('.hcc-section:not(.active)').forEach(function(sec){ [].forEach.call(sec.children, function(c){ list.push([sec, c]); }); });
+  (function next(){
+    if (!list.length) { warmTabs.done = true; return; }
+    if (document.hidden || Date.now() - warmHand < 1500) { setTimeout(next, 1000); return; }
+    var sec = list[0][0], card = list.shift()[1], was = [[sec, sec.getAttribute('style')]];
+    if (!sec.classList.contains('active') && card.parentNode === sec) {
+      [].forEach.call(sec.children, function(c){ if (c !== card) { was.push([c, c.getAttribute('style')]); c.style.display = 'none'; } });
+      sec.style.cssText = (was[0][1] || '') + ';display:block;visibility:hidden;position:absolute;left:0;right:0;top:0;height:0;overflow:hidden';
+      void card.offsetHeight;
+      was.forEach(function(w){ back(w[0], w[1]); });
+    }
+    setTimeout(next, 40);
+  })();
+}
+if (!(window.hccKioskMode && window.hccKioskMode())) window.addEventListener('load', function(){ setTimeout(warmTabs, 4000); });
+// Every tab keeps its place for half an hour. The tab you are on goes back to its top. A tab opened for the first time,
+// and the two sides of YARD (their switch is at the top), start at the top.
+var PLACE = {};
+function placeOf(id) {
+  var was = document.querySelector('.hcc-section.active'), old = was ? was.id.slice(8) : '', p = PLACE[id], tab = function(x){ return x === 'irrigation' ? 'yard' : x; };
+  if (old === id) return -1;
+  if (old) PLACE[old] = { y: window.pageYOffset, t: Date.now() };
+  return p && tab(old) !== tab(id) && !/^(hmap|inv)$/.test(id) && Date.now() - p.t < 1800000 ? p.y : 0;
+}
+function placeGo(y) {
+  if (y < 0) { window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return; }
+  window.scrollTo(0, y);
+}
+// The page starts again by itself when a new version has come in. It used to drop you on the front page: the tab and the
+// place are noted first, on this device and for one minute only.
+function placeNote() {
+  var sec = document.querySelector('.hcc-section.active');
+  try { sessionStorage.setItem('hcc_place', JSON.stringify({ id: sec.id.slice(8), y: Math.round(window.pageYOffset), t: Date.now() })); } catch (e) {}
+}
+setTimeout(function placeBack() {
+  var p = null; try { p = JSON.parse(sessionStorage.getItem('hcc_place')); sessionStorage.removeItem('hcc_place'); } catch (e) {}
+  if (!p || !(Date.now() - p.t < 60000) || !document.getElementById('section-' + p.id) || (window.hccKioskMode && window.hccKioskMode())) return;
+  if (p.id !== 'home') hccSection(p.id, null);
+  // The page is still filling: it goes to its place as soon as it is long enough, unless a finger is quicker.
+  var until = Date.now() + 5000, stop = false;
+  ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(function(ev){ window.addEventListener(ev, function(){ stop = true; }, { passive: true, once: true }); });
+  (function look(){ if (stop) return; window.scrollTo(0, p.y); if (Math.abs(window.pageYOffset - p.y) > 2 && Date.now() < until) setTimeout(look, 120); })();
+}, 0);
 
 /* ═══════════════════════════════════════════════════════════════════════════════════
    KIOSK / SCREENSAVER MODE — Jeff's request, 2026-08-20
@@ -12517,9 +12624,40 @@ function hccTick(){
 }
 setInterval(hccTick, HCC_TICK_MS);
 document.addEventListener('visibilitychange', function(){
-  if (!document.hidden && Date.now() - _hccLastTick >= HCC_TICK_MS) { hccTick(); loadAlerts(); loadWeather(); loadLightning(); }   // the last three have slow timers of their own
+  if (!document.hidden && Date.now() - _hccLastTick >= HCC_TICK_MS) lineBack();
 });
 setInterval(loadWeather, 5*60*1000);
+// ── HOW OLD IS WHAT I SEE ────────────────────────────────────────────────
+// Back after hours in the background, the page showed the old numbers as if they were now, and said nothing for half a
+// minute after the connection was gone. One line above the tabs says so at once, on every tab, with the time of the last
+// reading. On the front page an old "All is well" gives way to the question until the house has answered.
+var ASKING = 'Asking the house\u2026', _lineAsk = 0;
+function lineBack() {
+  if (Date.now() - _lineAsk < 2000) return;
+  _lineAsk = Date.now(); haStatesInvalidate();   // a question from before the pause may never be answered
+  var at = window._grdReadAt || 0;
+  if (getHaToken() && at && Date.now() - at > 600000 && !(fdHouse && fdAsk(fdHouse.states).red.some(function(x){ return !x.alert; }))) {   // an alarm stays up
+    fdLost(ASKING, 'What you see below is old: ' + hccWhen(at) + '.'); grdConn('\u25cf ASKING', 'var(--warn)');
+    grdBanner('wx-load', 'Asking the house again. This is from ' + hccWhen(at) + '.');
+    document.querySelectorAll('.grd-hero-readout .hs-val').forEach(function(c){ c.className = 'hs-val hs-dim'; });
+    ['smoke', 'doors', 'garage'].forEach(function(n){ hccCardStale(n, true); });
+  }
+  hccTick(); loadAlerts(); loadWeather(); loadLightning();   // the last three have slow timers of their own
+  lineLook();
+}
+function lineLook() {
+  var el = document.getElementById('lineNote'), at = window._grdReadAt || 0, now = Date.now(), lost = fdHouse && fdHouse.lost, say = '',
+      home = document.getElementById('section-home').classList.contains('active');
+  if (navigator.onLine === false) say = 'No internet. ' + (at ? 'The house was last read at ' + hccWhen(at) + '.' : 'What you see may be old.');
+  else if (getHaToken() && at && !(home && lost) && (lost || now - at > Math.max(180000, 2.5 * HCC_TICK_MS)))
+    say = (lost === ASKING || !lost && now - _lineAsk < 30000 ? 'Asking the house. What you see is from ' : 'The house is not answering. It was last read at ') + hccWhen(at) + '.';
+  if (el.textContent !== say) el.textContent = say;
+  el.hidden = !say; document.body.classList.toggle('line-on', !!say);
+}
+setInterval(lineLook, 2000);
+window.addEventListener('offline', lineLook);
+window.addEventListener('online', lineBack);
+window.addEventListener('pageshow', function(e){ if (e.persisted) lineBack(); });
 
 // ── HA TOKEN & HOME DATA ─────────────────────────────────────────────────
 function getHaToken() {
@@ -15471,7 +15609,9 @@ function studioIsBench(s){
   var re = /garage|(^|[^a-z])shed([^a-z]|$)|bench|workshop|studio/;
   return re.test(id) || re.test(fn);
 }
-function loadStudio(){
+// known: the states the front page read last. The cards stand there with the first picture of the tab, from that reading,
+// so nothing jumps when the answer comes; the banner says nothing of them until it has.
+function loadStudio(known){
   var banner = document.getElementById('studioBanner');
   var conn   = document.getElementById('studioConn');
   var pCard  = document.getElementById('studioPowerCard');
@@ -15487,11 +15627,22 @@ function loadStudio(){
     return;
   }
   if (conn){ conn.textContent = '\u25cf'; conn.style.color = 'var(--warn)'; }
+  if (Array.isArray(known)) { draw(known, true); return; }
   haFetch('/api/states', { signal: AbortSignal.timeout(25000) })
   .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(function(states){
     if (!Array.isArray(states)) throw new Error('bad payload');
-    if (conn){ conn.textContent = '\u25cf'; conn.style.color = 'var(--ok)'; }
+    draw(states);
+  })
+  .catch(function(e){
+    if (conn){ conn.textContent = '\u25cf'; conn.style.color = 'var(--bad)'; }
+    set('wx-no', '\u26a0\ufe0f Could not read Beehive: ' + escHtml(e && e.message ? e.message : 'error'));
+    if (pCard) pCard.style.display = 'none';
+    if (dCard) dCard.style.display = 'none';
+    if (pc) pc.textContent = '';
+  });
+  function draw(states, old){
+    if (conn && !old){ conn.textContent = '\u25cf'; conn.style.color = 'var(--ok)'; }
 
     // ---- bench power: switches/lights in the garage, minus the things that are NOT lamps.
     // The door relay would be PULSED by a toggle (it moves the door) and the motion-detection
@@ -15551,7 +15702,8 @@ function loadStudio(){
     var all = pow.concat(door);
     var dead = all.filter(function(s){ return s.state === 'unavailable' || s.state === 'unknown'; });
     var n = all.length - dead.length;
-    if (n && !dead.length) set('wx-go', '\u2705 Garage online \u2014 <b>' + n + '</b> device' + (n === 1 ? '' : 's') + ' reporting');
+    if (old) set('wx-load', '&#128260; Asking the garage&hellip; This is from ' + hccWhen(window._grdReadAt) + '.');
+    else if (n && !dead.length) set('wx-go', '\u2705 Garage online \u2014 <b>' + n + '</b> device' + (n === 1 ? '' : 's') + ' reporting');
     else if (n) set('wx-caution', '\u26a0\ufe0f <b>' + n + '</b> of ' + all.length + ' studio device(s) reporting \u2014 <b>'
       + dead.length + ' not reporting</b>: ' + dead.map(function(s){ return escHtml((s.attributes && s.attributes.friendly_name) || s.entity_id); }).join(', '));
     else   set('wx-caution', '\u26a0\ufe0f Beehive answered, but the garage devices are not reporting');
@@ -15564,14 +15716,7 @@ function loadStudio(){
         ? '<b>Studio PC:</b> on' + (rec === 'on' ? ', <b>recording</b>' : '') + (mode ? ' \u00b7 mode ' + escHtml(mode) : '') + (ready ? ' \u00b7 go-live checks ' + escHtml(ready) : '')
         : '<b>Studio PC:</b> <span style="color:var(--muted)">off or away. Its readings come back when it is on.</span>';
     }
-  })
-  .catch(function(e){
-    if (conn){ conn.textContent = '\u25cf'; conn.style.color = 'var(--bad)'; }
-    set('wx-no', '\u26a0\ufe0f Could not read Beehive: ' + escHtml(e && e.message ? e.message : 'error'));
-    if (pCard) pCard.style.display = 'none';
-    if (dCard) dCard.style.display = 'none';
-    if (pc) pc.textContent = '';
-  });
+  }
 }
 function studioToggle(entity, btn){
   if (!entity) return;
