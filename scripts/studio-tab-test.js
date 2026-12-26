@@ -196,6 +196,7 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
       const g = (id) => document.getElementById(id);
       const vis = (el) => !!el && el.offsetParent !== null;
       return {
+        fanVisible: vis(g('studioFan')), fan: Array.from(document.querySelectorAll('#studioFan .gfan-b button')).map((b) => b.textContent.trim()),
         powerVisible: vis(g('studioPowerCard')),
         doorVisible: vis(g('studioDoorCard')),
         powerText: (g('studioPowerList') || {}).textContent || '',
@@ -215,13 +216,15 @@ const SHOT = path.join(os.tmpdir(), 'hcc-studio-tab');   // never inside the rep
       const re = /garage|(^|[^a-z])shed([^a-z]|$)|bench|workshop|studio/;   // the word shed, not "hushed"
       return re.test(id) || re.test(fn);
     };
+    const FAN = 'switch.mini_smart_socket11_2_socket_1';   // has its own card with the minutes (2026-12-26), so it is no plain switch here
+    ok(shown.fanVisible && shown.fan.join('|') === '10min|15min|30min|Onno end', 'the garage fan and ionizer has its card with 10, 15, 30 and On (' + shown.fan.join('|') + ')');
     const expectPower = live.filter((o) => /^(switch|light)\./.test(o.entity_id) && benchish(o)
-      && !/door_opener|_opener$|motion_detection|_repeater$/.test(o.entity_id));
+      && !/door_opener|_opener$|motion_detection|_repeater$/.test(o.entity_id) && o.entity_id !== FAN);
     const mustNotShow = live.filter((o) => /^(switch|light)\./.test(o.entity_id) && benchish(o)
       && /door_opener|_opener$|motion_detection|_repeater$/.test(o.entity_id));
 
-    ok(shown.powerVisible, 'BENCH POWER card renders from the live payload (it was hidden with no token)');
-    ok(expectPower.length > 0 && expectPower.every((o) => shown.powerText.indexOf(fname(o)) !== -1),
+    ok(shown.powerVisible === expectPower.length > 0, 'BENCH POWER card stands there when there is something on it, and only then');
+    ok(expectPower.every((o) => shown.powerText.indexOf(fname(o)) !== -1),
        'every live bench device is on screen by its real name — ' +
        expectPower.map(fname).join(', '));
     ok(shown.buttons.length === expectPower.length &&

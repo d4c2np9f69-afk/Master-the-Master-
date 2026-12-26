@@ -17,6 +17,12 @@ q = say(plug('off'), timer('active', 522, '0:10:00')); check('a timer alone does
 q = say(plug('on'), timer('active', -2, '0:10:00')); check('at the end it does not count below zero', q[1] === 'turning off now', q);
 q = say(plug('unavailable'), timer('active', 522, '0:10:00')); check('a silent plug is not on and not off', q[0] === 'Not answering' && !q[3], q);
 
+// "The garage fan/ionizer timer is not showing up" (Jeff, 2026-12-26): in STUDIO it was a plain switch without minutes, on a phone it was behind a row.
+const html = require('fs').readFileSync(path.join(ROOT, 'index.html'), 'utf8'), place = (s) => html.indexOf(s), top = place('id="gfanTop" data-gfan'), stu = place('id="studioFan" data-gfan');
+check('on the phone page itself, above the 3D house, not tucked away', top > 0 && top < place('class="h3-card"') && !/class="[^"]*tuck[^"]*" id="gfanTop"/.test(html), top);
+check('in STUDIO, above the bench plugs, and not a second time as a plain switch', stu > place('id="section-studio"') && stu < place('id="studioPowerCard"') && html.includes('|| id === GFAN) return false'), stu);
+check('one set of buttons in the script, none written into the page', html.split('gfan-off"').length === 2 && !/<button[^>]*onclick="gfanRun\(\d+\)"/.test(html), 0);
+
 (async () => {
   w.setTimeout = (f) => { Promise.resolve().then(f); }; w.gfanTick = () => {}; w.loadGarage = () => {}; w.haStatesInvalidate = () => {}; w.document.hidden = false;
   const run = async (min, fails) => { const sent = []; w.gfanDraw.sw = plug('off'); w.haSend = (p, d) => { sent.push(p.replace('/api/services/', '') + (d.duration ? ' ' + d.duration : '') + ' ' + d.entity_id); return Promise.resolve(p.indexOf(fails) < 0 || !fails); }; await w.gfanRun(min); return sent; };

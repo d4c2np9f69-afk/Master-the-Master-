@@ -9,13 +9,13 @@ const DIR = process.argv[2] ? path.resolve(process.argv[2]) : path.join(__dirnam
 const NOW = '2026-07-08T20:00:00Z';   // 3 PM at the house
 let fails = 0;
 const ok = (n, got, want) => { const good = want instanceof RegExp ? want.test(got) : got === want; if (!good) fails++; console.log((good ? '  PASS  ' : '  FAIL  ') + n + (good ? '' : '   got ' + JSON.stringify(got) + ', want ' + want)); };
-const code = readPage(DIR, ['var STATION_HA_LIVE', 'var STATION=null', 'var WIND_AIR', 'var DROUGHT', 'var IRR=', 'var IRR_WINTERIZED', 'var WX', 'var CAR_VIN', 'var CAR_FRESH_MS', 'var CLOCK_IDS', 'var INV_SERVER', 'var ALERTS', 'var ALERTS_OK']);
+const code = readPage(DIR, ['var STATION_HA_LIVE', 'var STATION=null', 'var WIND_AIR', 'var DROUGHT', 'var IRR=', 'var IRR_WINTERIZED', 'var WX', 'var CAR_VIN', 'var CAR_FRESH_MS', 'var CLOCK_IDS', 'var INV_SERVER', 'var ALERTS', 'var ALERTS_OK', 'var GFAN']);
 const wait = () => new Promise((r) => setTimeout(r, 20));
 const reply = (d, status) => ({ ok: !status || status < 400, status: status || 200, json: async () => d, text: async () => JSON.stringify(d) });
 function open(more) {
   const o = openPage(code, { clock: NOW }), get = o.w.document.getElementById;
   o.w.document.getElementById = (id) => { const e = get(id); if (!e.has) { const s = new Set(); e.has = s; e.closest = () => null; e.querySelector = () => null; e.setAttribute = e.setAttribute || (() => {}); e.getAttribute = e.getAttribute || (() => null); e.classList = { add: (...a) => a.forEach((x) => s.add(x)), remove: (...a) => a.forEach((x) => s.delete(x)), toggle: (x, on) => (on === undefined ? !s.has(x) : on) ? s.add(x) : s.delete(x), contains: (x) => s.has(x) }; } return e; };
-  o.w.realMow = o.w.applyMowVerdict; Object.assign(o.w, { applyMowVerdict() {}, AbortSignal: { timeout: () => null }, AbortController: class { abort() {} }, HA_BASE: 'x', IRR_FLOW: {}, IRR_RUNMIN: {}, IRR_DAYS_WK: 0, scrollTo() {}, Event: class {}, renderNwsAlerts() {}, updateAlertBadge() {}, renderBurn() {}, renderReadiness() {}, checkAndNotify() {}, getHaToken: () => 'x', getCtrlToken: () => 'x' }, more);
+  o.w.realMow = o.w.applyMowVerdict; Object.assign(o.w, { applyMowVerdict() {}, AbortSignal: { timeout: () => null }, AbortController: class { abort() {} }, HA_BASE: 'x', IRR_FLOW: {}, IRR_RUNMIN: {}, IRR_DAYS_WK: 0, scrollTo() {}, Event: class {}, renderNwsAlerts() {}, updateAlertBadge() {}, renderBurn() {}, renderReadiness() {}, checkAndNotify() {}, getHaToken: () => 'x', gfanDraw() {}, gfanShow() {}, getCtrlToken: () => 'x' }, more);
   o.w.document.dispatchEvent = () => {}; return o;
 }
 const at = (min) => new Date(Date.parse(NOW) - min * 60000).toISOString();

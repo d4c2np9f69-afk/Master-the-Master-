@@ -26,9 +26,9 @@ let pass = 0, fail = 0;
 const check = (name, ok, got) => { if (ok) { pass++; console.log('  ok   ' + name); } else { fail++; console.log('  FAIL ' + name + (got === undefined ? '' : '  -> ' + JSON.stringify(got).slice(0, 300))); } };
 
 const CELLS = { people: 'grdModal', water: 'utilWater', electric: 'utilElectric', gas: 'utilGas', hvac: 'tstatCard', garage: 'garageCard', doors: 'doorsCard', devices: 'grdModal', smoke: 'smokeCard' };
-const JUMPS = { Alarms: 'smokeCard', Doors: 'doorsCard', Thermostat: 'tstatCard', Meters: 'utilHdr', Lights: 'lightsCard', Garage: 'garageCard', Vacuum: 'vacuumCard', Clock: 'clockCard' };
+const JUMPS = { Alarms: 'smokeCard', Doors: 'doorsCard', Thermostat: 'tstatCard', Meters: 'utilHdr', Lights: 'lightsCard', Garage: 'garageCard', 'Garage fan & ionizer': 'gfanCard', Vacuum: 'vacuumCard', Clock: 'clockCard' };
 const WX_JUMPS = { '10-Day': 'wxForecastCard', Scanners: 'wxEmergencyCard', Burning: 'burnCard', Station: 'wxStationCard', Spotter: 'wxSpotterCard' };
-const NEEDS_HOUSE = ['Alarms', 'Doors', 'Garage', 'Vacuum', 'Clock'];
+const NEEDS_HOUSE = ['Alarms', 'Doors', 'Garage', 'Garage fan & ionizer', 'Vacuum', 'Clock'];
 
 // ---- a made-up house
 const now = new Date().toISOString();

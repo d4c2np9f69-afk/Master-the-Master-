@@ -40,7 +40,7 @@ function states(o) {
     E('binary_sensor.smoke_and_co2_smoke_hushed', 'off', { friendly_name: 'Smoke and CO2 Smoke Hushed' }),
     E('binary_sensor.hcc_machines_garage_laptop_online', 'on', { device_class: 'connectivity', friendly_name: 'Garage laptop online' }),
     E('binary_sensor.garage_secure', 'on', { friendly_name: 'Garage secure' }),
-    E('switch.garage_fan', 'off', { friendly_name: 'Garage fan  Socket' }),
+    E('switch.mini_smart_socket11_2_socket_1', 'off', { friendly_name: 'Garage fan  Socket' }), E('timer.garage_fan', 'idle', { duration: '0:10:00' }), E('switch.workshop_light', 'off', { friendly_name: 'Bench light  Socket' }),
     E('sensor.hcc_studio_mode', o.pc ? 'record' : 'unavailable', {}),
     E('sensor.hcc_studio_lab_ready', o.pc ? '12 of 15' : 'unavailable', {}),
   ];
@@ -140,7 +140,15 @@ const go = (pg, id) => read(pg, (i) => hccSection(i, document.getElementById('sn
     await go(a.pg, 'studio');
     await a.pg.waitForTimeout(1500);
     const s = await read(a.pg, () => ({ doors: [...document.querySelectorAll('#studioDoorRows > div')].map((d) => d.innerText.replace(/\s+/g, ' ').trim()), pc: (document.getElementById('studioPc') || {}).innerText || '(missing)', banner: document.getElementById('studioBanner').innerText, all: document.getElementById('section-studio').innerText, power: [...document.querySelectorAll('#studioPowerList > div')].map((d) => [d.children[1].textContent, d.querySelector('button').offsetHeight >= 40]) }));
-    must('STUDIO: the fan is named as on HOME, with a button big enough to press', JSON.stringify(s.power) === '[["Garage fan",true]]', s.power);
+    must('STUDIO: a plug is named as on HOME, with a button big enough to press; the fan is not a second plain switch here', JSON.stringify(s.power) === '[["Bench light",true]]', s.power);
+    // Jeff, 2026-12-26: "The garage fan/ionizer timer is not showing up". It has to stand in STUDIO and on the front page of a phone, not behind a row.
+    const fan = (id) => a.pg.evaluate((id) => { const c = document.getElementById(id), r = c.getBoundingClientRect(), b = [...c.querySelectorAll('.gfan-b button')]; return { title: c.querySelector('.card-title').innerText, seen: r.width > 200 && r.height > 80, say: b.map((x) => x.innerText.replace(/\s+/g, ' ')).join('|'), big: b.every((x) => x.getBoundingClientRect().height >= 48 && x.getBoundingClientRect().width >= 48 && !x.disabled), top: Math.round(r.top + scrollY) }; }, id);
+    const f1 = await fan('studioFan'); must('STUDIO: the fan and ionizer has 10, 15, 30 and On in plain sight', f1.seen && f1.big && /fan & ionizer/i.test(f1.title) && f1.say === '10 min|15 min|30 min|On no end', f1);
+    await go(a.pg, 'home'); await a.pg.waitForTimeout(600);
+    const f2 = await fan('gfanTop'), h3 = await a.pg.evaluate(() => Math.round(document.querySelector('.h3-card').getBoundingClientRect().top + scrollY));
+    must('HOME, phone: the same buttons stand on the page itself, above the 3D house', f2.seen && f2.big && f2.say === f1.say && f2.top < h3, [f2, h3]);
+    const gone = await a.pg.evaluate(() => { gfanDraw([]); const c = document.getElementById('gfanTop'); return [c.offsetHeight > 80, c.querySelector('.gfan-now').innerText, [...c.querySelectorAll('.gfan-b button')].every((x) => x.disabled)]; });
+    must('HOME: a plug that does not answer is said, the card does not vanish', gone[0] && /Not answering/.test(gone[1]) && gone[2], gone);
     must('STUDIO: the door list is the 3 doors/motion sensors only', s.doors.length === 3 && !/Hushed|Battery|laptop|secure/i.test(s.doors.join()), s.doors);
     must('STUDIO: rows read in plain words', /Garage Man Door OPEN/.test(s.doors.join('|')) && /Garage Motion NO MOTION/.test(s.doors.join('|')), s.doors);
     must('STUDIO: studio PC off is said once, calmly, and is not a fault', /off or away/.test(s.pc) && !/not reporting/i.test(s.banner), [s.pc, s.banner]);

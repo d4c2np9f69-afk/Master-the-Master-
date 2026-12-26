@@ -726,7 +726,8 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
 .fs-t{font-size:15px;line-height:1.4;color:var(--muted);min-height:21px;margin-top:4px}
 .gfan-now{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:2px 0 14px}.gfan-now b{font-size:30px;line-height:1.1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.gfan-now span{font-size:14px;color:var(--muted)}
 .gfan-b{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gfan-b button{min-height:64px;padding:8px 2px;border:1px solid var(--border);border-radius:14px;background:var(--card2);color:var(--text);font:700 22px/1.1 var(--font);cursor:pointer;transition:transform .12s}.gfan-b button:active{transform:scale(.97)}
-.gfan-b small{display:block;margin-top:3px;font-size:13px;font-weight:600;color:var(--muted)}.gfan-b button.on{background:var(--text);border-color:var(--text);color:var(--card)}.gfan-b button.on small{color:inherit}.gfan-b button:disabled{opacity:.5;cursor:default}.gfan-b button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.gfan-b small{display:block;margin-top:3px;font-size:13px;font-weight:600;color:var(--muted)}.gfan-b button.on{background:var(--text);border-color:var(--text);color:var(--card)}.gfan-b button.on small{color:inherit}.gfan-b button:disabled{background:none;border-style:dashed;color:var(--muted);cursor:default}.gfan-b button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.gfan-top{display:none}.gfan-off{margin-top:10px}@media(max-width:767px){.gfan-top{display:block}.gfan-top .gfan-b button{min-height:54px}}
 .gfan-go{display:flex;justify-content:space-between;margin-top:12px;text-align:left}.gfan-go b{color:var(--text);font-variant-numeric:tabular-nums}
 .fs-seg{display:flex;gap:4px;margin:14px 0;padding:4px;border-radius:12px;background:var(--card2)}
 .fs-seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:var(--muted);font:600 14px var(--font);cursor:pointer}
@@ -2815,10 +2816,16 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <button type="button" class="jump-btn" data-card="utilHdr" onclick="homeJump('utilHdr')">Meters</button>
       <button type="button" class="jump-btn" data-card="lightsCard" onclick="homeJump('lightsCard')">Lights</button>
       <button type="button" class="jump-btn" data-card="garageCard" onclick="homeJump('garageCard')">Garage</button>
-      <button type="button" class="jump-btn" data-card="gfanCard" onclick="homeJump('gfanCard')">Garage fan</button>
+      <button type="button" class="jump-btn" data-card="gfanCard" onclick="homeJump('gfanCard')">Garage fan &amp; ionizer</button>
       <button type="button" class="jump-btn" data-card="vacuumCard" onclick="homeJump('vacuumCard')">Vacuum</button>
       <button type="button" class="jump-btn" data-card="clockCard" onclick="homeJump('clockCard')">Clock</button>
     </nav>
+
+    <!-- The garage fan's buttons once more, for a phone: there its card is tucked away (Jeff 2026-12-26: "not showing up"). -->
+    <div class="card gfan-top" id="gfanTop" data-gfan style="display:none">
+      <div class="card-title">&#127744; Garage fan &amp; ionizer <span class="irr-conn"></span></div>
+      <div class="gfan-in"></div>
+    </div>
 
     <!-- The way into the 3D house (HMAP tab). Its picture comes after the login, with the family's own pictures. -->
     <button type="button" class="h3-card" onclick="houseGo()">
@@ -2850,7 +2857,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     <nav class="fd-rows" id="fdRows" aria-label="More of the house">
       <button type="button" class="fd-row fd-pad" data-card="lightsCard" data-from="lightsBanner" onclick="homeJump('lightsCard')"><span class="fd-row-ico">&#128161;</span><span class="fd-row-name">Lights and plugs</span><span class="fd-row-now"></span></button>
       <button type="button" class="fd-row" data-card="acCard" data-from="acState" onclick="homeJump('acCard')"><span class="fd-row-ico">&#10052;&#65039;</span><span class="fd-row-name">Air conditioner</span><span class="fd-row-now"></span></button>
-      <button type="button" class="fd-row" data-card="gfanCard" data-from="gfanLine" onclick="homeJump('gfanCard')"><span class="fd-row-ico">&#128168;</span><span class="fd-row-name">Garage fan</span><span class="fd-row-now"></span></button>
+      <button type="button" class="fd-row" data-card="gfanCard" data-from="gfanLine" onclick="homeJump('gfanCard')"><span class="fd-row-ico">&#128168;</span><span class="fd-row-name">Garage fan &amp; ionizer</span><span class="fd-row-now"></span></button>
       <button type="button" class="fd-row" data-card="luxCard" onclick="homeJump('luxCard')"><span class="fd-row-ico">&#127777;&#65039;</span><span class="fd-row-name">LUX thermostat</span><span class="fd-row-now"></span></button>
       <button type="button" class="fd-row" data-card="mailCard" data-from="mailHeadline" onclick="homeJump('mailCard')"><span class="fd-row-ico">&#128236;</span><span class="fd-row-name">Mail</span><span class="fd-row-now"></span></button>
       <button type="button" class="fd-row fd-pad" data-card="vacuumCard" data-from="vacBanner" data-first="1" onclick="homeJump('vacuumCard')"><span class="fd-row-ico">&#129302;</span><span class="fd-row-name">Vacuum</span><span class="fd-row-now"></span></button>
@@ -3320,20 +3327,16 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
           <li><span class="sk">Connection</span><span class="sv">--</span></li>
         </ul>
       </div>
-      <button type="button" class="btn-full btn-gray gfan-go" id="gfanGo" style="display:none" onclick="homeJump('gfanCard')"><span>Fan and ionizer</span><b id="gfanLine">--</b></button>
+      <button type="button" class="btn-full btn-gray gfan-go" id="gfanGo" style="display:none" onclick="homeJump('gfanCard')"><span>Garage fan &amp; ionizer</span><b id="gfanLine">--</b></button>
       <button class="btn-full btn-gray" style="margin-top:8px" onclick="loadGarage()">&#128260; Refresh</button>
       <div class="wx-note" id="garageNote">Live from Beehive</div>
     </div>
 
     <!-- GARAGE FAN AND IONIZER (Jeff 2026-12-26: 10, 15 and 30 minutes, and on without an end). Both hang on one plug.
          The minutes run in the house (timer.garage_fan), not here: it goes off with the phone asleep too. -->
-    <div class="card tuck" id="gfanCard" style="display:none">
-      <div class="card-title">&#127744; Garage Fan &amp; Ionizer <span id="gfanConn" class="irr-conn"></span></div>
-      <div class="gfan-now"><b id="gfanState" role="status">--</b><span id="gfanSub"></span></div>
-      <div class="gfan-b" id="gfanBtns">
-        <button type="button" onclick="gfanRun(10)">10<small>min</small></button><button type="button" onclick="gfanRun(15)">15<small>min</small></button><button type="button" onclick="gfanRun(30)">30<small>min</small></button><button type="button" onclick="gfanRun(0)">On<small>no end</small></button>
-      </div>
-      <button type="button" class="btn-full btn-gray" id="gfanOff" onclick="gfanRun(-1)" style="display:none;margin-top:10px">Turn off now</button>
+    <div class="card tuck" id="gfanCard" data-gfan style="display:none">
+      <div class="card-title">&#127744; Garage fan &amp; ionizer <span class="irr-conn"></span></div>
+      <div class="gfan-in"></div>
       <div class="wx-note">Clears paint and gas fumes, usually in 15 to 20 minutes. The garage check at 10 PM turns it off too.</div>
     </div>
 
@@ -5010,6 +5013,13 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
   <div class="content">
   <figure class="own-pic own-top" data-pic="studio" hidden></figure>
   <div class="tv-2col"><div class="tv-col">
+
+  <!-- The same buttons as on GUARDIAN (gfanDraw): minutes, on without an end, off. -->
+  <div class="card" id="studioFan" data-gfan style="display:none">
+    <div class="card-title">&#127744; Garage fan &amp; ionizer <span class="irr-conn"></span></div>
+    <div class="gfan-in"></div>
+    <div class="wx-note">Clears paint and gas fumes, usually in 15 to 20 minutes. The garage check at 10 PM turns it off too.</div>
+  </div>
 
   <div class="card">
     <div class="card-title" style="color:var(--a-studio)">&#127909; Garage Repair Studio <span id="studioConn" class="irr-conn"></span></div>
@@ -16136,6 +16146,7 @@ function loadStudio(known){
     set('wx-load', ''); famLine(banner, 'Log in to use the bench lights and plugs', loadStudio);
     if (pCard) pCard.style.display = 'none';
     if (dCard) dCard.style.display = 'none';
+    gfanShow(false);
     if (conn) conn.textContent = '';
     if (pc) pc.textContent = '';
     return;
@@ -16157,6 +16168,7 @@ function loadStudio(known){
   });
   function draw(states, old){
     if (conn && !old){ conn.textContent = '\u25cf'; conn.style.color = 'var(--ok)'; }
+    states = hccHeard(states); if (!old || !gfanDraw.sw) gfanDraw(states);   // the fan has its own card with the minutes; a second plain switch here would run it without an end
 
     // ---- bench power: switches/lights in the garage, minus the things that are NOT lamps.
     // The door relay would be PULSED by a toggle (it moves the door) and the motion-detection
@@ -16164,7 +16176,7 @@ function loadStudio(known){
     var pow = states.filter(function(s){
       var id = s.entity_id;
       if (id.indexOf('switch.') !== 0 && id.indexOf('light.') !== 0) return false;
-      if (!studioIsBench(s)) return false;
+      if (!studioIsBench(s) || id === GFAN) return false;
       if (/door_opener|_opener$|motion_detection|_repeater$/.test(id)) return false;
       return true;
     });
@@ -16213,7 +16225,7 @@ function loadStudio(known){
 
     // 2026-12-11: count only entities with a real state. 'unavailable'/'unknown' are NOT reporting;
     // counting them painted a green "15 reporting" over 3 UNAVAILABLE rows (fake-green).
-    var all = pow.concat(door);
+    var all = pow.concat(door, states.filter(function(s){ return s.entity_id === GFAN; }));
     var dead = all.filter(function(s){ return s.state === 'unavailable' || s.state === 'unknown'; });
     var n = all.length - dead.length;
     if (old) set('wx-load', '&#128260; Asking the garage&hellip; This is from ' + hccWhen(window._grdReadAt) + '.');
@@ -16246,7 +16258,7 @@ function loadGarage(preFetchedStates){
   var banner = document.getElementById('garageBanner');
   var controls = document.getElementById('garageControls');
   var conn = document.getElementById('garageConn');
-  if (!getHaToken()){ if (card) card.style.display = 'none'; return; }
+  if (!getHaToken()){ if (card) card.style.display = 'none'; gfanShow(false); return; }
   function render(states){
     states = hccHeard(states); gfanDraw(states);
     var picked = garagePick(states), cover = picked.cover, sw = picked.sw, sensor = picked.sensor;
@@ -16361,7 +16373,7 @@ function loadGarage(preFetchedStates){
   })
   .catch(function(){
     if (banner){ banner.style.display = ''; banner.className = 'wx-banner wx-no'; banner.innerHTML = '&#128663; Beehive is not answering'; }
-    hccCardStale('garage', true);
+    hccCardStale('garage', true); gfanDraw([]);
   });
 }
 function garageToggle(action){
@@ -16388,19 +16400,31 @@ function gfanSay(sw, tm, now){   // [big words, small words, which button is lit
   var d = String((tm.attributes || {}).duration || '').split(':');
   return [Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2), 'left, off at ' + new Date(end).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }), d[0] * 60 + +d[1], true];
 }
+// Every [data-gfan] card has the same buttons: GUARDIAN, the top of the phone page, STUDIO. A plug that is missing from the
+// answer is "Not answering", never a card that is gone (Jeff 2026-12-26: "The garage fan/ionizer timer is not showing up").
+function gfanEach(f){ [].forEach.call(document.querySelectorAll('[data-gfan]'), f); }
+function gfanShow(on){ gfanEach(function(c){ c.style.display = on ? '' : 'none'; }); var go = fpEl('gfanGo'); if (go) go.style.display = on ? '' : 'none'; }
 function gfanDraw(states){
-  var by = function(id){ return states.filter(function(s){ return s.entity_id === id; })[0]; }, sw = by(GFAN), card = fpEl('gfanCard'); if (!card) return;
-  card.style.display = fpEl('gfanGo').style.display = sw ? '' : 'none'; if (!sw) return; gfanDraw.sw = sw; gfanDraw.tm = by(GFAN_T); hccLiveBadge(fpEl('gfanConn'), [sw]); gfanTick();
+  var by = function(id){ return states.filter(function(s){ return s.entity_id === id; })[0]; };
+  gfanDraw.sw = by(GFAN) || { entity_id: GFAN, state: 'unavailable', attributes: {} }; gfanDraw.tm = by(GFAN_T);
+  gfanEach(function(c){ var x = c.querySelector('.gfan-in'); if (!x.firstChild) x.innerHTML = '<div class="gfan-now"><b></b><span></span></div><div class="gfan-b">'
+    + [[10, 10, 'min'], [15, 15, 'min'], [30, 30, 'min'], [0, 'On', 'no end']].map(function(m){ return '<button type="button" onclick="gfanRun(' + m[0] + ')">' + m[1] + '<small>' + m[2] + '</small></button>'; }).join('')
+    + '</div><button type="button" class="btn-full btn-gray gfan-off" onclick="gfanRun(-1)">Turn off now</button>'; hccLiveBadge(c.querySelector('.irr-conn'), [gfanDraw.sw]); });
+  gfanShow(true); gfanTick();
 }
 function gfanTick(){
-  clearTimeout(gfanTick.t); var sw = gfanDraw.sw, tm = gfanDraw.tm, q = gfanSay(sw, tm, Date.now()), b = fpEl('gfanBtns').children, lost = hccNoData(sw);
-  fpEl('gfanState').textContent = q[0]; fpEl('gfanSub').textContent = q[1]; fpEl('gfanLine').textContent = q[2] ? 'On, ' + q[0] + ' left' : q[0]; fpEl('gfanOff').style.display = q[3] ? '' : 'none';
-  [10, 15, 30, 0].forEach(function(m, i){ b[i].className = q[2] === m ? 'on' : ''; b[i].setAttribute('aria-pressed', q[2] === m); b[i].disabled = lost || !!gfanRun.busy || (m > 0 && hccNoData(tm)); });
-  if (q[3] && tm && tm.state === 'active' && !document.hidden) { if (q[1] === 'turning off now') { if (gfanTick.end !== tm.attributes.finishes_at) { gfanTick.end = tm.attributes.finishes_at; gfanTick.t = setTimeout(loadGarage, 4000); } } else gfanTick.t = setTimeout(gfanTick, 1000); }
+  clearTimeout(gfanTick.t); var sw = gfanDraw.sw, tm = gfanDraw.tm, q = gfanSay(sw, tm, Date.now()), lost = hccNoData(sw), busy = gfanRun.busy;
+  if (busy) q = [busy, '', null, q[3]];
+  fpEl('gfanLine').textContent = q[2] ? 'On, ' + q[0] + ' left' : q[0];
+  gfanEach(function(c){
+    var b = c.querySelector('.gfan-b').children, off = c.querySelector('.gfan-off'), now = c.querySelector('.gfan-now').children;
+    now[0].textContent = q[0]; now[1].textContent = q[1]; off.style.display = q[3] ? '' : 'none'; off.disabled = !!busy;
+    [10, 15, 30, 0].forEach(function(m, i){ b[i].className = q[2] === m ? 'on' : ''; b[i].setAttribute('aria-pressed', q[2] === m); b[i].disabled = lost || !!busy || (m > 0 && hccNoData(tm)); });
+  });
+  if (!busy && q[3] && tm && tm.state === 'active' && !document.hidden) { if (q[1] === 'turning off now') { if (gfanTick.end !== tm.attributes.finishes_at) { gfanTick.end = tm.attributes.finishes_at; gfanTick.t = setTimeout(loadGarage, 4000); } } else gfanTick.t = setTimeout(gfanTick, 1000); }
 }
 function gfanRun(min){
-  if (gfanRun.busy || !gfanDraw.sw) return; gfanRun.busy = true; gfanTick(); clearTimeout(gfanTick.t);
-  fpEl('gfanState').textContent = min < 0 ? 'Turning off\u2026' : 'Turning on\u2026'; fpEl('gfanSub').textContent = '';
+  if (gfanRun.busy || !gfanDraw.sw) return; gfanRun.busy = min < 0 ? 'Turning off\u2026' : 'Turning on\u2026'; gfanTick();
   var send = function(path, d){ return haSend('/api/services/' + path, d, 'Garage fan'); }, plug = function(on){ return send('switch/turn_' + (on ? 'on' : 'off'), { entity_id: GFAN }); };
   // The timer first: a plug that is on always has its end already set.
   var go = min < 0 ? plug(false) : (min ? send('timer/start', { entity_id: GFAN_T, duration: '00:' + min + ':00' }) : send('timer/cancel', { entity_id: GFAN_T })).then(function(ok){ return ok && plug(true); });
