@@ -4,7 +4,7 @@
 // 301 GUARDIAN was about eleven phone screens long, and PARTS and HISTORY were nine. Tested as a person uses it,
 // with real taps, on a phone, an iPad and the TV:
 //   the nine cells on the house photo   each one brings its card, title in view: on a phone in the sheet, else down the page
-//   the row of jump buttons             iPad and TV: the same; a button is there only while its card is
+//   the row of jump buttons             iPad and TV: the same (on an iPad Lights, Vacuum and Clock come in the sheet); a button is there only while its card is
 //   slow answers                        cards further up that open late do not push the card away
 //   (the phone's rows, its tabs and its sheet have their own test: front-door-test.js)
 //   Top                                 comes after two screens, goes to the top, is not on the map or the inventory
@@ -146,12 +146,12 @@ const tap = async (pg, el) => { if (!el) return false; await el.click(); await s
         check(`${at}: every button is in view`, row.lines === 1 && !row.slides && row.right <= width, row);
         for (const [label, id] of Object.entries(JUMPS)) {
           await toTop(pg);
-          const did = await tap(pg, await pg.$(`#jumpRow button:text-is("${label}")`)), l = await landed(pg, id);
+          const did = await tap(pg, await pg.$(`#jumpRow button:text-is("${label}")`)), l = await (width < 1200 && ['lightsCard', 'vacuumCard', 'clockCard'].includes(id) ? inSheet : landed)(pg, id);
           check(`${at}: ${label} lands on ${id}`, did && l.ok, did ? l : 'no such button');
           if (SHOTS && did && label === 'Thermostat') await pg.screenshot({ path: path.join(SHOTS, `long-${name}-after-thermostat-tap.png`) });
         }
 
-        await toTop(pg); await tap(pg, await pg.$('#jumpRow button:text-is("Lights")'));
+        await toTop(pg); await tap(pg, await pg.$('#jumpRow button:text-is("Garage")'));
         await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(700);   // what a tap on the iPhone's clock does: no touch, no key, only a scroll
         check(`${at}: right after a jump, a tap on the iPhone's clock still goes to the top`, row.names.length > 0 && await pg.evaluate(() => scrollY) === 0, await pg.evaluate(() => scrollY));
       }
@@ -255,7 +255,7 @@ const tap = async (pg, el) => { if (!el) return false; await el.click(); await s
         await pg.waitForTimeout(1500);
         check(`${at}: slow answers leave the open card where it is`, did && first && await there());
         await ctx.close();
-      } else for (const label of ['Thermostat', 'Lights']) {
+      } else for (const label of ['Thermostat', width < 1200 ? 'Meters' : 'Lights']) {   // on an iPad Lights opens in the sheet, see below
         ({ ctx, pg, errs } = await open(browser, scr, { wait: 3500, anchor: false }));
         await pg.waitForTimeout(500);
         const place = () => pg.evaluate((id) => Math.round(document.getElementById(id).getBoundingClientRect().top + scrollY), JUMPS[label]);
@@ -269,6 +269,16 @@ const tap = async (pg, el) => { if (!el) return false; await el.click(); await s
         await pg.mouse.move(width / 2, height / 2); await pg.mouse.wheel(0, -400); await pg.waitForTimeout(700);
         const y2 = await pg.evaluate(() => scrollY);
         check(`${at}: after ${label} the page still scrolls freely`, did && y2 < y - 200, [y, y2]);
+        await ctx.close();
+      }
+      if (!phone && width < 1200) {
+        ({ ctx, pg, errs } = await open(browser, scr, { wait: 3500, anchor: false }));
+        await pg.waitForTimeout(500);
+        const did = await tap(pg, await pg.$('#jumpRow button:text-is("Lights")'));
+        await pg.waitForFunction(() => document.getElementById('smokeCard').offsetParent && document.getElementById('doorsCard').offsetParent, null, { timeout: 20000 });
+        await pg.waitForTimeout(1500);
+        const l = await inSheet(pg, 'lightsCard');
+        check(`${at}: slow answers leave Lights open in the sheet`, did && l.ok, { did, l });   // one look only: inSheet closes the sheet
         await ctx.close();
       }
     }

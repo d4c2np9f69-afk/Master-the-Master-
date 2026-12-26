@@ -753,7 +753,7 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
 .fd-num{display:block;font-size:12px;font-weight:600;line-height:1.2;color:rgba(247,241,231,.72);text-shadow:0 1px 6px rgba(0,0,0,.75)}
 .sec-hero-guardian .hs-dim + .fd-num{opacity:.5}
 .fd-num:empty,.fd-sub:empty,.fd-needs:empty{display:none}
-.fd-rows{display:none}
+.fd-rows,.fd-row-all{display:none}
 /* The small line under each word keeps its room before the numbers arrive, so the buttons under the tiles stay where they are. */
 @media(min-width:768px){.fd-needs{max-width:560px}.grd-hero-cell:not(.grd-hero-wide) .fd-num:empty{display:block;min-height:1.2em}}
 .fd-needs{max-height:40vh;overflow-y:auto}
@@ -794,6 +794,8 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
   /* The long page becomes a short list: the cards are tucked away until a tile or a row opens one in the sheet. */
   #section-home .tuck,#jumpRow{display:none !important}
   #section-home .home-alert-strip{display:none}   /* the same words stand on the photo */
+}
+@media(max-width:1199px){   /* the rows: a phone has them all, an iPad only those of the cards it tucks away */
   .fd-rows{display:block;margin:0 0 16px;border:1px solid var(--border);border-radius:18px;background:var(--card);overflow:hidden}
   .fd-row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 14px;border:0;border-top:1px solid var(--border);background:none;color:var(--text);font:600 15px/1.25 var(--font);text-align:left;cursor:pointer}
   .fd-row[hidden]{display:none}
@@ -2307,6 +2309,16 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
   .tv-2col{display:flex;gap:16px;align-items:flex-start}
   .tv-2col.ipad-1{display:block}   /* the meters: their readings are printed on the photo and need its full width */
   .tv-col{flex:1 1 0;min-width:0}
+  /* Five cards that are seldom used are one row each, under the dispatch board, and open in the sheet as on a phone.
+     Nobody touches a row to find out that something is wrong: here it says all that the top line of its card says. */
+  #section-home .tuck-pad,.fd-row:not(.fd-pad),.fd-pad .fd-row-now{display:none !important}
+  .fd-col{display:flex;flex-direction:column}
+  .fd-col > *{flex:0 0 auto}
+  .fd-col > .fd-rows{order:1}
+  .fd-col > #doorsCard{order:2}
+  .fd-row-all{display:block;flex:1;min-width:0;text-align:right;font-size:13px;font-weight:500;color:var(--muted);overflow-wrap:break-word}
+  .fd-row-all.warn{color:var(--warn)}
+  .fd-row-all.bad{color:var(--bad)}
 }
 
 /* ── WIDE-SCREEN RESPONSIVE (tablet / web / TV / Fire TV) ─────────────── */
@@ -2795,21 +2807,22 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     <div id="billsSlot"></div>
     </div>
 
-    <!-- On a phone the cards below are tucked away and each has a row here (fdRows, in the script). The nine tiles on the photo open the rest. -->
+    <!-- .tv-2col / .tv-col: two columns at 1200px and up, invisible to phones (left column first, so the
+         stacked order is exactly what it was). 2026-12-22 -->
+    <div class="tv-2col"><div class="tv-col fd-col">
+    <!-- On a phone the cards below are tucked away and each has a row here (fdRows, in the script). The nine tiles on the photo open the rest.
+         An iPad tucks away five of them (.tuck-pad) and shows those five rows (.fd-pad) under the dispatch board. -->
     <nav class="fd-rows" id="fdRows" aria-label="More of the house">
-      <button type="button" class="fd-row" data-card="lightsCard" data-from="lightsBanner" onclick="homeJump('lightsCard')"><span class="fd-row-ico">&#128161;</span><span class="fd-row-name">Lights and plugs</span><span class="fd-row-now"></span></button>
+      <button type="button" class="fd-row fd-pad" data-card="lightsCard" data-from="lightsBanner" onclick="homeJump('lightsCard')"><span class="fd-row-ico">&#128161;</span><span class="fd-row-name">Lights and plugs</span><span class="fd-row-now"></span></button>
       <button type="button" class="fd-row" data-card="acCard" data-from="acState" onclick="homeJump('acCard')"><span class="fd-row-ico">&#10052;&#65039;</span><span class="fd-row-name">Air conditioner</span><span class="fd-row-now"></span></button>
       <button type="button" class="fd-row" data-card="luxCard" onclick="homeJump('luxCard')"><span class="fd-row-ico">&#127777;&#65039;</span><span class="fd-row-name">LUX thermostat</span><span class="fd-row-now"></span></button>
       <button type="button" class="fd-row" data-card="mailCard" data-from="mailHeadline" onclick="homeJump('mailCard')"><span class="fd-row-ico">&#128236;</span><span class="fd-row-name">Mail</span><span class="fd-row-now"></span></button>
-      <button type="button" class="fd-row" data-card="vacuumCard" data-from="vacBanner" onclick="homeJump('vacuumCard')"><span class="fd-row-ico">&#129302;</span><span class="fd-row-name">Vacuum</span><span class="fd-row-now"></span></button>
-      <button type="button" class="fd-row" data-card="clockCard" data-from="clockBanner" onclick="homeJump('clockCard')"><span class="fd-row-ico">&#128368;&#65039;</span><span class="fd-row-name">Grandfather clock</span><span class="fd-row-now"></span></button>
-      <button type="button" class="fd-row" data-card="inkCard" data-from="inkBlack,inkColor" data-say="Black ,color " onclick="homeJump('inkCard')"><span class="fd-row-ico">&#128424;&#65039;</span><span class="fd-row-name">Printer ink</span><span class="fd-row-now"></span></button>
-      <button type="button" class="fd-row" data-card="guardianCard" onclick="homeJump('guardianCard')"><span class="fd-row-ico">&#128737;&#65039;</span><span class="fd-row-name">Guardian</span><span class="fd-row-now">Night check, away mode</span></button>
+      <button type="button" class="fd-row fd-pad" data-card="vacuumCard" data-from="vacBanner" data-first="1" onclick="homeJump('vacuumCard')"><span class="fd-row-ico">&#129302;</span><span class="fd-row-name">Vacuum</span><span class="fd-row-now"></span></button>
+      <button type="button" class="fd-row fd-pad" data-card="clockCard" data-from="clockBanner" onclick="homeJump('clockCard')"><span class="fd-row-ico">&#128368;&#65039;</span><span class="fd-row-name">Grandfather clock</span><span class="fd-row-now"></span></button>
+      <button type="button" class="fd-row fd-pad" data-card="inkCard" data-from="inkBlack,inkColor" data-say="Black ,color " onclick="homeJump('inkCard')"><span class="fd-row-ico">&#128424;&#65039;</span><span class="fd-row-name">Printer ink</span><span class="fd-row-now"></span></button>
+      <button type="button" class="fd-row fd-pad" data-card="guardianCard" data-all="guardianBanner" onclick="homeJump('guardianCard')"><span class="fd-row-ico">&#128737;&#65039;</span><span class="fd-row-name">Guardian</span><span class="fd-row-now">Night check, away mode</span></button>
     </nav>
 
-    <!-- .tv-2col / .tv-col: two columns at 1200px and up, invisible to phones (left column first, so the
-         stacked order is exactly what it was). 2026-12-22 -->
-    <div class="tv-2col"><div class="tv-col">
     <!-- ── WHITE HOUSE DISPATCH — tap any row to call ── -->
     <section class="dispatch-card" aria-label="White House Dispatch — emergency and utility contacts">
       <img data-src="./images/white-house-dispatch.webp" alt="White House Dispatch contact directory" loading="lazy">
@@ -2836,7 +2849,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     </div>
 
     <!-- GUARDIAN STATUS CARD -->
-    <div class="card tuck" id="guardianCard">
+    <div class="card tuck tuck-pad" id="guardianCard">
       <div class="card-title">&#128737;&#65039; Home Guardian <span id="guardianConn" class="irr-conn"></span></div>
       <div id="guardianBanner" class="wx-banner wx-banner-lg wx-load">&#128737;&#65039; Checking the house&hellip;</div>
 
@@ -3218,7 +3231,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
 
     <!-- LIGHTS & PLUGS — controls HA light.* + switch.* (SYLVANIA WiFi plugs);
          irrigation switches are excluded so this never fires the sprinklers. -->
-    <div class="card tuck" id="lightsCard">
+    <div class="card tuck tuck-pad" id="lightsCard">
       <div class="card-title">&#128161; Lights &amp; Plugs <span id="lightsConn" class="irr-conn"></span></div>
       <div id="lightsBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
       <div id="lightsMaster" style="display:none">
@@ -3368,7 +3381,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     </div>
 
     <!-- ROBOT VACUUM — its own card; only shows when a vacuum.* entity exists -->
-    <div class="card tuck" id="vacuumCard" style="display:none">
+    <div class="card tuck tuck-pad" id="vacuumCard" style="display:none">
       <div class="card-title">&#129302; <span id="vacName">Robot Vacuum</span> <span id="vacConn" class="irr-conn"></span></div>
       <div id="vacBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
       <div class="grd-actions">
@@ -3382,7 +3395,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     </div>
 
     <!-- PRINTER INK — 2026-12-22 (IDEAS_FROM_WHAT_WE_OWN #2). HA has read it all along; only shows when HA reports it. -->
-    <div class="card tuck" id="inkCard" style="display:none">
+    <div class="card tuck tuck-pad" id="inkCard" style="display:none">
       <div class="card-title">&#128424;&#65039; Printer Ink</div>
       <ul class="spec-list">
         <li><span class="sk">Black</span><span class="sv" id="inkBlack">No data</span></li>
@@ -3397,7 +3410,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
          quiet 22:01-06:00); the Beast is the amplifier (HCC-Scripts\chime_listener.py plays
          event hcc_chime on the Bluetooth speaker ONLY, never the TV). Test buttons fire that
          same event, so they prove the whole chain, not just this button. -->
-    <div class="card tuck" id="clockCard" style="display:none">
+    <div class="card tuck tuck-pad" id="clockCard" style="display:none">
       <div class="card-title">&#128368;&#65039; Grandfather Clock <span id="clockConn" class="irr-conn"></span></div>
       <div id="clockBanner" class="wx-banner wx-load">&#128260; Loading&hellip;</div>
       <div class="grd-actions">
@@ -11086,12 +11099,13 @@ function homeJump(id) {
   // Not logged in there is nothing on the card: the number pad, and then the card that was tapped.
   if (!wx && !getHaToken()) { famThen(FAM_TITLE, 'Log in to see the house.', function(){
     houseThen(function(){ return window._grdStates && el && el.style.display !== 'none'; }, function(){ homeJump(id); }); }); return; }
-  if (!el || (phone ? el.style.display === 'none' : !wx && !el.offsetParent)) id = 'guardianCard';
-  if (phone) return sheetOpen(id);
+  var tucked = function(e){ return phone || e.classList.contains('tuck-pad') && window.matchMedia('(max-width:1199px)').matches; };   // an iPad tucks five cards away
+  if (!el || (tucked(el) ? el.style.display === 'none' : !wx && !el.offsetParent)) id = 'guardianCard';
+  if (tucked(document.getElementById(id))) return sheetOpen(id);
   if (wx) hccSection('weather', document.getElementById('snav-weather'));
   setTimeout(function(){ hccScroll(id); }, wx ? 120 : 0);
 }
-// On a phone the card comes to you instead: the real card moves into a sheet, and goes back to its place on closing.
+// On a phone, and for five cards on an iPad, the card comes to you instead: the real card moves into a sheet, and goes back to its place on closing.
 // It is the same card, not a copy, so its buttons work and its numbers keep changing while it is open.
 var _sheetSpot = null, _sheetFrom = null;
 function sheetOpen(id) {
@@ -11142,23 +11156,45 @@ document.addEventListener('keydown', function(e){ if (e.key === 'Escape') sheetC
   }
   box.addEventListener('touchend', end, { passive: true }); box.addEventListener('touchcancel', end, { passive: true });
 })();
-// The rows under the photo (phones), and the small numbers on the meter tiles. The words come from the card itself, so
+// On an iPad the rows leave room beside the smoke card, so the doors stand there; on the TV they keep their own place.
+(function doorsBeside(){
+  var card = document.getElementById('doorsCard'), left = document.querySelector('.fd-col'), mq = window.matchMedia('(min-width:768px) and (max-width:1199px)');
+  if (!card || !left) return;
+  var spot = document.createComment('doors'); card.parentNode.insertBefore(spot, card);
+  function put(){
+    if (card.closest('#sheetBody')) return;   // open in the sheet: it goes back by itself
+    if (mq.matches) left.appendChild(card); else spot.parentNode.insertBefore(card, spot.nextSibling);
+  }
+  put(); mq.addEventListener('change', put);
+})();
+// The rows under the photo (phones, and five of them on an iPad), and the small numbers on the meter tiles. The words come from the card itself, so
 // the row and the card cannot differ; a row shows only while its card does.
 function fdWords(id) {
   var e = document.getElementById(id), t = e ? e.textContent.trim() : '';
   if (/^(--|\u2014|No data)|Loading|not answering|unreachable|^\W*Connect /.test(t)) return '';
   return t.replace(/^[^\w$]+/, '').split(/ \u2014 | \u00b7 | \(/)[0].trim();
 }
+// An iPad row has room for the whole line, and for what the small word beside the card's name says when a thing is quiet.
+function fdLine(id) {
+  var e = document.getElementById(id);
+  return e ? [].map.call(e.childNodes, function(n){ return n.textContent; }).join(' ').replace(/\s+/g, ' ').replace(/^[^\w$]+/, '').trim() : '';
+}
 (function fdRows() {
   [].forEach.call(document.querySelectorAll('#fdRows [data-card]'), function(b){
     var card = document.getElementById(b.getAttribute('data-card')), out = b.querySelector('.fd-row-now'),
+        all = document.createElement('span'), ids = (b.getAttribute('data-all') || b.getAttribute('data-from') || '').split(',').filter(Boolean),
         from = (b.getAttribute('data-from') || '').split(',').filter(Boolean), say = (b.getAttribute('data-say') || '').split(',');
+    var paint = function(cls){ return /wx-no|s-bad|OFFLINE/.test(cls) ? ' bad' : /wx-caution|s-warn|not reporting/.test(cls) ? ' warn' : ''; };
+    b.appendChild(all);
     function sync(){
       b.hidden = card.style.display === 'none';
+      var conn = card.querySelector('.irr-conn'), word = conn ? conn.textContent : '', line = ids.map(function(id, i){ return (say[i] || '') + fdLine(id); }).join(', ').split(b.getAttribute('data-first') ? / \(|\. / : /$^/)[0], quiet = /\d+ not reporting/.exec(word);
+      all.textContent = line + (quiet && !/not reporting/.test(line) ? ', ' + quiet[0] : '');
+      all.className = 'fd-row-all' + paint(word + ids.map(function(id){ return (document.getElementById(id) || {}).className || ''; }).join(' '));
       if (!from.length) return;
       var cls = from.map(function(id){ return (document.getElementById(id) || {}).className || ''; }).join(' ');
       out.textContent = from.map(function(id, i){ var w = fdWords(id); return w && (say[i] || '') + w; }).filter(Boolean).join(', ');
-      out.className = 'fd-row-now' + (/wx-no|s-bad/.test(cls) ? ' bad' : /wx-caution|s-warn/.test(cls) ? ' warn' : '');
+      out.className = 'fd-row-now' + paint(cls);
     }
     sync(); new MutationObserver(sync).observe(card, { attributes: true, attributeFilter: ['style', 'class'], childList: true, characterData: true, subtree: true });
   });

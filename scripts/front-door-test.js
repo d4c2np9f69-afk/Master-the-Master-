@@ -11,7 +11,8 @@
 // The charts       climate, electric, water, gas and the station, from the stored statistics only; "today" is said only when the
 //                  meter has reported today, and touching one opens its history.
 // The rain         falls on the photo only while the weather station measures it.
-// iPad and TV      keep the page they had: all cards in place, the jump row, no sheet.
+// iPad             five seldom used cards are rows that open in the sheet; the page is shorter by them; the rest stays in place.
+// TV               keeps the page it had: all cards in place, the jump row, no sheet.
 //
 // The page comes from disk. The house is made up, every answer is written here, and nothing reaches the live site.
 // Usage: node scripts/front-door-test.js [--root <dir>] [--shots <dir>]
@@ -240,12 +241,24 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
     console.log('\niPad and TV');
     for (const size of [[820, 1180], [1536, 730]]) {
       const { ctx, pg, errs } = await open(browser, { open: 'Front', alerts: ['Wind Advisory'] }, size), at = size.join(' x ');
-      const g = await pg.evaluate(() => ({ hid: [...document.querySelectorAll('#section-home .tuck')].filter((e) => e.style.display !== 'none' && !e.getClientRects().length).map((e) => e.id), rows: !!document.getElementById('fdRows') && document.getElementById('fdRows').getClientRects().length, jump: document.getElementById('jumpRow').getClientRects().length, nav: getComputedStyle(document.querySelector('.sec-nav')).position }));
-      check(`${at}: every card is in the page, with the jump row and no phone rows`, g.hid.length === 0 && g.rows === 0 && g.jump === 1 && g.nav !== 'fixed', g);
+      const pad = size[0] < 1200, five = ['clockCard', 'guardianCard', 'inkCard', 'lightsCard', 'vacuumCard'];
+      const g = await pg.evaluate(() => ({ hid: [...document.querySelectorAll('#section-home .tuck')].filter((e) => e.style.display !== 'none' && !e.getClientRects().length).map((e) => e.id).sort(), rows: !!document.getElementById('fdRows') && document.getElementById('fdRows').getClientRects().length, jump: document.getElementById('jumpRow').getClientRects().length, nav: getComputedStyle(document.querySelector('.sec-nav')).position }));
+      check(pad ? `${at}: only the five are off the page, and they have rows` : `${at}: every card is in the page, with the jump row and no phone rows`, (pad ? g.hid.length > 1 && g.hid.every((i) => five.includes(i)) && g.rows === 1 : g.hid.length === 0 && g.rows === 0) && g.jump === 1 && g.nav !== 'fixed', g);
+      if (pad) {
+        // How much the rows save: the same page with the five cards put back and the rows gone, in the same browser.
+        const tall = await pg.evaluate(() => { const h = () => document.documentElement.scrollHeight, now = h(), s = document.createElement('style');
+          s.textContent = '#section-home .tuck-pad:not([style*="none"]){display:block !important}#section-home .fd-rows{display:none !important}'; document.head.appendChild(s); const was = h(); s.remove(); return { now, was }; });
+        console.log(`       page height ${tall.was} -> ${tall.now} px`); check(`${at}: the page is shorter than with the five cards on it`, tall.now < tall.was, tall);
+        const r = await pg.evaluate(() => [...document.querySelectorAll('#fdRows button')].filter((b) => b.getClientRects().length).map((b) => { const w = b.querySelector('.fd-row-all'), q = b.getBoundingClientRect(); return { card: b.dataset.card, words: w && w.innerText, h: q.height, cut: b.scrollWidth > b.clientWidth + 1 || !w || w.scrollWidth > w.clientWidth + 1 }; }));
+        check(`${at}: every row has its words in full and room for a finger`, r.length > 1 && r.every((x) => five.includes(x.card) && x.words && x.h >= 44 && !x.cut), r);
+        check(`${at}: the open door is said in the Guardian row without a touch`, r.some((x) => x.card === 'guardianCard' && /Front Door open/.test(x.words)), r);
+        const b = await box(pg, '#fdRows'), d = await box(pg, '.dispatch-card'); check(`${at}: the rows stand under the dispatch board, in its column`, !!b && b.top >= d.bottom && b.left >= d.left - 1 && b.right <= d.right + 1, [b, d]);
+        for (const x of r) { await pg.click(`#fdRows [data-card=${x.card}]`); await pg.waitForTimeout(400); check(`${at}: one touch opens ${x.card}`, (await opened(pg)) === x.card); await pg.evaluate(() => sheetClose()); }
+      }
       const w = await words(pg), nav = await box(pg, '.sec-nav'); check(`${at}: the same sentence, and the tabs in view under the photo`, w.say === 'One thing needs you.' && nav.bottom <= size[1], [w.say, nav]);
       await shot(pg, 'wide-' + size[0]);
       await pg.click('button:has(#grd-hvac)'); await pg.waitForTimeout(1500);
-      const y = await box(pg, '#tstatCard'); check(`${at}: a tap goes down the page to the card, no sheet`, (await opened(pg)) === '' && !!y && y.top >= 0 && y.top < size[1] / 2, y);
+      const y = await box(pg, '#tstatCard'); check(`${at}: a tap on Heat goes down the page to the card, no sheet`, (await opened(pg)) === '' && !!y && y.top >= 0 && y.top < size[1] / 2, y);
       check(`${at}: no page errors`, errs.length === 0, errs); await ctx.close();
     }
     console.log('\nthe charts under the photo');
