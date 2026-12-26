@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script>/* apply saved theme before paint to avoid flash; default = light */try{if(localStorage.getItem('hcc_theme')!=='dark'){document.documentElement.classList.add('light');}/* and no title picture for somebody who will not see it */if(localStorage.getItem('ha_token')||sessionStorage.getItem('hcc_splash')){document.documentElement.classList.add('no-splash');}}catch(e){}</script>
+<script>/* apply saved theme before paint to avoid flash; default = light */try{if(localStorage.getItem('hcc_theme')!=='dark'){document.documentElement.classList.add('light');}/* and no title picture for somebody who will not see it */if(localStorage.getItem('ha_token')||sessionStorage.getItem('hcc_splash')){document.documentElement.classList.add('no-splash');}}catch(e){}
+/* The house is asked at once, while the rest of this page (1.2 MB) is still on its way. haFetch() takes this answer. */
+try{(function(){var k=localStorage.getItem('ha_token'),b=localStorage.getItem('ha_base');if(!k)return;var c=new AbortController(),h={Authorization:'Bearer '+k};if(b)h['X-HA-Base']=b;setTimeout(function(){c.abort();},25000);
+var e=window.hccEarly={at:Date.now(),key:k,ask:fetch('/api/ha?path='+encodeURIComponent('/api/states'),{headers:h,signal:c.signal})};e.ask.catch(function(){});})();}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12960,13 +12963,15 @@ function haNoTokenResponse() {
 // haFetch() ~2,600 lines above this point, so _haShared was still undefined and the
 // whole script aborted on an uncaught TypeError. They now live at the TOP of the
 // script, next to the AbortSignal polyfill. Do not move them back down here.
-function haStatesInvalidate(){ delete _haShared['/api/states']; }
+function haStatesInvalidate(){ window.hccEarly = null; delete _haShared['/api/states']; }
 function haShared(key, ttl, makeRequest) {
   var now = Date.now(), entry = _haShared[key];
   if (!entry || now - entry.at > ttl) {
     entry = { at: now, p: null };
     var mine = entry;
-    entry.p = makeRequest().then(function (r) {
+    var asked = makeRequest();
+    if (asked.askedAt) entry.at = asked.askedAt;   // its age counts from the question
+    entry.p = asked.then(function (r) {
       return r.text().then(function (t) {
         if (!r.ok && _haShared[key] === mine) delete _haShared[key];   // never cache a failure
         return { status: r.status, statusText: r.statusText, text: t };
@@ -12977,10 +12982,21 @@ function haShared(key, ttl, makeRequest) {
     });
     _haShared[key] = entry;
   }
-  return entry.p.then(function (x) {
-    return new Response(x.text, { status: x.status, statusText: x.statusText,
-                                  headers: { 'Content-Type': 'application/json' } });
+  // One card at a time (2026-12-25). A dozen loaders wait for the same answer, and all of them used to draw in one go: a
+  // slow phone stood still for over a second, and the nine cells came on the screen only after the last of them.
+  var turn = entry.turn || Promise.resolve();
+  var mine = entry.p.then(function (x) {
+    return turn.then(function () {
+      return new Response(x.text, { status: x.status, statusText: x.statusText,
+                                    headers: { 'Content-Type': 'application/json' } });
+    });
   });
+  entry.turn = mine.then(haBreath, haBreath);
+  return mine;
+}
+// Lets the browser draw and hear a finger before the next job. No timer: a hidden page would wait a second for each.
+function haBreath() {
+  return new Promise(function (done) { var c = new MessageChannel(); c.port1.onmessage = function () { c.port1.close(); done(); }; c.port2.postMessage(0); });
 }
 function haFetch(path, opts) {
   opts = opts || {};
@@ -12988,13 +13004,21 @@ function haFetch(path, opts) {
   if (method !== 'GET' && method !== 'HEAD' && path !== '/api/template') haStatesInvalidate();
   if (method === 'GET' && getHaToken()) {
     if (path === '/api/states') {
-      return haShared(path, STATES_TTL_MS, function () { return haFetchRaw(path, { signal: AbortSignal.timeout(25000) }); });
+      return haShared(path, STATES_TTL_MS, function () { return haEarly() || haFetchRaw(path, { signal: AbortSignal.timeout(25000) }); });
     }
     if (CACHE_UTILITY_READS && path.indexOf('/api/history/period/') === 0) {
       return haShared(path, HISTORY_TTL_MS, function () { return haFetchRaw(path, { signal: AbortSignal.timeout(20000) }); });
     }
   }
   return haFetchRaw(path, opts);
+}
+// The question the top of the page has already asked, once, and only while it is as fresh as a shared answer may be.
+function haEarly() {
+  var e = window.hccEarly, key = getHaToken(); window.hccEarly = null;
+  if (!e || e.key !== key || !(Date.now() - e.at >= 0 && Date.now() - e.at < STATES_TTL_MS)) return null;
+  var p = e.ask.then(function (r) { if (r.status === 401) houseRefused(key); return r; });
+  p.askedAt = e.at;
+  return p;
 }
 function haFetchRaw(path, opts) {
   opts = opts || {};
@@ -13772,6 +13796,7 @@ function grdSet(id, txt, cls){
 // They are kept on this device only and go away with the login.
 var GRD_LAST = ['electric', 'hvac', 'garage', 'doors', 'devices'];
 function grdLastKeep(){
+  if (!getHaToken()) return;   // an answer that comes in just after logging out is not kept
   var c = {}; GRD_LAST.forEach(function(k){ var e = document.getElementById('grd-' + k); if (e && !/hs-dim/.test(e.className)) c[k] = e.textContent; });
   try { localStorage.setItem('hcc_last', JSON.stringify({ at: Date.now(), c: c })); } catch(e) {}   // full storage: no last readings, and no message about it
 }
@@ -15440,12 +15465,14 @@ function hccQuietThings(states){
       (/\.hcc_studio_/.test(id) && acer && acer.state === 'off') || // the studio computer is off
       (/^sensor\.hcc_mower_/.test(id) && !!MOWER_OUT_OF_SERVICE);   // the mower is out of service
   }
-  var things = {}, blank = [], list = {};
+  // only readings with the same first word can be kin. Asking all of them each time cost a slow phone a quarter of a second
+  var things = {}, blank = [], list = {}, by = Object.create(null);
+  all.forEach(function(s){ var w = tail(s).split('_')[0]; (by[w] = by[w] || []).push(s); });
   all.forEach(function(s){
     if (!dead(s) || known(s)) return;
     var p = tail(s).split('_'), root = '', n = 0, kin = [];
     for (var i = 1; i <= p.length && !root; i++){
-      var pre = p.slice(0, i).join('_'); kin = all.filter(function(x){ var t = tail(x); return t === pre || t.indexOf(pre + '_') === 0; });
+      var pre = p.slice(0, i).join('_'); kin = by[p[0]].filter(function(x){ var t = tail(x); return t === pre || t.indexOf(pre + '_') === 0; });
       if (kin.every(dead)){ root = pre; n = kin.length; }
     }
     if (!root){ root = tail(s); n = 1; kin = [s]; }   // others of its family still answer: then it is this one alone, under its own name

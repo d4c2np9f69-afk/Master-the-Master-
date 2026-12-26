@@ -127,12 +127,14 @@ function hccQuietThings(states){
       (/\.hcc_studio_/.test(id) && acer && acer.state === 'off') || // the studio computer is off
       (/^sensor\.hcc_mower_/.test(id) && !!MOWER_OUT_OF_SERVICE);   // the mower is out of service
   }
-  var things = {}, blank = [], list = {};
+  // only readings with the same first word can be kin. Asking all of them each time cost a slow phone a quarter of a second
+  var things = {}, blank = [], list = {}, by = Object.create(null);
+  all.forEach(function(s){ var w = tail(s).split('_')[0]; (by[w] = by[w] || []).push(s); });
   all.forEach(function(s){
     if (!dead(s) || known(s)) return;
     var p = tail(s).split('_'), root = '', n = 0, kin = [];
     for (var i = 1; i <= p.length && !root; i++){
-      var pre = p.slice(0, i).join('_'); kin = all.filter(function(x){ var t = tail(x); return t === pre || t.indexOf(pre + '_') === 0; });
+      var pre = p.slice(0, i).join('_'); kin = by[p[0]].filter(function(x){ var t = tail(x); return t === pre || t.indexOf(pre + '_') === 0; });
       if (kin.every(dead)){ root = pre; n = kin.length; }
     }
     if (!root){ root = tail(s); n = 1; kin = [s]; }   // others of its family still answer: then it is this one alone, under its own name

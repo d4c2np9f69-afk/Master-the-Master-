@@ -135,6 +135,7 @@ const none = (c, ks) => ks.every((k) => c[k][0] === '\u2014' && !c[k][2]);
       const before = await pg.evaluate(() => localStorage.getItem('hcc_last')); pg.on('dialog', (d) => d.accept());
       await pg.evaluate(() => acctClear('ha'));
       check('logging out removes them', !!before && await pg.evaluate(() => localStorage.getItem('hcc_last')) === null, before);
+      check('an answer that comes in after logging out does not bring them back', await pg.evaluate(() => { grdLastKeep(); return localStorage.getItem('hcc_last'); }) === null, 'kept again');
       await ctx.close();
     }
   } finally { await browser.close(); }

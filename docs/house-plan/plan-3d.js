@@ -561,7 +561,7 @@
   }
   // The words for the light that is on its way; between two of them, the weather.
   let told = '';
-  function tell(p) { const w = p ? p.name + (p.at ? since(p.at) : ' just checked in') : pick || look || (replay && replay.done) ? '' : skyWords(); beatBox.classList.toggle('sky', !p); if (w === told) return; told = w; if (w) { beatBox.textContent = w; beatBox.style.bottom = foot() + 8 + 'px'; } beatBox.classList.toggle('on', !!w); }
+  function tell(p) { const w = p ? p.name + (p.at ? since(p.at) : ' just checked in') : pick || look || round || (replay && replay.done) ? '' : skyWords(); beatBox.classList.toggle('sky', !p); if (w === told) return; told = w; if (w) { beatBox.textContent = w; beatBox.style.bottom = foot() + (wide() || replay ? 8 : 58) + 'px';   /* a phone: above the three buttons */ } beatBox.classList.toggle('on', !!w); }
 
   /* ---------- 5. Light: how far each lamp reaches, worked out once per lamp on the floor plan ----------
      A lamp lights what it can see. Walls stop it, doorways and the half wall let it through, so the kitchen lamps
@@ -676,12 +676,12 @@
   // Fill the free part of the screen (what the words and the list leave) with the house, or with one room.
   function fit(v, id) {
     const r = id && room(id), pts = [], ext2 = (a) => [Math.min(...a), Math.max(...a)], span = (m) => { const q = pts.map((p) => spot(m, p[0], p[1], p[2])); return ext2(q.map((a) => a[0])).concat(ext2(q.map((a) => a[1]))); };
-    (r && near ? [[near[0] - 6, near[1] - 6], [near[0] + 6, near[1] + 6]] : r ? polyOf(r) : id === 'out' ? [[-4, -8], [62, -8], [62, 45], [-4, 45]] : P.outline.concat([[54, 38.5], [22.5, 38.5]])).forEach((p) => { pts.push([p[0], 0, p[1]], [p[0], TOP, p[1]]); });
+    (near && (r || round) ? [[near[0] - 6, near[1] - 6], [near[0] + 6, near[1] + 6]] : r ? polyOf(r) : id === 'out' ? [[-4, -8], [62, -8], [62, 45], [-4, 45]] : P.outline.concat([[54, 38.5], [22.5, 38.5]])).forEach((p) => { pts.push([p[0], 0, p[1]], [p[0], TOP, p[1]]); });
     const xs = ext2(pts.map((p) => p[0])), zs = ext2(pts.map((p) => p[2])); v.x = (xs[0] + xs[1]) / 2; v.z = (zs[0] + zs[1]) / 2; v.ox = v.oy = 0;
     const free = { l: 14, r: 14, t: Math.min(H * .35, head.offsetHeight + 22) + (replay && !wide() ? 54 : 0), b: foot() + 34 }; if (W >= 1200) { free.t = 64; free.b = foot() + 12; if (!pick) free.l = Math.min(W * .24, 380); } if (!list.hidden) { if (wide()) free.r = list.offsetWidth + 24; else free.b = list.offsetHeight + 10; }
     const fw = Math.max(80, W - free.l - free.r) / W * 2, fh = Math.max(80, H - free.t - free.b) / H * 2; let lo = 8, hi = 400;
     for (let i = 0; i < 22; i++) { v.dist = (lo + hi) / 2; const b = span(matrix(v)); if (b[1] - b[0] > fw || b[3] - b[2] > fh) lo = v.dist; else hi = v.dist; }
-    v.dist = Math.max(r ? (near ? 26 : 40) : 0, hi * (r ? 1.25 : 1)) / zoom; const b = span(matrix(v)); v.ox = (free.l - free.r) / W - (b[0] + b[1]) / 2; v.oy = (free.b - free.t) / H - (b[2] + b[3]) / 2; return v;
+    v.dist = Math.max(r ? (near ? 26 : 40) : near && round ? 48 : 0, hi * (r ? 1.25 : 1)) / zoom; const b = span(matrix(v)); v.ox = (free.l - free.r) / W - (b[0] + b[1]) / 2; v.oy = (free.b - free.t) / H - (b[2] + b[3]) / 2; return v;
   }
   const still = () => window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, wide = () => W >= 700;
   function draw() {
@@ -715,8 +715,8 @@
   const awake = () => !resting || (replay && replay.on !== false) || (strong && !slowed && performance.now() - resting < 540000);
   const alive = () => showing() && W && view && !lost && !document.hidden && !still() && awake();
   let shownAt = 0; const speak = () => { shownAt = performance.now(); tagBox.classList.remove('quiet'); clearTimeout(speak.t); speak.t = setTimeout(() => { if (!pick && !look) tagBox.classList.add('quiet'); }, 7000); };
-  const drifts = () => !inside && !crawl && !pick && !ptr.size && performance.now() - touched > 5000;
-  const busy = () => replay || drifts() || (crawl && !pick && !look && performance.now() - rest > 12000) || dimFrom || weather().rain || weather().snow || ((blows(weather()) || weather().own || (weather().cloud > .12 && weather().from != null)) && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || (!crawl && !look && vac() === 'ride') || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
+  const drifts = () => !round && !inside && !crawl && !pick && !ptr.size && performance.now() - touched > 5000;
+  const busy = () => replay || drifts() || (crawl && !inside && !pick && !look && performance.now() - rest > 12000) || dimFrom || weather().rain || weather().snow || ((blows(weather()) || weather().own || (weather().cloud > .12 && weather().from != null)) && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || (!crawl && !look && vac() === 'ride') || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
   function beat() {
     if (gust || !alive()) return;
     gust = setTimeout(() => { requestAnimationFrame((ms) => { gust = 0; if (!alive()) { skyMoves(); return; } const dt = Math.min(100, ms - lastBeat); lastBeat = ms;
@@ -729,10 +729,11 @@
   new MutationObserver(() => { const r = body.classList.contains('still'); if (r === !!resting) return; resting = r ? performance.now() : 0; skyMoves(); if (alive()) beat(); else if (r && view && showing() && !lost) { pulses = []; paint(); } }).observe(body, { attributes: true, attributeFilter: ['class'] });
   const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(draw); } };
   function doors2(ms) { const want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim, len = still() ? 0 : ms; delete want.pantry; gliding = false; (function step() { if (me !== anim || !inside) return; const t = len ? Math.min(1, (performance.now() - t0) / len) : 1; Object.keys(want).forEach((q) => { swing[q] = was[q] + (want[q] - was[q]) * t; }); draw(); if (t < 1) requestAnimationFrame(step); })(); }
+  let round = null;   // "What is on now" (section 10)
   let aim = null, near = null;   // a room plan-out.js looks at without opening its list, and the spot in it to come close to
   let flown = 0, moved = 0, rise = null;   // the first time it opens, the view flies in from above; after the tour it rises from the last room (rise = where)
   function go(ms) {   // move the viewpoint and the doors to where they belong
-    head.classList.toggle('over', !!(pick || near) || inside);
+    head.classList.toggle('over', !!(pick || near || round) || inside);
     if (!showing() || !W) return;
     if (inside) return doors2(ms);
     if (yaw == null) { yaw = Math.PI + (W < H * .8 ? 1.34 : W >= 1200 ? .3 : .5); if (W < H * .8) pitch = .98; else if (W >= 1200) pitch = .8; }
@@ -780,6 +781,7 @@
     app: () => { try { return window.parent !== window && window.parent.haSend ? window.parent : null; } catch (_) { return null; } },
     project: (a) => { const w = mat[3] * a[0] + mat[7] * a[1] + mat[11] * a[2] + mat[15]; return w > .3 ? spot(mat, a[0], a[1], a[2]) : null; },
     on: (on, from) => { rise = !on && from || null; if (on) { if (look) showOnly(''); pick = null; if (off) { yaw += off; off = phase = 0; } pulses = []; tell(null); enter(true); } else enter(false); anim++; gliding = false; Object.assign(swing, target()); body.classList.toggle('h3-walking', on); touched = performance.now(); view = null; drawn = ''; update(); if (!on) speak(); } });
+  const nowBtn = make('button', 'h3-play h3-nw', stage); nowBtn.type = 'button'; nowBtn.hidden = true;
   const decorBtn = make('button', 'h3-deco', stage), decorBox = make('section', 'h3-dbox', stage); decorBtn.type = 'button'; decorBox.hidden = true; decorBox.setAttribute('aria-label', 'Decoration');
   const decorSay = () => { decorBtn.textContent = decor.tree || decor.fire ? 'Decoration on, for show' : 'Decorate'; decorBtn.setAttribute('aria-expanded', String(!decorBox.hidden)); };
   make('p', '', decorBox, 'For show only. These are not readings, and nothing in the house is switched.');
@@ -789,7 +791,7 @@
   head.setAttribute('role', 'status'); strip.setAttribute('aria-label', 'Rooms'); list.hidden = true; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Model of the house. The rooms are listed below it.');
   lookBox.setAttribute('role', 'group'); lookBox.setAttribute('aria-label', 'What to show');
   const lookBtn = LOOKS.map((l) => { const b = make('button', '', lookBox, l[1]); b.type = 'button'; b.dataset.look = l[0]; b.onclick = () => showOnly(l[0]); return b; }), foot = () => replay ? dayBar.offsetHeight + 8 : strip.offsetHeight + lookBox.offsetHeight;
-  function showOnly(l) { look = LOOKS.some((q) => q[0] === l) ? l : ''; lookBtn.forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === look ? 'true' : 'false')); drawn = ''; if (W) update(); }
+  function showOnly(l) { endRound(true); look = LOOKS.some((q) => q[0] === l) ? l : ''; lookBtn.forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === look ? 'true' : 'false')); drawn = ''; if (W) update(); }
   const BAD = { warn: 1, down: 1, alarm: 1 };
   const short = (d) => d.name.replace(/\s*[·(+].*$/, '').replace(/ (leak sensor|contact)$/i, '');
   const full = (d) => d.name.replace(/\s*[·(+].*$/, '');   // where the room alone could be read as the trouble: "Kitchen sink leak sensor, battery low"
@@ -813,7 +815,7 @@
   const toApp = (id) => { let a = null; try { a = window.parent !== window && window.parent.homeJump ? window.parent : null; } catch (_) {} if (!a) return; a.hccSection('home', a.document.getElementById('snav-home')); a.setTimeout(() => (id === 'devices' ? a.guardianDetails() : a.homeJump(id || 'guardianCard')), 250); };
   let unfolded = false;
   function sayHead() {
-    if (replay) return dayHead(); if (inside) return WK.sayHead(head);
+    if (replay) return dayHead(); if (inside) return WK.sayHead(head); if (round) return roundHead();
     const L = live(), have = !!S(), down = L.err && L.err(), i = temp('sensor.my_weather_station_inside_temperature'), o = temp('sensor.my_weather_station_temperature'); head.textContent = '';
     make('p', 'h3-now', head, have ? [i && i + ' inside', o && o + ' outside'].filter(Boolean).join(', ') || 'The house' : down ? 'The house is not answering.' : 'Asking the house…');
     const sub = make('p', 'h3-need', head); head.classList.toggle('all', unfolded);
@@ -846,7 +848,7 @@
   const area = (id) => { const r = room(id); return r.rect ? r.rect[2] * r.rect[3] : 200; };
   function tags() {   // the names stand on their rooms; where two would touch, the more important one stays
     if (inside) return WK.tags();
-    const btns = [walkBtn, decorBtn, playBtn, weekBtn].filter((o) => !o.hidden && o.offsetWidth).map((o) => [o.offsetLeft - 6, o.offsetTop - 4, o.offsetLeft + o.offsetWidth, o.offsetTop + o.offsetHeight + 4]);
+    const btns = [walkBtn, decorBtn, playBtn, weekBtn, nowBtn].filter((o) => !o.hidden && o.offsetWidth).map((o) => [o.offsetLeft - 6, o.offsetTop - 4, o.offsetLeft + o.offsetWidth, o.offsetTop + o.offsetHeight + 4]);
     const taken = [], first = head.offsetHeight + 14, last = H - (!list.hidden && !wide() ? list.offsetHeight : foot()) - 8, right = W - (!list.hidden && wide() ? list.offsetWidth + 14 : 0);
     Object.keys(tagOf).sort((a, b) => (b === pick) - (a === pick) || tagOf[b].rank - tagOf[a].rank || area(b) - area(a)).forEach((id) => {
       const t = tagOf[id], r = room(id), l = r.label || [r.rect[0] + r.rect[2] / 2, r.rect[1] + r.rect[3] / 2], p = spot(mat, l[0], 1.2, l[1]), x = (p[0] + 1) / 2 * W, y = (1 - p[1]) / 2 * H;
@@ -891,7 +893,7 @@
     b.type = 'button'; b.dataset.lamp = d.n; b.disabled = !!(q && q.want != null); b.setAttribute('aria-label', b.textContent + ', ' + short(d)); b.onclick = () => flip(app, d.n, id);
     if (q && q.no != null) make('p', 'h3-no', wrap, 'The house did not confirm it. Look before you press again.').setAttribute('role', 'alert');
   }
-  function openRoom(id) { if (inside) { if (id && WK.go) WK.go(id); return; } pick = id && NAMES[id] ? id : null; zoom = 1; names(); sayList(); const c = chips[pick]; if (c) strip.scrollLeft = c.offsetLeft - strip.clientWidth / 2 + c.offsetWidth / 2; go(550); }
+  function openRoom(id) { endRound(true); if (inside) { if (id && WK.go) WK.go(id); return; } pick = id && NAMES[id] ? id : null; zoom = 1; names(); sayList(); const c = chips[pick]; if (c) strip.scrollLeft = c.offsetLeft - strip.clientWidth / 2 + c.offsetWidth / 2; go(550); }
 
   /* ---------- 8. Hands: turn, tilt, zoom, tap ---------- */
   const ptr = new Map(); let start = null, apart = 0;
@@ -921,7 +923,7 @@
   // New readings came in. Draw only if the drawing would look different.
   function update() {
     if (!showing() || (!W && !measure())) return;
-    { const L = live(); playBtn.hidden = inside || !!replay || !!pick || !L.ask || !L.active || !L.active() || !S(); weekBtn.hidden = playBtn.hidden; weekBtn.style.bottom = playBtn.style.bottom = foot() + 4 + 'px'; playBtn.style.right = weekBtn.offsetWidth + 22 + 'px'; walkBtn.hidden = inside || !!replay || !!pick; decorBtn.hidden = inside || !!replay || !!pick || !!look; if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
+    { const L = live(); if (round) { if (inside || replay || !S()) endRound(true); else if (!onNow()) nextStop(); } playBtn.hidden = inside || !!replay || !!pick || !!round || !L.ask || !L.active || !L.active() || !S(); weekBtn.hidden = playBtn.hidden; weekBtn.style.bottom = playBtn.style.bottom = foot() + 4 + 'px'; playBtn.style.right = weekBtn.offsetWidth + 22 + 'px'; nowBtn.style.bottom = foot() + 4 + 'px'; nowBtn.style.right = (round ? 14 : weekBtn.offsetWidth + playBtn.offsetWidth + 30) + 'px'; walkBtn.hidden = inside || !!replay || !!pick || !!round; decorBtn.hidden = inside || !!replay || !!pick || !!look || !!round; nowBtn.hidden = playBtn.hidden && !round; nowSay(); if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
     listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e) => (st(e) || {}).state), Object.keys(PCS).map(answers), vac(), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), Math.round(weather().cloud * 10), weather().rain > 0, weather().snow > 0, look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
     if (now !== drawn || !view) { drawn = now; go(700); }
   }
@@ -949,10 +951,11 @@
   }
   let dayNo = 0;
   function openDay(back, week) {
+    endRound(true);
     const no = ++dayNo, home = (window.hccLive.states() || {})['zone.home'], a = midnight(back), z = Math.min(midnight(back - 1) - 1, Date.now()); if (!home) return;
     if (inside) WK.leave(); if (pick) openRoom(null); if (look) showOnly(''); pulses = []; anim++; gliding = false; flown = flown || 1; clearTimeout(speak.t); tagBox.classList.add('quiet');
     const R = {}, L = { states: () => R, active: () => true, get: () => null, ask: window.hccLive.ask, air: () => window.hccLive.air.call({ states: () => R }) };
-    replay = { back, week2: week, a, z, t: a, L, R, home, lanes: {}, gaps: [], ev: [], air: [], on: false, words: 'Reading the day…', last: '' }; body.classList.add('h3-replay'); weekBtn.hidden = playBtn.hidden = true; dayBar.hidden = false; bar(); seek(a); drawn = ''; view = null; update();
+    replay = { back, week2: week, a, z, t: a, L, R, home, lanes: {}, gaps: [], ev: [], air: [], on: false, words: 'Reading the day…', last: '' }; body.classList.add('h3-replay'); nowBtn.hidden = weekBtn.hidden = playBtn.hidden = true; dayBar.hidden = false; bar(); seek(a); drawn = ''; view = null; update();
     ask(records(a, z)).then((h) => {
       if (no !== dayNo || !replay) return; if (!read(replay, h)) { replay.words = 'Home Assistant kept nothing for this day.'; replay.none = true; seek(a); return; }
       const pc = (t) => ((t - a) / DAY * 100).toFixed(2) + '%'; replay.track.style.backgroundImage = 'linear-gradient(90deg,transparent ' + replay.gaps.map((g) => pc(g[0]) + ',#8b97a3 ' + pc(g[0]) + ',#8b97a3 ' + pc(g[1]) + ',transparent ' + pc(g[1])).concat([pc(z), '#3a4652 ' + pc(z)]).join(',') + ')';
@@ -1012,12 +1015,13 @@
   const KINDS = [['the doors', /_door_contact$|^cover\./], ['the lights', /^light\.|cans$|lamp_socket|smart_socket_2/], ['the heat', /^climate/], ['the weather', /^weather|station_temperature$/]];
   let week = null;   // the days already read, for the way back from one of them
   function openWeek(back) {
+    endRound(true);
     const no = ++dayNo, home = (window.hccLive.states() || {})['zone.home']; if (!home) return;
     if (inside) WK.leave(); if (pick) openRoom(null); if (look) showOnly(''); pulses = []; anim++; gliding = false; flown = flown || 1; clearTimeout(speak.t); tagBox.classList.add('quiet');
     const fresh = (b) => { const a = midnight(b), k = week && week.find((d) => d.a === a && d.state === 'ok' && (b || Date.now() - d.z < 3e5)); return k || { back: b, a, z: Math.min(midnight(b - 1) - 1, Date.now()), state: 'wait', lanes: {}, rows: {}, gaps: [], ev: [], air: [] }; };
     week = [6, 5, 4, 3, 2, 1, 0].map((b) => Object.assign(fresh(b), { back: b }));
     const R = {}, L = { states: () => R, active: () => true, get: () => null, ask: window.hccLive.ask, air: () => window.hccLive.air.call({ states: () => R }) }, r = { week, i: 0, L, R, home, on: false, last: '', head: weekHead, got: (d) => { if (replay !== r) return; weekMarks(); if (r.week[r.i] === d && !r.on) toDay(r.i, r.t); } };
-    replay = r; body.classList.add('h3-replay'); weekBtn.hidden = playBtn.hidden = true; dayBar.hidden = false; weekBar(); const from = typeof back === 'number' && back < 7;
+    replay = r; body.classList.add('h3-replay'); nowBtn.hidden = weekBtn.hidden = playBtn.hidden = true; dayBar.hidden = false; weekBar(); const from = typeof back === 'number' && back < 7;
     toDay(from ? 6 - back : 0, from || still() ? noon : null); drawn = ''; view = null; update(); counts(); fetchWeek(no); fetchWeek(no); if (!from && !still()) runWeek(true);
   }
   const noon = (d) => Math.min(d.z, d.a + 13 * 36e5);
@@ -1101,16 +1105,56 @@
       requestAnimationFrame(tick); })();
   }
   weekBtn.onclick = () => openWeek(); playBtn.onclick = () => openDay(0); walkBtn.onclick = () => WK.start();
+  /* ---------- 10. What is on now ----------
+     A round past what is really going on this minute: what needs you, then what moves, the sky, and the clock as a calm ending. One
+     sentence each, from the same readings the model draws. What does not answer is not in it. A thing that stops while the round is
+     on is passed over. No cameras, no watering, nothing about people. It only reads. A touch, the button or Escape ends it. */
+  const STOP = 5000, NOT_HERE = /camera|blink|irrigat|sprinkl|watering|\b(away|nobody|anyone|at home)\b/i;
+  function happenings() {
+    const out = [], need = [], L = live(), A = (L.needs && L.needs()) || { red: [], needs: [] }, the = (id) => (/’/.test(NAMES[id]) ? '' : 'the ') + NAMES[id].replace(/^./, (c) => c.toLowerCase()).replace(/^jeff|^angela/, (c) => c[0].toUpperCase() + c.slice(1));
+    const and = (l) => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), add = (k, room, say, spot) => out.push({ k, room, say, spot });
+    A.red.concat(A.needs).forEach((x) => { const d = P.devices.find((q) => q.n === x.n); if ((d && d.cat === 'CAM') || NOT_HERE.test([x.text].concat(x.ids || []).join(' '))) return; need.push({ k: 'need ' + x.text, room: d ? PUT[d.n] || placeAt(d.x, d.y) : null, say: x.text.replace(/[.\s]*$/, '.') }); });
+    const air = blowing(), n = vents().length, c = st('climate.hcc_thermostat'), act = !dead(c) && (c.attributes || {}).hvac_action, i = temp('sensor.my_weather_station_inside_temperature'), o = temp('sensor.my_weather_station_temperature'), w = weather();
+    if (air) add('air', null, air === 'heat' ? 'The furnace is running. Warm air comes out of ' + n + ' vents.' : air === 'cool' ? 'The air conditioning is running. Cool air comes out of ' + n + ' vents.' : 'The house fan is moving the air.');
+    const lit = []; [CANS, LAMPS].forEach((M) => Object.keys(M).forEach((q) => { const d = isOn(M[q]) && devs().find((x) => x.n === +q), id = d && (PUT[d.n] || placeAt(d.x, d.y)); if (id && NAMES[id] && lit.indexOf(id) < 0) lit.push(id); }));
+    const tvOn = tvs.map((x, j) => ((st(TV[j]) || {}).state === 'playing' ? placeAt(x.rect[0] - 1, x.rect[1] + x.rect[3] / 2) : '')); if (lit.length) add('lamps', lit.find((id) => tvOn.indexOf(id) < 0) || lit[0], 'The lights are on in ' + (lit.length > 4 ? lit.length + ' rooms' : and(lit.map(the))) + '.');
+    tvs.forEach((x, j) => { const e = st(TV[j]), id = placeAt(x.rect[0] - 1, x.rect[1] + x.rect[3] / 2); if (e && e.state === 'playing' && NAMES[id]) add('tv' + j, id, 'The TV in ' + the(id) + ' is playing.'); });
+    if (vac() === 'ride') add('vac', 'kitchen', 'Sharky is cleaning the floor.');
+    const pws = byNo(PWS), mast = pws ? [pws.x, pws.y] : null; if (w.rain && heardStation()) add('rain', 'out', 'It is raining, by our own gauge.', mast); if (w.own && Math.round(w.wind) > 0) add('wind', 'out', 'The wind blows ' + Math.round(w.wind) + ' mph, by our own station.', mast);
+    if (isOn('switch.mini_smart_socket11_2_socket_1')) add('fan', 'garage', 'The garage fan is on.'); if (isOn('switch.hot_water_heater_socket_1')) add('pump', 'garage', 'The hot water pump is on.');
+    const list = need.slice(0, 2); if (!out.length && (act === 'idle' || (c && c.state === 'off'))) add('calm', null, (c.state === 'off' ? 'Heating and cooling are off.' : c.state === 'cool' ? 'The air conditioning is resting.' : 'The heat is resting.') + (i ? ' ' + i + ' inside.' : ''));
+    const sun = !dead(st('sun.sun')) && (st('sun.sun').attributes || {}).elevation, m = moon(), full2 = m && Math.round((1 - Math.cos(m.age * 6.2832)) * 50), t = o ? ' ' + o + ' outside.' : '';
+    if (sun !== false && sun > 0) add('sky', null, 'The sun is up.' + t); else if (sun !== false && sun < -4 && m && m.el > .03 && full2 > 2) add('sky', null, 'The moon is up, ' + full2 + '% lit.' + t);
+    { const d = byNo(79), h = houseMinute(); if (d) add('clock', 'living', 'It is ' + ((Math.floor(h / 60) + 11) % 12 + 1) + ':' + String(h % 60).padStart(2, '0') + (h < 720 ? ' AM.' : ' PM.'), [d.x, d.y]); }
+    return list.concat(out);
+  }
+  const nowSay = () => { const w = round ? 'Stop' : wide() ? 'What is on now' : 'Now'; if (nowBtn.textContent !== w) { nowBtn.textContent = w; nowBtn.setAttribute('aria-label', round ? 'Stop' : 'What is on now'); } nowBtn.classList.toggle('h3-go2', !round); };
+  const onNow = () => round && happenings().find((x) => x.k === round.k);
+  function roundHead() { const s = onNow(); head.textContent = ''; make('p', 'h3-run', head, 'On now'); if (s) make('p', 'h3-now h3-say', head, s.say); }
+  function startRound() {
+    showOnly(''); const all = happenings(), end = all.filter((x) => x.k === 'clock'), sky2 = all.filter((x) => x.k === 'sky'), rest2 = all.filter((x) => x.k !== 'clock' && x.k !== 'sky').slice(0, 5), l = (rest2.length < 5 ? rest2.concat(sky2) : rest2).concat(end); if (!l.length) return;
+    pulses = []; if (off) { yaw += off; off = phase = 0; } zoom = 1; round = { keys: l.map((x) => x.k), at: -1, k: '' }; tell(null); clearTimeout(speak.t); tagBox.classList.add('quiet'); nextStop();
+  }
+  function nextStop() {
+    clearTimeout(round.t); const L = happenings(); let s = null; while (!s && ++round.at < round.keys.length) s = L.find((x) => x.k === round.keys[round.at]); if (!s || !showing() || document.hidden) return endRound();
+    const r = round; r.k = s.k; aim = s.room; near = s.spot || null; r.t = setTimeout(() => { if (round === r) nextStop(); }, STOP); drawn = ''; update(); go(1100);
+  }
+  function endRound(quiet) { if (!round) return; clearTimeout(round.t); round = null; aim = near = null; touched = performance.now(); drawn = ''; if (quiet) { setTimeout(update); return; } speak(); update(); }
+  nowBtn.onclick = () => (round ? endRound() : startRound());
+  stage.addEventListener('pointerdown', (e) => { if (!round || nowBtn.contains(e.target)) return; if (e.target === cv) e.stopPropagation(); endRound(); }, true);   // this touch only stops it: it opens no room
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') endRound(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) endRound(); });
+
   // For plan-out.js: the same records and the same drawing, stop by stop.
-  const past = { KEEP: KEEP.filter((id) => PCV.indexOf(id) < 0), ask, local, hour, stamp, isUp, gone, fill, ready: () => !inside && alive() && !resting && !crawl && !slowed && !!S(),
+  const past = { KEEP: KEEP.filter((id) => PCV.indexOf(id) < 0), ask, local, hour, stamp, isUp, gone, fill, ready: () => !round && !inside && alive() && !resting && !crawl && !slowed && !!S(),
     about: (n) => { const d = devs().find((x) => x.n === n), r = d && res(n), x = item(n); return r ? { name: x ? x.name : full(d), say: x ? x.say : plain(d, r), room: PUT[n] || placeAt(d.x, d.y), fine: !x && /^(ok|off)$/.test(r.lvl) } : null; },
-    begin: (r) => { dayNo++; pulses = []; replay = r; body.classList.add('h3-replay'); clearTimeout(speak.t); tagBox.classList.add('quiet'); weekBtn.hidden = playBtn.hidden = decorBtn.hidden = walkBtn.hidden = true; dayBar.hidden = false; return dayBar; },
+    begin: (r) => { dayNo++; pulses = []; replay = r; body.classList.add('h3-replay'); clearTimeout(speak.t); tagBox.classList.add('quiet'); nowBtn.hidden = weekBtn.hidden = playBtn.hidden = decorBtn.hidden = walkBtn.hidden = true; dayBar.hidden = false; return dayBar; },
     aim: (id, ms, spot) => { aim = id; near = spot || null; sayHead(); names(); go(ms); },
     end: () => { aim = near = null; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; dayBar.setAttribute('aria-label', 'Play the day'); orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); drawn = ''; speak(); update(); } };
-  window.hccHouse = { past, update, walk: WK, day: openDay, week: openWeek, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: (replay.ev || []).length, gaps: (replay.gaps || []).length, day: hour(replay.t), week: replay.week && replay.week.map((d) => d.state), done: !!replay.done }, open: openRoom, view: setView, look: showOnly, frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
+  window.hccHouse = { now: () => round && { k: round.k, at: round.at, aim }, past, update, walk: WK, day: openDay, week: openWeek, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: (replay.ev || []).length, gaps: (replay.gaps || []).length, day: hour(replay.t), week: replay.week && replay.week.map((d) => d.state), done: !!replay.done }, open: openRoom, view: setView, look: showOnly, frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
     rideAt: (s) => onWay(s),
-    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), life: { turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
-  try { setup(); corners(); } catch (e) { console.warn('house model', e); [walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, weekBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw].forEach((x) => x.remove()); delete window.hccHouse; return; }
+    slowly: (v) => { crawl = !!v; slow = []; },   // for the tests: behave as on a slow machine, or as on a fast one
+    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, crawl, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), life: { turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
+  try { setup(); corners(); } catch (e) { console.warn('house model', e); [nowBtn, walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, weekBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw].forEach((x) => x.remove()); delete window.hccHouse; return; }
   showOnly(''); tock();
   // In the app the model comes first. The page on its own is where the plan is edited and printed: that stays the blueprint.
   let first = body.classList.contains('embedded') ? 'house' : 'blueprint'; try { first = localStorage.getItem(KEY) || first; } catch (_) {}
