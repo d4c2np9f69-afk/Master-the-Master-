@@ -24,7 +24,7 @@ const ramp = (f) => Array.from({ length: 24 }, (_, i) => f(i));
   ok('up on the day but coming down now is falling', r.say, 'Barometer 29.60, falling');
   r = await front(ramp((i) => i < 12 ? 29.4 + i * .04 : 29.84), 0);
   ok('up on the day but level now is steady', r.say, 'Barometer 29.84, steady');
-  const garage = (iso) => { const { w, els } = openPage(code, { clock: NOW }); Object.assign(w, { getHaToken: () => 'x' }); const cover = { entity_id: 'cover.garage_door', state: 'closed', last_changed: iso, attributes: { friendly_name: 'Garage Door' } };
+  const garage = (iso) => { const { w, els } = openPage(code, { clock: NOW }); Object.assign(w, { getHaToken: () => 'x', gfanDraw() {} }); const cover = { entity_id: 'cover.garage_door', state: 'closed', last_changed: iso, attributes: { friendly_name: 'Garage Door' } };
     try { w.loadGarage([cover]); } catch (e) { console.log(e.message); } const e = Object.keys(els).map((k) => els[k]).find((x) => /^Since /.test(x.textContent)); return e ? e.textContent.replace(/\u202f/g, ' ') : 'nothing shown'; };
   ok('a door shut long ago names the date', garage('2026-12-06T19:20:00Z'), 'Since Dec 6, 1:20 PM');
   ok('a door shut yesterday names the day', garage('2026-12-24T19:20:00Z'), 'Since Thu 1:20 PM');

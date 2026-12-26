@@ -8,11 +8,12 @@
  *
  *   node scripts/run-all-gates.js          # static gates only (no network)
  *   node scripts/run-all-gates.js --live   # also the gates that hit the live site
+ *   node scripts/run-all-gates.js --jobs=1 # one after another
  *
  * Exit 0 only if every gate it ran exited 0.
  */
 'use strict';
-const { spawnSync } = require('child_process');
+const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -55,46 +56,61 @@ const gates = fs.readdirSync(DIR)
   .filter((f) => !NOT_GATES.has(f))
   .sort();
 
+// SEVERAL AT A TIME (2026-12-26). One after another took 54 minutes. --jobs=1 is the old way. Every test has its own
+// process, browser and port. A test that measures time or movement (it says so in its own code) runs alone at the end.
+// A test that fails in the group runs once more alone and BOTH results are printed; it still counts as failed.
+const JOBS = Math.max(1, parseInt((process.argv.find((a) => a.startsWith('--jobs=')) || '--jobs=4').slice(7), 10) || 1);
+const FIRST = ['walk-inside-test.js', 'house-3d-test.js', 'front-door-test.js', 'hafetch-token-guard-test.js', 'long-pages-test.js',
+  'home-first-screen-test.js', 'week-page-test.js', 'guardian-buttons-test.js'];   // the slowest, so the end is not one long wait
+const ALONE = /performance\.now|\.frames\b|requestAnimationFrame|PerformanceObserver|setCPUThrottlingRate/;
 const results = [];
 let failed = 0;
 
-for (const g of gates) {
-  const isLive = LIVE_GATES.has(g);
-  if (isLive && !LIVE) {
-    results.push({ gate: g, code: null, note: 'skipped (needs --live)' });
-    continue;
-  }
-  const needsStates = ARG_GATES.has(g);
-  if (needsStates && !statesArg) {
-    results.push({ gate: g, code: null, note: 'skipped (needs --states=<file>)' });
-    continue;
-  }
+function start(g) {
   const argv = [path.join(DIR, g)];
-  if (needsStates) argv.push(statesArg);
-  const t0 = Date.now();
-  const r = spawnSync(process.execPath, argv, { encoding: 'utf8', timeout: 600000 });
-  const ms = Date.now() - t0;
-  const code = r.status === null ? 1 : r.status;
-  // A gate that exits 0 saying SKIPPED has asserted nothing. Never call that a pass.
-  const selfSkipped = code === 0 && /\bSKIPPED\b/.test(String(r.stdout || ''));
-  if (selfSkipped) {
-    results.push({ gate: g, code: null, ms, note: 'skipped (gate needs HCC_HA_TOKEN)' });
-    continue;
-  }
-  if (code !== 0) failed++;
-  results.push({
-    gate: g, code, ms,
-    note: code === 0 ? 'pass' : 'FAIL',
-    // 2026-12-12: the tail alone hid WHICH check failed (yard-map-test 24/25 - its FAIL line was
-    // mid-output, not in the last 6). Print every FAIL/error line first, then the tail.
-    tail: code === 0 ? '' : (() => {
-      const lines = String((r.stdout || '') + (r.stderr || '')).trim().split('\n');
-      const hits = lines.filter((l) => /\bFAIL\b|\b[A-Z][A-Za-z]*Error\b|Timeout|timed out/.test(l) && !/\d+ passed, \d+ failed/.test(l)).slice(0, 12);
-      const tl = lines.slice(-6).filter((l) => hits.indexOf(l) < 0);
-      return hits.concat(r.status === null ? ['(killed: ' + (r.signal || 'timeout') + ')'] : []).concat(tl).join('\n');
-    })()
+  if (ARG_GATES.has(g)) argv.push(statesArg);
+  return new Promise((done) => {
+    const t0 = Date.now(), kid = spawn(process.execPath, argv, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '', err = '', late = false;
+    kid.stdout.setEncoding('utf8').on('data', (d) => { out += d; }); kid.stderr.setEncoding('utf8').on('data', (d) => { err += d; });
+    const t = setTimeout(() => { late = true; kid.kill(); }, 600000);
+    kid.on('error', (e) => { err += e.stack; });
+    kid.on('close', (status, signal) => { clearTimeout(t); done({ ms: Date.now() - t0, code: status === null ? 1 : status, out, err, killed: late ? 'timeout' : status === null ? signal || 'no start' : '' }); });
   });
 }
+// 2026-12-12: the tail alone hid WHICH check failed (yard-map-test 24/25 - its FAIL line was
+// mid-output, not in the last 6). Print every FAIL/error line first, then the tail.
+function words(r) {
+  const lines = (r.out + r.err).trim().split('\n');
+  const hits = lines.filter((l) => /\bFAIL\b|\b[A-Z][A-Za-z]*Error\b|Timeout|timed out/.test(l) && !/\d+ passed, \d+ failed/.test(l)).slice(0, 12);
+  const tl = lines.slice(-6).filter((l) => hits.indexOf(l) < 0);
+  return hits.concat(r.killed ? ['(killed: ' + r.killed + ')'] : []).concat(tl).join('\n');
+}
+async function one(g, grouped) {
+  const r = await start(g), row = { gate: g, code: r.code, ms: r.ms, note: r.code === 0 ? 'pass' : 'FAIL', tail: '', again: grouped && r.code !== 0 };
+  // A gate that exits 0 saying SKIPPED has asserted nothing. Never call that a pass.
+  if (r.code === 0 && /\bSKIPPED\b/.test(r.out)) { row.code = null; row.note = 'skipped (gate needs HCC_HA_TOKEN)'; } else if (r.code !== 0) { failed++; row.tail = words(r); }
+  results.push(row);
+  console.log('  ' + (row.code === null ? 'SKIP' : row.note).padEnd(5) + g + ' ' + (r.ms / 1000).toFixed(1) + 's' + (grouped ? '' : ' (alone)'));
+}
+
+(async () => {
+const todo = [], alone = [], t0 = Date.now();
+for (const g of gates) {
+  if (LIVE_GATES.has(g) && !LIVE) results.push({ gate: g, code: null, note: 'skipped (needs --live)' });
+  else if (ARG_GATES.has(g) && !statesArg) results.push({ gate: g, code: null, note: 'skipped (needs --states=<file>)' });
+  else (JOBS === 1 || LIVE_GATES.has(g) || ALONE.test(fs.readFileSync(path.join(DIR, g), 'utf8')) ? alone : todo).push(g);
+}
+const rank = (g) => (FIRST.indexOf(g) + 1) || 99;
+todo.sort((a, b) => rank(a) - rank(b));
+for (const g of alone) await one(g, false);   // first: they hold the machine to its word, and they are the long ones to wait for
+await Promise.all(Array.from({ length: Math.min(JOBS, todo.length) }, async () => { while (todo.length) await one(todo.shift(), true); }));
+for (const row of results.filter((x) => x.again)) {
+  const r = await start(row.gate);
+  row.tail += '\nALONE AFTERWARDS: ' + (r.code === 0 ? 'pass' : 'FAIL again\n' + words(r)) + ' (' + (r.ms / 1000).toFixed(1) + 's). In the group it failed, and that counts.';
+}
+results.sort((a, b) => (a.gate < b.gate ? -1 : 1));
+console.log('\n  ' + JOBS + ' at a time, ' + Math.round((Date.now() - t0) / 60000) + ' minutes');
 
 console.log('\n  GATE                              RESULT');
 console.log('  ' + '-'.repeat(56));
@@ -132,3 +148,4 @@ if (skipped.length) {
 }
 console.log('\n  all gates clean - nothing skipped.\n');
 process.exit(0);
+})();

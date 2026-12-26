@@ -117,6 +117,20 @@ const GONE = Object.fromEntries(Object.keys(HOUSE).map((k) => [k, /^(indoor|pres
   o = open({ ...met(9), localStorage: { getItem: () => null, setItem() {}, removeItem() {} } }); o.w.loadUtilities(); await wait();
   ok('silent for nine hours: not LIVE, and since when', o.els['util-water-chip'].textContent + o.els['util-gas-foot'].innerHTML, /^NOT LIVE.*last heard 6:00 AM/);
 
+  // one rule for "no reading": six hours for water and gas, three days for the electric meter, and no time at all is never LIVE
+  const util = async (list) => { const p = open({ ...HA(list), CACHE_UTILITY_READS: false, haStatsFetch: async () => reply({}, 500), localStorage: { getItem: () => null, setItem() {}, removeItem() {} } }); p.w.loadUtilities(); await wait(); return p; };
+  const both = (t) => [S('sensor.water_gallons', '100'), S('sensor.water_meter_last_seen', t), S('sensor.gas_ccf', '10'), S('sensor.gas_meter_last_seen', t)];
+  const chips = (p) => p.els['util-water-chip'].textContent + p.els['util-gas-chip'].textContent;
+  ok('four hours without a word happens: still LIVE', chips(await util(both(at(4 * 60)))), 'LIVELIVE');
+  for (const t of ['unknown', 'unavailable']) { o = await util(both(t)); ok('a number, but its time is ' + t + ': not LIVE', chips(o) + o.els['util-water-foot'].innerHTML, /^NOT LIVENOT LIVE.*not known/); }
+  const elec = async (h, st) => { const p = await util([Object.assign(S('sensor.electric_smarthub_monthly_usage_1', st || '100'), { attributes: h == null ? {} : { last_reading_time: at(h * 60) } })]); return (p.els['util-elec-chip'] || {}).textContent + ' ' + (p.els['util-elec-foot'] || {}).innerHTML; };
+  ok('the electric reading is 30 hours old, as it always is: not called quiet', await elec(30), /^(?!NOT LIVE)/);
+  ok('four days old: not LIVE, and since when', await elec(96), /^NOT LIVE.*last read .*\d/);
+  ok('no time: not LIVE', await elec(null), /^NOT LIVE.*not known/);
+  ok('no reading: not LIVE', await elec(1, 'unavailable'), /^NOT LIVE.*No reading/);
+  o = open({});
+  for (const [h, want] of [[5, ''], [7, 'Water,Gas']]) ok('the list of what needs a look at ' + h + ' hours', o.w.houseNeeds(both(at(h * 60)), [], true).look.filter((x) => /quiet for/.test(x.text || x.what || JSON.stringify(x))).map((x) => x.name.split(' ')[0]).join(), want);
+
   console.log('the studio');
   const lab = (on) => HA([S('sensor.hcc_studio_mode', 'idle'), S('binary_sensor.hcc_machines_acer_laptop_online', on)]);
   o = open(lab('off')); o.w.loadStudio(); await wait();

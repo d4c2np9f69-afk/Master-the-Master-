@@ -4,7 +4,35 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Public+Sans:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<script>
+/* EVERY PART OF THIS PAGE CAN FAIL TO COME (2026-12-26): the 10-minute pass ran out in between, the signal went, the store is down.
+   The page was then a dead drawing without a word. Now "Opening the house map" lies over it until every script has run; a script that
+   did not come, or nothing at all for 15 seconds, is said, with TRY AGAIN. That loads the page again, which also gets a new pass. */
+(function(){
+  try { sessionStorage.removeItem('hccMapTry'); } catch (e) {}   // the pass works: the small page that fetched it may do so again (it took a second time within 30 s for blocked cookies)
+  var MAX = 15000, done = false, bad = false, last = Date.now(), box, text, btn;
+  function line(t, b){ if (!box) return; text.textContent = t; btn.hidden = !b; box.style.display = 'flex'; }
+  function fail(){ bad = true; line('A part of the house map did not load.', true); }
+  function make(){
+    if (box || done || !document.body) return;
+    box = document.createElement('div'); box.id = 'opening'; box.setAttribute('role', 'status');
+    text = document.createElement('p'); btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'TRY AGAIN'; btn.onclick = function(){ line('Opening the house map\u2026', false); last = Date.now(); location.reload(); };
+    box.appendChild(text); box.appendChild(btn); document.body.appendChild(box);
+    if (bad) fail(); else line('Opening the house map\u2026', false);
+  }
+  addEventListener('error', function(e){
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT' || e.error instanceof SyntaxError) fail();   // not there, refused, or something else came in its place
+  }, true);
+  addEventListener('load', function(e){ if (e.target && e.target.tagName === 'SCRIPT') last = Date.now(); }, true);
+  var look = setInterval(function(){ make(); if (!bad && !done && Date.now() - last > MAX) line('The house map is taking too long.', true); }, 500);
+  document.addEventListener('DOMContentLoaded', function(){ done = true; clearInterval(look); if (bad) { done = false; make(); fail(); done = true; } else if (box) box.remove(); });
+  window.hccOpening = make;
+})();
+</script>
 <style>
+  #opening{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;background:#0b1016;color:#e8edf2;font:16px/1.5 var(--body);text-align:center}
+  #opening p{margin:0} #opening button{min-height:48px;padding:0 28px;border:0;border-radius:10px;background:#e39b00;color:#111;font:700 16px var(--body);cursor:pointer} #opening [hidden]{display:none}
   :root{
     --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif; --body:"Public Sans","Segoe UI",Helvetica,Arial,sans-serif;
     --bg:#f2f1ed; --panel:#ffffff; --ink:#1f2833; --ink2:#4a535d; --muted:#6f7780; --rule:#dcdfe3; --rule2:#eceef1;
@@ -305,7 +333,7 @@
   body.house3d .h3-cv{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab} body.house3d .h3-cv:active{cursor:grabbing}
   body.house3d .h3-head{display:block;position:absolute;left:0;right:0;top:0;padding:12px 16px 0;pointer-events:none;color:#f2f6fb;z-index:4}
   body.house3d.h3-day .h3-head{color:#14202b}
-  .h3-head.over::before{content:'';position:absolute;inset:0 0 -26px;z-index:-1;background:linear-gradient(rgba(11,17,24,.86) 55%,rgba(11,17,24,0))} body.house3d.h3-day .h3-head.over{color:#f2f6fb} .h3-head.over .h3-need,.h3-head.over .h3-go:not(.lv-alarm),.h3-head.over .h3-more{display:none}
+  .h3-head.over::before{content:'';position:absolute;inset:0 0 -26px;z-index:-1;background:linear-gradient(rgba(11,17,24,.86) 55%,rgba(11,17,24,0))} body.house3d.h3-day .h3-head.over{color:#f2f6fb} .h3-head.over:not(.h3-by) .h3-need,.h3-head.over:not(.h3-by) .h3-go:not(.lv-alarm),.h3-head.over:not(.h3-by) .h3-more{display:none}
   .h3-head.all:not(.over) .h3-fold~.h3-also{display:block} .h3-now{font:700 28px/1.1 var(--display);margin:0} .h3-now.h3-say{font-size:24px;line-height:1.2;max-width:22em;min-height:2.4em} .h3-need,.h3-run{font:500 15px/1.35 var(--body);margin:4px 0 0}
   .h3-go{pointer-events:auto;font:600 14px/1.25 var(--body);text-align:left;min-height:44px;margin:7px 8px 0 0;padding:6px 14px;border-radius:22px;border:0;background:#ffd166;color:#241a02;cursor:pointer} .h3-go.lv-alarm{background:#c81e33;color:#fff} .h3-go.lv-look{background:#dce4ec;color:#17212b} .h3-more{font:500 14px var(--body)} .h3-fold{display:none} @media screen and (max-width:699px){ .h3-fold{display:block;pointer-events:auto;min-height:44px;margin:6px 0 0;padding:0 16px;border:0;border-radius:22px;background:#ffd166;color:#241a02;font:600 15px var(--body);cursor:pointer} .h3-fold~.h3-need,.h3-head:not(.all) .h3-fold~.h3-go:not(.lv-alarm),.h3-head:not(.all) .h3-fold~.h3-more,.h3-in .h3-fold,.h3-head.over .h3-fold{display:none} body.house3d .h3-dbox:not([hidden]){left:14px;right:14px;width:auto;padding:6px 12px;display:flex;flex-wrap:wrap;gap:0 14px} .h3-dbox p{flex:1 1 100%;margin:2px 0 0;font-size:12.5px} .h3-dbox button{flex:1 1 0;width:auto} .h3-dbox button::after{padding:3px 9px} .h3-dbox p i{display:none} }
   body.house3d .h3-tags{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
@@ -331,7 +359,7 @@
   @media screen and (min-width:1300px){ .h3-now{font-size:46px} .h3-need,.h3-run{font-size:19px} .h3-go,.h3-chip,.h3-row{font-size:16px} .h3-tag{font-size:16px} .h3-tag span{font-size:14.5px} .h3-look button{font-size:16px;padding:0 16px} body.house3d .h3-list{width:400px} }
 </style>
 
-<header><script>if (/[?&]embed=1/.test(location.search) || window.self !== window.top) document.body.classList.add('embedded');</script>
+<header><script>hccOpening(); if (/[?&]embed=1/.test(location.search) || window.self !== window.top) document.body.classList.add('embedded');</script>
   <div>
     <h1>Loewen House Plan</h1>
     <div class="sub"><b>301 S Aztec Dr · White House, TN</b> · Rev 2 · 22 Sep 2026 · shell from the laser walk, rooms from the laser + photos · devices from Jeff’s markup · <b>network addresses 1 Oct 2026</b> · ductwork per Rev D · 1 ft grid</div>
@@ -430,8 +458,8 @@
 </main>
 
 <!-- SHOWCASE ONLY. Never used when an HA token is present - see plan-demo.js header. -->
-<script src="plan-demo.js?v=20261226d"></script>
-<script src="plan-data.js?v=20261226d"></script>
+<script src="plan-demo.js?v=20261226e"></script>
+<script src="plan-data.js?v=20261226e"></script>
 <script>
   (function () { const ol = document.getElementById('scope'); window.PLAN.duct.scope.forEach(s => { const li = document.createElement('li'); li.innerHTML = '<b>' + s[0] + ':</b> ' + s[1]; ol.appendChild(li); });
     const lg = document.getElementById('cat-legend'); window.PLAN.cats.forEach(c => { const d = document.createElement('div'); d.innerHTML = '<i style="background:' + c.color + '"></i> ' + c.name; lg.appendChild(d); }); })();
@@ -464,9 +492,9 @@
     });
   })();
 </script>
-<script src="plan-needs.js?v=20261226d"></script>
-<script src="plan-live.js?v=20261226d"></script>
-<script src="plan-app.js?v=20261226d"></script>
-<script src="plan-walk.js?v=20261226d"></script>
-<script src="plan-3d.js?v=20261226d"></script>
-<script src="plan-out.js?v=20261226d"></script>
+<script src="plan-needs.js?v=20261226e"></script>
+<script src="plan-live.js?v=20261226e"></script>
+<script src="plan-app.js?v=20261226e"></script>
+<script src="plan-walk.js?v=20261226e"></script>
+<script src="plan-3d.js?v=20261226e"></script>
+<script src="plan-out.js?v=20261226e"></script>

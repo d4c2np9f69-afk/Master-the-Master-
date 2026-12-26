@@ -136,7 +136,7 @@ console.log('\n-- how the page asks --');
 {
   const t = (read('index.html') || '').replace(/\r\n/g, '\n');
   const reads = [...t.matchAll(/fetch\((?:MOWER_ENDPOINT|'\/api\/hours[^']*')\s*,\s*\{[^}]*\}/g)].map((m) => m[0]).filter((s) => !/method/.test(s));
-  check('every read of /api/hours carries the login (4 of them)', reads.length === 4 && reads.every((s) => /headers:\s*ctrlHeaders\(\)/.test(s)), reads.filter((s) => !/ctrlHeaders/.test(s)).join(' | ') || String(reads.length));
+  check('every read of /api/hours carries the login (5 of them)', reads.length === 5 && reads.every((s) => /headers:\s*ctrlHeaders\(\)/.test(s)), reads.filter((s) => !/ctrlHeaders/.test(s)).join(' | ') || String(reads.length));
   const flash = (t.match(/<button[^>]*carFlashLights\(\)[^>]*>/) || [''])[0];
   check('FLASH is off in the page itself, until a VIN arrives', /\bdisabled\b/.test(flash), flash);
   const vin = (t.match(/var CAR_VIN = '([^']*)'/) || [])[1];

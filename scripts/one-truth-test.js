@@ -113,6 +113,10 @@ async function map(states, now, o) {
     ok('each reading ' + how + ', one at a time: no lamp is red or amber without a line that says why', !dark.length, dark);
     ok('each reading ' + how + ', one at a time: front page and map agree', !odd.length, odd.slice(0, 40));
   }
+  // the water and gas meter on the map: quiet after 6 hours without being heard, as in the app, and no word that hours of silence are normal
+  for (const [n, id] of [[64, 'sensor.water_meter_last_seen'], [65, 'sensor.gas_meter_last_seen']]) for (const [hours, lvl] of [[5, 'ok'], [7, 'warn'], [25, 'down']]) {
+    const r = (await map(house(DAY, { [id]: new Date(DAY - hours * 3600000).toISOString() }), DAY)).w.hccLive.get(n); ok('meter ' + n + ', last heard ' + hours + ' hours ago: ' + lvl + ', and nothing called normal', !!r && r.lvl === lvl && /^Last meter read/.test(r.lines[0]) && !/normal|only sends/.test(r.lines.join(' ')), r);
+  }
   const none = await map(house(DAY), DAY, { guest: 1 }); ok('signed out: the map gives no counts and says log in', !/need|worth|\d+ reporting/.test(none.bar) && /log(ged)? in/i.test(none.bar), none.bar);
   const dead = await map(house(DAY), DAY, { dead: 1 }); ok('the house does not answer: nobody says "all is well"', !/All is well|Nothing needs/.test(dead.bar + dead.need.join() + dead.go.join()), dead.bar);
   const deaf = await map(house(DAY), DAY, { warn: { ok: false } }); ok('storm warnings that cannot be read are said by the map on its own', !!deaf.w.hccLive.needs && deaf.w.hccLive.needs().tell.some((x) => /could not be read/.test(x.text)), null);

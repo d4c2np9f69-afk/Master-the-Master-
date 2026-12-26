@@ -56,7 +56,7 @@ const tag = (id) => { const m = new RegExp('<[^>]*\\bid="' + id + '"[^>]*>').exe
 const home = { id: 'section-home', cls: ['hcc-section', 'active'] };
 const rows = [...html.matchAll(/<button[^>]*class="(fd-row[^"]*)"[^>]*data-card="(\w+)"[^>]*>/g)].map((m) => ({ cls: m[1].split(' '), card: m[2], tag: m[0] }));
 const FIVE = ['lightsCard', 'vacuumCard', 'clockCard', 'inkCard', 'guardianCard'];
-const STAY = ['smokeCard', 'doorsCard', 'tstatCard', 'acCard', 'luxCard', 'utilWater', 'utilGas', 'utilElectric', 'garageCard', 'mailCard'];
+const STAY = ['smokeCard', 'doorsCard', 'tstatCard', 'acCard', 'gfanCard', 'luxCard', 'utilWater', 'utilGas', 'utilElectric', 'garageCard', 'mailCard'];
 const nav = tag('fdRows'), away = (r, chain) => value(r, chain, 'display') === 'none';
 const col = html.lastIndexOf('<div class="tv-col', html.indexOf('id="fdRows"')) > html.indexOf('id="jumpRow"') ? { id: '', cls: ['tv-col', 'fd-col'] } : { id: '', cls: [] };
 const shownRows = (r) => (away(r, [nav, col, home]) ? [] : rows.filter((b) => !away(r, [{ id: '', cls: b.cls }, nav, col, home])).map((b) => b.card));
@@ -74,7 +74,7 @@ for (const width of [768, 820, 1024, 1180, 1199]) {
 }
 for (const width of [320, 390, 767]) {
   const r = rulesAt(width);
-  check(`phone ${width}: as it was, all cards put away and all eight rows, with the short words`, [...FIVE, ...STAY].every((id) => away(r, [tag(id), home])) && shownRows(r).length === 8 && words(r, 'fd-row-now') && !words(r, 'fd-row-all'), shownRows(r));
+  check(`phone ${width}: as it was, all cards put away and all nine rows, with the short words`, [...FIVE, ...STAY].every((id) => away(r, [tag(id), home])) && shownRows(r).length === 9 && words(r, 'fd-row-now') && !words(r, 'fd-row-all'), shownRows(r));
 }
 for (const width of [1200, 1536]) {
   const r = rulesAt(width);

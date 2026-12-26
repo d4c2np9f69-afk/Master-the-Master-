@@ -495,7 +495,7 @@ window.HCC_PLAN_DEMO = {
 "account_id":"4501007001",
 "location_id":"16290",
 "last_reading_time":"2026-10-09T00:00:00-05:00",
-"meter_name":"145590962",
+"meter_name":"100000000",
 "unit_of_measurement":"kWh",
 "device_class":"energy",
 "icon":"mdi:lightning-bolt",

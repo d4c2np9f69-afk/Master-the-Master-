@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const DIR = path.join(__dirname, '..', 'docs', 'house-plan'), OUT = path.join(DIR, 'served.js');
 // The rule for what needs you is written once, in the app's own index.html. The house plan can be opened without the app,
 // so it carries the same lines as plan-needs.js, taken from there function by function and never edited by hand.
-const NEEDS = ['MOWER_OUT_OF_SERVICE', 'INV_SERVER'], RULE = ['houseNeeds', 'houseInside', 'hccQuietThings', 'hccNormallyUnknown', 'hccNoData', 'hccElectric', 'houseParts', 'alertSeverityClass', 'nwsFact', 'hccDoorSensors', 'hccDoorIsOpen',
+const NEEDS = ['MOWER_OUT_OF_SERVICE', 'INV_SERVER'], RULE = ['houseNeeds', 'houseInside', 'hccQuietThings', 'hccNormallyUnknown', 'hccNoData', 'hccMeter', 'hccElectric', 'houseParts', 'alertSeverityClass', 'nwsFact', 'hccDoorSensors', 'hccDoorIsOpen',
   'garageIsOverheadDoor', 'garagePickOne', 'garagePick', 'garageOpenerId', 'garagePositionId', 'garageSensorIsOpen', 'hccSmokeDetectors', 'hccSmokeBase', 'hccSmokeSib', 'hccSmokeGone', 'hccSmokeFaults',
   'houseAt', 'escHtml', 'fpHour'];   // these three and houseParts: what js/week.js needs from the page it runs in
 const NEEDS_FILE = path.join(DIR, 'plan-needs.js');

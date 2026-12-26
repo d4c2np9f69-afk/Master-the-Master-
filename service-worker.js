@@ -1,4 +1,4 @@
-const CACHE_NAME = "hcc-v202";
+const CACHE_NAME = "hcc-v203";
 // How long to wait for the page itself before showing the copy saved on this device. It was 4 seconds, and on a slow
 // phone connection the page takes 6: every start was 4 blank seconds first. An old copy does not stay: each version has
 // its own worker, and the page starts again by itself as soon as the new one has taken over.

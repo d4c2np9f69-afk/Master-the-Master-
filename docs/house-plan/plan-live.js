@@ -17,10 +17,9 @@
    battery experiment and must never be shown as a fault.
    Mower: reads the box's real fields (hours, engine_running, lastSync, battery) - see
    docs/mower/gps_firmware_coworker_findings_2026-08-11.md for the field contract.
-   Meters: SESSION_START.md invariant - the pit radios only republish when the value CHANGES, so
-   gaps of 20 min to 3 hours are NORMAL and an unknown reading is not a fault (a false WHUD alarm
-   on 08-01 came from forgetting that). So a meter only goes amber after 6 quiet hours, red after
-   24, and never red for merely reading unknown. */
+   Meters: judged by when each was last HEARD (its last_seen time), with the app's own limits: water and gas are
+   quiet after 6 hours and red after 24 (the electric meter has no such time in Home Assistant, so it gets no lamp here). An unknown reading is not a fault
+   (a false alarm on 08-01 came from forgetting that), so a meter is never red for merely reading unknown. */
 (function () {
   const POLL_MS = 20000;   // 20 s so the house feels live (TVs, lights, doors); still one /api/states call
 
@@ -190,7 +189,6 @@
         const age = Date.now() - Date.parse(st.state);
         lines.push('Last meter read ' + ago(age));
         if (age > 24 * 3600000) bump('down'); else if (age > 6 * 3600000) bump('warn');
-        lines.push('The meter only sends when its reading changes - gaps up to 3 h are normal.');
       }
     }
     if (m.beat) {

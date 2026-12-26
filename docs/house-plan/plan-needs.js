@@ -67,8 +67,8 @@ function houseNeeds(states, warned, warnedOk){
   var s = by['binary_sensor.hcc_machines_beast_online']; if (s && s.state === 'off') add('look', 'The Beast', 'not answering', '', [s.entity_id]);
   s = by['binary_sensor.remote_ui']; if (s && s.state === 'off') add('look', 'Home Assistant cloud link', 'down', '', [s.entity_id]);
   ['Water', 'Gas'].forEach(function(k){
-    var l = k.toLowerCase(), e = by['sensor.' + l + '_meter_last_seen'], v = by['sensor.gas_meter_reading'], old = e ? now - Date.parse(e.state) : 0;
-    if (old > 6 * 3600000) add('look', k + ' meter', 'quiet for ' + span(old), 'util' + k, [e.entity_id]); else if (k === 'Gas' && v && hccNoData(v)) add('look', 'Gas meter', 'no reading', 'utilGas', [v.entity_id]);
+    var m = hccMeter(states, k.toLowerCase()), v = by['sensor.gas_meter_reading'];
+    if (m.old) add('look', k + ' meter', 'quiet for ' + span(m.age), 'util' + k, [m.id]); else if (k === 'Gas' && v && hccNoData(v)) add('look', 'Gas meter', 'no reading', 'utilGas', [v.entity_id]);
   });
   var em = hccElectric(states), emBad = !em ? '' : em.none ? 'no reading' : em.old ? 'quiet for ' + span(em.age) : '';
   if (emBad) add('look', 'Electric meter', emBad, 'utilElectric', [em.id]);
@@ -181,6 +181,10 @@ function hccNormallyUnknown(id){
   return false;
 }
 function hccNoData(s){ return !s || s.state === 'unavailable' || s.state === 'unknown' || s.state == null || s.state === ''; }
+function hccMeter(states, k){
+  var e = states.filter(function(s){ return s.entity_id === 'sensor.' + k + '_meter_last_seen'; })[0], age = Date.now() - (hccNoData(e) ? NaN : Date.parse(e.state));
+  return { id: e ? e.entity_id : null, age: age, old: age > 6 * 3600000 };
+}
 function hccElectric(states){
   function get(r){ return states.filter(function(s){ return r.test(s.entity_id); })[0]; }
   var now = get(/^sensor\.electric_(now|power)$/), m = now || get(/^sensor\..*smarthub.*monthly/); if (!m) return null;

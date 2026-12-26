@@ -10,14 +10,45 @@
      the last touch it stands still (the wall screens are slow machines, see "HOLD STILL" in index.html); phones, tablets
      and machines with a real graphics card go on for ten minutes, if they were measured to be quick enough.
      While it shows, the blueprint is not drawn at all.
-   - No WebGL on the device: the blueprint opens as before and the switch is not offered. */
+   - No WebGL on the device, the picture lost on the way back from another app, or an error: it says so in one line, with TRY AGAIN and the
+     blueprint. Never an empty sky. window.hccHouseSaw says what became of it: 'house', 'nogl', 'lost' or 'error'. */
 (function () {
   'use strict';
   const P = window.PLAN, stage = document.querySelector('.stage'), body = document.body, KEY = 'hccPlanView';
   if (!P || !stage) return;
   const make = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
-  const cv = make('canvas', 'h3-cv', stage), gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true });
-  if (!gl) { cv.remove(); return; }
+  /* What the house needs on a phone, in the frame the app leaves it (390 by about 600): the house fills it, one line above, one row of buttons
+     and one of rooms below, everything else behind "More". */
+  make('style', '', document.head, `
+  .h3-row1,.h3-sheet,.h3-build,.h3-sorry{display:none}
+  body.house3d.h3-wait .h3-build{display:block;position:absolute;left:0;right:0;top:42%;margin:0;text-align:center;font:500 16px var(--body);color:#dbe5ee;z-index:2;pointer-events:none} body.house3d.h3-day.h3-wait .h3-build{color:#14202b}
+  body.h3-wait .h3-tags,body.h3-wait .h3-beat{visibility:hidden}
+  .h3-sorry{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;position:absolute;inset:0;z-index:20;padding:20px;text-align:center;background:#16202b;color:#eef3f8} .h3-sorry p{margin:0;max-width:24em;font:600 18px/1.4 var(--body)}
+  .h3-sorry button{min-height:48px;min-width:200px;padding:0 22px;border:0;border-radius:24px;background:#6ff2cf;color:#06281f;font:700 16px var(--body);cursor:pointer} .h3-sorry button+button{background:none;border:1px solid #6c7a88;color:#eef3f8;font-weight:600} .h3-sorry button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+  @media screen and (max-width:699px){
+    body.house3d .h3-head{padding:7px 14px 0} .h3-head.h3-rest .h3-now{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .h3-head.h3-rest:not(.all) .h3-run,.h3-head.h3-rest:not(.all) .h3-need,.h3-head.h3-rest:not(.all) .h3-more{display:none}
+    .h3-head.h3-rest .h3-go,.h3-head.h3-rest .h3-fold{display:block;max-width:100%;margin:0 0 0 -6px;padding:0 12px;border:6px solid transparent;background-clip:padding-box;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .h3-head.h3-rest .h3-fold~.h3-go:not(.lv-alarm){display:none} .h3-head.h3-rest.all .h3-go{display:block!important}
+    .h3-head.h3-rest .h3-fold.lk{background-color:#dce4ec;color:#17212b} .h3-head.h3-rest.over .h3-go:not(.lv-alarm),.h3-head.h3-rest.over .h3-fold{display:none}
+    body.house3d .h3-row1:not([hidden]){display:flex;position:absolute;left:0;right:0;bottom:calc(50px + env(safe-area-inset-bottom));justify-content:center;gap:2px;padding:0 8px;z-index:3;pointer-events:none} .h3-row1>*{pointer-events:auto}
+    body.house3d .h3-row1 .h3-play{position:static;padding:0 16px;border:4px solid transparent;background-clip:padding-box} body.house3d .h3-row1 .h3-dim{background-color:rgba(11,17,24,.84);color:#f2f6fb} body.house3d .h3-row1 .h3-look{position:static;max-width:100%}
+    body.house3d .h3-strip{gap:0;padding:0 8px calc(4px + env(safe-area-inset-bottom))} body.house3d .h3-chip{border:4px solid transparent;background-clip:padding-box;padding:0 12px}
+    body.house3d .h3-sheet:not([hidden]){display:block;position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-height:calc(100% - 16px);overflow-y:auto;box-sizing:border-box;padding:12px 14px 14px;border-radius:18px;background:#0b1118;color:#e8edf2;z-index:6}
+    .h3-sheet p.h3-sum{margin:0 54px 10px 0;font:500 14px/1.4 var(--body);color:#c3ced9} .h3-sheet h3{margin:10px 0 6px;font:600 13px var(--body);color:#c3ced9} .h3-shut{position:absolute;right:8px;top:4px;width:44px;height:44px;border:0;background:none;color:#e8edf2;font:400 24px var(--body);cursor:pointer}
+    body.house3d .h3-sheet .h3-look{position:static;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:none;padding:0;border-radius:0;background:none} .h3-sheet .h3-look button{background:#25303b} .h3-sheet .h3-look button[aria-pressed="true"]{background:#ffd166}
+    .h3-two{display:flex;gap:8px} body.house3d .h3-sheet .h3-play:not([hidden]){position:static;flex:1;padding:0 8px;text-transform:none} .h3-sheet .h3-go2 span{display:inline}
+    body.house3d .h3-sheet .h3-deco:not([hidden]){position:static;width:100%;margin-top:10px;background:#25303b} body.house3d .h3-sheet .h3-dbox:not([hidden]){position:static;width:auto;padding:8px 2px 0;background:none}
+    body.house3d:not(.h3-replay) .h3-beat{display:block;left:10px;padding:0 10px;border-radius:10px;background:rgba(11,17,24,.66);color:#cfeee4;max-width:calc(100% - 20px);box-sizing:border-box;font-size:13px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} body.house3d .h3-beat::before{display:inline-block;margin-right:7px;background:#6ff2cf}
+    body.h3-replay .h3-row1,body.h3-walking .h3-row1,body.h3-replay .h3-sheet,body.h3-walking .h3-sheet{display:none!important}
+  }`);
+  const saw = (w) => { window.hccHouseSaw = w; }, wish = () => { let v = null; try { v = localStorage.getItem(KEY); } catch (_) {} return v || (body.classList.contains('embedded') ? 'house' : 'blueprint'); };
+  const context = (c) => { try { return c.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true }); } catch (_) { return null; } };
+  let card = null; function sorry(say) {   // the house cannot be drawn: one line, try again, or the blueprint
+    unsorry(); card = make('section', 'h3-sorry', stage); card.setAttribute('role', 'alert'); make('p', '', card, say); const a = make('button', '', card, 'TRY AGAIN'), b = make('button', '', card, 'Show the blueprint'); a.type = b.type = 'button';
+    a.onclick = () => location.reload(); b.onclick = () => { unsorry(); if (window.hccHouse) window.hccHouse.view('blueprint'); };
+  }
+  function unsorry() { if (card) card.remove(); card = null; }
+  let cv = make('canvas', 'h3-cv', stage), gl = context(cv);
+  if (!gl) { cv.remove(); saw('nogl'); if (wish() === 'house') sorry('This device cannot draw the house right now.'); return; }
 
   /* ---------- 1. Rooms: which part of the plan belongs to which place ---------- */
   // Strips and closets belong to the room they open into. Two devices stand on a line between two rooms.
@@ -50,6 +81,7 @@
   const openEdges = P.dashedWalls.map((d) => seg(d.seg)).concat([{ v: false, c: f[1] + f[3], a: f[0], b: f[0] + f[2] }, { v: true, c: k[0], a: k[1], b: P.ED }, { v: true, c: lv[0], a: k[1], b: P.ED }, { v: false, c: k[1], a: lv[0], b: k[0] }, { v: false, c: gb[1], a: gb[0], b: gb[0] + gb[2] }, { v: false, c: room('office').rect[1], a: od[0], b: od[2] }]);
   const gaps = P.doors.map((d) => Object.assign(seg(d.gap), { near: 0.9, id: d.id })), big = P.bigDoors.map((d) => Object.assign(seg(d.seg), { id: d.id })), wins = P.windows.map((w) => seg(w.seg));
   let walls = inn; openEdges.concat(gaps).forEach((o) => { walls = cut(walls, o); });
+  const blinded = (w) => !w.low && !w.v && w.c > 29 && w.c < 30;   // the windows with a blind
   let outer = ext; gaps.concat(big, wins).forEach((o) => { outer = cut(outer, o); });
   const all = walls.concat(outer, wins), onOutline = (g) => ext.some((e) => e.v === g.v && Math.abs(e.c - g.c) <= 0.9);
   const solid = all.concat(gaps.filter(onOutline), big);   // what lamp light does not pass
@@ -186,7 +218,7 @@
     [[22, 2.9, .3], [22.5, 3.4, .36], [22.1, 3.85, .28], [22.75, 2.75, .26], [22.9, 3.9, .3]].forEach((c) => { for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, b = (i + 1) / 14 * 6.2832, q = (m, r) => [H(29.42) - .25, c[1] + r * Math.sin(m), c[0] + r * Math.cos(m)]; quad(q(a, c[2]), q(b, c[2]), q(b, c[2] - .07), q(a, c[2] - .07), [-1, 0, 0], rgb('#2a2320'), STEEL); } });
     flat([[H(18.6), 26.7], [H(21.8), 26.7], [H(21.8), 29.1], [H(18.6), 29.1]], .012, '#a5622f', WOOD); rbox([H(19), 27.6, 2.3, 1.3], .012, .06, '#4d4a45', CARPET);
     picture(false, 11, 1, H(25.5), H(26.5), 2.5, 4.3, '#1c1311', '#7d5a3c', PATTERN); picture(false, 11, 1, H(29), H(30.1), 2.3, 4.2, '#1c1311', '#7b4a34', PATTERN); onWall(false, 11, 1, H(26.9), H(28.4), .4, 2.2, .05, '#f5f5f2'); for (let y = .55; y < 2.1; y += .14) onWall(false, 11, 1, H(27), H(28.3), y, y + .05, .07, '#b9bab6'); onWall(false, 11, 1, H(27.4), H(27.8), 3.1, 3.4, .1, '#f7f7f5');
-    wins.forEach((w) => { if (!w.v && w.c > 29 && w.c < 30) blind(w, -1); });
+    wins.forEach((w) => { if (blinded(w)) blind(w, -1); });
     /* foyer: a dark table with a mirror over it, and a runner */
     rbox([H(23.8), 5.6, 1.1, 2.6], 2.3, 2.42, DARK, PLAIN, { top: DARKTOP }); [[23.85, 5.65], [24.75, 5.65], [23.85, 8.05], [24.75, 8.05]].forEach((c) => box(H(c[0]), 0, c[1], H(c[0]) + .1, 2.3, c[1] + .1, DARK)); picture(true, H(25.17), -1, 6, 7.8, 2.9, 4.4, '#2a1b14', '#aebfc6', STEEL); plant(H(24.3), 6.1, 2.42, .5, '#2a2c2e'); lamp(H(24.35), 7.5, 2.42, 1.4, false); rbox([H(20.6), 4.7, 2.4, 5], .006, .04, '#93a7b3', CARPET);
     P.fixtures.forEach((x) => { const r = x.rect, a = x.at, name = x.label || '';
@@ -376,7 +408,7 @@
   // Between two fresh ones: the last check-ins once more, one at a time, newest first, and the words say how long ago it was.
   let turnNo = 0, rest = 0; const turnOf = {};
   function again(ms) {
-    if (pulses.some((p) => p.t < ms + 1500 && ms < p.t + BEAT * .6)) { rest = ms; return; } if (ms - rest < (crawl ? 12000 : 300) || pick || look) return;   // a slow machine: now and then instead of all the time
+    if (pulses.some((p) => p.t < ms + 1500 && ms < p.t + BEAT * .6)) { rest = ms; return; } if (ms - rest < (crawl ? 12000 : 300) || pick || look || peek) return;   // a slow machine: now and then instead of all the time
     const L = live(), now = Date.now(), old = !L.heard || !L.active || !L.active() ? [] : devs().filter((d) => !CAMERA[d.n] && hubOf(d)).map((d) => [d, L.heard(d.n)]).filter((q) => q[1] && now - q[1] < 7.2e6).sort((a, b) => (turnOf[a[0].n] || 0) - (turnOf[b[0].n] || 0) || b[1] - a[1]); rest = ms; if (!old.length) return;
     const q = old[0]; turnOf[q[0].n] = ++turnNo; pulses.push({ n: q[0].n, name: short(q[0]), t: ms, at: q[1] }); rest = ms;
   }
@@ -415,7 +447,7 @@
       Object.keys(LAMPS).forEach((n) => { const d = byNo(+n); if (d && isOn(LAMPS[n])) puff(d.x, 3.2, d.y, 1.9, '#ffb45e', .5); });
     }
     if (!look || look === 'water') { const h = P.fixtures.find((x) => x.kind === 'wh'); if (h && !inside && isOn('switch.hot_water_heater_socket_1')) for (let i = 0; i < 22; i++) { const q = t * 2.2 - i * .16; puff(h.at[0] + 1.35 * Math.cos(q), .5 + ((i * .13 + t * .5) % 3), h.at[1] + 1.35 * Math.sin(q), .32, '#ff8a5c', .75 * (1 - i / 22)); } }
-    shineOut(t, 1 - sky().d);
+    shineOut(t, 1 - sky().d); sunFalls(t);
     if (!look) falling(t); if (inside) { const a0 = buf.length; sparkle(t); for (let i = a0; i < buf.length; i += 10) if (buf[i + 1] > TOP + .05 && !within(buf[i], buf[i + 2], P.outline)) buf[i + 1] = 8.2; } else sparkle(t);
     { const d = byNo(23); if (!look && d && isOn('switch.mini_smart_socket11_2_socket_1')) for (let i = 0; i < 3; i++) { const q = t * 8 + i * 2.094, c = Math.cos(q), n = Math.sin(q); quad([d.x, 3, d.y], [d.x + 1.1 * c - .3 * n, 3, d.y + 1.1 * n + .3 * c], [d.x + 1.1 * c + .3 * n, 3, d.y + 1.1 * n - .3 * c], [d.x, 3, d.y], [0, 1, 0], ink('#d9e4ea'), GLOW); } }
   }
@@ -506,7 +538,15 @@
   // wind. Silent for 20 minutes: gray and still. Calm, or cups that may be stuck: it stands still in its own color.
   let spin = 0, spinAt = 0, turns = 0; const PWS = 67, MAST = 6.4, heardStation = () => { const e = st('sensor.my_weather_station_wind_speed'); return !!replay || (!!e && num(e.entity_id) !== null && heardOf(e) < 12e5); };
   function mast() { const d = byNo(PWS); if (!d || inside) return; const ok = heardStation(), c = ok ? '#e9edf0' : '#8b9096'; cone(d.x, d.y, .16, .12, GROUND, MAST + 2.1, c, STEEL); box(d.x - .32, MAST - 1.5, d.y - .32, d.x + .32, MAST - .5, d.y + .32, c); }
+  /* The edge of the umbrella on the deck hangs down all around, and flutters as hard as the wind our own station measures. Calm, a silent
+     station or only a forecast: it hangs still. */
+  let flutter = 0; function fringe(t, w) {
+    flutter = 0; if (look) return; const x = P.H(25), z = 34.6, r = 3.4, y = 6, own = heardStation() && w.own && blows(w) && !still(); flutter = own ? Math.min(.6, .035 * w.wind) : 0; const b = (w.from || 0) * Math.PI / 180, dx = -Math.sin(b), dz = Math.cos(b), c = rgb('#c9ad80'), N = 32;
+    const p = (i, low) => { const a = i / N * 6.2832, k = r * .9239 / Math.cos(((i % 4) / 4 - .5) * .7854), s = flutter * (.55 + .45 * Math.sin(t * (4 + w.wind * .12) - i * 1.1) + .2 * Math.sin(t * 9.1 + i * 2.3)) * low, up = Math.abs(s) * .5; return [x + k * Math.cos(a) + dx * s, y + .01 - .75 * low + up, z + k * Math.sin(a) + dz * s]; };
+    for (let i = 0; i < N; i++) { const a = (i + .5) / N * 6.2832, n = [Math.cos(a) * .8, .6, Math.sin(a) * .8], e = Math.floor(i / 4) % 2 ? c : c.map((v) => v * .9); quad(p(i, 0), p(i + 1, 0), p(i + 1, .5), p(i, .5), n, e, PLAIN); quad(p(i, .5), p(i + 1, .5), p(i + 1, 1), p(i, 1), n, e.map((v) => v * .82), PLAIN); }
+  }
   function station(t) {
+    fringe(t, weather());
     const d = byNo(PWS), w = weather(); turns = 0; if (!d || inside || look) return; const ok = heardStation(), own = ok && w.own, dt = Math.max(0, Math.min(.1, t - spinAt)); spinAt = t; if (own && !still()) { turns = Math.min(11, .8 * w.wind + 1); spin = (spin + dt * turns) % 6.2832; }
     const c = rgb(ok ? '#f4f7f9' : '#8b9096'), red = rgb(ok ? '#d8452f' : '#8b9096'), up = [0, 1, 0], y = MAST + .7;
     for (let i = 0; i < 3; i++) { const q = spin + i * 2.0944, a = Math.cos(q), n = Math.sin(q), X = d.x + 1.75 * a, Z = d.y + 1.75 * n; quad([d.x - .1 * n, y, d.y + .1 * a], [X - .1 * n, y, Z + .1 * a], [X + .1 * n, y, Z - .1 * a], [d.x + .1 * n, y, d.y - .1 * a], up, c, PLAIN); ball(X, y, Z, .62, .5, i ? (ok ? '#f4f7f9' : '#8b9096') : ok ? '#d8452f' : '#8b9096'); }
@@ -527,6 +567,26 @@
         [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]].forEach((q) => put(P2(q[0] * (half + 1.2 + q[1] * far * .45), q[1] * far, p.y), [a, q[0] * (q[1] ? 1 : .8), q[1]]));   // on the ground, wider with the distance
         const y0 = w.low || 2.3; [[-1, y0], [1, y0], [1, TOP - .15], [-1, y0], [1, TOP - .15], [-1, TOP - .15]].forEach((q) => put(P2(q[0] * half, 0, q[1]), [a * .55, 0, 0])); };
       if (lampOn) lay('#ffb765', 1.15 * lampOn * dark, 11); if (k) lay(['#6fa8ff', '#9fc4ff', '#7fe0ff', '#c8b4ff'][Math.floor(t * 1.3 + k - 1) % 4], (.45 + .4 * wobble(t, (k - 1) * 3)) * dark, 9); });
+  }
+  /* The sun through the windows (26 Dec 2026). Only while our own station measures real sunshine, within the last 20 minutes: at least a
+     third of what a clear sky gives at this height of the sun. The light falls in from where the sun stands, down to the floor or to the first
+     wall, with the dust in it. Not in a past day (the sunshine is not among its records), not without the station, not under cloud. */
+  let rays = null, sunIn = []; function sunshine() {
+    const e = st('sensor.my_weather_station_irradiance'), v = num('sensor.my_weather_station_irradiance'), a = (st('sun.sun') || {}).attributes || {}, el = +a.elevation; if (replay || v === null || !(heardOf(e) < 12e5) || !(el > 4) || a.azimuth == null || !isFinite(+a.azimuth)) return null;
+    const k = step2(.3, .65, v / (1000 * Math.sin(el * Math.PI / 180))); return k > .03 ? { k, el, az: +a.azimuth } : null;
+  }
+  function sunRays(s) {   // where each window lets it in; worked out again only when the sun has moved
+    const key = Math.round(s.el * 2) + '/' + Math.round(s.az * 2); if (rays && rays.key === key) return rays.l; const R = Math.PI / 180, h = Math.min(3.5, 1 / Math.tan(s.el * R)), sx = -Math.sin(s.az * R) * h, sz = Math.cos(s.az * R) * h, l = []; panes = panes || windows();
+    panes.forEach((p) => { const w = p.w, m = (w.a + w.b) / 2, c = w.c - p.d * .3, o = w.v ? [w.c + p.d * 2, m] : [m, w.c + p.d * 2]; if (-(w.v ? sx : sz) * p.d < .25 * h || !NAMES[p.room] || p.room === 'out' || within(o[0], o[1], P.outline) || blinded(w)) return;   // it must stand before this window, no room on the other side, no blind
+      let far = 0; while (far < TOP) { const x = (w.v ? c : m) + sx * (far + .2), z = (w.v ? m : c) + sz * (far + .2); if (placeAt(x, z) !== p.room) break; far += .2; } if (far > .8) l.push({ w, c, room: p.room, far, sx, sz, y0: w.low ? .5 : 2.3, y1: TOP - .2, half: (w.b - w.a) / 2, m }); });
+    rays = { key, l }; return l;
+  }
+  function sunFalls(t) {
+    const s = look ? null : sunshine(); sunIn = s ? sunRays(s) : []; if (!sunIn.length) return; const warm = ink('#ffd98a'), Z = inside ? .3 : Math.max(1, Math.min(1.8, view.dist / 95));
+    sunIn.forEach((r, n) => { const at = (u, y, f) => { const a = r.m + u * r.half; return [(r.w.v ? r.c : a) + r.sx * f, y - f, (r.w.v ? a : r.c) + r.sz * f]; }, put = (q, a, u, v) => buf.push(q[0], q[1], q[2], a, u, v, warm[0], warm[1], warm[2], SHINE), face = (A, a) => [0, 1, 2, 0, 2, 3].forEach((i) => put(A[i][0], a, A[i][1], A[i][2])), g = inside ? .5 : 1;
+      for (let i = 0; i < 4; i++) { const y = r.y0 + (r.y1 - r.y0) * i / 3, f = Math.min(y - .08, r.far); face([[at(-1, y, 0), -.8, 0], [at(1, y, 0), .8, 0], [at(1, y, f), .8, .75], [at(-1, y, f), -.8, .75]], .5 * s.k * g); }
+      const b = Math.min(r.y1, r.far); if (b > r.y0 + .3) { const P2 = (u, y) => { const q = at(u, y, y); q[1] = .07; return q; }; face([[P2(-1.15, r.y0 - .4), -1, -1], [P2(1.15, r.y0 - .4), 1, -1], [P2(1.15, b), 1, 1], [P2(-1.15, b), -1, 1]], 1.1 * s.k * g); }
+      for (let i = 0; i < 9; i++) { const q = (t * .035 + i * .271 + n * .13) % 1, y = r.y0 + (r.y1 - r.y0) * (i * .382 % 1), f = Math.min(y - .2, r.far) * q, p = at((i * .618 % 1) * 1.7 - .85 + .06 * Math.sin(t * .5 + i * 2), y, f); puff(p[0], p[1] + .12 * Math.sin(t * .7 + i * 1.7), p[2], .17 * Z, '#fff3cf', .95 * s.k * Math.sin(q * Math.PI)); } });
   }
   let drops = null; const under = (x, z) => within(x, z, P.outline) || (z > 28 && z < 39 && x > 22 && x < 52);
   function falling(t) {
@@ -564,7 +624,7 @@
   }
   // The words for the light that is on its way; between two of them, the weather.
   let told = '';
-  function tell(p) { const w = p ? p.name + (p.at ? since(p.at) : ' just checked in') : pick || look || round || (replay && replay.done) ? '' : skyWords(); beatBox.classList.toggle('sky', !p); if (w === told) return; told = w; if (w) { beatBox.textContent = w; beatBox.style.bottom = foot() + (wide() || replay ? 8 : 58) + 'px';   /* a phone: above the three buttons */ } beatBox.classList.toggle('on', !!w); }
+  function tell(p) { if (peek) p = null; const w = peek ? peek.say : p ? p.name + (p.at ? since(p.at) : ' just checked in') : pick || look || round || (replay && replay.done) ? '' : skyWords(); beatBox.classList.toggle('sky', !p); if (w === told) return; told = w; if (w) { beatBox.textContent = w; beatBox.style.bottom = foot() + (wide() || replay ? 8 : 4) + 'px'; } beatBox.classList.toggle('on', !!w); }
 
   /* ---------- 5. Light: how far each lamp reaches, worked out once per lamp on the floor plan ----------
      A lamp lights what it can see. Walls stop it, doorways and the half wall let it through, so the kitchen lamps
@@ -638,7 +698,7 @@
   let main, sunMap = null, shadeKey = '', shades = 0, U = {}, vb1, vb2, vb3, vb4, n1 = 0, n2 = 0, tex, lost = false;
   function setup() {
     const prog = gl.createProgram(), sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(prog, x); };
-    sh(gl.VERTEX_SHADER, VS); sh(gl.FRAGMENT_SHADER, FS); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(prog, i, a)); gl.linkProgram(prog); gl.useProgram(prog);
+    sh(gl.VERTEX_SHADER, VS); sh(gl.FRAGMENT_SHADER, FS); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(prog, i, a)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('link: ' + gl.getProgramInfoLog(prog)); gl.useProgram(prog);
     ['M', 'T', 'G', 'B', 'amb', 'sun', 'dir', 'eye', 'pq', 'wd', 'L', 'D', 'sh', 'wv', 'cl'].forEach((x) => { U[x] = gl.getUniformLocation(prog, x); });
     main = prog; sunMap = null; shadeKey = ''; { const p2 = gl.createProgram(); [[gl.VERTEX_SHADER, VD], [gl.FRAGMENT_SHADER, FD]].forEach((q) => { const x = gl.createShader(q[0]); gl.shaderSource(x, q[1]); gl.compileShader(x); gl.attachShader(p2, x); }); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(p2, i, a)); gl.linkProgram(p2);
       const t = gl.createTexture(), f = gl.createFramebuffer(), d = gl.createRenderbuffer(), n = 1024; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE));
@@ -679,19 +739,25 @@
   // Fill the free part of the screen (what the words and the list leave) with the house, or with one room.
   function fit(v, id) {
     const r = id && room(id), pts = [], ext2 = (a) => [Math.min(...a), Math.max(...a)], span = (m) => { const q = pts.map((p) => spot(m, p[0], p[1], p[2])); return ext2(q.map((a) => a[0])).concat(ext2(q.map((a) => a[1]))); };
-    (near && (r || round) ? [[near[0] - 6, near[1] - 6], [near[0] + 6, near[1] + 6]] : r ? polyOf(r) : id === 'out' ? [[-4, -8], [62, -8], [62, 45], [-4, 45]] : P.outline.concat([[54, 38.5], [22.5, 38.5]])).forEach((p) => { pts.push([p[0], 0, p[1]], [p[0], TOP, p[1]]); });
+    (near && (r || round || peek) ? [[near[0] - 6, near[1] - 6], [near[0] + 6, near[1] + 6]] : r ? polyOf(r) : id === 'out' ? [[-4, -8], [62, -8], [62, 45], [-4, 45]] : P.outline.concat([[54, 38.5], [22.5, 38.5]])).forEach((p) => { pts.push([p[0], 0, p[1]], [p[0], TOP, p[1]]); });
     const xs = ext2(pts.map((p) => p[0])), zs = ext2(pts.map((p) => p[2])); v.x = (xs[0] + xs[1]) / 2; v.z = (zs[0] + zs[1]) / 2; v.ox = v.oy = 0;
-    const free = { l: 14, r: 14, t: Math.min(H * .35, head.offsetHeight + 22) + (replay && !wide() ? 54 : 0), b: foot() + 34 }; if (W >= 1200) { free.t = 64; free.b = foot() + 12; if (!pick) free.l = Math.min(W * .24, 380); } if (!list.hidden) { if (wide()) free.r = list.offsetWidth + 24; else free.b = list.offsetHeight + 10; }
+    const free = wide() || replay ? { l: 14, r: 14, t: Math.min(H * .35, head.offsetHeight + 22) + (replay && !wide() ? 54 : 0), b: foot() + 34 } : { l: 6, r: 6, t: Math.min(H * .35, head.offsetHeight + 6), b: foot() + 28 }; if (W >= 1200) { free.t = 64; free.b = foot() + 12; if (!pick) free.l = Math.min(W * .24, 380); } if (!list.hidden) { if (wide()) free.r = list.offsetWidth + 24; else free.b = list.offsetHeight + 10; }
     const fw = Math.max(80, W - free.l - free.r) / W * 2, fh = Math.max(80, H - free.t - free.b) / H * 2; let lo = 8, hi = 400;
     for (let i = 0; i < 22; i++) { v.dist = (lo + hi) / 2; const b = span(matrix(v)); if (b[1] - b[0] > fw || b[3] - b[2] > fh) lo = v.dist; else hi = v.dist; }
-    v.dist = Math.max(r ? (near ? 26 : 40) : near && round ? 48 : 0, hi * (r ? 1.25 : 1)) / zoom; const b = span(matrix(v)); v.ox = (free.l - free.r) / W - (b[0] + b[1]) / 2; v.oy = (free.b - free.t) / H - (b[2] + b[3]) / 2; return v;
+    v.dist = Math.max(r ? (near ? 26 : 40) : near && (round || peek) ? 48 : 0, hi * (r ? 1.25 : 1)) / zoom; const b = span(matrix(v)); v.ox = (free.l - free.r) / W - (b[0] + b[1]) / 2; v.oy = (free.b - free.t) / H - (b[2] + b[3]) / 2; return v;
   }
   const still = () => window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, wide = () => W >= 700;
-  function draw() {
-    waiting = false; if (lost || !showing() || !W || !(view || inside)) return;
+  /* The first picture: until it is really on the glass there is one line, "Building the house…", and no names hang in an empty sky. Reading one
+     dot back waits for the graphics chip, which on a phone is still busy when the drawing calls are long done. */
+  let built = false, seen1 = false, late = 0;
+  function firstSeen() { seen1 = true; setTimeout(() => { if (lost) { seen1 = false; return; } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); clearTimeout(late); unsorry(); body.classList.remove('h3-wait'); saw('house'); speak(); }, 0); }
+  function hold() { seen1 = false; body.classList.add('h3-wait'); clearTimeout(late); late = setTimeout(() => { if (!seen1 && showing() && !document.hidden) { saw(lost ? 'lost' : 'error'); sorry('The house is not drawn yet. It takes too long.'); } }, 20000); }
+  function draw() { if (seen1) return draw1(); try { draw1(); } catch (e) { broke(e); } }
+  function draw1() {
+    waiting = false; if (lost || !built || !showing() || !W || !(view || inside)) return;
     if (shine()) { dimFrom = shown && alive() ? shown.slice() : null; dimAt = performance.now(); if (!dimFrom) { shown = light.slice(); onto(shown); } }
     moving(); n2 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb2); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW);
-    if (inside) view = WK.view(); mat = matrix(view); paint(); tags(); window.hccHouse.frames++; beat();
+    if (inside) view = WK.view(); mat = matrix(view); paint(); tags(); window.hccHouse.frames++; beat(); if (!seen1) firstSeen();
   }
   // A lamp that goes on or off comes and goes within a second, as the eye expects of a lamp.
   let shadeOf = 0, moonK = 0, shown = null, dimFrom = null, dimAt = 0;
@@ -716,30 +782,43 @@
   function pace(limit) { const t = performance.now(), gap = t - last; last = t; if (gap > 1500) { slow = []; return; } slow.push(gap); if (slow.length < 8) return; const mid = slow.sort((a, b) => a - b)[4]; slow = []; if (mid > limit) slowed = true; if (mid > 250) crawl = true; if (mid > limit && Math.min(window.devicePixelRatio || 1, sharp) > 1) { sharp = Math.max(1, Math.min(window.devicePixelRatio || 1, sharp) * .75); if (measure()) later(); } }
   let gust = 0, puffs = 0, beats = 0, resting = body.classList.contains('still') ? -1e9 : 0, touched = 0, phase = 0, off = 0, gliding = false, lastBeat = 0;
   const awake = () => !resting || (replay && replay.on !== false) || (strong && !slowed && performance.now() - resting < 540000);
-  const alive = () => showing() && W && view && !lost && !document.hidden && !still() && awake();
+  const alive = () => showing() && W && view && !lost && built && !document.hidden && !still() && awake();
   let shownAt = 0; const speak = () => { shownAt = performance.now(); tagBox.classList.remove('quiet'); clearTimeout(speak.t); speak.t = setTimeout(() => { if (!pick && !look) tagBox.classList.add('quiet'); }, 7000); };
   const drifts = () => !round && !inside && !crawl && !pick && !ptr.size && performance.now() - touched > 5000;
-  const busy = () => replay || drifts() || (crawl && !inside && !pick && !look && performance.now() - rest > 12000) || dimFrom || weather().rain || weather().snow || ((blows(weather()) || weather().own || (weather().cloud > .12 && weather().from != null)) && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || (!crawl && !look && vac() === 'ride') || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
+  const busy = () => replay || drifts() || (crawl && !inside && !pick && !look && performance.now() - rest > 12000) || dimFrom || (inside && !crawl && sunIn.length) || weather().rain || weather().snow || ((blows(weather()) || weather().own || (weather().cloud > .12 && weather().from != null)) && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || (!crawl && !look && vac() === 'ride') || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
+  /* It goes and looks by itself (26 Dec 2026). While nobody touches it, in the first minute, the view goes close to what is really going on, one
+     thing at a time, with one sentence, and back to the whole house: at most three. The things come from "What is on now" (section 10),
+     so nothing is visited that no reading reports. A finger holds the view where it is; a tapped room opens as ever. Never on a slow machine,
+     with reduced motion, in a past day, inside, or when the page rests. */
+  let peek = null, visits = 0, homeAt = 0; const VISIT = 6500, visited = {};
+  function comeBack() { if (!peek) return; peek = null; aim = near = null; homeAt = performance.now(); }
+  function wander(ms) {   // true: the view is on its way, so this picture is not needed
+    if (!drifts() || look || replay || !S() || !live().active || !live().active()) return false; const now = performance.now();
+    if (peek) { if (now - peek.at < VISIT && happenings().some((x) => x.k === peek.k)) return false; comeBack(); tell(null); go(1500); return true; }
+    if (resting || slowed || visits > 2 || now - homeAt < 7000 || (touched && now - touched < 15000)) return false;
+    const s = happenings().map((x) => (x.k === 'air' && unit ? Object.assign(x, { room: 'out', spot: [unit.rect[0] + 2.2, unit.rect[1] + 2] }) : x)).filter((x) => !/^(need |calm|sky)/.test(x.k) && (x.room || x.spot)).sort((a, b) => (visited[a.k] || 0) - (visited[b.k] || 0) || (a.k === 'clock') - (b.k === 'clock'))[0]; homeAt = now; if (!s) return false;
+    visits++; visited[s.k] = now; peek = { k: s.k, say: s.say, at: now }; aim = s.room; near = s.spot || null; tell(null); go(1600); return true;
+  }
   function beat() {
     if (gust || !alive()) return;
     gust = setTimeout(() => { requestAnimationFrame((ms) => { gust = 0; if (!alive()) { skyMoves(); return; } const dt = Math.min(100, ms - lastBeat); lastBeat = ms;
       if (!waiting && !gliding && !(inside && WK.moving()) && busy()) {
         if (drifts()) { phase += dt / 1000; off = .24 * Math.sin(phase * .14); view = Object.assign({}, view, { yaw: yaw + off }); mat = matrix(view); tags(); }   // a slow turn to and fro, about 45 seconds
-        paint(); beats++; if (blowing()) puffs++; pace(95); }
+        if (wander(ms)) { beat(); return; } paint(); beats++; if (blowing()) puffs++; pace(95); }
       beat(); }); }, busy() ? (strong && !slowed && (!resting || replay) ? (replay && replay.week && !wide() ? 26 : 16) : 45) : 400);
   }
-  document.addEventListener('visibilitychange', () => { beat(); if (!document.hidden) tock(); });
-  new MutationObserver(() => { const r = body.classList.contains('still'); if (r === !!resting) return; resting = r ? performance.now() : 0; skyMoves(); if (alive()) beat(); else if (r && view && showing() && !lost) { pulses = []; paint(); } }).observe(body, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', () => { beat(); if (!document.hidden) { tock(); if (lost || gl.isContextLost()) gone1(); } });
+  new MutationObserver(() => { const r = body.classList.contains('still'); if (r === !!resting) return; resting = r ? performance.now() : 0; skyMoves(); if (r && peek) { comeBack(); go(1200); return; } if (!r) visits = 0; if (alive()) beat(); else if (r && view && showing() && !lost) { pulses = []; paint(); } }).observe(body, { attributes: true, attributeFilter: ['class'] });
   const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(draw); } };
   function doors2(ms) { const want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim, len = still() ? 0 : ms; delete want.pantry; gliding = false; (function step() { if (me !== anim || !inside) return; const t = len ? Math.min(1, (performance.now() - t0) / len) : 1; Object.keys(want).forEach((q) => { swing[q] = was[q] + (want[q] - was[q]) * t; }); draw(); if (t < 1) requestAnimationFrame(step); })(); }
   let round = null;   // "What is on now" (section 10)
   let aim = null, near = null;   // a room plan-out.js looks at without opening its list, and the spot in it to come close to
   let flown = 0, moved = 0, rise = null;   // the first time it opens, the view flies in from above; after the tour it rises from the last room (rise = where)
   function go(ms) {   // move the viewpoint and the doors to where they belong
-    head.classList.toggle('over', !!(pick || near || round) || inside);
+    head.classList.toggle('over', !!(pick || near || round || peek) || inside); head.classList.toggle('h3-by', !!peek);
     if (!showing() || !W) return;
     if (inside) return doors2(ms);
-    if (yaw == null) { yaw = Math.PI + (W < H * .8 ? 1.34 : W >= 1200 ? .3 : .5); if (W < H * .8) pitch = .98; else if (W >= 1200) pitch = .8; }
+    if (yaw == null) { yaw = Math.PI + (W < 700 ? 1.47 : W < H * .8 ? 1.34 : W >= 1200 ? .3 : .5); if (W < 700) pitch = 1.16; else if (W < H * .8) pitch = .98; else if (W >= 1200) pitch = .8; }
     const lift = !view && !still() ? rise : null, fly = !view && !lift && !flown && !still() && S(), to = fit({ yaw: yaw + off, pitch }, aim || pick), want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim; if (fly) flown = t0 + 1900; if (!view || pick || look) speak();
     rise = null; const from = view || (lift ? Object.assign({}, to, { x: lift[0], z: lift[1], dist: 11, pitch: 1.35 }) : fly ? Object.assign({}, to, { dist: to.dist * 1.75, pitch: Math.min(1.45, to.pitch + .4), yaw: to.yaw - .75 }) : to), len = still() || (!view && !fly && !lift) ? 0 : lift ? 2400 : Math.max(ms, (flown || 0) - t0); if (!gliding) moved = t0; gliding = len > 0;
     // In a replay the next change often comes before this one is through. So a door goes on at one speed; starting each time anew it would hang half open for hours.
@@ -783,7 +862,7 @@
     walls: () => walls, outer: () => outer.concat(wins), size: () => [W, H], showing: () => showing(), later: () => later(), draw: () => { if (inside) { swing.pantry = WK.pantry(); view = WK.view(); draw(); } }, beat: () => beat(), head: () => sayHead(), headH: () => head.offsetHeight,
     app: () => { try { return window.parent !== window && window.parent.haSend ? window.parent : null; } catch (_) { return null; } },
     project: (a) => { const w = mat[3] * a[0] + mat[7] * a[1] + mat[11] * a[2] + mat[15]; return w > .3 ? spot(mat, a[0], a[1], a[2]) : null; },
-    on: (on, from) => { rise = !on && from || null; if (on) { if (look) showOnly(''); pick = null; if (off) { yaw += off; off = phase = 0; } pulses = []; tell(null); enter(true); } else enter(false); anim++; gliding = false; Object.assign(swing, target()); body.classList.toggle('h3-walking', on); touched = performance.now(); view = null; drawn = ''; update(); if (!on) speak(); } });
+    on: (on, from) => { comeBack(); rise = !on && from || null; if (on) { if (look) showOnly(''); pick = null; if (off) { yaw += off; off = phase = 0; } pulses = []; tell(null); enter(true); } else enter(false); anim++; gliding = false; Object.assign(swing, target()); body.classList.toggle('h3-walking', on); touched = performance.now(); view = null; drawn = ''; update(); if (!on) speak(); } });
   const nowBtn = make('button', 'h3-play h3-nw', stage); nowBtn.type = 'button'; nowBtn.hidden = true;
   const decorBtn = make('button', 'h3-deco', stage), decorBox = make('section', 'h3-dbox', stage); decorBtn.type = 'button'; decorBox.hidden = true; decorBox.setAttribute('aria-label', 'Decoration');
   const decorSay = () => { decorBtn.textContent = decor.tree || decor.fire ? 'Decoration on, for show' : 'Decorate'; decorBtn.setAttribute('aria-expanded', String(!decorBox.hidden)); };
@@ -791,9 +870,21 @@
   [['tree', 'Christmas tree and lights'], ['fire', 'Fire in the fireplace']].forEach((q) => { const b = make('button', '', decorBox, q[1]); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(decor[q[0]] === true)); b.onclick = () => { decor[q[0]] = decor[q[0]] !== true; b.setAttribute('aria-checked', String(decor[q[0]])); try { localStorage.setItem('hcc_house_decor', JSON.stringify(decor)); } catch (_) {} decorSay(); later(); if (alive()) beat(); if (W < 700) { clearTimeout(decorBox.shut); decorBox.shut = setTimeout(() => { decorBox.hidden = true; decorSay(); }, 2500); } }; });
   decorBtn.onclick = () => { decorBox.hidden = !decorBox.hidden; decorSay(); }; decorSay();
   dayBar.setAttribute('aria-label', 'Play the day');
-  head.setAttribute('role', 'status'); strip.setAttribute('aria-label', 'Rooms'); list.hidden = true; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Model of the house. The rooms are listed below it.');
+  head.setAttribute('role', 'status'); strip.setAttribute('aria-label', 'Rooms'); list.hidden = true;
   lookBox.setAttribute('role', 'group'); lookBox.setAttribute('aria-label', 'What to show');
-  const lookBtn = LOOKS.map((l) => { const b = make('button', '', lookBox, l[1]); b.type = 'button'; b.dataset.look = l[0]; b.onclick = () => showOnly(l[0]); return b; }), foot = () => replay ? dayBar.offsetHeight + 8 : strip.offsetHeight + lookBox.offsetHeight;
+  const lookBtn = LOOKS.map((l) => { const b = make('button', '', lookBox, l[1]); b.type = 'button'; b.dataset.look = l[0]; b.onclick = () => showOnly(l[0]); return b; }), foot = () => replay ? dayBar.offsetHeight + 8 : strip.offsetHeight + (phone ? 46 : lookBox.offsetHeight);
+  // A phone: one row (Walk inside, Now, More); the rest waits in a sheet behind More. A wide screen keeps everything in sight.
+  let phone = false; const sheet = make('section', 'h3-sheet', stage), sum = make('p', 'h3-sum', sheet), two = (make('h3', '', sheet, 'Show only'), make('div', 'h3-two')), row1 = make('div', 'h3-row1', stage), moreBtn = make('button', 'h3-play h3-dim', row1, 'More'), shut = make('button', 'h3-shut', sheet, '×'), buildBox = make('p', 'h3-build', stage, 'Building the house…');
+  buildBox.setAttribute('role', 'status'); sheet.hidden = row1.hidden = true; sheet.setAttribute('aria-label', 'More'); shut.type = moreBtn.type = 'button'; shut.setAttribute('aria-label', 'Close'); moreBtn.setAttribute('aria-expanded', 'false');
+  function more(open) { if (sheet.hidden === !open) return; sheet.hidden = !open; moreBtn.setAttribute('aria-expanded', String(open)); if (open) { const L = live(), A = L.active && L.active() && L.needs && L.needs(); sum.textContent = [running(), A && A.say, A && A.lookSay && A.lookSay + '.'].filter(Boolean).join(running() ? '. ' : ' ').replace(/\.\. /g, '. '); shut.focus({ preventScroll: true }); } else { decorBox.hidden = true; decorSay(); } }
+  moreBtn.onclick = () => more(true); shut.onclick = () => { more(false); moreBtn.focus({ preventScroll: true }); };
+  sheet.addEventListener('click', (e) => { if (e.target.closest('.h3-look button,.h3-play')) more(false); });
+  stage.addEventListener('pointerdown', (e) => { if (sheet.hidden || sheet.contains(e.target)) return; if (e.target === cv) e.stopPropagation(); more(false); }, true); document.addEventListener('keydown', (e) => { if (e.key === 'Escape') more(false); });
+  function arrange() {   // which of the two it is, and where the buttons stand
+    const p = !wide(); if (p !== phone) { phone = p; if (p) { sheet.insertBefore(two, null); make('h3', '', sheet, 'Look back'); sheet.append(two, decorBtn, decorBox); two.append(playBtn, weekBtn); row1.prepend(walkBtn, nowBtn); nowBtn.classList.add('h3-dim'); } else { more(false); const h = sheet.querySelectorAll('h3')[1]; if (h) h.remove(); stage.append(lookBox, playBtn, weekBtn, walkBtn, nowBtn, decorBtn, decorBox); nowBtn.classList.remove('h3-dim'); } }
+    if (p) { const home = look ? row1 : sheet, had = lookBox.contains(document.activeElement) && document.activeElement; if (lookBox.parentNode !== home) { if (look) row1.append(lookBox); else sheet.insertBefore(lookBox, sheet.querySelectorAll('h3')[1]); if (had && look) had.focus({ preventScroll: true }); } moreBtn.hidden = !!look || !!round; if (pick || round || replay || inside) more(false); }
+    row1.hidden = !p || !!pick || !!replay || inside;
+  }
   function showOnly(l) { endRound(true); look = LOOKS.some((q) => q[0] === l) ? l : ''; lookBtn.forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === look ? 'true' : 'false')); drawn = ''; if (W) update(); }
   const BAD = { warn: 1, down: 1, alarm: 1 };
   const short = (d) => d.name.replace(/\s*[·(+].*$/, '').replace(/ (leak sensor|contact)$/i, '');
@@ -818,13 +909,13 @@
   const toApp = (id) => { let a = null; try { a = window.parent !== window && window.parent.homeJump ? window.parent : null; } catch (_) {} if (!a) return; a.hccSection('home', a.document.getElementById('snav-home')); a.setTimeout(() => (id === 'devices' ? a.guardianDetails() : a.homeJump(id || 'guardianCard')), 250); };
   let unfolded = false;
   function sayHead() {
-    if (replay) return dayHead(); if (inside) return WK.sayHead(head); if (round) return roundHead();
+    head.classList.remove('h3-rest'); if (replay) return dayHead(); if (inside) return WK.sayHead(head); if (round) return roundHead();
     const L = live(), have = !!S(), down = L.err && L.err(), i = warmth(), o = temp('sensor.my_weather_station_temperature'); head.textContent = '';
     make('p', 'h3-now', head, have ? [i, o && o + ' outside'].filter(Boolean).join(', ') || 'The house' : down ? 'The house is not answering.' : 'Asking the house…');
     const sub = make('p', 'h3-need', head); head.classList.toggle('all', unfolded);
     if (!have) { sub.textContent = down ? 'The drawing is right, but nothing on it is live.' : ''; return; }
     if (!L.active || !L.active()) { sub.textContent = 'An example, not live readings. Log in to see your house.'; return; }
-    const run = look ? sayLook() : running(); if (run) head.insertBefore(make('p', 'h3-run', head, run), sub);
+    if (!look) head.classList.add('h3-rest'); const run = look ? sayLook() : running(); if (run) head.insertBefore(make('p', 'h3-run', head, run), sub);
     const A = L.needs() || { red: [], needs: [], look: [], say: '' }, loud = A.red, n = loud.concat(A.needs, A.look);
     sub.textContent = A.say; if (!n.length) return;
     if (look && loud.length < n.length) { const b = make('button', 'h3-back', sub, 'Show'); b.type = 'button'; b.onclick = () => showOnly(''); }
@@ -832,7 +923,7 @@
     (look ? loud : loud.concat(A.needs)).slice(0, 4).forEach(line);   // one thing at a time: only an alarm keeps its line, the rest is one tap away
     if (!look && A.look.length) { make('p', 'h3-need h3-also', head, A.lookSay + ':'); A.look.slice(0, Math.max(1, 4 - loud.length - A.needs.length)).forEach(line); }
     const left = n.length - head.querySelectorAll('.h3-go').length; if (!look && left > 0) make('span', 'h3-more', head, left + ' more');
-    if (!look && n.length > 1) { const b = make('button', 'h3-fold', head, unfolded ? 'Hide them' : A.say + (A.lookSay ? ' ' + A.lookSay + '.' : '')); b.type = 'button'; b.setAttribute('aria-expanded', String(unfolded)); b.onclick = () => { unfolded = !unfolded; sayHead(); drawn = ''; if (W) update(); }; head.insertBefore(b, sub); }   // a phone: one line, so the house keeps its room
+    if (!look && n.length > 1) { const b = make('button', 'h3-fold', head, unfolded ? 'Hide them' : !wide() && !loud.length ? (A.needs.length ? A.say : A.lookSay + '.') : A.say + (A.lookSay ? ' ' + A.lookSay + '.' : '')); if (!A.needs.length && !loud.length) b.classList.add('lk'); if (!unfolded) b.setAttribute('aria-label', A.say + (A.lookSay ? ' ' + A.lookSay + '.' : '')); b.type = 'button'; b.setAttribute('aria-expanded', String(unfolded)); b.onclick = () => { unfolded = !unfolded; sayHead(); drawn = ''; if (W) update(); }; head.insertBefore(b, sub); }   // a phone: one line, so the house keeps its room
   }
   // How warm it is inside, now: the app's own rule (houseInside), with its words. A replay reads its own records instead.
   function inside1() { const L = live(); return window.hccNeeds.inside(Object.values(S() || {}), !(L.active && L.active())); }
@@ -855,7 +946,7 @@
   const area = (id) => { const r = room(id); return r.rect ? r.rect[2] * r.rect[3] : 200; };
   function tags() {   // the names stand on their rooms; where two would touch, the more important one stays
     if (inside) return WK.tags();
-    const btns = [walkBtn, decorBtn, playBtn, weekBtn, nowBtn].filter((o) => !o.hidden && o.offsetWidth).map((o) => [o.offsetLeft - 6, o.offsetTop - 4, o.offsetLeft + o.offsetWidth, o.offsetTop + o.offsetHeight + 4]);
+    const btns = phone ? [] : [walkBtn, decorBtn, playBtn, weekBtn, nowBtn].filter((o) => !o.hidden && o.offsetWidth).map((o) => [o.offsetLeft - 6, o.offsetTop - 4, o.offsetLeft + o.offsetWidth, o.offsetTop + o.offsetHeight + 4]);
     const taken = [], first = head.offsetHeight + 14, last = H - (!list.hidden && !wide() ? list.offsetHeight : foot()) - 8, right = W - (!list.hidden && wide() ? list.offsetWidth + 14 : 0);
     Object.keys(tagOf).sort((a, b) => (b === pick) - (a === pick) || tagOf[b].rank - tagOf[a].rank || area(b) - area(a)).forEach((id) => {
       const t = tagOf[id], r = room(id), l = r.label || [r.rect[0] + r.rect[2] / 2, r.rect[1] + r.rect[3] / 2], p = spot(mat, l[0], 1.2, l[1]), x = (p[0] + 1) / 2 * W, y = (1 - p[1]) / 2 * H;
@@ -904,10 +995,10 @@
 
   /* ---------- 8. Hands: turn, tilt, zoom, tap ---------- */
   const ptr = new Map(); let start = null, apart = 0;
-  const turn = () => { speak(); anim++; gliding = false; touched = performance.now(); if (off) { yaw += off; off = phase = 0; } Object.assign(swing, target()); view = fit({ yaw, pitch }, pick); later(); }, zoomTo = (z) => { zoom = Math.max(.6, Math.min(5, z)); turn(); };
+  const turn = () => { speak(); anim++; gliding = false; touched = performance.now(); if (off) { yaw += off; off = phase = 0; } Object.assign(swing, target()); view = fit({ yaw, pitch }, aim || pick); later(); }, zoomTo = (z) => { zoom = Math.max(.6, Math.min(5, z)); turn(); };
   function floorAt(sx, sy) {   // the spot on the floor under a finger
     const x = sx / W * 2 - 1, y = 1 - sy / H * 2, m = mat, a = m[0] - x * m[3], b = m[8] - x * m[11], c = m[12] - x * m[15], d = m[1] - y * m[3], e = m[9] - y * m[11], g = m[13] - y * m[15], q = a * e - b * d; return q ? [(b * g - c * e) / q, (c * d - a * g) / q] : null; }
-  cv.addEventListener('pointerdown', (e) => { if (inside) { touched = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} return WK.down(e); } speak(); touched = performance.now(); if (off) { yaw += off; off = phase = 0; } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) start = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; else start.moved = true; apart = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+  const onHand = () => { cv.addEventListener('pointerdown', (e) => { if (inside) { touched = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} return WK.down(e); } speak(); touched = performance.now(); if (off) { yaw += off; off = phase = 0; } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) start = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; else start.moved = true; apart = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
   cv.addEventListener('pointermove', (e) => { if (inside) return WK.drag(e); if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]); const p = [...ptr.values()];
     if (p.length > 1) { const d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); if (apart) zoomTo(zoom * d / apart); apart = d; return; }
     const dx = e.clientX - start.x, dy = e.clientY - start.y; if (!start.moved && Math.hypot(dx, dy) < 7) return; start.moved = true; yaw = start.yaw - dx / Math.max(300, W) * 3.4; if (e.pointerType === 'mouse') pitch = Math.max(.5, Math.min(1.45, start.pitch + dy / H * 1.6)); turn(); });
@@ -915,6 +1006,8 @@
   const up = (e) => { if (inside) return WK.lift(e); const was = ptr.size; touched = performance.now(); ptr.delete(e.pointerId); if (e.type !== 'pointerup' || was !== 1 || !start || start.moved || !mat) return; const r = cv.getBoundingClientRect(), p = floorAt(e.clientX - r.left, e.clientY - r.top), id = p && placeAt(p[0], p[1]); if (p) openRoom(id === 'out' || id === pick ? null : id); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', (e) => { e.preventDefault(); if (inside) return; zoomTo(zoom * Math.exp(-e.deltaY / 900)); }, { passive: false });
+  cv.addEventListener('webglcontextlost', (e) => { if (e.target !== cv) return; e.preventDefault(); gone1(); }); cv.addEventListener('webglcontextrestored', (e) => { if (e.target === cv) anew(); });
+  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Model of the house. The rooms are listed below it.'); }; onHand();
 
   /* ---------- 9. The switch between the model and the blueprint ---------- */
   const sw = make('div', 'h3-switch'), btn = {}, hdr = document.querySelector('header'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'How to draw the house');
@@ -924,18 +1017,26 @@
   function measure() { const r = stage.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, sharp); W = Math.round(r.width); H = Math.round(r.height); if (!W || !H) { W = 0; return false; } const w = Math.round(W * d), h = Math.round(H * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return true; }
   function setView(v) {
     const svg = document.getElementById('plan'); if (svg && svg.pauseAnimations) v === 'house' ? svg.pauseAnimations() : svg.unpauseAnimations();   // what moves on the blueprint costs time even while it is hidden
-    if (inside && v !== 'house') WK.leave(); body.classList.toggle('house3d', v === 'house'); Object.keys(btn).forEach((q) => btn[q].setAttribute('aria-pressed', q === v ? 'true' : 'false'));
+    comeBack(); homeAt = performance.now(); if (inside && v !== 'house') WK.leave(); body.classList.toggle('house3d', v === 'house'); Object.keys(btn).forEach((q) => btn[q].setAttribute('aria-pressed', q === v ? 'true' : 'false'));
     if (v === 'house') { measure(); view = null; drawn = ''; update(); } else { const z = document.getElementById('z-fit'), L = live(); if (z) z.click(); if (L.life) L.life(); }   // the drawing missed the readings while it was hidden
   }
   // New readings came in. Draw only if the drawing would look different.
   function update() {
     if (!showing() || (!W && !measure())) return;
-    { const L = live(); if (round) { if (inside || replay || !S()) endRound(true); else if (!onNow()) nextStop(); } playBtn.hidden = inside || !!replay || !!pick || !!round || !L.ask || !L.active || !L.active() || !S(); weekBtn.hidden = playBtn.hidden; weekBtn.style.bottom = playBtn.style.bottom = foot() + 4 + 'px'; playBtn.style.right = weekBtn.offsetWidth + 22 + 'px'; nowBtn.style.bottom = foot() + 4 + 'px'; nowBtn.style.right = (round ? 14 : weekBtn.offsetWidth + playBtn.offsetWidth + 30) + 'px'; walkBtn.hidden = inside || !!replay || !!pick || !!round; decorBtn.hidden = inside || !!replay || !!pick || !!look || !!round; nowBtn.hidden = playBtn.hidden && !round; nowSay(); if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
+    arrange(); { const L = live(); if (round) { if (inside || replay || !S()) endRound(true); else if (!onNow()) nextStop(); } playBtn.hidden = inside || !!replay || !!pick || !!round || !L.ask || !L.active || !L.active() || !S(); weekBtn.hidden = playBtn.hidden; two.previousSibling && (two.previousSibling.hidden = playBtn.hidden); weekBtn.style.bottom = playBtn.style.bottom = foot() + 4 + 'px'; playBtn.style.right = weekBtn.offsetWidth + 22 + 'px'; nowBtn.style.bottom = foot() + 4 + 'px'; nowBtn.style.right = (round ? 14 : weekBtn.offsetWidth + playBtn.offsetWidth + 30) + 'px'; walkBtn.hidden = inside || !!replay || !!pick || !!round || (phone && !!look); decorBtn.hidden = inside || !!replay || !!pick || !!look || !!round; nowBtn.hidden = (playBtn.hidden && !round) || (phone && !!look); nowSay(); if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
     listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e, i) => [(st(e) || {}).state, awakeTv(i)]), Object.keys(PCS).map(answers), vac(), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), Math.round(weather().cloud * 10), weather().rain > 0, weather().snow > 0, look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
     if (now !== drawn || !view) { drawn = now; go(700); }
   }
   if (window.ResizeObserver) new ResizeObserver(() => { const w = W, h = H; if (showing() && measure() && (w !== W || h !== H)) { view = null; drawn = ''; update(); } }).observe(stage); else window.addEventListener('resize', () => { if (showing() && measure()) { view = null; go(0); } });
-  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }); cv.addEventListener('webglcontextrestored', () => { lost = false; setup(); later(); });
+  /* A phone takes the graphics away while another app is in front. It often gives them back by itself; when it has not three seconds after the
+     page is in sight again, the house is built anew on a fresh canvas. When that fails too, it says so. */
+  let lostT = 0; function gone1() { if (!lost) { lost = true; saw('lost'); hold(); } clearTimeout(lostT); if (!document.hidden) lostT = setTimeout(rebuild, 3000); }
+  function anew() { clearTimeout(lostT); try { lost = false; setup(); built = true; view = null; drawn = ''; if (!seen1) hold(); if (showing()) update(); } catch (e) { if (gl.isContextLost()) gone1(); else broke(e); } }
+  function rebuild() {
+    if (!lost || document.hidden) return; const c = make('canvas', 'h3-cv'), g = context(c); if (!g || g.isContextLost()) { clearTimeout(late); sorry('The picture of the house was lost.'); return; }
+    const old = cv; old.replaceWith(c); old.width = old.height = 1; cv = c; gl = g; onHand(); if (W) { W = 0; measure(); } anew();
+  }
+  function broke(e) { console.warn('house model', e); clearTimeout(late); clearTimeout(lostT); saw('error'); built = false; lost = true; const was = showing(); body.classList.remove('house3d', 'h3-wait'); [nowBtn, walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, weekBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw, row1, sheet, buildBox].forEach((x) => x.remove()); delete window.hccHouse; if (was || wish() === 'house') sorry('Something went wrong while drawing the house.'); }
   /* ---------- 9. Play the day ----------
      Jeff: "more life to it with more action in it". A whole day in half a minute, from what Home Assistant stored and nothing else:
      a stretch without records goes dark and says so. The sun and the moon are worked out for the moment shown. Cameras are not asked. */
@@ -1126,6 +1227,7 @@
     const lit = []; [CANS, LAMPS].forEach((M) => Object.keys(M).forEach((q) => { const d = isOn(M[q]) && devs().find((x) => x.n === +q), id = d && (PUT[d.n] || placeAt(d.x, d.y)); if (id && NAMES[id] && lit.indexOf(id) < 0) lit.push(id); }));
     const tvOn = tvs.map((x, j) => ((st(TV[j]) || {}).state === 'playing' ? placeAt(x.rect[0] - 1, x.rect[1] + x.rect[3] / 2) : '')); if (lit.length) add('lamps', lit.find((id) => tvOn.indexOf(id) < 0) || lit[0], 'The lights are on in ' + (lit.length > 4 ? lit.length + ' rooms' : and(lit.map(the))) + '.');
     tvs.forEach((x, j) => { const e = st(TV[j]), id = placeAt(x.rect[0] - 1, x.rect[1] + x.rect[3] / 2); if (e && e.state === 'playing' && NAMES[id]) add('tv' + j, id, 'The TV in ' + the(id) + ' is playing.'); });
+    { const s = sunshine(), l = s ? sunRays(s).slice().sort((a, b) => b.half - a.half) : [], ids = l.map((r) => r.room).filter((id, i, a) => a.indexOf(id) === i); if (l.length) add('sunin', l[0].room, 'The sun shines on the windows of ' + (ids.length > 3 ? ids.length + ' rooms' : and(ids.map(the))) + ', by our own station.'); }
     if (vac() === 'ride') add('vac', 'kitchen', 'Sharky is cleaning the floor.');
     const pws = byNo(PWS), mast = pws ? [pws.x, pws.y] : null; if (w.rain && heardStation()) add('rain', 'out', 'It is raining, by our own gauge.', mast); if (w.own && Math.round(w.wind) > 0) add('wind', 'out', 'The wind blows ' + Math.round(w.wind) + ' mph, by our own station.', mast);
     if (isOn('switch.mini_smart_socket11_2_socket_1')) add('fan', 'garage', 'The garage fan is on.'); if (isOn('switch.hot_water_heater_socket_1')) add('pump', 'garage', 'The hot water pump is on.');
@@ -1146,7 +1248,7 @@
     clearTimeout(round.t); const L = happenings(); let s = null; while (!s && ++round.at < round.keys.length) s = L.find((x) => x.k === round.keys[round.at]); if (!s || !showing() || document.hidden) return endRound();
     const r = round; r.k = s.k; aim = s.room; near = s.spot || null; r.t = setTimeout(() => { if (round === r) nextStop(); }, STOP); drawn = ''; update(); go(1100);
   }
-  function endRound(quiet) { if (!round) return; clearTimeout(round.t); round = null; aim = near = null; touched = performance.now(); drawn = ''; if (quiet) { setTimeout(update); return; } speak(); update(); }
+  function endRound(quiet) { comeBack(); if (!round) return; clearTimeout(round.t); round = null; aim = near = null; touched = performance.now(); drawn = ''; if (quiet) { setTimeout(update); return; } speak(); update(); }
   nowBtn.onclick = () => (round ? endRound() : startRound());
   stage.addEventListener('pointerdown', (e) => { if (!round || nowBtn.contains(e.target)) return; if (e.target === cv) e.stopPropagation(); endRound(); }, true);   // this touch only stops it: it opens no room
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') endRound(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) endRound(); });
@@ -1154,14 +1256,18 @@
   // For plan-out.js: the same records and the same drawing, stop by stop.
   const past = { KEEP: KEEP.filter((id) => PCV.indexOf(id) < 0), ask, local, hour, stamp, isUp, gone, fill, ready: () => !round && !inside && alive() && !resting && !crawl && !slowed && !!S(),
     about: (n) => { const d = devs().find((x) => x.n === n), r = d && res(n), x = item(n); return r ? { name: x ? x.name : full(d), say: x ? x.say : plain(d, r), room: PUT[n] || placeAt(d.x, d.y), fine: !x && /^(ok|off)$/.test(r.lvl) } : null; },
-    begin: (r) => { dayNo++; pulses = []; replay = r; body.classList.add('h3-replay'); clearTimeout(speak.t); tagBox.classList.add('quiet'); nowBtn.hidden = weekBtn.hidden = playBtn.hidden = decorBtn.hidden = walkBtn.hidden = true; dayBar.hidden = false; return dayBar; },
+    begin: (r) => { comeBack(); dayNo++; pulses = []; replay = r; body.classList.add('h3-replay'); clearTimeout(speak.t); tagBox.classList.add('quiet'); nowBtn.hidden = weekBtn.hidden = playBtn.hidden = decorBtn.hidden = walkBtn.hidden = true; dayBar.hidden = false; return dayBar; },
     aim: (id, ms, spot) => { aim = id; near = spot || null; sayHead(); names(); go(ms); },
     end: () => { aim = near = null; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; dayBar.setAttribute('aria-label', 'Play the day'); orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); drawn = ''; speak(); update(); } };
   window.hccHouse = { now: () => round && { k: round.k, at: round.at, aim }, past, update, walk: WK, day: openDay, week: openWeek, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: (replay.ev || []).length, gaps: (replay.gaps || []).length, day: hour(replay.t), week: replay.week && replay.week.map((d) => d.state), done: !!replay.done }, open: openRoom, view: setView, look: showOnly, frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
     rideAt: (s) => onWay(s),
     slowly: (v) => { crawl = !!v; slow = []; },   // for the tests: behave as on a slow machine, or as on a fast one
-    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, crawl, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), life: { turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
-  try { setup(); corners(); } catch (e) { console.warn('house model', e); [nowBtn, walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, weekBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw].forEach((x) => x.remove()); delete window.hccHouse; return; }
+    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, crawl, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), peek: peek && { k: peek.k, say: peek.say }, visits, sunIn: sunIn.map((r) => r.room), life: { flutter, turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
+  /* The words above the house can come after the house itself (a notice, a font). Then it is placed once more, once per new height: placing it never
+     changes that height, so this cannot go round in circles. */
+  let headH = 0;
+  if (window.ResizeObserver) new ResizeObserver(() => { const h = head.offsetHeight; if (Math.abs(h - headH) < 3) return; headH = h; if (built && view && !wide() && !replay && !inside && !pick) go(300); }).observe(head);
+  hold(); setTimeout(() => { try { setup(); corners(); built = true; if (showing()) { view = null; drawn = ''; update(); } } catch (e) { if (gl.isContextLost()) gone1(); else broke(e); } }, 20);   // one moment later, so the line is on the screen first
   showOnly(''); tock();
   // In the app the model comes first. The page on its own is where the plan is edited and printed: that stays the blueprint.
   let first = body.classList.contains('embedded') ? 'house' : 'blueprint'; try { first = localStorage.getItem(KEY) || first; } catch (_) {}

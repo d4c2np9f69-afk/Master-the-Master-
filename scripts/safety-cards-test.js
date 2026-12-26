@@ -28,7 +28,7 @@ async function run(states, o = {}) {
   w.document.createElement = () => { const k = []; return { appendChild: c => k.push(c), get txt() { return k.map(x => x.textContent).join(''); } }; };
   w.document.documentElement = { classList: { toggle() {}, add() {} } }; w.document.querySelectorAll = q => /hs-val/.test(q) ? Object.keys(els).filter(k => /^grd-/.test(k)).map(k => els[k]) : [];
   w.lightName = w.lightName; w.AbortSignal = { timeout() {} }; let ans = states;
-  Object.assign(w, { fdHouse: null, ALERTS: [], ALERTS_OK: true, STORM: {}, stormShow: () => null, stormKept: () => [], getHaToken: () => 'x', picsNow() {}, grdLastKeep() {}, fpTiles() {}, fdRain() {}, leakMeter: Object.assign(() => {}, { say: '' }), haFetch: () => ans === 'dead' ? Promise.reject(new Error('HTTP 502')) : Promise.resolve({ ok: true, json: () => Promise.resolve(ans) }) });
+  Object.assign(w, { fdHouse: null, ALERTS: [], ALERTS_OK: true, STORM: {}, stormShow: () => null, stormKept: () => [], getHaToken: () => 'x', picsNow() {}, gfanDraw() {}, grdLastKeep() {}, fpTiles() {}, fdRain() {}, leakMeter: Object.assign(() => {}, { say: '' }), haFetch: () => ans === 'dead' ? Promise.reject(new Error('HTTP 502')) : Promise.resolve({ ok: true, json: () => Promise.resolve(ans) }) });
   const go = async () => { made.length = 0; w.loadGuardian(); await tick(); };
   await go(); if (o.then) { ans = o.then; await go(); }
   w.haFetchX = 1; w.guardianNightCheck(); await tick();
