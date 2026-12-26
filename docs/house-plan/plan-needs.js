@@ -45,7 +45,10 @@ function houseNeeds(states, warned, warnedOk){
     add('needs', low(nm(s).replace(/\s+Battery( Really)? Low$/i, '').replace(/(\s+door)\s+door$/i, '$1')) + ' sensor', 'battery low, change it' + (p && fell < +p.state ? ', fell to ' + Math.round(fell) + '% this week' : ''), leak ? 'utilWater' : 'doorsCard', [s.entity_id, 'binary_sensor.' + b[1] + '_battery_low']).leak = leak;
   });
   var t = by['climate.hcc_thermostat'], warm = t && t.attributes ? t.attributes.current_temperature : null;
+  // freezing by our own weather station, and only on a reading from the last hour: an old one or none claims nothing
+  var o = by['sensor.my_weather_station_temperature'], ice = !!o && !hccNoData(o) && String(o.state).trim() !== '' && +o.state <= 32 && now - Date.parse(o.last_reported || o.last_updated) <= 3600000;
   if (t && hccNoData(t)) add('needs', 'Thermostat', mute(t), 'tstatCard', [t.entity_id]);
+  else if (ice && t && /^(off|cool|dry|fan_only)$/.test(t.state)) add('needs', 'Heat', 'off, and it is freezing outside', 'tstatCard', [t.entity_id], 'Heat is off and it is freezing outside' + (typeof warm === 'number' && warm < 50 ? ', ' + Math.round(warm) + '\u00b0 inside' : ''));
   else if (typeof warm === 'number' && warm < 50) add('needs', 'Cold inside', Math.round(warm) + '\u00b0', 'tstatCard', [t.entity_id]);
   states.forEach(function(s){ if (s.entity_id.indexOf('siren.') === 0 && hccNoData(s)) add('needs', nm(s) + ' siren', mute(s), '', [s.entity_id]); });
   s = by['binary_sensor.zigbee2mqtt_bridge_connection_state']; if (s && s.state === 'off') add('needs', 'Zigbee', 'down, so doors and leaks cannot be seen', '', [s.entity_id]);
@@ -95,7 +98,8 @@ function houseNeeds(states, warned, warnedOk){
     var ids = HAS[k].split(' '), gone = ids.filter(function(i){ return !by[i]; }), dumb = ids.filter(function(i){ return by[i] && hccNoData(by[i]) && !(by[i].state === 'unavailable' && /garagepc|officejet/.test(i)); });
     if ((gone.length || dumb.length) && !ids.some(function(i){ return used[i]; })) add(k.charAt(0) === '!' ? 'needs' : 'look', k.replace('!', ''), dumb.length ? mute(by[dumb[0]]) : 'not in Home Assistant any more', '', ids);
   });
-  else if (states.length > 100) add('needs', 'Home Assistant', 'most of the house is not there yet', 'guardianCard');
+  if (ice) out.needs.forEach(function(x){ if (x.name === 'Thermostat') { x.say += ', and it is freezing outside'; x.text += ', and it is freezing outside'; } });
+  if (there * 2 < names.length && states.length > 100) add('needs', 'Home Assistant', 'most of the house is not there yet', 'guardianCard');
   var quiet = hccQuietThings(states);
   quiet.list.forEach(function(x){ if (!x.ids.some(function(i){ return used[i]; })) add('look', x.name, mute(x.first), 'devices', x.ids); });
   var all = states.filter(function(x){ return /^(light|switch|sensor|binary_sensor|cover|lock|climate|camera|media_player|fan|vacuum|number|select)\./.test(x.entity_id); });
@@ -238,5 +242,15 @@ function hccSmokeFaults(states, base){
     return s.entity_id.indexOf(pre) === 0 && s.attributes && s.attributes.device_class === 'problem';
   });
 }
+function houseAt(y,m,d,h,min,s){
+  var want=Date.UTC(y,m,d,h||0,min||0,s||0), t=want;
+  for(var i=0;i<2;i++){ var p=houseParts(t); t+=want-Date.UTC(p.y,p.m,p.d,p.h,p.min,p.s); }
+  return new Date(t);
+}
+function escHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fpHour(t){ var h = houseParts(t).h; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
 window.hccNeeds = { ask: houseNeeds, mowerOut: !!MOWER_OUT_OF_SERVICE };
+Object.assign(window, { houseParts: houseParts, houseAt: houseAt, escHtml: escHtml, fpHour: fpHour });
 })();

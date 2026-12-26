@@ -21,7 +21,7 @@ function house(now, change) {
   put('sensor.hcc_studio_lab_ready', '20', { fail: 0, wait: 0, checked: ago(5) }); put('input_boolean.grandfather_clock', 'on');
   put('climate.hcc_thermostat', 'heat', { current_temperature: 68 }); put('sensor.my_weather_station_temperature', '40', { unit_of_measurement: '°F' });
   put('binary_sensor.smoke_and_co2_smoke_alarm', 'off', { device_class: 'smoke' }); put('binary_sensor.smoke_and_co2_co_alarm', 'off', { device_class: 'carbon_monoxide' }); put('binary_sensor.smoke_and_co2_online', 'on'); put('sensor.smoke_and_co2_last_seen', ago(60)); put('binary_sensor.smoke_and_co2_lost', 'off');
-  Object.keys(change || {}).forEach((id) => { if (change[id] === null) delete S[id]; else put(id, change[id], (S[id] || {}).attributes); });
+  Object.keys(change || {}).forEach((id) => { const c = change[id]; if (c === null) return delete S[id]; put(id, c.state || c, Object.assign({}, (S[id] || {}).attributes, c.a)); if (c.age) S[id].last_updated = S[id].last_reported = ago(c.age); });
   return Object.values(S);
 }
 const text = (el) => (el.textContent || '') + (el.kids || []).map(text).join('');
@@ -53,6 +53,7 @@ async function map(states, now, o) {
 
 (async () => {
   const watch = { event: 'Winter Storm Watch', severity: 'Severe', description: '* WHEN...From this evening to Friday noon.', headline: '' }, warning = { event: 'Tornado Warning', severity: 'Extreme', description: '* WHEN...Until 1 PM.', headline: '' };
+  const T = 'climate.hcc_thermostat', O = 'sensor.my_weather_station_temperature';
   const cases = [
     ['a quiet house', DAY, {}, 'All is well.', '', []],
     ['one battery, one vacuum that does not answer', DAY, { 'binary_sensor.guest_bath_leak_battery_low': 'on', 'vacuum.sharky': 'unavailable' }, 'One thing needs you.', 'One thing worth a look', ['Guest bath leak sensor: battery low, change it', /^Sharky: not answering/]],
@@ -64,6 +65,17 @@ async function map(states, now, o) {
     ['smoke', DAY, { 'binary_sensor.smoke_and_co2_smoke_alarm': 'on' }, 'Look at this now.', '', [/^Smoke alarm: /]],
     ['a leak sensor that does not answer, and an open door', DAY, { 'binary_sensor.guest_bath_leak_water_leak': 'unavailable', 'binary_sensor.front_door_contact': 'on' }, '2 things need you.', '', [/^Guest bath.*: not answering/, /^Front door.* open$/i]],
     ['the always-on PC is off', DAY, { 'binary_sensor.hcc_machines_beast_online': 'off' }, 'Nothing needs you.', 'One thing worth a look', ['The Beast: not answering']],
+    // the heat, while it freezes outside by our own station (2026-12-25): the thermostat reading 'off' only made its tile amber
+    ['heat off, 20 outside', DAY, { [T]: 'off', [O]: '20' }, 'One thing needs you.', '', ['Heat is off and it is freezing outside']],
+    ['set to cool, exactly 32 outside', DAY, { [T]: 'cool', [O]: '32' }, 'One thing needs you.', '', ['Heat is off and it is freezing outside']],
+    ['heat off, 20 outside, cold inside: one thing, not two', DAY, { [T]: { state: 'off', a: { current_temperature: 45 } }, [O]: '20' }, 'One thing needs you.', '', ['Heat is off and it is freezing outside, 45\u00b0 inside']],
+    ['thermostat silent, 20 outside: that is not "off"', DAY, { [T]: 'unavailable', [O]: '20' }, 'One thing needs you.', '', [/^Thermostat: not answering for 10 hours, and it is freezing outside$/]],
+    ['thermostat gone, 20 outside', DAY, { [T]: null, [O]: '20' }, 'One thing needs you.', '', ['Thermostat: not in Home Assistant any more, and it is freezing outside']],
+    ['thermostat silent, 40 outside: nothing about freezing', DAY, { [T]: 'unavailable' }, 'One thing needs you.', '', [/^Thermostat: not answering for 10 hours$/]],
+    ['heating, 20 outside', DAY, { [O]: '20' }, 'All is well.', '', []],
+    ['heat off, 33 outside', DAY, { [T]: 'off', [O]: '33' }, 'All is well.', '', []],
+    ['heat off, the station is silent: no word about freezing', DAY, { [T]: 'off', [O]: 'unavailable' }, 'Nothing needs you.', 'One thing worth a look', [/^Weather station: not answering/]],
+    ['heat off, the last 20 outside is two hours old: no word about freezing', DAY, { [T]: 'off', [O]: { state: '20', age: 120 } }, 'Nothing needs you.', 'One thing worth a look', [/^Weather station: no new reading/]],
     ['a storm watch', DAY, {}, 'One thing needs you.', '', [/^Winter Storm Watch/], { ok: true, list: [watch] }],
     ['a tornado warning', DAY, {}, 'Look at this now.', '', [/^Tornado Warning/], { ok: true, list: [warning] }],
   ];
@@ -77,7 +89,7 @@ async function map(states, now, o) {
       ok(name + ', map ' + where + ': the same in its list view', m.bar.includes('LIVE ' + say) && (look ? m.bar.includes(look) : !/worth a look/.test(m.bar)), m.bar);
     }
     if (look) ok(name + ': the front page has the same second line', f.lines.some((l) => l.startsWith(look + ': ')), f.lines);
-    names.filter((n) => !look || !/Sharky|Beast/.test(String(n))).forEach((n) => ok(name + ': the front page names it too (' + n + ')', has(f.lines, n), f.lines));
+    names.filter((n) => !look || !/Sharky|Beast|Weather station/.test(String(n))).forEach((n) => ok(name + ': the front page names it too (' + n + ')', has(f.lines, n), f.lines));
   }
   // every reading the map watches, silenced and then taken away, one at a time: the map counts what the front page counts, no more, no less
   for (const [how, to] of [['silent', 'unavailable'], ['blank', 'unknown'], ['gone', null]]) {

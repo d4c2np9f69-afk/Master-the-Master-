@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const { readPage, openPage } = require('./lib/page-functions');
 const DIR = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const HTML = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8').replace(/\r/g, '');
-const CODE = readPage(DIR, ['var PHOTO_PREFIX', 'var VLOG = ']);
+const CODE = readPage(DIR, ['var PHOTO_PREFIX', 'var VLOG = ', 'var MONTHS3']);
 const CLOCK = '2026-12-23T09:00:00-06:00', NOW = Date.parse(CLOCK);
 const PIC = 'data:image/jpeg;base64,' + 'QUJD'.repeat(50), PIC2 = 'data:image/png;base64,' + 'REVG'.repeat(60);
 
@@ -162,7 +162,7 @@ item('SYNC FROM SENSOR: a quiet box or an error is not "Sensor read"', async () 
     const els = {}, out = { toast: '', bad: false, line: '' }, el = (i) => els[i] || (els[i] = { style: {}, classList: { toggle() {} } }), win = {};
     class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
     const have = { window: win, fetch: () => r, document: { getElementById: el }, setMsg: (m) => { out.line = m; }, nval: num, batteryStatus: () => ({ cls: '', msg: '', rel: '', health: null }),
-      S: Object.assign({ hours: 15.5, sensorTrack: [] }, S), MOWER_ENDPOINT: 'x', MOWER_BASELINE: 5.9, save: () => true, renderAll() {}, escHtml: String, mowDistM: () => 0, pushMeterReading() {}, Date: Clock, ctrlHeaders: () => ({}), getCtrlToken: () => 'made-up', signedOutNote() {},
+      S: Object.assign({ hours: 15.5, sensorTrack: [] }, S), MOWER_ENDPOINT: 'x', MOWER_BASELINE: 5.9, save: () => true, renderAll() {}, escHtml: String, mowDistM: () => 0, pushMeterReading() {}, Date: Clock, stampWords: page().w.stampWords, ctrlHeaders: () => ({}), getCtrlToken: () => 'made-up', signedOutNote() {},
       toast: (m, k) => { out.toast = m; out.bad = k === 'bad' || /^\s*\u26a0/.test(m); } };
     new Function(...Object.keys(have), src)(...Object.values(have)); win.mowerSync(true); await tick(); return out;
   };

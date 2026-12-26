@@ -360,6 +360,7 @@ body.hmap-on .cart-fab{display:none !important}
 #snav-studio.active{border-bottom-color:var(--a-studio);background:rgba(168,85,247,.06)}
 /* INVENTORY tab (#357, Jeff 12-16): Homebox at home, the saved copy away */
 #snav-inv.active{border-bottom-color:var(--a-inv);background:rgba(20,184,166,.06)}
+#section-inv{padding:14px 14px 72px}
 .inv-where{font-size:14px;line-height:1.45;margin:0 0 12px;color:var(--text)}
 .inv-find{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);margin:12px 0 10px}
 .inv-sum{font-size:12px;color:var(--muted);margin:0 0 8px}
@@ -676,6 +677,10 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
    phone, one plain sentence says it, the nine checks sit under it as tiles, and a tile opens its card in a
    sheet. fdSay() writes the sentence from the same reasons as the Home Guardian banner, so they cannot differ. */
 .sec-hero-guardian .hcc-pic{display:block;width:100%;height:100%}
+/* The four stories sit together: a column on a phone, two by two on the iPad, one row on the wall screen. */
+.fp-days{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 0 18px}.fp-days .fp-day{margin:0}.fp-days>div{display:contents}
+@media(min-width:768px){.fp-days{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1200px){.fp-days{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}}
 .fp-day{display:flex;flex-direction:column;justify-content:center;width:100%;min-height:60px;margin:0 0 18px;padding:10px 16px;border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--text);font:700 16px/1.3 var(--font);text-align:left;cursor:pointer}.fp-day small{font-size:13px;font-weight:500;color:var(--muted)}.fp-day:active{background:var(--card2)}.fp-day:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 /* Today in pictures: the tiles with charts under the photo, and the history behind every number (fpStory, dayStory). */
 .fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
@@ -746,7 +751,8 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
 .sec-hero-guardian .hs-dim + .fd-num{opacity:.5}
 .fd-num:empty,.fd-sub:empty,.fd-needs:empty{display:none}
 .fd-rows{display:none}
-@media(min-width:768px){.fd-needs{max-width:560px}}
+/* The small line under each word keeps its room before the numbers arrive, so the buttons under the tiles stay where they are. */
+@media(min-width:768px){.fd-needs{max-width:560px}.grd-hero-cell:not(.grd-hero-wide) .fd-num:empty{display:block;min-height:1.2em}}
 .fd-needs{max-height:40vh;overflow-y:auto}
 @media(min-width:1200px){#hero-guardian .sec-hero-guardian{max-height:max(480px,calc(100vh - 92px))}}   /* the tabs stay in view under it */
 @media(max-width:767px){
@@ -933,7 +939,9 @@ ul:not(.vl-open)>.vl-none{display:none!important}.vl-more{display:block;width:10
 }
 .car-tab.active{color:var(--text);border-bottom-color:var(--a-car)}
 html.light .car-tabs{background:#fff}
+.one-age .car-age{display:none}.car-age-all{margin:8px 0 0;font-size:13px;text-align:center;color:var(--muted)}
 .car-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.car-stat-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .car-stat{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 12px;text-align:center}
 .car-stat-icon{font-size:22px;margin-bottom:4px}
 .car-age{display:block;font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:2px}
@@ -1527,6 +1535,10 @@ html.light .mapadj-btn{background:rgba(255,255,255,.10);border-color:rgba(255,25
 .sec-jump-wx{background:rgba(56,189,248,.1);color:var(--info);border-color:rgba(56,189,248,.25)}
 .sec-jump-irr{background:rgba(34,197,94,.1);color:var(--ok);border-color:rgba(34,197,94,.25)}
 
+/* Every button a thumb has to hit is 44 px, on the phone, the kitchen iPad and the wall screen alike. These were 27 to 39. */
+.sec-jump-btn,.hdr-btn,.mapadj-btn,.wx-layer,.wx-notif-btn,.btn-beehive,.icon-btn,.grd-light-toggle,.lux-refresh-btn,.lux-fan-btn,.lux-mode-btn,.util-banner-call{min-height:44px}
+.icon-btn,.lux-refresh-btn{min-width:44px}
+.lux-adj-btn{min-width:44px;min-height:44px;padding:0}
 /* ── TABS (Yard section) ────────────────────────────────────────────────── */
 .tabs{
   display:flex;background:var(--bg);
@@ -1977,7 +1989,7 @@ button.hive-chip .hive-chip-lbl{white-space:normal}
 .grd-actions .btn-full{margin:0;padding:13px 8px}
 .grd-checks .hs-icon{font-size:15px}
 /* Lighting per-light on/off pill */
-.grd-light-toggle{min-width:58px;min-height:36px;padding:5px 14px;border-radius:14px;font-size:11px;font-weight:800;letter-spacing:.5px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--muted)}
+.grd-light-toggle{min-width:58px;min-height:44px;padding:5px 14px;border-radius:14px;font-size:11px;font-weight:800;letter-spacing:.5px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--muted)}
 .grd-light-toggle.on{background:rgba(34,197,94,.16);color:var(--ok);border-color:rgba(34,197,94,.45)}
 html.light .grd-light-toggle{background:rgba(40,32,20,.05)}
 html.light .grd-light-toggle.on{background:rgba(21,128,61,.12);color:var(--ok);border-color:rgba(21,128,61,.4)}
@@ -2228,10 +2240,6 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
    letters, and all seven fit from 375px up. The thermostat's buttons were 21-23px tall. */
 @media(max-width:520px){
   .snav-btn{flex:1 1 auto;min-width:44px;padding:10px 1px 8px;letter-spacing:0;font-size:10.5px}   /* as wide as its word, so the words can be bigger */
-  .lux-adj-btn{min-width:44px;min-height:44px;padding:0}
-  .lux-mode-btn,.lux-fan-btn,.lux-refresh-btn{min-height:36px}
-  .lux-refresh-btn{min-width:36px}
-  .util-banner-call{min-height:36px}
   /* 11 px words on the photos (2026-12-23): the room comes from a wider panel, normal capitals and
      thinner gaps, never from the numbers. readable-text-test.js fills them with the longest real values. */
   .car-screen-word{display:none}   /* 60 px of dashboard: "412 mi" over "100%" */
@@ -2766,9 +2774,12 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <button type="button" class="fp-tile" onclick="fpStory('gas')"><span class="fp-k">Gas</span><span class="fp-v" id="fpGasV">&mdash;</span><span class="fp-s" id="fpGasS"></span><svg id="fpGasC" role="img" aria-label="Gas use, last eight days"></svg></button>
       <button type="button" class="fp-tile wide" onclick="fpStory('baro')"><span class="fp-k">Your weather station</span><span class="fp-v" id="fpWxV">&mdash;</span><span class="fp-s" id="fpWxS"></span><svg id="fpWxC" role="img" aria-label="Barometer, last 24 hours"></svg></button>
     </div>
+    <div class="fp-days">
     <button type="button" class="fp-day" onclick="dayStory(0)"><span>The day at 301</span><small>Slide back through the doors, the heat, the water and the weather</small></button>
     <div id="weekSlot"></div>
     <button type="button" class="fp-day" id="yearBtn" onclick="yearOpen()"><span>The year at 301</span><small>Twelve months of power, water, gas, weather and miles, as far back as each was recorded</small></button>
+    <div id="billsSlot"></div>
+    </div>
 
     <!-- On a phone the cards below are tucked away and each has a row here (fdRows, in the script). The nine tiles on the photo open the rest. -->
     <nav class="fd-rows" id="fdRows" aria-label="More of the house">
@@ -2982,9 +2993,9 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <ul class="spec-list">
         <li><span class="sk">Humidity</span><span class="sv" id="tsHum">--</span></li>
         <li id="tsRangeRow" style="display:none"><span class="sk">Auto range</span><span class="sv" id="tsRange">--</span></li>
-        <li><span class="sk">Output</span><span class="sv" id="tsOut">--</span></li>
-        <li><span class="sk">Trim</span><span class="sv" id="tsCal">--</span></li>
-        <li><span class="sk">Signal</span><span class="sv" id="tsSignal">--</span></li>
+        <li><span class="sk">Running now</span><span class="sv" id="tsOut">--</span></li>
+        <li><span class="sk">Temperature correction</span><span class="sv" id="tsCal">--</span></li>
+        <li><span class="sk">Wi-Fi strength</span><span class="sv" id="tsSignal">--</span></li>
         <li><span class="sk">Filter</span><span class="sv" id="tsFilter">--</span></li>
       </ul>
     </div>
@@ -3096,7 +3107,6 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <span class="sec-hdr-icon">&#128200;</span>
       <span class="sec-hdr-label">Utilities</span>
     </div>
-    <div id="billsSlot"></div>
     <div class="tv-2col ipad-1"><div class="tv-col">
     <div class="util-list" id="utilitiesList">
 
@@ -3636,7 +3646,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
           <span class="nws-alert-sub" style="font-size:11px;font-weight:700;letter-spacing:0px">ROBERTSON &amp; SUMNER CO &bull; TNZ007 &bull; OHX</span>
         </div>
         <div id="wxAlertsList"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="jump-btn" onclick="stormPractice()">Practice: see storm mode</button><button type="button" class="jump-btn" id="stLastWx" onclick="stormReport()" hidden>What the last storm did here</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="jump-btn" style="flex:1 1 230px" onclick="stormPractice()">Practice: see storm mode</button><button type="button" class="jump-btn" style="flex:1 1 230px" id="stLastWx" onclick="stormReport()" hidden>What the last storm did here</button></div>
         <div class="nws-foot" style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap;gap:8px">
           <div style="font-size:11px;color:var(--muted)" id="wxAlertsMeta">weather.gov &bull; auto-refreshes every 5 min</div>
           <button class="wx-notif-btn" id="wxNotifBtn" onclick="enableAlertNotifs()">🔔 Alert Notifications</button>
@@ -3728,27 +3738,26 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       </div>
 
       <div style="font-size:11px;color:var(--muted);line-height:1.5;margin:8px 0 2px">
-        When it hits the fan, start here. The warning panel above is the fastest,
-        most authoritative thing on this page &mdash; everything below is for finding out
-        <i>what is actually going on</i>. Every link was tested 2026-08-29 and is free.
+        <b>For warnings, trust the warning panel above.</b> It is the fastest and most official.
+        The links below help you find out what is going on. All were free when tested Aug 29, 2026.
       </div>
 
       <div class="emg-h">&#128226; IS TODAY DANGEROUS?</div>
       <div class="emg-grid">
         <a href="https://www.spc.noaa.gov/products/outlook/day1otlk.html" target="_blank" rel="noopener" class="emg-btn emg-amber">
-           &#127786; Severe Risk Today<span class="emg-sub">SPC Day 1 convective outlook</span></a>
+           &#127786; Severe Risk Today<span class="emg-sub">Storm risk map from the Storm Prediction Center</span></a>
         <a href="https://www.weather.gov/ohx/" target="_blank" rel="noopener" class="emg-btn emg-green">
-           &#127760; NWS Nashville<span class="emg-sub">Office OHX &bull; hazards</span></a>
+           &#127760; NWS Nashville<span class="emg-sub">The weather office for our area</span></a>
         <a href="https://radar.weather.gov/station/KOHX/standard" target="_blank" rel="noopener" class="emg-btn emg-green">
-           &#128225; KOHX Radar<span class="emg-sub">Official NWS radar</span></a>
+           &#128225; Nashville Radar<span class="emg-sub">Official weather service radar (KOHX)</span></a>
         <a href="https://water.noaa.gov/" target="_blank" rel="noopener" class="emg-btn emg-green">
-           &#127754; Flood &amp; River<span class="emg-sub">NOAA water prediction</span></a>
+           &#127754; Flood &amp; River<span class="emg-sub">River levels and flood forecast</span></a>
       </div>
 
-      <div class="emg-h">&#128225; LIVE SCANNER TRAFFIC &bull; YOUR AREA</div>
+      <div class="emg-h">&#128225; LISTEN LIVE &bull; POLICE &amp; AMBULANCE RADIO</div>
       <div class="emg-grid">
         <a href="https://www.broadcastify.com/listen/feed/42114" target="_blank" rel="noopener" class="emg-btn emg-blue">
-           &#128680; TN Highway Patrol<span class="emg-sub">+ TDOT HELP &bull; District 3</span></a>
+           &#128680; TN Highway Patrol<span class="emg-sub">Also the state road help trucks, District 3</span></a>
         <a href="https://www.broadcastify.com/listen/feed/34476" target="_blank" rel="noopener" class="emg-btn emg-blue">
            &#128110; Sumner Co Sheriff<span class="emg-sub">Dispatch</span></a>
         <a href="https://www.broadcastify.com/listen/feed/34511" target="_blank" rel="noopener" class="emg-btn emg-red">
@@ -3774,22 +3783,21 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <div class="emg-h">&#128251; RADIO &bull; WHEN THE NORMAL CHANNELS ARE GONE</div>
       <div class="emg-grid">
         <a href="https://radio.weatherusa.net/NWR/WXK63.mp3" target="_blank" rel="noopener" class="emg-btn emg-purple">
-           &#128251; NOAA Wx Radio<span class="emg-sub">&#9888; WXK63 Beechgrove &mdash; NOT your counties</span></a>
+           &#128251; NOAA Wx Radio<span class="emg-sub">&#9888; Beechgrove station (WXK63), NOT your counties</span></a>
         <a href="http://websdr.org/" target="_blank" rel="noopener" class="emg-btn emg-purple">
-           &#128225; WebSDR Receivers<span class="emg-sub">Ham/shortwave, live in browser</span></a>
+           &#128225; Live Radio Receivers<span class="emg-sub">WebSDR: ham and shortwave, in your browser</span></a>
         <a href="https://rx.skywavelinux.com/" target="_blank" rel="noopener" class="emg-btn emg-purple">
-           &#128506; SDR Receiver Map<span class="emg-sub">2,000+ free radios worldwide</span></a>
+           &#128506; Radio Receiver Map<span class="emg-sub">2,000+ free radios worldwide</span></a>
         <a href="https://www.ready.gov/" target="_blank" rel="noopener" class="emg-btn emg-purple">
-           &#128203; Ready.gov<span class="emg-sub">Federal preparedness guidance</span></a>
+           &#128203; Ready.gov<span class="emg-sub">How to get ready, from the government</span></a>
       </div>
 
       <div class="wx-note" style="margin-top:9px">
-        <b>Scanner feeds open Broadcastify's free web player</b> &mdash; free to listen, no account.
-        Their in-app audio stream needs a paid Premium account, so these are links rather than
-        built-in players. &bull; <b>KIG79</b>, the NOAA transmitter that actually covers White House,
-        has <b>no working free stream anywhere</b> (checked 08-29) &mdash; the NOAA button is
-        Beechgrove, which carries NWS Nashville forecasts but warnings for <b>Coffee/Bedford,
-        not your counties</b>. Trust the warning panel above, not that audio.
+        <b>Police and ambulance radio</b> opens the free Broadcastify web page. No account needed. It cannot
+        play inside this app, because that takes a paid account.<br>
+        <b>NOAA weather radio:</b> our own station, <b>KIG79</b>, had no working free stream anywhere when
+        checked Aug 29, 2026. The button plays the Beechgrove station instead: forecasts from Nashville, but warnings for
+        <b>Coffee and Bedford, not your counties</b>. For warnings, trust the panel above, not that audio.
       </div>
     </div>
 
@@ -4048,7 +4056,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <div class="spec-item"><div class="spec-icon">&#9881;</div><div><div class="spec-label">Model</div><div class="spec-val">21200</div></div></div>
       <div class="spec-item"><div class="spec-icon">&#128290;</div><div><div class="spec-label">Serial</div><div class="spec-val">401338948</div></div></div>
       <div class="spec-item"><div class="spec-icon">&#128295;</div><div><div class="spec-label">Engine</div><div class="spec-val">B&amp;S 14D932</div></div></div>
-      <div class="spec-item"><div class="spec-icon">&#128197;</div><div><div class="spec-label">Purchased</div><div class="spec-val">2018-04-11</div></div></div>
+      <div class="spec-item"><div class="spec-icon">&#128197;</div><div><div class="spec-label">Purchased</div><div class="spec-val">Apr 11, 2018</div></div></div>
       <div class="spec-item clickable" onclick="showModal('hours')" title="Tap to update hours">
         <div class="spec-icon">&#9201;</div>
         <div>
@@ -4193,18 +4201,18 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <div class="sensor-row keep"><span>&#128752; GPS Distance (Last Mow)</span><span id="sensorDistSession">&mdash;</span></div>
       <div class="sensor-row"><span>&#128168; GPS Speed</span><span id="sensorSpeed">&mdash;</span></div>
       <div class="sensor-row"><span>&#128205; Last Location</span><span id="sensorLoc">&mdash;</span></div>
-      <div class="sensor-row"><span>&#128208; Pitch / Roll</span><span><span id="sensorPitch">&mdash;</span> / <span id="sensorRoll">&mdash;</span></span></div>
+      <div class="sensor-row"><span>&#128208; Tilt, front-back / sideways</span><span><span id="sensorPitch">&mdash;</span> / <span id="sensorRoll">&mdash;</span></span></div>
       <div class="sensor-row"><span>&#128227; Vibration</span><span id="sensorVibe">&mdash;</span></div>
       <div class="sensor-row"><span>&#128307; Shock Events</span><span id="sensorShock">&mdash;</span></div>
-      <div class="sensor-row"><span>&#9888; Tip Risk</span><span id="sensorTip">&mdash;</span></div>
+      <div class="sensor-row"><span>&#9888; Tip-over risk</span><span id="sensorTip">&mdash;</span></div>
       <div class="sensor-row"><span>&#128246; WiFi Signal</span><span id="sensorWifi">&mdash;</span></div>
-      <div class="sensor-row"><span>&#127777; ESP Temp</span><span id="sensorTemp">&mdash;</span></div>
+      <div class="sensor-row"><span>&#127777; Sensor box temperature</span><span id="sensorTemp">&mdash;</span></div>
       <div id="healthStrip">
         <div style="margin:10px 0 6px;font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:700">SENSOR HEALTH</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-          <span id="hcMpu" class="hc-chip">MPU &mdash;</span>
+          <span id="hcMpu" class="hc-chip">MOTION &mdash;</span>
           <span id="hcGps" class="hc-chip">GPS &mdash;</span>
-          <span id="hcBatt" class="hc-chip">BATT &mdash;</span>
+          <span id="hcBatt" class="hc-chip">BATTERY &mdash;</span>
           <span id="hcWifi" class="hc-chip">WIFI &mdash;</span>
         </div>
       </div>
@@ -4258,17 +4266,17 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     <div id="mapAttrib" style="display:none;font-size:11px;color:var(--dim);text-align:center;margin-top:3px">Imagery: USGS The National Map (public domain)</div>
     <div id="mapAlignPad" style="margin-top:10px;border-radius:8px;padding:9px">
       <div id="mapPadLabel" style="font-size:11px;letter-spacing:0.55px;font-weight:700;margin-bottom:7px;text-align:center">FRAME THE MAP (always true north)</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+      <div id="mapPadGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
         <span id="mapRotBtns" style="display:contents">
         <button class="mapadj-btn" onclick="mapAdjust('rot',-5)" title="Rotate left">&#8634;</button>
         <button class="mapadj-btn" onclick="mapAdjust('rot',5)" title="Rotate right">&#8635;</button>
         </span>
         <button class="mapadj-btn" onclick="mapAdjust('zoom',1.25)" title="Zoom in">&#10133; In</button>
+        <button class="mapadj-btn" onclick="mapAdjust('panY',-0.03)" title="Move up">&#11014;&#65039;</button>
         <button class="mapadj-btn" onclick="mapAdjust('zoom',0.8)" title="Zoom out">&#10134; Out</button>
         <button class="mapadj-btn" onclick="mapAdjust('panX',-0.03)" title="Move left">&#11013;&#65039;</button>
-        <button class="mapadj-btn" onclick="mapAdjust('panX',0.03)" title="Move right">&#10145;&#65039;</button>
-        <button class="mapadj-btn" onclick="mapAdjust('panY',-0.03)" title="Move up">&#11014;&#65039;</button>
         <button class="mapadj-btn" onclick="mapAdjust('panY',0.03)" title="Move down">&#11015;&#65039;</button>
+        <button class="mapadj-btn" onclick="mapAdjust('panX',0.03)" title="Move right">&#10145;&#65039;</button>
       </div>
       <div style="display:flex;gap:6px;margin-top:6px">
         <button class="mapadj-btn" style="flex:1" onclick="mapAdjustReset()">&#8635; Reset view</button>
@@ -4713,7 +4721,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     <div class="card">
       <div class="card-title">&#9981; Trip &amp; Fuel</div>
 
-      <div class="car-stat-grid">
+      <div class="car-stat-grid three">
         <div class="car-stat">
           <div class="car-stat-icon">&#128663;</div>
           <div class="car-stat-val" id="carTripDist">--</div>
@@ -4955,13 +4963,13 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <li><span class="sk">Boom mic</span><span class="sv">LCS USB Audio, on the studio PC</span></li>
       <li><span class="sk">Windows mic level</span><span class="sv">99%, on purpose (it is a quiet mic)</span></li>
       <li><span class="sk">Speaker</span><span class="sv">iDea W200, headphone jack</span></li>
-      <li><span class="sk">OBS cleanup</span><span class="sv">noise, gain, gate, compressor, limiter</span></li>
+      <li><span class="sk">Sound clean-up</span><span class="sv">Cuts background noise and evens out the loudness (in OBS: noise, gain, gate, compressor, limiter)</span></li>
     </ul>
     <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">
-      <b style="color:var(--ok)">PROVEN:</b> a spoken test went out the speaker, into the mic, through
-      OBS, and came back word for word in the transcript.<br>
-      <b style="color:var(--warn)">STILL OPEN:</b> the level for your own voice. Pull the mic to
-      4&ndash;8 inches, record one short take, and the gain gets set from that.
+      <b style="color:var(--ok)">Tested, works:</b> words played on the speaker were picked up by the mic,
+      recorded, and written out correctly, word for word.<br>
+      <b style="color:var(--warn)">Still to do:</b> set how loud your own voice records. Pull the mic to
+      4&ndash;8 inches from your mouth and record one short take. The level gets set from that.
     </div>
   </div>
 
@@ -4972,7 +4980,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     <ul class="spec-list" style="margin-top:6px">
       <li><span class="sk">Its own panel</span><span class="sv">Works</span></li>
       <li><span class="sk">24&quot; Toshiba (HDMI)</span><span class="sv">Works</span></li>
-      <li><span class="sk">32&quot; onn (wireless)</span><span class="sv">Reconnect after a restart not proven</span></li>
+      <li><span class="sk">32&quot; onn (wireless)</span><span class="sv">Not tested yet: coming back by itself after a restart</span></li>
       <li><span class="sk">Dell, for the scope (VGA)</span><span class="sv">Needs its VGA cable</span></li>
     </ul>
   </div>
@@ -4985,7 +4993,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <div><b>JEFF:</b> hang the two 200-lumen task lights over the bench.</div>
       <div><b>JEFF:</b> tilt the overhead camera down at the bench.</div>
       <div style="margin-top:6px"><b style="color:var(--a-studio)">CLAUDE:</b> set the mic level from your first take, set up the
-        microscope when it is here, and prove the 32&quot; onn comes back after a restart.</div>
+        microscope when it is here, and check that the 32&quot; onn comes back by itself after a restart.</div>
     </div>
   </div>
 
@@ -5507,10 +5515,10 @@ function svcDue(){
 function svcLeft(t){ return t.st==='OVERDUE' ? (S.hours-t.next).toFixed(1)+' hrs overdue' : t.rem.toFixed(1)+' hrs left'; }
 function svcMeter(t){
   var e=(S.log||[]).find(function(x){ return x.type==='service' && x.title===t.name; });
-  var last=(t.last>0 ? 'Last @ '+t.last.toFixed(1)+' hrs' : 'None logged since restoration')+(e?' ('+e.date+')':'');
+  var last=(t.last>0 ? 'Last done at '+t.last.toFixed(1)+' hrs' : 'None logged since restoration')+(e?' ('+dayWords(e.date)+')':'');
   return { last:last, pill:'<span class="pill '+(t.st==='OK'?'pill-ok':t.st==='DUE SOON'?'pill-warn':'pill-bad')+'">'+svcLeft(t)+'</span>',
            bar:'<div class="svc-bar" style="height:7px;background:var(--border);border-radius:4px;overflow:hidden"><div style="height:100%;width:'+t.pct+'%;background:'+statusColor(t.st)+';border-radius:4px;transition:width .6s"></div></div>',
-           line:last+' &middot; Next @ '+t.next.toFixed(1)+' hrs &middot; Every '+t.interval+' hrs' };
+           line:last+' &middot; Next at '+t.next.toFixed(1)+' hrs &middot; Every '+t.interval+' hrs' };
 }
 
 function calcHealth(){
@@ -5654,6 +5662,11 @@ function houseTime(v){
 }
 // Calendar days since a moment: yesterday evening is 1 this morning, not 0 because 24 hours have not passed.
 function daysAgo(t){ return Math.round((mowDay(localDay())-mowDay(localDay(houseTime(t))))/86400000); }
+var MONTHS3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// A kept date (2026-01-15) in words (Jan 15, 2026). Anything else is shown as it was written.
+function dayWords(d){ var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d == null ? '' : String(d)); return m && MONTHS3[m[2]-1] ? MONTHS3[m[2]-1]+' '+(+m[3])+', '+m[1] : d == null ? '' : d; }
+// The day and minute something was heard from, in house time. No seconds: nobody reads them.
+function stampWords(t){ t = new Date(t); return isNaN(t) ? '\u2014' : dayWords(localDay(t))+', '+t.toLocaleTimeString('en-US',{timeZone:'America/Chicago', hour:'numeric', minute:'2-digit'}); }
 function mowDay(d){ return houseTime(d); }   // a bare date read by new Date() is UTC midnight, the day before here
 function boxMows(){
   return (Array.isArray(S.sensorMowHist) ? S.sensorMowHist : []).filter(function(e){ return e && isMowRun(e.run) && isFinite(Date.parse(e.date)); });
@@ -5859,7 +5872,7 @@ function renderLog(filter){
   le.innerHTML=entries.map(function(x){
     var c=x.type==='mow'?'#22c55e':'#5b9bd5';
     return '<div class="log-entry" style="border-left-color:'+c+'">'
-      +'<div class="log-date">'+x.date+' &bull; '+(typeof x.hrs==='number'?x.hrs.toFixed(1):'\u2014')+' hrs on meter</div>'
+      +'<div class="log-date">'+dayWords(x.date)+' &bull; '+(typeof x.hrs==='number'?x.hrs.toFixed(1):'\u2014')+' hrs on meter</div>'
       +'<div class="log-title">'+x.title+'</div>'
       +(x.note?'<div class="log-note">'+x.note+'</div>':'')
       +(x.gain?'<div class="log-gain">'+x.gain+'</div>':'')
@@ -5890,7 +5903,7 @@ function renderRecentActivity(){
   var ra=document.getElementById('recentActivity'); if(!ra) return;
   ra.innerHTML=mowerHistory().slice(0,5).map(function(r){
     var c=r.kind==='mow'?'var(--ok)':r.kind==='service'?'#5b9bd5':'var(--gold)';
-    return '<div class="log-entry" style="border-left-color:'+c+'"><div class="log-date">'+r.date+'</div><div class="log-title">'+r.title+'</div>'+(r.note?'<div class="log-note">'+r.note+'</div>':'')+'</div>';
+    return '<div class="log-entry" style="border-left-color:'+c+'"><div class="log-date">'+dayWords(r.date)+'</div><div class="log-title">'+r.title+'</div>'+(r.note?'<div class="log-note">'+r.note+'</div>':'')+'</div>';
   }).join('');
 }
 function renderHistory(){
@@ -5900,7 +5913,7 @@ function renderHistory(){
   tb.innerHTML=rows.map(function(r){
     var dot=r.logged?'<span style="color:#5b9bd5">&#9679; </span>':'';
     var val=function(v){ return (v==='\u2014'||v==='&#8212;'||v==='-'||v==null)?'':v; };   // no part or price = empty, not a dash
-    return '<tr><td class="td-date">'+r.date+'</td><td class="td-svc">'+dot+r.title+'</td><td class="td-part">'+val(r.part)+'</td><td class="td-cost">'+val(r.cost)+'</td><td class="td-note">'+r.note+'</td></tr>';
+    return '<tr><td class="td-date">'+dayWords(r.date)+'</td><td class="td-svc">'+dot+r.title+'</td><td class="td-part">'+val(r.part)+'</td><td class="td-cost">'+val(r.cost)+'</td><td class="td-note">'+r.note+'</td></tr>';
   }).join('');
   fewOrAll('histBody', rows.length, 'entries');
 }
@@ -5944,7 +5957,7 @@ function renderMowSensorHistory(history){
     var hrsThisMow=typeof entry.hours_mow==='number' ? entry.hours_mow
       : (prevEntry && typeof prevEntry.hours_end==='number' && typeof entry.hours_end==='number')
       ? Math.max(0, Math.round((entry.hours_end-prevEntry.hours_end)*100)/100) : null;
-    var dt=entry.date ? new Date(entry.date).toLocaleDateString([],{timeZone:'America/Chicago'}) : '—';
+    var dt=entry.date ? dayWords(localDay(entry.date)) : '—';
     var dM=mowDistM(entry);
     var distMi=dM>0 ? (dM/1609.344).toFixed(2)+' mi' : '—';
     return '<tr>'
@@ -6052,7 +6065,7 @@ function loadFullSensorLog(){
         Object.keys(ALIAS).forEach(function(g){ ALIAS[g].forEach(function(k){ SHOWN[k]=1; }); });
         var fmt=function(v,dp,suf){ return v==null?'—':(dp!=null?v.toFixed(dp):v)+(suf||''); };
         tb.innerHTML=log.slice().reverse().map(function(e){
-          var dt=e.date ? new Date(e.date).toLocaleString([],{timeZone:'America/Chicago'}) : '—';
+          var dt=e.date ? stampWords(e.date) : '—';
           var la=pick(e,ALIAS.lat), lo=pick(e,ALIAS.lon);
           var latlon=(la!=null&&lo!=null)?la.toFixed(4)+','+lo.toFixed(4):'—';
           var pi=pick(e,ALIAS.pitch), ro=pick(e,ALIAS.roll);
@@ -7238,7 +7251,7 @@ function loadForecast(){
       if(!d.days||!d.days.length) throw new Error('no days');
       if(banner) banner.style.display='none';
       var note=document.getElementById('wxFcNote');
-      if(note) note.textContent='Open-Meteo forecast · White House 37188 · Checked '+new Date().toLocaleTimeString([],{timeZone:'America/Chicago', hour:'2-digit',minute:'2-digit'});
+      if(note) note.textContent='Open-Meteo forecast · White House 37188 · Checked '+new Date().toLocaleTimeString('en-US',{timeZone:'America/Chicago', hour:'numeric',minute:'2-digit'});
       renderForecast(d.days);
     })
     .catch(function(e){
@@ -7692,7 +7705,7 @@ function luxApplyState(t){
   var sp=LUX_STATE.mode==='heat'?LUX_STATE.heat_sp:LUX_STATE.cool_sp;
   document.getElementById('luxSetTemp').textContent=Math.round(sp)+'°';
   document.getElementById('luxDevName').textContent=t.name||'LUX Thermostat';
-  document.getElementById('luxLastSync').textContent=new Date().toLocaleTimeString([],{timeZone:'America/Chicago', hour:'2-digit',minute:'2-digit'});
+  document.getElementById('luxLastSync').textContent=new Date().toLocaleTimeString('en-US',{timeZone:'America/Chicago', hour:'numeric',minute:'2-digit'});
   var conn=document.getElementById('luxConn');
   if(conn){conn.innerHTML=' &#9679; ONLINE';conn.style.color='var(--ok)';}
   luxRenderMode(LUX_STATE.mode);
@@ -8048,7 +8061,7 @@ function tsRender(d){
   var parts = [];
   if (cool != null) parts.push('Cool ' + (cool > 0 ? 'ON' : 'off'));
   if (heat != null) parts.push('Heat ' + (heat > 0 ? 'ON' : 'off'));
-  if (aux  != null) parts.push('Aux '  + (aux  > 0 ? 'ON' : 'off'));
+  if (aux  != null) parts.push('Extra heat ' + (aux  > 0 ? 'ON' : 'off'));
   set('tsOut', parts.length ? parts.join(' &bull; ') : '--',
       (cool > 0 || heat > 0 || aux > 0) ? 'var(--info)' : '');
 
@@ -8058,7 +8071,7 @@ function tsRender(d){
   var tracking = (d && d.ts_track) === 'on';
   if (cal == null) set('tsCal', '--');
   else set('tsCal', (cal >= 0 ? '+' : '') + (cal * 1.8).toFixed(1) + '&deg;F to match the master bedroom weather station'
-       + (tracking ? '' : ' &bull; TRACKING OFF'), tracking ? '' : 'var(--warn)');
+       + (tracking ? '' : ' &bull; AUTOMATIC CORRECTION IS OFF'), tracking ? '' : 'var(--warn)');
 
   // Signal + filter on their own rows so each tells you one specific thing
   var sg = num(d && d.ts_signal);
@@ -8839,7 +8852,7 @@ function showModal(type, preKey){
       +'<div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5">Set the <b>true</b> engine hours from the mower&rsquo;s physical hour meter. It is saved to the server, so your phone, the wall iPad and every other device show the same number, and the box&rsquo;s engine time is added on top from here. Use it any time the app and the meter disagree.</div>'
       +'<label class="mlabel">True Hour Meter Reading</label>'
       +'<input class="minput" id="mi-newhrs" type="number" step="0.1" inputmode="decimal" value="'+S.hours.toFixed(1)+'">'
-      +'<div style="font-size:11px;color:var(--muted);margin-bottom:8px">App currently shows: '+S.hours.toFixed(1)+' hrs &middot; read the real number off the mower and enter it here'+(S.hoursCalibratedAt?(' &middot; last set by hand '+new Date(S.hoursCalibratedAt).toLocaleDateString([],{timeZone:'America/Chicago'})):'')+'</div>'
+      +'<div style="font-size:11px;color:var(--muted);margin-bottom:8px">App currently shows: '+S.hours.toFixed(1)+' hrs &middot; read the real number off the mower and enter it here'+(S.hoursCalibratedAt?(' &middot; last set by hand '+dayWords(localDay(S.hoursCalibratedAt))):'')+'</div>'
       +'<div class="mbtns"><button class="mbtn primary" onclick="saveHours()">&#128190; Set Master Hours</button><button class="mbtn secondary" onclick="closeModal()">Cancel</button></div>';
   } else if(type==='editlog'){
     var entry=S.log.find(function(x){ return x.id===preKey; });
@@ -9073,7 +9086,7 @@ function viewPhoto(id){
   if(!mc) return;
   mc.innerHTML='<div class="modal-title">&#128247; '+entry.title+'</div>'
     +'<img src="'+_pv+'" style="width:100%;border-radius:12px;border:1px solid var(--border)">'
-    +'<div style="font-size:11px;color:var(--muted);margin-top:8px">'+entry.date+' &middot; '+(typeof entry.hrs==='number'?entry.hrs.toFixed(1):'\u2014')+' hrs</div>'
+    +'<div style="font-size:11px;color:var(--muted);margin-top:8px">'+dayWords(entry.date)+' &middot; '+(typeof entry.hrs==='number'?entry.hrs.toFixed(1):'\u2014')+' hrs</div>'
     +'<div class="mbtns"><button class="mbtn secondary" onclick="closeModal()">Close</button></div>';
   document.getElementById('modal').className='modal-ov show';
 }
@@ -9199,7 +9212,7 @@ function renderInvestment(){
       html+='<div style="margin-top:8px">'+purchases.slice().reverse().map(function(p){
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">'
           +'<div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--text);font-family:var(--serif)">'+p.name+'</div>'
-          +'<div style="font-size:11px;color:var(--muted)">'+p.date+(p.note?' &middot; '+p.note:'')+'</div></div>'
+          +'<div style="font-size:11px;color:var(--muted)">'+dayWords(p.date)+(p.note?' &middot; '+p.note:'')+'</div></div>'
           +'<div style="font-size:13px;font-weight:700;color:var(--green);font-family:var(--mono);margin:0 10px">'+fmt(p.cost)+'</div>'
           +'<button aria-label="Delete purchase" onclick="deletePurchase(\''+p.id+'\')" style="min-width:40px;min-height:40px;background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer">&#10005;</button>'
           +'</div>';
@@ -9738,7 +9751,7 @@ setInterval(loadAlerts, 5*60*1000);
           if(typeof renderAll==='function') renderAll();
           changed = true;
         }
-        var when = d.lastSync ? new Date(d.lastSync).toLocaleString([],{timeZone:'America/Chicago'}) : 'never';
+        var when = d.lastSync ? stampWords(d.lastSync) : 'never';
         // Labeled readout rows
         var setRow = function(id, txt){ var e=document.getElementById(id); if(e) e.textContent = txt; };
         var battVolts = nval(d, ['battery','battery_v','voltage','voltage_v','batt']);
@@ -9804,7 +9817,7 @@ setInterval(loadAlerts, 5*60*1000);
         setRow('sensorVibe', vibe!=null ? vibe.toFixed(2)+' g' : '\u2014');
         setRow('sensorShock', shocks!=null ? String(Math.round(shocks)) : '\u2014');
         var maxAngle=Math.max(Math.abs(pitch||0),Math.abs(roll||0));
-        setRow('sensorTip', boxStale ? '—' : maxAngle>=25 ? 'CRITICAL' : maxAngle>=20 ? 'RED' : maxAngle>=15 ? 'CAUTION' : (pitch!=null||roll!=null ? 'OK' : '\u2014'));
+        setRow('sensorTip', boxStale ? '—' : maxAngle>=25 ? 'CRITICAL, 25\u00b0 or more' : maxAngle>=20 ? 'HIGH, 20\u00b0 or more' : maxAngle>=15 ? 'CAUTION, 15\u00b0 or more' : (pitch!=null||roll!=null ? 'OK' : '\u2014'));
         setRow('sensorWifi', wifi!=null ? wifi.toFixed(0)+' dBm' : '\u2014');
         setRow('sensorTemp', etemp!=null ? etemp.toFixed(0)+'°F' : '\u2014');
         // ---- Sensor Health strip ----
@@ -9817,24 +9830,24 @@ setInterval(loadAlerts, 5*60*1000);
         };
         var sg=document.getElementById('sensorGrid'); if(sg) sg.classList.toggle('is-stale', boxStale);
         var hsEl=document.getElementById('healthStrip'); if(hsEl) hsEl.style.display = boxStale ? 'none' : '';
-        if(d.mpu_ok===1)      chip('hcMpu','MPU OK','ok');
-        else if(d.mpu_ok===0) chip('hcMpu','MPU MISSING','bad');
-        else                  chip('hcMpu','MPU \u2014','unk');
+        if(d.mpu_ok===1)      chip('hcMpu','MOTION OK','ok');
+        else if(d.mpu_ok===0) chip('hcMpu','MOTION MISSING','bad');
+        else                  chip('hcMpu','MOTION \u2014','unk');
         if(typeof d.gps_rx==='number' && d.gps_rx>0)
-             chip('hcGps', d.has_fix ? 'GPS FIX' : 'GPS OK\u00b7nofix', 'ok');
+             chip('hcGps', d.has_fix ? 'GPS HAS A POSITION' : 'GPS OK, no position yet', 'ok');
         else if(d.gps_rx===0) chip('hcGps','GPS SILENT','bad');
         else                  chip('hcGps','GPS \u2014','unk');
         if(typeof d.batt_raw==='number'){
-          if(d.batt_raw>=0.2 && d.batt_raw<=3.25) chip('hcBatt','BATT '+(battVolts!=null?battVolts.toFixed(1)+'V':'OK'),'ok');
-          else chip('hcBatt','BATT NO SIG','bad');
-        } else chip('hcBatt','BATT \u2014','unk');
+          if(d.batt_raw>=0.2 && d.batt_raw<=3.25) chip('hcBatt','BATTERY '+(battVolts!=null?battVolts.toFixed(1)+'V':'OK'),'ok');
+          else chip('hcBatt','BATTERY NO READING','bad');
+        } else chip('hcBatt','BATTERY \u2014','unk');
         if(wifi!=null) chip('hcWifi','WIFI '+wifi.toFixed(0)+'dBm', wifi>-80?'ok':'bad');
         else           chip('hcWifi','WIFI \u2014','unk');
-        // Actionable note when a sub-sensor is offline (so "MPU MISSING" isn't cryptic).
+        // Actionable note when a sub-sensor is offline (so "MOTION MISSING" says what to do).
         var noteEl=document.getElementById('sensorHealthNote');
         if(noteEl){
           var note='';
-          if(d.mpu_ok===0) note='\u26a0 Motion sensor (MPU6050) offline \u2014 <b>Vibration, Pitch/Roll, Tip Risk and RPM all come from it</b>, so they show \u2014 until it\u2019s back. Check the sensor box\u2019s MPU6050 I\u00b2C wiring (SDA / SCL) and power (3V3 / GND), reseat the connector, then power-cycle the box.';
+          if(d.mpu_ok===0) note='\u26a0 The motion sensor in the box is not answering. <b>Vibration, tilt, tip-over risk and RPM all come from it</b>, so they show \u2014 until it\u2019s back. Check the sensor box\u2019s MPU6050 I\u00b2C wiring (SDA / SCL) and power (3V3 / GND), reseat the connector, then power-cycle the box.';
           else if(d.gps_rx===0) note='\u26a0 GPS module silent \u2014 no satellite data. Make sure the GPS antenna has clear sky view; the first fix after power-up can take 1\u20132 minutes.';
           if(boxStale) note='⛔ <b>Sensor box NOT REPORTING</b> — last heard '+escHtml(when)+' ('+boxAgeTxt+')'+(battVolts!=null?', battery '+battVolts.toFixed(2)+' V then':'')+'. The grey values below are from that report, not live.';
           if(note){ noteEl.style.display=''; noteEl.innerHTML=note; } else { noteEl.style.display='none'; }
@@ -9849,7 +9862,7 @@ setInterval(loadAlerts, 5*60*1000);
           if(hbBatt!=null && hbBatt>0) hbMsg += ' \u00b7 Battery ' + hbBatt.toFixed(2) + ' V';
           var hbWifi = nval(d,['wifi_rssi','rssi']);
           if(hbWifi!=null) hbMsg += ' \u00b7 WiFi ' + hbWifi.toFixed(0) + ' dBm';
-          if(d.lastSync) hbMsg += ' \u00b7 ' + new Date(d.lastSync).toLocaleString([],{timeZone:'America/Chicago'});
+          if(d.lastSync) hbMsg += ' \u00b7 ' + stampWords(d.lastSync);
           setMsg(hbMsg, 'var(--ok)');
         } else {
           setMsg('Sensor: '+total.toFixed(1)+' hrs \u00b7 '+(distMi>0?distMi.toFixed(2)+' mi GPS \u00b7 ':'')+'last sync '+when);
@@ -9944,6 +9957,7 @@ setInterval(loadAlerts, 5*60*1000);
     if(pad) pad.style.display='';
     var rot=document.getElementById('mapRotBtns');
     if(rot) rot.style.display=isSat?'none':'contents';
+    var grid=document.getElementById('mapPadGrid'); if(grid) grid.style.gridTemplateColumns=isSat?'repeat(3,1fr)':'repeat(4,1fr)';   // six buttons or eight: full rows either way
     var lbl=document.getElementById('mapPadLabel');
     if(lbl) lbl.textContent=isSat?'FRAME THE MAP (always true north)':'ALIGN MAP TO PHOTO';
     var b=document.getElementById('satToggleBtn');
@@ -10435,7 +10449,7 @@ setInterval(loadAlerts, 5*60*1000);
       var days=Math.floor((Date.now()-st)/86400000);
       if(days>=1){
         msg='&#9888;&#65039; GPS tracking has been paused for '+days+' day'+(days===1?'':'s')
-          +' (since '+new Date(st).toLocaleDateString([],{timeZone:'America/Chicago'})+') &mdash; no mowing has been mapped in that time. Tap Resume if that wasn\'t intended.';
+          +' (since '+dayWords(localDay(st))+') &mdash; no mowing has been mapped in that time. Tap Resume if that wasn\'t intended.';
         n.style.color='var(--warn)';
       } else { n.style.color='var(--warn)'; }
     }
@@ -12112,6 +12126,18 @@ function carAge(id, ent, always){
   a.textContent = 'as of ' + carWhen(t);
 }
 
+// When every tile in a block carries the same date, the block says it once. Four tires each with "as of Dec 3 (2 days ago)" was the same line four times.
+function carAgeOnce(){
+  document.querySelectorAll('#section-car .car-stat-grid, #section-car .car-tire-grid').forEach(function(g){
+    var a = [].filter.call(g.children, function(c){ return c.style.display !== 'none'; }).map(function(c){ var s = c.querySelector('.car-age'); return s ? s.textContent : ''; });
+    var one = a.length > 1 && a[0] && a.every(function(t){ return t === a[0]; }), n = g.nextElementSibling, has = n && n.className === 'car-age-all';
+    g.classList.toggle('one-age', !!one);
+    if (!one) { if (has) n.remove(); return; }
+    if (!has) { n = document.createElement('div'); n.className = 'car-age-all'; g.parentNode.insertBefore(n, g.nextSibling); }
+    n.textContent = 'All ' + a[0];
+  });
+}
+
 function carScanEntities() {
   var el = document.getElementById('carEntityScan'); if (!el) return;
   if (!getHaToken()) { famLine(el, 'Log in to see the list', carScanEntities); return; }
@@ -12269,6 +12295,7 @@ function loadCar() {
     carDiagRow('carDiagCoolant', val('low_coolant_level_warning'), 'LOW COOLANT');
     carDiagRow('carDiagWash', val('low_wash_water_warning'), 'LOW WASHER FLUID');
     carDiagRow('carDiagTires', val('tire_warning'), 'TIRE WARNING');
+    carAgeOnce();
 
     var svc = val('service_interval') || val('next_service');
     if (svc) {
@@ -12532,7 +12559,7 @@ function beehiveOnline(base, d) {
   if (hh) hh.style.background = '#22c55e';
   if (hd2) hd2.style.background = '#22c55e';
   if (title) { title.textContent = '\u{1FAB4} Beehive Online'; title.style.color = 'var(--ok)'; }
-  if (ver)   ver.textContent = 'Home Assistant' + (d&&d.version?' '+d.version:'') + ' — ' + base.replace('http://','');
+  if (ver)   ver.textContent = 'Home Assistant' + (d&&d.version?' '+d.version:'') + (/^http:|\.local\b/.test(base) ? ' \u2014 on the house network' : ' \u2014 over the internet');   // never the address itself
   if (steps) steps.style.display = 'none';
   if (toggle) toggle.style.display = 'none';
   var token = getHaToken();
@@ -13954,8 +13981,8 @@ function renderSmokeCard(states){
         : unavail
           ? '&#9888;&#65039; <b>NOT UPDATING</b> &mdash; Home Assistant cannot read the detector '
             + 'right now. The detector may well be fine; this card is not live.'
-          : '&#9888;&#65039; <b>NO CHECK-IN</b> &mdash; Kidde has not logged a check-in in '
-            + ago(seenMin) + '.';
+          : '&#9888;&#65039; <b>NO CHECK-IN</b> &mdash; The alarm checks in about once a day. The last time was '
+            + ago(seenMin) + ' ago.';
     } else banner.style.display = 'none';
   }
   if (conn){
@@ -14058,7 +14085,9 @@ function renderSmokeCard(states){
   if (ls && ls.state && ls.state !== 'unknown' && ls.state !== 'unavailable'){
     try {
       var lm = Math.round((Date.now() - new Date(ls.state).getTime()) / 60000);
-      put('Last seen', lm < 1 ? 'just now' : lm < 60 ? lm + 'm ago' : Math.round(lm / 60) + 'h ago',
+      // The alarm itself checks in about once a day, so the row says that and whether it is on time.
+      put('Daily check-in', (lm < 1 ? 'just now' : lm < 60 ? lm + ' min ago' : Math.round(lm / 60) + ' h ago')
+          + (lm > 26 * 60 ? ', late' : stale ? '' : ', on time'),
           lm > 26 * 60 ? 's-warn' : 's-ok');   // 2026-12-11: was 120 min - the threshold the 10-21 fix above retired as cry-wolf (Kidde advances last_seen only occasionally; 19.0 h measured on a healthy unit). Same 26 h backstop as the banner.
     } catch(e){}
   }
@@ -14112,9 +14141,10 @@ function renderSmokeCard(states){
     if (!isNaN(tms)) {
       var tDays = daysAgo(tms);
       var tDue  = tDays >= SMOKE_TEST_DUE_DAYS;
-      put('Self-test',
-          tDue ? 'TEST DUE &middot; ' + tDays + ' days'
-               : (tDays <= 0 ? 'Tested today' : 'Tested ' + tDays + 'd ago'),
+      var tAgo = tDays <= 0 ? 'today' : tDays + (tDays === 1 ? ' day ago' : ' days ago');
+      put('Monthly test',
+          (tDue ? 'Test is due &middot; last done ' + tAgo : 'Done ' + tAgo)
+            + '<br><span style="font-size:11px;color:var(--muted)">By hand: press the button on the alarm</span>',
           tDue ? 's-bad' : 's-ok');
     }
   }
@@ -15453,7 +15483,7 @@ function hccNormallyUnknown(id){
 // own carries this same code in docs/house-plan/plan-needs.js (made from these lines by asset-version-gate-test.js --record).
 //   red    water, smoke, CO, gas, a storm warning
 //   needs  a person has to do something: a low battery, a door that stands open (the garage only from 10 PM), a cold house,
-//          a storm watch, or something that guards the house and has gone silent
+//          the heat off or the thermostat silent while it freezes outside, a storm watch, or something that guards the house and has gone silent
 //   look   anything else that does not answer or has stopped. Never called fine, never counted as "needs you"
 //   tell   said, not counted: the garage open in the day, an advisory
 // The camera batteries are left low on purpose, and machines that are switched off are no fault: they are in no list.
@@ -15499,7 +15529,10 @@ function houseNeeds(states, warned, warnedOk){
     add('needs', low(nm(s).replace(/\s+Battery( Really)? Low$/i, '').replace(/(\s+door)\s+door$/i, '$1')) + ' sensor', 'battery low, change it' + (p && fell < +p.state ? ', fell to ' + Math.round(fell) + '% this week' : ''), leak ? 'utilWater' : 'doorsCard', [s.entity_id, 'binary_sensor.' + b[1] + '_battery_low']).leak = leak;
   });
   var t = by['climate.hcc_thermostat'], warm = t && t.attributes ? t.attributes.current_temperature : null;
+  // freezing by our own weather station, and only on a reading from the last hour: an old one or none claims nothing
+  var o = by['sensor.my_weather_station_temperature'], ice = !!o && !hccNoData(o) && String(o.state).trim() !== '' && +o.state <= 32 && now - Date.parse(o.last_reported || o.last_updated) <= 3600000;
   if (t && hccNoData(t)) add('needs', 'Thermostat', mute(t), 'tstatCard', [t.entity_id]);
+  else if (ice && t && /^(off|cool|dry|fan_only)$/.test(t.state)) add('needs', 'Heat', 'off, and it is freezing outside', 'tstatCard', [t.entity_id], 'Heat is off and it is freezing outside' + (typeof warm === 'number' && warm < 50 ? ', ' + Math.round(warm) + '\u00b0 inside' : ''));
   else if (typeof warm === 'number' && warm < 50) add('needs', 'Cold inside', Math.round(warm) + '\u00b0', 'tstatCard', [t.entity_id]);
   states.forEach(function(s){ if (s.entity_id.indexOf('siren.') === 0 && hccNoData(s)) add('needs', nm(s) + ' siren', mute(s), '', [s.entity_id]); });
   s = by['binary_sensor.zigbee2mqtt_bridge_connection_state']; if (s && s.state === 'off') add('needs', 'Zigbee', 'down, so doors and leaks cannot be seen', '', [s.entity_id]);
@@ -15549,7 +15582,8 @@ function houseNeeds(states, warned, warnedOk){
     var ids = HAS[k].split(' '), gone = ids.filter(function(i){ return !by[i]; }), dumb = ids.filter(function(i){ return by[i] && hccNoData(by[i]) && !(by[i].state === 'unavailable' && /garagepc|officejet/.test(i)); });
     if ((gone.length || dumb.length) && !ids.some(function(i){ return used[i]; })) add(k.charAt(0) === '!' ? 'needs' : 'look', k.replace('!', ''), dumb.length ? mute(by[dumb[0]]) : 'not in Home Assistant any more', '', ids);
   });
-  else if (states.length > 100) add('needs', 'Home Assistant', 'most of the house is not there yet', 'guardianCard');
+  if (ice) out.needs.forEach(function(x){ if (x.name === 'Thermostat') { x.say += ', and it is freezing outside'; x.text += ', and it is freezing outside'; } });
+  if (there * 2 < names.length && states.length > 100) add('needs', 'Home Assistant', 'most of the house is not there yet', 'guardianCard');
   var quiet = hccQuietThings(states);
   quiet.list.forEach(function(x){ if (!x.ids.some(function(i){ return used[i]; })) add('look', x.name, mute(x.first), 'devices', x.ids); });
   var all = states.filter(function(x){ return /^(light|switch|sensor|binary_sensor|cover|lock|climate|camera|media_player|fan|vacuum|number|select)\./.test(x.entity_id); });
@@ -15706,7 +15740,7 @@ function loadStudio(known){
     var dr = document.getElementById('studioDoorRows');
     if (door.length && dr){
       dr.innerHTML = door.map(function(s){
-        var nm = ((s.attributes && s.attributes.friendly_name) || s.entity_id).replace(/\s+/g, ' ').replace(/ (Door|Down) Door$/, ' $1');
+        var nm = ((s.attributes && s.attributes.friendly_name) || s.entity_id).replace(/\s+/g, ' ').replace(/ (Door|Down) Door$/, ' $1').replace(/^(.* Door) Down$/, '$1, its own sensor');   // "Garage Door Down: CLOSED" said nothing to a guest
         var mo = /motion|occupancy/.test((s.attributes && s.attributes.device_class) || '');
         var st = hccNoData(s) ? 'Not reporting' : mo ? (s.state === 'on' ? 'Motion' : 'No motion') : s.state === 'on' ? 'Open' : s.state === 'off' ? 'Closed' : s.state;
         // Open is normal here in the daytime, so nothing in this list is an alarm colour.

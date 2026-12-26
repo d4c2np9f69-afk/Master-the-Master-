@@ -22,8 +22,9 @@ window.hccWalk = function (K) {
   }
   // Drawn before the walls are raised to their real height: whatever ends at the cut goes on up to the ceiling.
   function upper(T) {
-    const top = T + 1.2; K.walls().forEach((w) => K.wall(w, T, top)); K.outer().forEach((w) => K.wall(w, T, top, { t: .25, out: K.outward(w) }));
+    const top = T + 1.2; K.walls().forEach((w) => K.wall(w, T - .03, top)); K.outer().forEach((w) => K.wall(w, T - .03, top, { t: .25, out: K.outward(w) }));
     K.gaps.concat(K.big).forEach((g) => { K.wall(g, T, top, { t: .3 }); const e = [g.a - .1, g.b + .1]; g.v ? K.box(g.c - .33, T - .07, e[0], g.c + .33, T + .1, e[1], '#f6f3ec') : K.box(e[0], T - .07, g.c - .33, e[1], T + .1, g.c + .33, '#f6f3ec'); });
+    P.windows.map((q) => K.seg(q.seg)).forEach((w) => (w.v ? K.box(w.c - .27, T - .07, w.a - .02, w.c + .27, T + .04, w.b + .02, '#f6f3ec') : K.box(w.a - .02, T - .07, w.c - .27, w.b + .02, T + .04, w.c + .27, '#f6f3ec')));   // the head of a window: the brick behind it showed as a red line
     const F = K.room('fp').rect; K.rbox(F, T, top, '#bdb498');
   }
   // The eaves stand out past the walls. The plain attic above them is never seen: it keeps the sun from creeping in where a wall meets the ceiling.
@@ -42,7 +43,7 @@ window.hccWalk = function (K) {
     P.fixtures.filter((f) => f.kind === 'fan' && K.placeAt(f.at[0], f.at[1]) !== 'garage').forEach((f) => { const x = f.at[0], z = f.at[1], t = ceiling(x, z), W = '#2b1c14'; K.cone(x, z, .28, .34, t - .16, t, W); K.cone(x, z, .06, .06, t - .8, t - .1, W); K.cone(x, z, .42, .3, t - 1.12, t - .74, W, 15);
       for (let i = 0; i < 5; i++) K.set(x, z, i * 1.2566 + .3, () => { K.box(.35, t - .98, -.06, .75, t - .94, .06, '#1c1512'); K.box(.7, t - .99, -.27, 2.5, t - .94, .27, '#4a2e1c', 1); }); K.ringOf([[.08, .08, t - 1.5, -.9], [.34, .34, t - 1.36, -.5], [.42, .42, t - 1.14, 0]], x, z, 16, K.rgb('#d9bf86'), 0); });
     // The kitchen above the counter: white cabinets beside the window and the microwave over the range.
-    { const by = (k, t) => P.fixtures.find((f) => f.kind === k && t.test(f.label || '')), r = by('appliance', /range/).rect, zb = P.ED + P.KJ - .25, A = '#f1f0ec', B = '#fbfaf6', w = P.windows.map(K.seg).find((s) => !s.v && s.c > 33);
+    { const by = (k, t) => P.fixtures.find((f) => f.kind === k && t.test(f.label || '')), r = by('appliance', /range/).rect, zb = P.ED + P.KJ - .25, A = '#f1f0ec', B = '#fbfaf6', w = P.windows.map((q) => K.seg(q.seg)).find((s) => !s.v && s.c > 33);
       K.cabinet([r[0], r[1] - .1, 1.15, r[3] + .1], 6.1, 7.4, 'e', 2, 1, A, B, { panel: true }); K.box(r[0], 4.7, r[1], r[0] + 1.3, 6.05, r[1] + r[3], '#a9adaf', 15); K.box(r[0] + 1.3, 4.8, r[1] + .1, r[0] + 1.34, 5.95, r[1] + r[3] - .7, '#14181b', 12); K.box(r[0] + 1.34, 4.85, r[1] + r[3] - .66, r[0] + 1.42, 5.9, r[1] + r[3] - .58, '#d5d8d9', 15);
       if (w) { K.cabinet([r[0], r[1] + r[3] + .05, 1.15, zb - r[1] - r[3] - .1], 4.7, 7.4, 'e', 2, 1, A, B, { panel: true }); K.cabinet([w.b + .35, zb - 1.15, H(7.5) - w.b - .35, 1.15], 4.7, 7.4, 'n', 2, 1, A, B, { panel: true }); } }
   }

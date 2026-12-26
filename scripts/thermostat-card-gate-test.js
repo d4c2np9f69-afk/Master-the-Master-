@@ -163,7 +163,7 @@ async function main() {
   }));
   st = await page.evaluate(() => ({ cal: (document.getElementById('tsCal') || {}).textContent }));
   check('TRACKER OFF: the card says so instead of hiding it',
-    /TRACKING OFF/i.test(st.cal || ''), st.cal);
+    /AUTOMATIC CORRECTION IS OFF/i.test(st.cal || ''), st.cal);
 
   // ── 4. 🔴 THE #240 LESSON. Unavailable must never render as a temperature. ──
   await page.evaluate(() => window.tsRender({

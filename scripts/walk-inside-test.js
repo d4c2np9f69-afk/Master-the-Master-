@@ -57,7 +57,7 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
     await pg.waitForFunction(() => window.hccPlan && (window.hccHouse || document.readyState === 'complete'), null, { timeout: 20000 });
     return pg;
   }
-  const settle = (pg) => pg.evaluate(async () => { let n = -1; for (let i = 0; i < 120 && (n !== window.hccHouse.frames || window.hccHouse.state().moving); i++) { n = window.hccHouse.frames; await new Promise((r) => setTimeout(r, 250)); } });
+  const settle = (pg) => pg.evaluate(async () => { let n = -1, q = 0; for (let i = 0; i < 120 && q < 4; i++) { q = n === window.hccHouse.frames && !window.hccHouse.state().moving ? q + 1 : 0; n = window.hccHouse.frames; await new Promise((r) => setTimeout(r, 250)); }   /* a full second of quiet: on a busy computer one picture can take longer than a quarter of one */  });
   // Change readings, let the page ask again, wait until the model stands still.
   async function say(pg, change) {
     Object.keys(change || {}).forEach((id) => { if (change[id] === null) delete S[id]; else S[id] = Array.isArray(change[id]) ? E(id, change[id][0], change[id][1], change[id][2]) : Object.assign({}, S[id] || E(id, ''), { entity_id: id, state: change[id] }); });
@@ -108,15 +108,15 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
     await pg.locator('button', { hasText: 'Stop' }).click(); await stand(pg); must('Stop stops it', (await W(pg, () => window.hccHouse.walk.state().tour)) === -1, 0);
     await pg.locator('button', { hasText: 'Whole house' }).click(); await settle(pg); must('the whole house comes back', await W(pg, () => !window.hccHouse.walk.on() && !document.querySelector('.h3-door:not([hidden])')?.offsetParent && [...document.querySelectorAll('.h3-chip')].some((c) => c.offsetParent)), 0);
 
-    // A name never lies under a button, and the garage keeps its name (12-25: "Garage" was half under "Walk inside" on the phone).
+    // A name never lies under a button, and the garage keeps its name (12-25: "Garage" was half under "Walk inside" on the phone). The swipe starts on empty ground: on a name it does not turn the house.
     { const was = S; S = Object.assign({}, S); ['binary_sensor.garage_man_door_contact', 'binary_sensor.kitchen_sink_leak_battery_really_low'].forEach((id) => { S[id] = E(id, 'on'); });
       const np = await open(390, 560); await settle(np); const bx = await np.locator('.h3-cv').boundingBox(), y = bx.y + bx.height * .5, bad = []; let seen = 0;
-      for (let n = 0; n < 8; n++) {
+      for (let n = 0; n < 18; n++) {
         const r = await W(np, () => { const q = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => ({ t: e.textContent, r: e.getBoundingClientRect() })), tags = q('.h3-tag'), on = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; return { n: q('.h3-play, .h3-deco').length, garage: tags.some((x) => /garage/i.test(x.t)), hit: tags.flatMap((x, i) => q('.h3-play, .h3-deco').concat(tags.slice(i + 1)).filter((o) => on(x.r, o.r)).map((o) => x.t + ' under ' + o.t)) }; });
         if (r.garage) seen++; if (r.n < 3) bad.push('only ' + r.n + ' buttons'); bad.push(...r.hit);
-        await np.mouse.move(bx.x + 100, y); await np.mouse.down(); await np.mouse.move(bx.x + 140, y, { steps: 3 }); await np.mouse.up(); await settle(np);
+        await np.mouse.move(bx.x + 8, y); await np.mouse.down(); await np.mouse.move(bx.x + 48, y, { steps: 3 }); await np.mouse.up(); await settle(np);
       }
-      must('no name lies under a button or another name, and the garage keeps its name', !bad.length && seen === 8, [bad.slice(0, 4), seen]); await np.close(); S = was; }
+      must('no name lies under a button or another name, and the garage keeps its name, all the way round', !bad.length && seen === 18, [bad.slice(0, 4), seen]); await np.close(); S = was; }
 
     // No movement wanted: you are there at once and nothing glides.
     const cp = await open(820, 1180, { ctx: { reducedMotion: 'reduce' } }); await cp.locator('button', { hasText: 'Walk inside' }).click(); await cp.waitForTimeout(300);

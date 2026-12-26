@@ -99,7 +99,7 @@
     [[w.a - t + .015, -1, w.a], [w.b + t - .015, 1, w.b]].forEach((e) => { const brick = out(w.v ? [0, e[1]] : [e[1], 0]), on = !o.paint && walls.concat(outer).some((q) => q !== w && q.v === w.v && Math.abs(q.c - w.c) < .15 && Math.abs((e[1] < 0 ? q.b : q.a) - e[2]) < .1), n = w.v ? [0, 0, e[1]] : [e[1], 0, 0];
       if (!brick) e[0] -= e[1] * corner(w, e[2]); const cap = (c0, c1, col, lo, hi) => { if (hi > lo) quad(p3(e[0], lo, c0), p3(e[0], lo, c1), p3(e[0], hi, c1), p3(e[0], hi, c0), n, col, brick ? BRICK : PLAIN); };
       if (brick || !on) cap(w.c - t, w.c + t, brick ? rgb('#a5634c') : white, y0, y1); else [-1, 1].forEach((d) => bands(look2(e[2] + e[1] * .3, d), w, d).forEach((k) => cap(w.c + Math.min(0, d * t), w.c + Math.max(0, d * t), rgb(k[2]), Math.max(y0, k[0]), Math.min(y1, k[1])))); });
-    quad(p3(w.a - t, y1, w.c - t), p3(w.b + t, y1, w.c - t), p3(w.b + t, y1, w.c + t), p3(w.a - t, y1, w.c + t), [0, 1, 0], rgb('#fbf7ef'), PLAIN);
+    if (!inside || y1 !== TOP) quad(p3(w.a - t, y1, w.c - t), p3(w.b + t, y1, w.c - t), p3(w.b + t, y1, w.c + t), p3(w.a - t, y1, w.c + t), [0, 1, 0], rgb('#fbf7ef'), PLAIN);   // inside the wall goes on: its cut edge showed as a dotted line
   }
   // Which faces of an outside wall are brick: the long face toward the yard, and an end that stands on a corner of the house.
   const outward = (w) => { const away = (u, c) => !(w.v ? within(c, u, P.outline) : within(u, c, P.outline)), m = (w.a + w.b) / 2;
@@ -122,6 +122,7 @@
     const FLOOR = { hardwood: ['#a9713f', WOOD], tile: ['#ded5c8', TILE], carpet: ['#cbb996', CARPET], concrete: ['#a9aaa8', CONCRETE] };
     flat(P.outline, -.02, '#54575a', SPECK);   // the garage floor; every other room lies on top of it
     P.rooms.forEach((r) => { if (r.id === 'garage' || r.id === 'fp') return; const q = FLOOR[r.floor || (room(PART_OF[r.id]) || {}).floor || 'carpet']; flat(polyOf(r), r.small ? .015 : r.id === 'living' ? -.005 : .005, q[0], q[1]); });   // the kitchen floor reaches under the half wall
+    { const v = room('living').rect; flat([[v[0], v[1] - .3], [v[0] + v[2], v[1] - .3], [v[0] + v[2], v[1] + .3], [v[0], v[1] + .3]], -.012, FLOOR.carpet[0], CARPET); }   // under the joint of hallway and living room, a hair apart: the dark garage floor showed through as a line
     outer.forEach((w) => wall(w, GROUND, TOP, { t: .25, out: outward(w) }));
     walls.forEach((w) => wall(w, 0, TOP));
     P.halfWalls.forEach((h) => { const w = seg(h.seg); wall(w, 0, HALF, { paint: PAINT.kitchen }); slab(w, .32, HALF, HALF + .1, '#ffffff'); });
@@ -214,8 +215,11 @@
     picture(false, 22, 1, H(11.4), H(15.2), 2, 4.35, '#f4f3ee', '#8f9aa8'); [[11.7, 2.3, 1.3, 1.2, '#5a6f9c'], [13.1, 2.2, 1.7, .9, '#c9b07a'], [12.4, 3.2, 1.4, .8, '#a9705f'], [13.9, 3.1, .9, .95, '#6f8d86'], [11.8, 3.6, .5, .5, '#d9d2bd']].forEach((q, i) => as(1.6, () => onWall(false, 22, 1, H(q[0]), H(q[0] + q[2]), q[1], q[1] + q[3], .11 + i * .004, q[4], CARPET))); onWall(false, 22, 1, H(10.2), H(10.9), 2.9, 3.4, .1, '#141618');
     const hw = seg(P.halfWalls[0].seg); [22.9, 25.7].forEach((z) => plant(hw.c, z, HALF + .1, .55, '#e9e6de'));
     /* pantry and laundry */
-    fx('appliance', /washer|dryer/).forEach((x) => { const r = x.rect; soft(r[0], .05, r[1], r[0] + r[2], 3, r[1] + r[3], '#f3f4f5', PLAIN, .1); box(r[0] + .1, 3, r[1], r[0] + r[2] - .1, 3.5, r[1] + .35, '#e4e7e9'); box(r[0] + .35, 3.0, r[1] + .55, r[0] + r[2] - .35, 3.03, r[1] + r[3] - .25, '#d5dadd'); tube(r[0] + 1.9, r[1] + .2, .1, 3.5, 3.53, '#8d959b'); });
-    as(0, () => [1.3, 2.4, 3.5].forEach((y, k) => { box(H(6.5), y, 19.2, H(8.7), y + .07, 20.1, '#fbfaf6'); for (let i = 0; i < 6; i++) k === 1 && i > 2 ? i === 4 && soft(H(7.6), y + .07, 19.3, H(8.6), y + .6, 20, '#a98455', CARPET) : cone(H(6.72) + i * .34, 19.55 + (i % 2) * .22, .13, .13, y + .07, y + .5, ['#a33b30', '#d9c48a', '#5c7f56', '#c8772f', '#e4e1d8', '#4a6a94'][(i + k * 2) % 6]); })); cone(H(7.6), 20.9, .42, .46, 0, 1.9, '#b7bcbe', STEEL);
+    fx('appliance', /washer|dryer/).forEach((x) => { const r = x.rect, x0 = r[0], x1 = r[0] + r[2], z0 = r[1], z1 = r[1] + r[3], m = (x0 + x1) / 2, SEAM = '#8f989d'; box(x0 + .1, 0, z0 + .1, x1 - .1, .16, z1 - .1, '#3b4044'); soft(x0, .14, z0, x1, 3, z1, '#f3f4f5', PLAIN, .1);
+      box(x0 + .08, 3, z0, x1 - .08, 3.55, z0 + .34, '#dfe3e6'); box(x0 + .16, 3.08, z0 + .34, x1 - .16, 3.47, z0 + .37, '#2b3136', LEATHER); [.42, .8].forEach((d) => { box(x0 + d, 3.17, z0 + .37, x0 + d + .22, 3.39, z0 + .43, '#c9cfd3', STEEL); }); box(x1 - .95, 3.2, z0 + .37, x1 - .35, 3.36, z0 + .38, '#11151a', LEATHER);   // the display reports nothing: dark
+      if (/washer/.test(x.label)) { box(x0 + .26, 3, z0 + .52, x1 - .26, 3.012, z1 - .16, SEAM); box(x0 + .3, 3.012, z0 + .56, x1 - .3, 3.06, z1 - .2, '#fbfcfc'); box(m - .3, 3.06, z1 - .42, m + .3, 3.075, z1 - .3, '#b4bcc1', STEEL); }
+      else { box(x0 + .3, 3, z0 + .5, x1 - .3, 3.012, z1 - .3, '#e3e7e9'); box(x0 + .36, .8, z1, x1 - .36, 2.45, z1 + .02, SEAM); box(x0 + .4, .84, z1 + .02, x1 - .4, 2.41, z1 + .07, '#fbfcfc'); box(x1 - .62, 1.4, z1 + .07, x1 - .5, 1.9, z1 + .12, '#b4bcc1', STEEL); } });
+    as(0, () => [1.3, 2.4, 3.5].forEach((y, k) => { box(H(6.5), y, 19.2, H(8.7), y + .07, 20.1, '#fbfaf6'); for (let i = 0; i < 6; i++) k === 1 && i > 2 ? i === 4 && soft(H(7.6), y + .07, 19.3, H(8.6), y + .6, 20, '#a98455', CARPET) : cone(H(6.72) + i * .34, 19.55 + (i % 2) * .22, .13, .13, y + .07, y + .5, ['#a33b30', '#d9c48a', '#5c7f56', '#c8772f', '#e4e1d8', '#4a6a94'][(i + k * 2) % 6]); })); { const x = H(7.6), z = 20.9; cone(x, z, .47, .47, 0, .12, '#1b1e21'); cone(x, z, .44, .46, .12, 1.72, '#b7bcbe', STEEL); cone(x, z, .49, .49, 1.72, 1.8, '#1b1e21'); ringOf([[.47, .47, 1.8, .3], [.36, .36, 1.95, .7], [0, 0, 2, 1]], x, z, 16, rgb('#c9ced0'), STEEL); box(x - .1, .04, z + .44, x + .1, .1, z + .66, '#1b1e21'); }   // a step-on can
     /* master bath */
     fx('counter').filter((q) => q.rect[1] < 20).forEach((x) => { const r = x.rect; cabinet(r, 0, 2.75, 's', 5, 1, WHITE, '#fbfaf6', { panel: true }); box(r[0] - .05, 2.75, r[1] - .05, r[0] + r[2] + .05, 2.92, r[1] + r[3] + .08, '#3b311a', MARBLE); picture(false, 11, 1, r[0] + .35, r[0] + r[2] - .35, 3.05, TOP - .06, '#fbfaf6', '#a9bbc2', STEEL);
       fx('sink').forEach((q) => { const a = q.at; if (!within(a[0], a[1], polyOf(x))) return; ringOf([[.62, .52, 2.92, 0], [.62, .52, 2.98, .7], [.5, .42, 3, 1]], a[0], a[1] + .05, 20, rgb('#ffffff'), PLAIN); ringOf([[.5, .42, 2.99, 1], [0, 0, 2.96, 1]], a[0], a[1] + .05, 20, rgb('#d3d8da'), PLAIN); box(a[0] - .07, 2.92, a[1] - .68, a[0] + .07, 3.4, a[1] - .54, '#121314', STEEL); box(a[0] - .07, 3.32, a[1] - .6, a[0] + .07, 3.4, a[1] - .2, '#121314', STEEL); }); });
@@ -229,7 +233,7 @@
     /* garage */
     fx('bench').forEach((x) => { const r = x.rect, saw = /saw/.test(x.label), e = r[0] + r[2]; if (saw) { box(r[0], 2.8, r[1], e, 3, r[1] + r[3], '#b98a55', WOOD); [[r[0] + .05, r[1] + .1], [e - .3, r[1] + .1], [r[0] + .05, r[1] + r[3] - .35], [e - .3, r[1] + r[3] - .35]].forEach((c) => box(c[0], 0, c[1], c[0] + .25, 2.8, c[1] + .25, '#94703f', WOOD)); soft(r[0] + .3, 3, r[1] + 2, r[0] + 1.7, 3.7, r[1] + 3.7, '#a5a9ab', STEEL, .1); box(r[0] + .95, 3.7, r[1] + 2.4, r[0] + 1, 4, r[1] + 3.3, '#dfe3e5', STEEL); return; }
       box(r[0], 2.85, r[1], e, 3, r[1] + r[3], '#26282a', PLAIN, { top: '#a8292c', topMat: CARPET }); box(r[0], .4, r[1] + .3, e, .5, r[1] + r[3], '#1b1d1f'); for (let u = r[0]; u < e; u += 3.3) box(u, 0, r[1] + .1, u + .25, 2.85, r[1] + .35, '#1b1d1f'); const z = 34.05; box(r[0], 3, z - .12, e, 3.62, z, '#c9b48e', CARPET); for (let i = 0; i < 24; i++) box(r[0] + .3 + i * .4, 3.08, z - .2, r[0] + .42 + i * .4, 3.36 + (i * 7 % 5) * .04, z - .12, ['#2b2e31', '#b3262b', '#c9ccce', '#d9a21f'][i % 4], STEEL);
-      cabinet([r[0] + .4, z - 1, r[2] - 1.2, 1], 3.64, TOP - .02, 'n', 6, 1, '#9c1f24', '#b3262b', { knob: '#e3e5e6' }); [1.4, 4.7].forEach((d, i) => cone(r[0] + d, r[1] + 1.1, .62, .7, 0, 2, i ? '#e9e9e6' : '#17191b')); soft(r[0] + 7, 3, r[1] + .4, r[0] + 7.8, 3.4, r[1] + 1.2, '#2f5d92', STEEL, .1); });
+      cabinet([r[0] + .4, z - 1, r[2] - 1.2, 1], 3.64, TOP - .02, 'n', 6, 1, '#9c1f24', '#b3262b', { knob: '#e3e5e6' }); [1.4, 4.7].forEach((d, i) => cone(r[0] + d, r[1] + 1.1, .62, .7, 0, 2, i ? '#e9e9e6' : '#17191b')); soft(r[0] + 4.6, 3, r[1] + .4, r[0] + 5.4, 3.4, r[1] + 1.2, '#2f5d92', STEEL, .1); });
     cabinet([11.05, 31.9, 1.9, 1.9], .2, 3.6, 'n', 1, 7, '#8f1b20', '#b3262b', { knob: '#d5d8d9' });
     set(5.6, 30.2, -1.2, () => { cone(0, 0, .75, .7, 0, .12, '#2a2d30', STEEL); cone(0, 0, .09, .09, .12, 2.1, '#8c9194', STEEL); soft(-.75, 2.05, -.75, .75, 2.4, .75, '#17191b'); soft(-.9, 2.2, -.7, -.62, 3.7, .7, '#17191b'); });
     { const c = .8; for (let i = 0; i < 26; i++) { const z = 9.6 + (i * .37) % 4.8, y = 1.7 + (i * 5 % 9) * .24; box(c, y, z, c + .16 + (i % 3) * .06, y + .5 + (i % 4) * .2, z + .16, ['#c4252b', '#1c1e20', '#d9a21f', '#8c9194', '#2f5d92'][i % 5]); } [10.2, 10.75].forEach((z) => box(c + .3, 0, z, c + .4, 4.4, z + .1, '#c3c8ca', STEEL)); for (let y = .6; y < 4.2; y += .7) box(c + .32, y, 10.2, c + .38, y + .08, 10.85, '#c3c8ca', STEEL); }
@@ -238,6 +242,7 @@
     // The mower and the clock are devices on the plan, so they stand where the plan has them.
     const at = (n) => devs().find((d) => d.n === n), m = at(80), c = at(79);
     if (m) set(m.x, m.y, 0, () => { soft(-1, .4, -1.35, 1, 1.05, 1, '#c01f28', PLAIN, .25); soft(-.6, 1.05, -.95, .6, 1.6, .15, '#1e2124', LEATHER, .2); cone(0, -.4, .36, .3, 1.6, 1.85, '#34383c', STEEL); [[-1.12, -1.05, .38], [.92, -1.05, .38], [-1.12, .7, .5], [.92, .7, .5]].forEach((w) => { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, b = (i + 1) / 12 * 6.2832, q = (t, x) => [w[0] + x, w[2] + w[2] * Math.sin(t), w[1] + w[2] * Math.cos(t)]; quad(q(a, 0), q(b, 0), q(b, .2), q(a, .2), [0, Math.sin(a), Math.cos(a)], rgb('#17191b'), PLAIN); [0, .2].forEach((x) => quad([w[0] + x, w[2], w[1]], q(a, x), q(b, x), [w[0] + x, w[2], w[1]], [x ? 1 : -1, 0, 0], rgb('#c9cccd'), STEEL)); } }); [-.8, .7].forEach((d) => { for (let i = 0; i < 6; i++) box(d, 1 + i * .37, .95 + i * .3, d + .1, 1.42 + i * .37, 1.1 + i * .3, '#23262a'); }); box(-.8, 3.1, 2.55, .8, 3.2, 2.65, '#23262a'); soft(-.55, 1, 1, .55, 1.9, 2.3, '#17191b', CARPET); });
+    { const k = at(62); if (k) { box(k.x - .5, 0, k.y + .3, k.x + .5, .75, k.y + .62, '#23272b', LEATHER, { top: '#3a4046' }); box(k.x - .5, 0, k.y - .5, k.x + .5, .05, k.y + .3, '#2f343a'); [-.22, .14].forEach((q) => box(k.x + q, .1, k.y + .27, k.x + q + .08, .2, k.y + .3, '#c9a24a', STEEL)); } }   // Sharky's dock
     if (c) as(0, () => { const from = buf.length, x = c.x, z = c.y, W = '#4a160d', B = '#571c11'; box(x - .55, 0, z - .8, x + .35, .8, z + .8, W, LEATHER); box(x - .42, .8, z - .6, x + .35, 3, z + .6, W, LEATHER); box(x - .55, 3, z - .8, x + .35, 4.3, z + .8, B, LEATHER); box(x - .6, 4.3, z - .9, x + .35, 4.42, z + .9, W); box(x - .5, 4.42, z - .45, x + .3, 4.7, z + .45, B); box(x - .44, 1, z - .4, x - .42, 2.85, z + .4, '#1f1512', LEATHER); [-.2, 0, .2].forEach((d) => box(x - .46, 1.8, z + d - .05, x - .44, 2.6, z + d + .05, '#d9b04a', STEEL)); box(x - .57, 3.12, z - .55, x - .55, 4.2, z + .55, '#c9a24a', STEEL); box(x - .59, 3.22, z - .42, x - .57, 4.08, z + .42, '#f3ead2'); for (let i = 0; i < 12; i++) { const q = i * .5236, y = 3.65 + .365 * Math.cos(q), w = z + .355 * Math.sin(q), h = i % 3 ? .014 : .03; box(x - .595, y - h, w - h, x - .59, y + h, w + h, '#1c1512'); } for (let i = from; i < buf.length; i += 10) buf[i + 1] = clockY(buf[i + 1]); });   // its hands and its pendulum: clockwork()
   }
   function masterBed(r) {
@@ -278,6 +283,10 @@
   const CANS = { 16: 'light.bedroom_cans', 17: 'light.kitchen_dining_room_cans', 18: 'light.livingroom_cans', 19: 'switch.masterbath_cans' }, LAMPS = { 21: 'switch.bed_lamp_socket_1', 22: 'switch.smart_socket_2_socket_1' };
   const SENSOR = { front: 'binary_sensor.front_door_contact', deck: 'binary_sensor.back_deck_door_contact', man: 'binary_sensor.garage_man_door_contact' };
   const TV = ['media_player.bedroom_apple_tv', 'media_player.fire_tv_viewing_room'], tvs = P.fixtures.filter((x) => x.kind === 'tv');
+  // A screen glows only while a reading says so: a television that is on, a computer that answers. No reading, an unknown one, or a silent one: dark.
+  const PCS = { 2: 'binary_sensor.hcc_machines_beast_online', 81: 'binary_sensor.hcc_machines_acer_laptop_online', 82: 'binary_sensor.hcc_machines_garage_laptop_online', 83: 'binary_sensor.hcc_machines_kitchenpc_online', 7: 'media_player.garagepc' }, VAC = 'vacuum.sharky', AWAKE = /^(playing|paused|buffering|on|idle)$/;
+  const awakeTv = (i) => AWAKE.test((st(TV[i]) || {}).state || ''), answers = (n) => { const e = st(PCS[n]); return !!e && (/^media/.test(PCS[n]) ? AWAKE.test(e.state) : e.state === 'on'); };
+  const vac = () => { const e = st(VAC), s = e ? e.state : ''; return s === 'cleaning' ? 'ride' : s === 'docked' ? 'dock' : /^(returning|paused|idle|error)$/.test(s) ? 'wait' : ''; };   // '': it does not answer
   const doorNow = (id) => { const e = st(SENSOR[id]); return !e || !/^(on|off)$/.test(e.state) ? null : e.state === 'on' ? 1 : 0; };
   const garageNow = () => { const e = st('cover.garage_door'); return !e || /unavailable|unknown/.test(e.state) ? null : e.state === 'closed' ? 0 : /ing$/.test(e.state) ? .5 : 1; };
   const wet = () => devs().filter((d) => { const r = res(d.n); return d.cat === 'LEA' && r && r.lvl === 'alarm'; });
@@ -312,7 +321,8 @@
     if (s < .98) for (let i = 0; i < 4; i++) { const a = y0 + i * h, e = a + h - .06; box(g.a + .02, a + .02, g.c + .12, g.b - .02, e, g.c + .15, '#26282b'); if (i === 2) for (let k = 0; k < 4; k++) { const x = g.a + .5 + k * 2.15, q = Math.min(h - .25, .7); box(x, a + .12, g.c + .15, x + 1.6, a + .12 + q, g.c + .18, '#b3262b'); box(x + .12, a + .22, g.c + .18, x + 1.48, a + .02 + q, g.c + .2, '#9fb4bd'); } }   // inside: black, with red window frames
     if (s > .3) { box(g.a, TOP - .2, g.c, g.b, TOP - .05, g.c + 5 * s, '#e3e5e3'); quad([g.a, GROUND + .1, g.c - 3], [g.b, GROUND + .1, g.c - 3], [g.b, GROUND + .1, g.c], [g.a, GROUND + .1, g.c], [0, 1, 0], rgb('#ffa51f'), GLOW); }
     mast();
-    tvs.forEach((x, i) => { const e = st(TV[i]), r = x.rect, y = x.over ? 2.6 : 2; as(x.over ? .5 : 1.4, () => { box(r[0], y, r[1], r[0] + r[2], TOP - .1, r[1] + r[3], '#101316'); if (e && /^(playing|on)$/.test(e.state)) box(r[0] - .06, y + .15, r[1] + .15, r[0], TOP - .25, r[1] + r[3] - .15, e.state === 'playing' ? '#9fd0ff' : '#4f7fb0', GLOW); }); });
+    tvs.forEach((x, i) => { const e = st(TV[i]), r = x.rect, y = x.over ? 2.6 : 2; as(x.over ? .5 : 1.4, () => { box(r[0], y, r[1], r[0] + r[2], TOP - .1, r[1] + r[3], '#101316'); if (awakeTv(i)) box(r[0] - .06, y + .15, r[1] + .15, r[0], TOP - .25, r[1] + r[3] - .15, e.state === 'playing' ? '#9fd0ff' : '#4f7fb0', GLOW); }); });
+    computers(); if (vac() !== 'ride') robot(vac());
     // The lamps themselves: two bedside lamps, and the ceiling lights where the ceiling would be. A lit one glows, in the color of its brightness.
     Object.keys(LAMPS).forEach((n) => { const d = devs().find((x) => x.n === +n), on = isOn(LAMPS[n]); if (!d) return; lamp(d.x, d.y, 2.1, 1.6, on); });
     Object.keys(CANS).forEach((n) => { const at = devs().find((x) => x.n === +n); if (inside || !isOn(CANS[n]) || !P.cans[n] || !at || (look !== 'lamps' && !(pick && placeAt(at.x, at.y) === pick))) return;   // the ceiling is cut away: from above they would hang in the air, so only in their own room or the lamp view
@@ -388,7 +398,7 @@
         if (k > .74) { const z = (k - .74) / .26; pool(h.x, TOP + .1, h.y, (1 + z * 5) * Z, C2, z - 1); puff(h.x, TOP + .1, h.y, 2.2 * Z, C2, 1 - z); } });
       tell(said);
     } else tell(null);
-    clockwork(t);
+    clockwork(t); if (vac() === 'ride') robot('ride', t);
     if (!look || look === 'heat') {
       if (unit && burning()) flames(t);
       if (a && a !== 'fan') vents().forEach((v, k) => { const e = v.path[v.path.length - 1]; for (let i = 0; i < 4; i++) { const u = ((t * .33 + i / 4 + k * .13) % 1); puff(e[0] + .22 * Math.sin(u * 7 + k + i), .2 + u * 3.6, e[1], .5 + u * .85, AIRS[a], .5 * Math.sin(u * Math.PI)); } });
@@ -405,6 +415,37 @@
     shineOut(t, 1 - sky().d);
     if (!look) falling(t); if (inside) { const a0 = buf.length; sparkle(t); for (let i = a0; i < buf.length; i += 10) if (buf[i + 1] > TOP + .05 && !within(buf[i], buf[i + 2], P.outline)) buf[i + 1] = 8.2; } else sparkle(t);
     { const d = byNo(23); if (!look && d && isOn('switch.mini_smart_socket11_2_socket_1')) for (let i = 0; i < 3; i++) { const q = t * 8 + i * 2.094, c = Math.cos(q), n = Math.sin(q); quad([d.x, 3, d.y], [d.x + 1.1 * c - .3 * n, 3, d.y + 1.1 * n + .3 * c], [d.x + 1.1 * c + .3 * n, 3, d.y + 1.1 * n - .3 * c], [d.x, 3, d.y], [0, 1, 0], ink('#d9e4ea'), GLOW); } }
+  }
+  /* The computers that report whether they answer (Machine Health). They stand on the table or bench nearest to their spot on the plan;
+     the Beast is a case on the floor with one light, its screen is the bedroom television. The four screens on the office desk, the
+     garage and deck televisions and the tablets report nothing: they stay dark. A lit screen stands still, so it is no reason in busy(). */
+  const DESKS = P.fixtures.filter((x) => x.kind === 'bench' || (x.kind === 'rect' && x.label === 'bar')).map((x) => ({ r: x.rect, tall: x.rect[3] > x.rect[2], face: x.kind === 'bench' ? (x.rect[3] > x.rect[2] ? 0 : -Math.PI / 2) : Math.PI, y: x.kind === 'bench' ? 3 : 3.12 }));
+  function deskOf(d) {
+    const far = (q) => Math.hypot(Math.max(q.r[0] - d.x, 0, d.x - q.r[0] - q.r[2]), Math.max(q.r[1] - d.y, 0, d.y - q.r[1] - q.r[3])), q = DESKS.slice().sort((a, b) => far(a) - far(b))[0], fit2 = (v, a, l) => Math.max(a + Math.min(.95, l / 2), Math.min(a + l - Math.min(.95, l / 2), v)); if (!q || far(q) > 3) return null;
+    return { x: q.tall ? q.r[0] + q.r[2] * .55 : fit2(d.x, q.r[0], q.r[2]), z: q.tall ? fit2(d.y, q.r[1], q.r[3]) : q.r[1] + .75, y: q.y, face: q.face };
+  }
+  const leaf2 = (x0, y0, x1, y1, h, d, col, mt) => { const l = Math.hypot(x1 - x0, y1 - y0), n = [(y1 - y0) / l, (x0 - x1) / l, 0], o = (x, y, z) => [x + n[0] * d, y + n[1] * d, z]; quad(o(x0, y0, -h), o(x0, y0, h), o(x1, y1, h), o(x1, y1, -h), n, rgb(col), mt || PLAIN); };   // a flat sheet that leans back
+  function computers() {
+    as(0, () => Object.keys(PCS).forEach((n) => { const d = byNo(+n), on = d && answers(n), at = d && (+n === 2 ? { x: d.x, z: d.y, y: 0, face: Math.PI / 2 } : deskOf(d)); if (!at) return;
+      set(at.x, at.z, at.face, () => { const y = at.y, glass = on ? '#8fc4f2' : '#1a1f24', mt = on ? GLOW : LEATHER;
+        if (+n === 2) { box(-.75, 0, -.36, .75, 1.6, .36, '#1b1e22', LEATHER, { top: '#2a2e33' }); box(.75, .2, -.28, .77, 1.45, .28, '#101316'); box(.77, 1.3, -.2, .785, 1.38, .2, on ? '#7fe3b4' : '#2a2f34', on ? GLOW : PLAIN); return; }
+        const lap = /^8[12]$/.test(n), w = lap ? .62 : .85, x0 = lap ? -.28 : 0, y0 = y + (lap ? .07 : .22), x1 = x0 - (lap ? .3 : .2), y1 = y0 + (lap ? .82 : 1.1);
+        if (lap) { box(-.3, y + .01, -w, .5, y + .07, w, '#3a3e43', PLAIN, { top: '#24272b' }); box(-.2, y + .07, -w + .1, .18, y + .08, w - .1, '#4a4f55'); } else { box(-.45, y + .01, -.45, .2, y + .06, .45, '#3a3e43', STEEL); box(-.3, y + .06, -.16, -.2, y0 + .45, .16, '#3a3e43', STEEL); }
+        leaf2(x0, y0 - .05, x1, y1, w, -.05, '#3a3e43'); leaf2(x0, y0 - .05, x1, y1, w, 0, '#15181b'); const k = .08; leaf2(x0 - .3 * k, y0 + k, x1 + .3 * k, y1 - k, w - k, .012, glass, mt); if (on) { const q = (u) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u]; leaf2(...q(.1), ...q(.17), w - k, .03, '#2f5f8f', GLOW); } }); }));
+  }
+  /* Sharky, the vacuum (device 62). It rides only while it reports "cleaning". Where it is, nobody knows: it rides one round through kitchen
+     and living room, always clear of walls and furniture. Docked it stands on its dock with a small light; on its way home, paused or in
+     trouble it stands a step before it. It does not answer: gray on the dock, no light. Drawn a little larger than it is. */
+  const ROUND = [[25.13, 27.6], [24.2, 26.6], [23.9, 24.4], [23.7, 23.1], [20.6, 23.2], [18.9, 24.2], [18.5, 26.6], [18.4, 31.4], [18.5, 27.2], [20.6, 26.4], [23.4, 26.6], [24.4, 28.2], [27, 28.45], [31, 28.1], [34.4, 28], [35.2, 26], [35.2, 19], [35.6, 16.4], [40.6, 16.9], [41.5, 20], [41.6, 24.2], [40.6, 21], [40.6, 17.6], [36.4, 16.6], [35.1, 18.4], [35.2, 25.6], [34, 28], [31, 28.4], [27, 28.3]];
+  let way2 = null, rideFrom = null, sharky = null; function onWay(s) {
+    if (!way2) { let p = ROUND; for (let k = 0; k < 3; k++) p = [].concat(...p.map((a, i) => { const b = p[(i + 1) % p.length]; return [[a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]]; })); const at = [0]; p = p.concat([p[0]]); for (let i = 1; i < p.length; i++) at.push(at[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); way2 = { p, at, len: at[at.length - 1] }; }
+    s = ((s % way2.len) + way2.len) % way2.len; let i = 1; while (way2.at[i] < s) i++; const a = way2.p[i - 1], b = way2.p[i], k = (s - way2.at[i - 1]) / ((way2.at[i] - way2.at[i - 1]) || 1); return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, a: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+  }
+  function robot(mode, t) {
+    const d = byNo(62); if (!d) { sharky = null; return; } if (mode !== 'ride') rideFrom = null; else if (rideFrom === null) rideFrom = t;
+    const at = mode === 'ride' ? onWay(still() ? 7 : (t - rideFrom) * 1.3) : { x: d.x, z: d.y - (mode === 'wait' ? 1.3 : .1), a: -Math.PI / 2 }, r = inside ? .56 : .72, C3 = mode ? '#2b3036' : '#8b9096'; sharky = { mode, x: at.x, z: at.z, light: !!mode };
+    set(at.x, at.z, at.a, () => { cone(0, 0, r * .96, r, .06, .26, C3, PLAIN); cone(0, 0, r * .93, r * .86, .26, .31, mode ? '#4a525a' : '#9a9fa4', mode ? STEEL : PLAIN); cone(-r * .2, 0, r * .3, r * .28, .31, .41, mode ? '#15181b' : '#7e8388'); box(r * .8, .1, -r * .5, r * 1.02, .2, r * .5, mode ? '#15181b' : '#7e8388'); if (mode) box(r * .35, .31, -r * .16, r * .6, .33, r * .16, mode === 'wait' ? '#ffc14d' : '#7fe3b4', GLOW); });
+    if (mode === 'ride') { pool(at.x, .36, at.z, r * 2.3, '#6ff2cf', .32); pool(at.x + Math.cos(at.a) * r * 1.5, .06, at.z + Math.sin(at.a) * r * 1.5, r * 1.3, '#d8fff2', .35); }
   }
   /* The grandfather clock (device 79). Its hands show the time of the house, whatever zone the phone is in, and while a past day plays
      the time of that day. The pendulum swings only in pictures that are drawn anyway: it asks for none, so it is no reason in busy(). */
@@ -520,7 +561,7 @@
   }
   // The words for the light that is on its way; between two of them, the weather.
   let told = '';
-  function tell(p) { const w = p ? p.name + (p.at ? since(p.at) : ' just checked in') : pick || look ? '' : skyWords(); beatBox.classList.toggle('sky', !p); if (w === told) return; told = w; if (w) { beatBox.textContent = w; beatBox.style.bottom = foot() + 8 + 'px'; } beatBox.classList.toggle('on', !!w); }
+  function tell(p) { const w = p ? p.name + (p.at ? since(p.at) : ' just checked in') : pick || look || (replay && replay.done) ? '' : skyWords(); beatBox.classList.toggle('sky', !p); if (w === told) return; told = w; if (w) { beatBox.textContent = w; beatBox.style.bottom = foot() + 8 + 'px'; } beatBox.classList.toggle('on', !!w); }
 
   /* ---------- 5. Light: how far each lamp reaches, worked out once per lamp on the floor plan ----------
      A lamp lights what it can see. Walls stop it, doorways and the half wall let it through, so the kitchen lamps
@@ -585,7 +626,7 @@
     + 'else if(K>16.5){c*=.6+.75*ns(P.xz*8.+P.y*5.);}'
     + 'else if(K>6.5&&K<7.5){c*=.8+.3*h(vec2(floor(u.x/.5),1.));c*=1.-.5*ln(u.x,.5,.03);}'
     + 'vec4 t=texture2D(T,(P.xz+N.xz*.42-G.xy)*G.zw);vec3 l=t.rgb*t.rgb*2.5;float up=step(.5,N.y),in_=step(-.5,P.y),cap=up*step(4.3,P.y);'
-    + 'float o=mix(mix(t.a,1.,.55),t.a,up);o=mix(o,1.,cap);o=mix(o,1.,up*smoothstep(.3,1.1,P.y)*.75);if(up<.5)o*=mix(.72,1.,smoothstep(0.,2.6,P.y));'
+    + 'float o=mix(mix(t.a,1.,.55),t.a,up);o=mix(o,1.,cap);o=mix(o,1.,up*smoothstep(.3,1.1,P.y)*.75);if(up<.5)o*=mix(.72,1.,smoothstep(0.,2.6,P.y));if(pq<=0.)o=mix(o,1.,N.y<-.5?step(7.5,P.y):up<.5?.8*smoothstep(2.2,5.5,P.y):0.);'
     + 'float wet=wv.z*up*step(P.y,-.3);c*=1.-.34*wet;gl+=wet*(K<4.5?1.3:.35);'
     + 'float s=1.;if(sh>0.&&Q.x>.01&&Q.x<.99&&Q.y>.01&&Q.y<.99){float z=Q.z-.0022-.004*(1.-max(dot(N,dir),0.)),e=.0009;s=.25*(dp(Q.xy+vec2(-e,-e),z)+dp(Q.xy+vec2(e,-e),z)+dp(Q.xy+vec2(-e,e),z)+dp(Q.xy+vec2(e,e),z));s=max(0.,1.-(1.-s)*sh*mix(1.,.6,in_));}'
     + 'if(cl.z>0.){vec2 q=(P.xz-cl.xy)*.042;float d=cl.z*smoothstep(cl.w-.1,cl.w+.1,ns(q)*.72+ns(q*2.7)*.28);s*=1.-.85*d;o*=1.-.22*d;}'
@@ -675,7 +716,7 @@
   const alive = () => showing() && W && view && !lost && !document.hidden && !still() && awake();
   let shownAt = 0; const speak = () => { shownAt = performance.now(); tagBox.classList.remove('quiet'); clearTimeout(speak.t); speak.t = setTimeout(() => { if (!pick && !look) tagBox.classList.add('quiet'); }, 7000); };
   const drifts = () => !inside && !crawl && !pick && !ptr.size && performance.now() - touched > 5000;
-  const busy = () => replay || drifts() || (crawl && !pick && !look && performance.now() - rest > 12000) || dimFrom || weather().rain || weather().snow || ((blows(weather()) || weather().own || (weather().cloud > .12 && weather().from != null)) && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
+  const busy = () => replay || drifts() || (crawl && !pick && !look && performance.now() - rest > 12000) || dimFrom || weather().rain || weather().snow || ((blows(weather()) || weather().own || (weather().cloud > .12 && weather().from != null)) && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || (!crawl && !look && vac() === 'ride') || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
   function beat() {
     if (gust || !alive()) return;
     gust = setTimeout(() => { requestAnimationFrame((ms) => { gust = 0; if (!alive()) { skyMoves(); return; } const dt = Math.min(100, ms - lastBeat); lastBeat = ms;
@@ -689,15 +730,17 @@
   const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(draw); } };
   function doors2(ms) { const want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim, len = still() ? 0 : ms; delete want.pantry; gliding = false; (function step() { if (me !== anim || !inside) return; const t = len ? Math.min(1, (performance.now() - t0) / len) : 1; Object.keys(want).forEach((q) => { swing[q] = was[q] + (want[q] - was[q]) * t; }); draw(); if (t < 1) requestAnimationFrame(step); })(); }
   let aim = null, near = null;   // a room plan-out.js looks at without opening its list, and the spot in it to come close to
-  let flown = 0, rise = null;   // the first time it opens, the view flies in from above; after the tour it rises from the last room (rise = where)
+  let flown = 0, moved = 0, rise = null;   // the first time it opens, the view flies in from above; after the tour it rises from the last room (rise = where)
   function go(ms) {   // move the viewpoint and the doors to where they belong
     head.classList.toggle('over', !!(pick || near) || inside);
     if (!showing() || !W) return;
     if (inside) return doors2(ms);
     if (yaw == null) { yaw = Math.PI + (W < H * .8 ? 1.34 : W >= 1200 ? .3 : .5); if (W < H * .8) pitch = .98; else if (W >= 1200) pitch = .8; }
     const lift = !view && !still() ? rise : null, fly = !view && !lift && !flown && !still() && S(), to = fit({ yaw: yaw + off, pitch }, aim || pick), want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim; if (fly) flown = t0 + 1900; if (!view || pick || look) speak();
-    rise = null; const from = view || (lift ? Object.assign({}, to, { x: lift[0], z: lift[1], dist: 11, pitch: 1.35 }) : fly ? Object.assign({}, to, { dist: to.dist * 1.75, pitch: Math.min(1.45, to.pitch + .4), yaw: to.yaw - .75 }) : to), len = still() || (!view && !fly && !lift) ? 0 : lift ? 2400 : Math.max(ms, (flown || 0) - t0); gliding = len > 0;
-    (function step() { if (me !== anim) return; const t = len ? Math.min(1, (performance.now() - t0) / len) : 1, e = t * t * (3 - 2 * t); view = {}; Object.keys(to).forEach((q) => { view[q] = from[q] + (to[q] - from[q]) * e; }); Object.keys(want).forEach((q) => { swing[q] = was[q] + (want[q] - was[q]) * e; }); draw(); if (len) pace(70); if (t < 1) requestAnimationFrame(step); else gliding = false; })();
+    rise = null; const from = view || (lift ? Object.assign({}, to, { x: lift[0], z: lift[1], dist: 11, pitch: 1.35 }) : fly ? Object.assign({}, to, { dist: to.dist * 1.75, pitch: Math.min(1.45, to.pitch + .4), yaw: to.yaw - .75 }) : to), len = still() || (!view && !fly && !lift) ? 0 : lift ? 2400 : Math.max(ms, (flown || 0) - t0); if (!gliding) moved = t0; gliding = len > 0;
+    // In a replay the next change often comes before this one is through. So a door goes on at one speed; starting each time anew it would hang half open for hours.
+    let drew = 0; const rare = replay && replay.week && !wide() ? 30 : 0;   // a phone in the week: something moves almost all the time, so not every picture the screen could show
+    (function step() { if (me !== anim) return; const now = performance.now(), t = len ? Math.min(1, (now - t0) / len) : 1, e = t * t * (3 - 2 * t); if (t < 1 && now - drew < rare) { requestAnimationFrame(step); return; } const far = (now - moved) / (len || 1); drew = moved = now; view = {}; Object.keys(to).forEach((q) => { view[q] = from[q] + (to[q] - from[q]) * e; }); Object.keys(want).forEach((q) => { swing[q] = !replay || t === 1 ? was[q] + (want[q] - was[q]) * e : swing[q] + Math.max(-far, Math.min(far, want[q] - swing[q])); }); draw(); if (len) pace(70); if (t < 1) requestAnimationFrame(step); else gliding = false; })();
   }
 
   /* ---------- 6b. One thing at a time: lamps, doors, water, heat or batteries, room by room ----------
@@ -809,7 +852,9 @@
       const t = tagOf[id], r = room(id), l = r.label || [r.rect[0] + r.rect[2] / 2, r.rect[1] + r.rect[3] / 2], p = spot(mat, l[0], 1.2, l[1]), x = (p[0] + 1) / 2 * W, y = (1 - p[1]) / 2 * H;
       if (!t.size) { t.hidden = false; t.size = [t.offsetWidth / 2 + 3, t.offsetHeight / 2 + 2]; }
       const at = [x - t.size[0], y - t.size[1], x + t.size[0], y + t.size[1]], on = (b, o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1], bad = (b) => b[0] < 0 || b[2] > right || b[1] < first || b[3] > last || btns.some((o) => on(b, o)) || taken.some((o) => on(b, o));
-      let b = at; if (btns.some((o) => on(at, o))) { const l = Math.min.apply(0, btns.map((o) => o[0])) - at[2], u = Math.min.apply(0, btns.map((o) => o[1])) - at[3], e = right - 8 - at[2]; b = [[0, u], [e, u], [l, 0], [l, u]].map((m) => [at[0] + m[0], at[1] + m[1], at[2] + m[0], at[3] + m[1]]).find((q) => !bad(q)) || at; }   // above or beside a button, never under it
+      let b = at; if ((btns.some((o) => on(at, o)) || t.rank > 0) && bad(at)) { const l = Math.min.apply(0, btns.map((o) => o[0])) - at[2], u = Math.min.apply(0, btns.map((o) => o[1])) - at[3], e = right - 8 - at[2], w = t.size[0], h = t.size[1];
+        const way = (btns.some((o) => on(at, o)) ? [[0, u], [e, u], [l, 0], [l, u]] : []).concat(t.rank > 0 ? [-3, -2, -1, 0, 1, 2, 3].flatMap((q) => [-2, -1, 0, 1, 2].map((k) => [k * w, q * h])) : []).sort((a, c) => Math.hypot(a[0], a[1]) - Math.hypot(c[0], c[1]));
+        b = way.map((m) => [at[0] + m[0], at[1] + m[1], at[2] + m[0], at[3] + m[1]]).find((q) => !bad(q)) || at; }   // to the nearest free place, never under a button; a name with something to say also makes way for another name
       t.hidden = (look && !t.lastChild.textContent && pick !== id) || (pick && pick !== id) || bad(b);
       if (!t.hidden) { taken.push(b); t.style.transform = 'translate(' + (b[0] + 3).toFixed(1) + 'px,' + (b[1] + 2).toFixed(1) + 'px)'; } });
   }
@@ -877,7 +922,7 @@
   function update() {
     if (!showing() || (!W && !measure())) return;
     { const L = live(); playBtn.hidden = inside || !!replay || !!pick || !L.ask || !L.active || !L.active() || !S(); weekBtn.hidden = playBtn.hidden; weekBtn.style.bottom = playBtn.style.bottom = foot() + 4 + 'px'; playBtn.style.right = weekBtn.offsetWidth + 22 + 'px'; walkBtn.hidden = inside || !!replay || !!pick; decorBtn.hidden = inside || !!replay || !!pick || !!look; if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
-    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e) => (st(e) || {}).state), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
+    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e) => (st(e) || {}).state), Object.keys(PCS).map(answers), vac(), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), Math.round(weather().cloud * 10), weather().rain > 0, weather().snow > 0, look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
     if (now !== drawn || !view) { drawn = now; go(700); }
   }
   if (window.ResizeObserver) new ResizeObserver(() => { const w = W, h = H; if (showing() && measure() && (w !== W || h !== H)) { view = null; drawn = ''; update(); } }).observe(stage); else window.addEventListener('resize', () => { if (showing() && measure()) { view = null; go(0); } });
@@ -887,12 +932,12 @@
      a stretch without records goes dark and says so. The sun and the moon are worked out for the moment shown. Cameras are not asked. */
   const DAY = 864e5, RUN = 30000, HOLD = .7 * DAY / RUN * 1000, T_IN = 'sensor.my_weather_station_inside_temperature', T_OUT = 'sensor.my_weather_station_temperature';
   const SAY = { 'light.bedroom_cans': 'Bedroom lights on', 'light.kitchen_dining_room_cans': 'Kitchen lights on', 'light.livingroom_cans': 'Living room lights on', 'switch.masterbath_cans': 'Master bath lights on', 'switch.bed_lamp_socket_1': 'Bedside lamp on', 'switch.smart_socket_2_socket_1': 'Other bedside lamp on', 'binary_sensor.front_door_contact': 'Front door opened', 'binary_sensor.back_deck_door_contact': 'Deck door opened', 'binary_sensor.garage_man_door_contact': 'Garage side door opened', 'cover.garage_door': 'Garage door opened', 'switch.hot_water_heater_socket_1': 'Hot water pump on', 'switch.mini_smart_socket11_2_socket_1': 'Garage fan on' };
-  const KEEP = Object.keys(SAY).concat(TV, 'climate.hcc_thermostat', 'weather.forecast_home', T_IN, T_OUT, 'sensor.my_weather_station_precipitation_intensity');
+  const PCV = Object.keys(PCS).map((n) => PCS[n]).concat(VAC), KEEP = Object.keys(SAY).concat(TV, PCV, 'climate.hcc_thermostat', 'weather.forecast_home', T_IN, T_OUT, 'sensor.my_weather_station_precipitation_intensity');
   const local = (ms, o) => new Date(ms).toLocaleString('en-US', Object.assign({ timeZone: 'America/Chicago' }, o)), hour = (ms) => local(ms, { hour: 'numeric', minute: '2-digit' });
   function midnight(back) { const p = local(Date.now(), { year: 'numeric', month: 'numeric', day: 'numeric' }).split('/').map(Number), u = Date.UTC(p[2], p[0] - 1, p[1] - back); return [5, 6].map((h) => u + h * 36e5).find((t) => +local(t, { hour: 'numeric', hourCycle: 'h23' }) === 0) || u + 6 * 36e5; }
   const isUp = (x) => x.state === 'on' || x.state === 'playing' || x.state === 'open', gone = (x) => /^(unavailable|unknown)$/.test(x.state), stamp = (x) => Date.parse(x.last_updated || x.last_changed);
   const ask = (path, ms) => Promise.race([live().ask(path).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), new Promise((_, no) => setTimeout(() => no(new Error('no answer')), ms || 25000))]);   // an answer that never comes is no answer
-  const records = (a, z) => '/api/history/period/' + new Date(a).toISOString() + '?end_time=' + encodeURIComponent(new Date(z).toISOString()) + '&filter_entity_id=' + KEEP.join(',');
+  const records = (a, z, more) => '/api/history/period/' + new Date(a).toISOString() + '?end_time=' + encodeURIComponent(new Date(z).toISOString()) + '&filter_entity_id=' + KEEP.concat(more || []).join(',');
   // One entity's day as [from, row]; what lasted only a moment is held long enough to see. Its true start time goes in the words.
   function lane(rows, a, z, hold) {
     const hot = (x) => isUp(x) || /^(heating|cooling)$/.test((x.attributes || {}).hvac_action || ''), out = rows.map((x) => [Math.max(a, stamp(x)), x]).sort((p, q) => p[0] - q[0]);
@@ -916,10 +961,10 @@
   }
   // The stored rows of one day into d: lanes, stretches without records, what happened, when the air ran. False: nothing was kept.
   function read(d, h, holds) {
-      const a = d.a, z = d.z, all = [];
-      (h || []).forEach((l) => { if (!l.length) return; const id = l[0].entity_id; l.forEach((x) => { x.attributes = x.attributes || {}; const t = stamp(x); if (t > a + 1000) all.push(t); }); d.lanes[id] = lane(l, a, z, holds ? holds(id) : HOLD); let was = isUp(l[0]); l.slice(1).forEach((x) => { const u = isUp(x); if (u && !was && SAY[id]) d.ev.push([stamp(x), SAY[id], id]); if (!gone(x)) was = u; });
+      const a = d.a, z = d.z, all = []; d.rows = {};
+      (h || []).forEach((l) => { if (!l.length) return; const id = l[0].entity_id; l.forEach((x) => { x.attributes = x.attributes || {}; const t = stamp(x); if (t > a + 1000) all.push(t); }); d.lanes[id] = lane(l, a, z, holds ? holds(id) : HOLD); d.rows[id] = l; let was = isUp(l[0]); l.slice(1).forEach((x) => { const u = isUp(x); if (u && !was && SAY[id]) d.ev.push([stamp(x), SAY[id], id]); if (!gone(x)) was = u; });
         if (id === 'climate.hcc_thermostat') l.forEach((x) => { const act = x.attributes.hvac_action, w = act === 'heating' ? 'Heat' : act === 'cooling' ? 'Air conditioning' : '', p = d.air[d.air.length - 1]; if (p && !p[1] && p[2] !== w) p[1] = stamp(x); if (w && (!p || p[1])) d.air.push([Math.max(a, stamp(x)), 0, w]); }); });
-      if (all.length < 3) { d.lanes = {}; d.ev = []; d.air = []; return false; }
+      if (all.length < 3) { d.lanes = {}; d.rows = {}; d.ev = []; d.air = []; return false; }
       all.push(z); all.sort((p, q) => p - q); all.reduce((p, t) => { if (t - p > 75 * 6e4) d.gaps.push([p, t]); return t; }, a); d.ev.sort((p, q) => p[0] - q[0]); return true;
   }
   function bar() {   // play and pause, the slider, the day before and after, the busiest day, close
@@ -951,7 +996,7 @@
   function seek(t) {   // put the house at this moment
     const r = replay; r.t = Math.max(r.a, Math.min(r.z, t)); const dark = r.gaps.some((q) => r.t > q[0] && r.t < q[1]);
     fill(r, dark);
-    if (r.week) weekMarks(); else { r.slide.value = Math.round((r.t - r.a) / 6e4); r.slide.setAttribute('aria-valuetext', hour(r.t)); } dayHead(); const key = KEEP.slice(0, 14).map((id) => (r.R[id] || {}).state).concat(blowing()).join(); if (key !== r.last) { r.last = key; names(); if (view) go(r.week && !wide() ? 80 : 320); } else if (!alive() && view) later();
+    if (r.week) weekMarks(); else { r.slide.value = Math.round((r.t - r.a) / 6e4); r.slide.setAttribute('aria-valuetext', hour(r.t)); } dayHead(); const key = KEEP.slice(0, 14 + PCV.length).map((id) => (r.R[id] || {}).state).concat(blowing()).join(); if (key !== r.last) { r.last = key; names(); if (view) go(r.week ? 240 : 320); } else if (!alive() && view) later();
   }
   function run(on) {
     const r = replay; if (r && r.week) return runWeek(on); if (!r || (on && r.none)) return; r.on = on; r.btn.textContent = on ? 'Pause' : 'Play'; if (!on) return; if (r.t >= r.z - 6e4) seek(r.a); if (alive()) beat(); let was = performance.now(), told2 = 0;
@@ -969,20 +1014,20 @@
   function openWeek(back) {
     const no = ++dayNo, home = (window.hccLive.states() || {})['zone.home']; if (!home) return;
     if (inside) WK.leave(); if (pick) openRoom(null); if (look) showOnly(''); pulses = []; anim++; gliding = false; flown = flown || 1; clearTimeout(speak.t); tagBox.classList.add('quiet');
-    const fresh = (b) => { const a = midnight(b), k = week && week.find((d) => d.a === a && d.state === 'ok' && (b || Date.now() - d.z < 3e5)); return k || { back: b, a, z: Math.min(midnight(b - 1) - 1, Date.now()), state: 'wait', lanes: {}, gaps: [], ev: [], air: [] }; };
+    const fresh = (b) => { const a = midnight(b), k = week && week.find((d) => d.a === a && d.state === 'ok' && (b || Date.now() - d.z < 3e5)); return k || { back: b, a, z: Math.min(midnight(b - 1) - 1, Date.now()), state: 'wait', lanes: {}, rows: {}, gaps: [], ev: [], air: [] }; };
     week = [6, 5, 4, 3, 2, 1, 0].map((b) => Object.assign(fresh(b), { back: b }));
     const R = {}, L = { states: () => R, active: () => true, get: () => null, ask: window.hccLive.ask, air: () => window.hccLive.air.call({ states: () => R }) }, r = { week, i: 0, L, R, home, on: false, last: '', head: weekHead, got: (d) => { if (replay !== r) return; weekMarks(); if (r.week[r.i] === d && !r.on) toDay(r.i, r.t); } };
     replay = r; body.classList.add('h3-replay'); weekBtn.hidden = playBtn.hidden = true; dayBar.hidden = false; weekBar(); const from = typeof back === 'number' && back < 7;
-    toDay(from ? 6 - back : 0, from || still() ? noon : null); drawn = ''; view = null; update(); fetchWeek(no); fetchWeek(no); if (!from && !still()) runWeek(true);
+    toDay(from ? 6 - back : 0, from || still() ? noon : null); drawn = ''; view = null; update(); counts(); fetchWeek(no); fetchWeek(no); if (!from && !still()) runWeek(true);
   }
   const noon = (d) => Math.min(d.z, d.a + 13 * 36e5);
   function fetchWeek(no) {   // one lane of the loading; two run side by side
     const r = replay, d = no === dayNo && r && r.week && r.week.find((q) => q.state === 'wait'); if (!d) return; d.state = 'asked';
-    ask(records(d.a, d.z), WAIT).then((h) => { d.state = read(d, h, holds) ? 'ok' : 'none'; d.miss = KINDS.filter((k) => !Object.keys(d.lanes).some((id) => k[1].test(id) && d.lanes[id].some((x) => !gone(x[1])))).map((k) => k[0]); }).catch(() => { d.state = 'no'; Object.assign(d, { lanes: {}, gaps: [], ev: [], air: [] }); })
+    ask(records(d.a, d.z, [RAIN, DOORS[3][0]]), WAIT).then((h) => { d.state = read(d, h, holds) ? 'ok' : 'none'; d.miss = KINDS.filter((k) => !Object.keys(d.lanes).some((id) => k[1].test(id) && d.lanes[id].some((x) => !gone(x[1])))).map((k) => k[0]); }).catch(() => { d.state = 'no'; Object.assign(d, { lanes: {}, rows: {}, gaps: [], ev: [], air: [] }); })
       .then(() => { if (no !== dayNo) { if (d.state === 'no') d.state = 'wait'; return; } r.got(d); fetchWeek(no); });
   }
   function toDay(i, t) {   // the house on this day, at t (a moment, or a rule for one)
-    const r = replay, d = r.week[i]; r.i = i; r.shown = r.pass = null; ['back', 'a', 'z', 'lanes', 'gaps', 'ev', 'air'].forEach((k) => { r[k] = d[k]; }); r.done = false;
+    const r = replay, d = r.week[i]; r.i = i; r.shown = r.pass = null; ['back', 'a', 'z', 'lanes', 'gaps', 'ev', 'air'].forEach((k) => { r[k] = d[k]; }); if (r.done) { r.done = false; ending(); go(500); }
     r.words = { ok: '', none: d.back ? 'Home Assistant kept nothing for this day.' : 'Nothing is recorded yet today.', no: 'The house did not answer for this day.' }[d.state]; if (r.words == null) r.words = 'Reading ' + (d.back ? weekday(d) : 'today') + '…';
     seek(d.state !== 'ok' ? noon(d) : typeof t === 'function' ? t(d) : t || d.a);
   }
@@ -1000,10 +1045,40 @@
       m.bar.style.setProperty('--p', d.state !== 'ok' ? 0 : now ? ((r.t - d.a) / DAY).toFixed(3) : i < r.i ? 1 : 0); });
     r.one.disabled = r.week[r.i].state !== 'ok';
   }
-  // What the rows of a day add up to until t. Null: that was not recorded.
+  /* What was counted. The page "This week at 301" (js/week.js) counts the same things, so its own functions do it here too: one way to
+     count a door or the time of the heat, and the same words for it. The file is read after the tap; without it the week plays without sums. */
+  const RAIN = 'sensor.my_weather_station_daily_rain', AIR = 'climate.hcc_thermostat', DOORS = [['binary_sensor.front_door_contact', 'Front door'], ['binary_sensor.back_deck_door_contact', 'Deck door'], ['binary_sensor.garage_man_door_contact', 'Garage side door'], ['binary_sensor.garage_door_down_contact', 'Garage door']];
+  const counts = () => { if (window.weekCards || counts.on) return; const e = (counts.on = document.createElement('script')); e.src = '/js/week.js?v=b2c51700d9'; e.onload = () => { const r = replay; if (r && r.week && !r.on) { dayHead(); if (r.done) ending(); } }; e.onerror = () => { counts.on = null; e.remove(); }; document.head.appendChild(e); };
+  const cooled = (l) => l && l.map((x) => ({ last_updated: x.last_updated, last_changed: x.last_changed, state: x.state, attributes: { hvac_action: x.attributes.hvac_action === 'cooling' ? 'heating' : '' } }));   // the same count for the air conditioning
+  // A day until t. Null: that was not recorded.
   function sums(d, t) {
-    const off = (a, z) => d.gaps.reduce((s, g) => s + Math.max(0, Math.min(z, g[1]) - Math.max(a, g[0])), 0), ran = (w) => d.air.reduce((s, x) => { const z = Math.min(x[1] || d.z, t); return x[2] === w && z > x[0] ? s + z - x[0] - off(x[0], z) : s; }, 0);
-    return { gap: d.gaps.some((g) => g[0] < t), doors: d.miss.indexOf('the doors') >= 0 ? null : d.ev.filter((x) => isDoor(x[2]) && x[0] <= t).length, heat: d.miss.indexOf('the heat') >= 0 ? null : ran('Heat'), cool: ran('Air conditioning') };
+    const no = (k) => !window.weekCards || d.miss.indexOf(k) >= 0, ran = (k, l) => (d[k] = d[k] || (window.weekHeatDay(l, d.a, d.z) || { runs: [] }).runs).reduce((s, x) => s + Math.max(0, Math.min(x[1], t) - x[0]), 0), T = d.rows[AIR], doors = no('the doors') ? null : DOORS.map((q) => d.rows[q[0]] || []);
+    if (doors) { const n = doors.reduce((s, l) => s + l.filter((x) => stamp(x) < t).length, 0); if (d.upTo !== n) { d.upTo = n; d.count = doors.reduce((s, l) => s + window.weekDoor(l, d.a, t).n, 0); } }
+    return { gap: !window.weekCards || d.gaps.some((g) => g[0] < t), doors: doors && d.count, heat: no('the heat') ? null : ran('hot', T), cool: no('the heat') ? null : ran('cold', cooled(T)) };
+  }
+  // The rows of the week as that page gets them, one line an hour: the lowest, the highest, and how far a counter had come.
+  function lines(id) {
+    const out = [{ start: new Date(replay.week[0].a - 36e5).toISOString(), sum: 0 }]; let sum = 0, was = null;
+    replay.week.forEach((d) => { const l = (d.rows[id] || []).map((x) => [stamp(x), gone(x) || x.state === '' ? NaN : +x.state]).sort((p, q) => p[0] - q[0]); let i = 0, now = NaN; if (!l.length) was = null;
+      for (let h = d.a; l.length && h < d.z; h += 36e5) {
+        const z = Math.min(h + 36e5, d.z + 1); let lo = now, hi = now;
+        for (; i < l.length && l[i][0] < z; i++) { now = l[i][1]; if (!isFinite(now)) continue; lo = isFinite(lo) ? Math.min(lo, now) : now; hi = isFinite(hi) ? Math.max(hi, now) : now; if (was != null) sum += now < was * .9 ? now : now - was; was = now; }   // the gauge starts at zero every midnight
+        if (isFinite(lo) && !d.gaps.some((g) => g[0] <= h && g[1] >= z)) out.push({ start: new Date(h).toISOString(), min: lo, max: hi, mean: (lo + hi) / 2, sum });
+      } });
+    return out;
+  }
+  function weekSaid() {   // [name, number, words] for the closing card, in the words of that page
+    const W = replay.week, z = W[6].z, b = [13, 12, 11, 10, 9, 8, 7].map(midnight).concat(W.map((d) => d.a), z), S = window.WEEK.STAT, T = W.map((d) => d.rows[AIR] || null), heat = (l) => window.weekHeat(Array(7).fill(null).concat(l), b) || undefined;
+    const doors = DOORS.map((q) => Object.assign({ name: q[1] }, window.weekDoor([].concat(...W.map((d) => d.rows[q[0]] || [{ last_updated: new Date(d.a).toISOString(), state: 'unknown' }])), b[7], z)));
+    const LESS = 'Some hours are missing.', H = heat(T), C = heat(T.map(cooled)), all = window.weekCards({ b, out: window.weekRead(lines(T_OUT), b, S.out[1], S.out[2]), heat: H, rain: window.weekMeter(lines(RAIN), b, S.rain[1]), doors }), card = (id) => all.find((c) => c.id === id);
+    const say = (n, id) => { const c = card(id); return !c || c.none ? [n, '\u2014', 'Nothing was recorded this week.'] : [n, c.n, [c.s, c.m && LESS].filter(Boolean).join(' ')]; }, d = card('doors'), dark = doors.filter((q) => q.dark > 6 * 36e5).map((q) => q.name.toLowerCase()), cool = C && C.now.sum >= .05;
+    return [say('Outside', 'out'), cool && H.now.sum < .05 ? 0 : say('Furnace', 'heat'), cool && ['Cooling', window.wkNum(C.now.sum, 1) + ' <small>hours</small>', 'That is how long the air conditioning ran.'],
+      doors.every((q) => q.dark >= z - b[7]) ? say('Doors') : ['Doors', d ? d.n : 'None', [d ? 'All the doors together.' : 'No door was opened.', dark.length === 4 ? LESS : dark.length ? 'Not read all week: ' + dark.join(', ') + '.' : ''].filter(Boolean).join(' ')], say('Rain', 'rain')].filter(Boolean);
+  }
+  function ending() {   // the closing card: what the week was, above the seven days
+    const r = replay; if (r.card) r.card.remove(); r.card = null; tell(); if (!r.done) return; r.btn.textContent = 'Play again';
+    const box = (r.card = make('dl', 'h3-end')); dayBar.prepend(box); let l = null; try { l = window.weekCards && weekSaid(); } catch (e) { console.warn('house model: the week', e); }
+    (l || [['The week', '', 'The sums could not be read just now.']]).forEach((x) => { const q = make('div', '', box); make('dt', '', q, x[0]); if (x[1]) make('dd', 'n', q).innerHTML = l ? window.wkTie(x[1]) : ''; make('dd', '', q, l ? window.wkTie(x[2]) : x[2]); });
   }
   const span = (ms) => { const m = Math.round(ms / 6e4), h = Math.floor(m / 60); return (h ? h + ' h ' : '') + (m % 60 || !h ? m % 60 + ' min' : ''); };
   const tally = (s) => [s.doors == null ? '' : s.doors ? 'Doors opened ' + (s.doors === 1 ? 'once' : s.doors === 2 ? 'twice' : s.doors + ' times') : s.gap ? '' : 'No door opened', s.heat ? 'heat ' + span(s.heat).trim() : '', s.cool ? 'cooling ' + span(s.cool).trim() : ''].filter(Boolean).join(' · ').replace(/^[a-z]/, (q) => q.toUpperCase());
@@ -1012,13 +1087,13 @@
     const r = replay, d = r.week[r.i], n = performance.now(), i = temp(T_IN), o = temp(T_OUT), g = r.gaps.find((q) => r.t > q[0] && r.t < q[1]), ok = d.state === 'ok'; head.textContent = '';
     const e = r.ev.filter((x) => x[0] <= r.t && x[0] > r.t - 1.6 * holds('') && isUp(r.R[x[2]] || {})).pop(); if (!r.on) r.shown = e && { e, n }; else if (!r.shown || n - r.shown.n > (e && e !== r.shown.e ? 800 : 1300)) r.shown = e && !(r.shown && r.shown.e === e) ? { e, n } : null;   // long enough to read, also when the next one follows at once
     let said = r.words || (g ? 'Nothing was recorded from ' + hour(g[0]) + ' to ' + hour(g[1]) + '.' : r.shown ? line(r.shown.e) : d.miss.length ? 'No record of ' + d.miss.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' this day.' : (!r.on || still()) && r.ev.length && r.ev[0][0] <= r.t ? 'Last: ' + line(r.ev.filter((x) => x[0] <= r.t).pop()) : ''), sum = ok ? tally(sums(d, r.t)) : '';
-    if (r.done) { const all = r.week.filter((q) => q.state === 'ok'), t = all.map((q) => sums(q, q.z)), add = (k) => (t.some((s) => s[k] == null) ? null : t.reduce((s, q) => s + q[k], 0)); said = all.length === 7 ? 'The seven days together:' : all.length + ' of 7 days could be read. Together:'; sum = tally({ gap: t.some((s) => s.gap), doors: add('doors'), heat: add('heat'), cool: add('cool') }); }
+    if (r.done) { const n = r.week.filter((q) => q.state === 'ok').length; [['h3-now', 'The week'], ['h3-run', local(r.week[0].a + 432e5, { month: 'long', day: 'numeric' }) + ' until now'], ['h3-need', n < 7 ? n + ' of 7 days could be read.' : '\u00a0'], ['h3-need', '\u00a0']].forEach((x) => make('p', x[0], head, x[1])); return; }   // the sums stand on the card
     make('p', 'h3-now', head, weekday(d)); make('p', 'h3-run', head, [local(d.a + 432e5, { month: 'short', day: 'numeric' }) + (ok ? ', ' + (r.on ? local(r.t, { hour: 'numeric' }) : hour(r.t)) : ''), i && i + ' inside', o && o + ' outside'].filter(Boolean).join(' · '));
     make('p', 'h3-need', head, said || '\u00a0'); make('p', 'h3-need', head, sum || '\u00a0');   // always the same four lines, so nothing jumps
   }
   function runWeek(on) {
     const r = replay; if (r.done && on) toDay(0); r.on = on; r.btn.textContent = on ? 'Pause' : 'Play'; seek(r.t); if (!on) return; if (alive()) beat(); let was = performance.now(), told2 = 0, next = 0;
-    const on2 = () => { if (r.i < 6) return toDay(r.i + 1); r.done = true; runWeek(false); };
+    const on2 = () => { if (r.i < 6) return toDay(r.i + 1); r.done = true; runWeek(false); ending(); go(700); };
     (function tick() { if (replay !== r || !r.on) return; const n = performance.now(), d = r.week[r.i], calm = still(); if (n - told2 >= (wide() ? 60 : 125)) { told2 = n;   /* a phone: every step is a new picture here, so fewer steps than in one day */
      
       if (d.state === 'ok') { if (r.words) toDay(r.i); if (!calm) { if (r.t >= r.z) on2(); else seek(r.t + Math.min(400, n - was) * DAY / WRUN); } else if (n >= next) { next = n + WRUN / 3; const h = STILLS.map((q) => r.a + q * 36e5).find((q) => q > r.t && q <= r.z); if (h) seek(h); else { on2(); next = r.on ? 0 : next; } } }
@@ -1027,13 +1102,14 @@
   }
   weekBtn.onclick = () => openWeek(); playBtn.onclick = () => openDay(0); walkBtn.onclick = () => WK.start();
   // For plan-out.js: the same records and the same drawing, stop by stop.
-  const past = { KEEP, ask, local, hour, stamp, isUp, gone, fill, ready: () => !inside && alive() && !resting && !crawl && !slowed && !!S(),
+  const past = { KEEP: KEEP.filter((id) => PCV.indexOf(id) < 0), ask, local, hour, stamp, isUp, gone, fill, ready: () => !inside && alive() && !resting && !crawl && !slowed && !!S(),
     about: (n) => { const d = devs().find((x) => x.n === n), r = d && res(n), x = item(n); return r ? { name: x ? x.name : full(d), say: x ? x.say : plain(d, r), room: PUT[n] || placeAt(d.x, d.y), fine: !x && /^(ok|off)$/.test(r.lvl) } : null; },
     begin: (r) => { dayNo++; pulses = []; replay = r; body.classList.add('h3-replay'); clearTimeout(speak.t); tagBox.classList.add('quiet'); weekBtn.hidden = playBtn.hidden = decorBtn.hidden = walkBtn.hidden = true; dayBar.hidden = false; return dayBar; },
     aim: (id, ms, spot) => { aim = id; near = spot || null; sayHead(); names(); go(ms); },
     end: () => { aim = near = null; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; dayBar.setAttribute('aria-label', 'Play the day'); orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); drawn = ''; speak(); update(); } };
   window.hccHouse = { past, update, walk: WK, day: openDay, week: openWeek, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: (replay.ev || []).length, gaps: (replay.gaps || []).length, day: hour(replay.t), week: replay.week && replay.week.map((d) => d.state), done: !!replay.done }, open: openRoom, view: setView, look: showOnly, frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
-    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), burner: burning() && (!look || look === 'heat'), life: { turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
+    rideAt: (s) => onWay(s),
+    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), life: { turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
   try { setup(); corners(); } catch (e) { console.warn('house model', e); [walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, weekBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw].forEach((x) => x.remove()); delete window.hccHouse; return; }
   showOnly(''); tock();
   // In the app the model comes first. The page on its own is where the plan is edited and printed: that stays the blueprint.

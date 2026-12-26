@@ -119,7 +119,7 @@ const HERO = ['wxHeroAir', 'wxHeroLtg'];
     must('the dashboard number says what it counts', /record/i.test(c.label), c.label);
     must('HISTORY lists every mow the dashboard counts', mowRows(c) === c.total, [mowRows(c), c.total]);
     must('Recent Activity is the top five of HISTORY, word for word', c.recent.length === 5 && JSON.stringify(c.recent) === JSON.stringify(c.hist.slice(0, 5)), [c.recent, c.hist.slice(0, 5)]);
-    must('and so it holds the engines and the box\'s last mow with its minutes', /engine installed/.test(c.recent[0][1]) && c.recent.some((r) => r[0] === '2026-11-03' && /^36 min/.test(r[2])), c.recent);
+    must('and so it holds the engines and the box\'s last mow with its minutes', /engine installed/.test(c.recent[0][1]) && c.recent.some((r) => r[0] === 'Nov 3, 2026' && /^36 min/.test(r[2])), c.recent);
     await a.pg.evaluate(() => { showModal('mow'); document.getElementById('mi-hrs').value = '16.6'; saveMow(); });
     await a.pg.waitForTimeout(500);
     c = await counts();

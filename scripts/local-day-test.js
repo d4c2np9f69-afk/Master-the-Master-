@@ -51,13 +51,23 @@ const smoke = (clock, tested) => {
   const p = page(clock);
   p.w.renderSmokeCard([{ entity_id: 'binary_sensor.hall_smoke_alarm', state: 'off', attributes: { device_class: 'smoke' } },
     { entity_id: 'input_datetime.smoke_detector_last_test', state: tested, attributes: {} }]);
-  return (/Self-test<\/span><span class="sv"><span class="[^"]*">([^<]*)</.exec(p.els.smokeDetail.innerHTML) || [])[1];
+  return (/Monthly test<\/span><span class="sv"><span class="[^"]*">([^<]*)</.exec(p.els.smokeDetail.innerHTML) || [])[1];
 };
-ok('smoke alarm tested last evening, read this morning', smoke(AM, '2026-12-21 19:00:00'), 'Tested 1d ago');
-ok('smoke alarm tested this morning, read this evening', smoke(EVE, '2026-12-22 08:00:00'), 'Tested today');
-ok('smoke alarm tested the day before the clocks went back', smoke('2026-11-01T23:30:00', '2026-10-31 08:00:00'), 'Tested 1d ago');
-ok('smoke alarm tested the day before the clocks went forward', smoke('2026-03-08T08:00:00', '2026-03-07 09:00:00'), 'Tested 1d ago');
-ok('smoke alarm 30 days on is due', smoke(AM, '2026-11-22 09:00:00'), 'TEST DUE &middot; 30 days');
+ok('smoke alarm tested last evening, read this morning', smoke(AM, '2026-12-21 19:00:00'), 'Done 1 day ago');
+ok('smoke alarm tested this morning, read this evening', smoke(EVE, '2026-12-22 08:00:00'), 'Done today');
+ok('smoke alarm tested the day before the clocks went back', smoke('2026-11-01T23:30:00', '2026-10-31 08:00:00'), 'Done 1 day ago');
+ok('smoke alarm tested the day before the clocks went forward', smoke('2026-03-08T08:00:00', '2026-03-07 09:00:00'), 'Done 1 day ago');
+ok('smoke alarm 30 days on is due', smoke(AM, '2026-11-22 09:00:00'), 'Test is due &middot; last done 30 days ago');
+// the alarm checks in about once a day, so the row says whether that is on time
+const checkIn = (hours, online) => {
+  const p = page(AM), S = (id, state, c) => ({ entity_id: id, state, attributes: c ? { device_class: c } : {} });
+  p.w.renderSmokeCard([S('binary_sensor.hall_smoke_alarm', 'off', 'smoke'), S('binary_sensor.hall_online', online, 'connectivity'),
+    S('sensor.hall_last_seen', new Date(new Date(AM).getTime() - hours * 3600000).toISOString())]);
+  return (/Daily check-in<\/span><span class="sv"><span class="([^"]*)">([^<]*)</.exec(p.els.smokeDetail.innerHTML) || []).slice(1).join(' ');
+};
+ok('smoke alarm heard 20 hours ago is on time', checkIn(20, 'on'), 's-ok 20 h ago, on time');
+ok('smoke alarm heard 30 hours ago is late', checkIn(30, 'on'), 's-warn 30 h ago, late');
+ok('smoke alarm that is offline is never called on time', checkIn(20, 'off'), 's-ok 20 h ago');
 
 // a typed mow covers the box's own record of the same mow, and nothing older
 const mows = (typed, box) => {
