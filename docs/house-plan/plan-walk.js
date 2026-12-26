@@ -139,7 +139,7 @@ window.hccWalk = function (K) {
   const lampOf = (d) => K.CANS[d.n] || K.LAMPS[d.n];
   function facts(id) {   // what this room reports, in a few words
     const d = K.inPlace(id), o = [], L = d.map(lampOf).filter(Boolean), on = L.filter(K.isOn), mute = L.filter((e) => K.dead(K.st(e)));
-    if (!K.S()) return ''; if (id === 'hall' || id === 'living' || id === 'foyer') { const r = K.running(); if (r && id !== 'foyer') o.push(r.split(' · ')[0]); } if (id === 'master') { const t = K.temp('sensor.my_weather_station_inside_temperature'); if (t) o.push(t); }
+    if (!K.S()) return ''; if (id === 'hall' || id === 'living' || id === 'foyer') { const r = K.running(); if (r && id !== 'foyer') o.push(r.split(' · ')[0]); } if (id === 'master') { const t = K.bedTemp(); if (t) o.push(t); }
     if (L.length) o.push(on.length ? (L.length > 1 ? on.length + ' of ' + L.length + ' lights on' : 'Lights on') : mute.length ? 'Lights not answering' : 'Lights off');
     [['foyer', 'front', 'Front door'], ['living', 'deck', 'Deck door'], ['garage', 'man', 'Side door']].forEach((q) => { if (q[0] === id) { const v = K.doorNow(q[1]); o.push(q[2] + (v === null ? ' not answering' : v ? ' open' : ' closed')); } }); if (id === 'garage') { const g = K.garageNow(); o.push('Garage door ' + (g === null ? 'not answering' : g === .5 ? 'moving' : g ? 'open' : 'closed')); }
     const W = d.filter((q) => q.cat === 'LEA').map((q) => K.res(q.n)); if (W.length) o.push(W.some((r) => r && r.lvl === 'alarm') ? 'Water on the floor' : W.some((r) => !r || !r.lvl || r.lvl === 'down') ? 'Leak sensor not answering' : 'No water on the floor');

@@ -44,6 +44,11 @@ let h = w.weekHeatDay([heat(-20, 'heating'), heat(10, 'idle'), heat(60, 'heating
 check('furnace: 10 + 20 + 10 minutes, three times, and the outage is not known', near(h.heat, 40 * 60000) && h.runs.length === 3 && near(h.known, (200 + 10 + 180) * 60000), h);
 h = w.weekHeat([null, null, null, null, null, null, null].concat([0, 1, 2, 3, 4, 5, 6].map((d) => { const r = []; for (let k = 0; k < 24; k++) r.push({ last_updated: new Date(b[7 + d] + k * HOUR).toISOString(), state: 'heat', attributes: { hvac_action: k < 2 ? 'heating' : 'idle' } }); return r; })), b);
 check('furnace: two hours a day are 14 in the week, and no week before', near(h.now.sum, 14) && h.now.runs.length === 7 && h.now.full && w.wkBeside(h, ' hours', 1) === 'The week before: no record.', [h.now, w.wkBeside(h, ' hours', 1)]);
+const heatDay = (d) => Array.from({ length: 24 }, (_, k) => heat(d * 1440 + k * 60, k < 2 ? 'heating' : 'idle')), week = (at, v) => Array.from({ length: 14 }, (_, i) => (i === at ? v : heatDay(i - 7)));
+const heatCard = (x) => w.weekCards({ b, heat: x }).find((c) => c.id === 'heat'), late = w.weekHeat(week(9, false), b), kept = w.weekHeat(week(9, null), b);
+check('furnace: a day the house did not answer for is not a thermostat that was not read', /^1 of 7 days missing: the house did not answer for one of them just now\.$/.test(heatCard(late).m) && /^1 of 7 days missing: the thermostat was not read then\.$/.test(heatCard(kept).m), [heatCard(late).m, heatCard(kept).m]);
+check('furnace: nothing kept is not "did not answer"', heatCard(w.weekHeat(Array(14).fill(null), b)).s === 'Nothing was recorded this week.' && w.weekHeat(Array(14).fill(false), b) === null, 0);
+{ const tap = w.wkTap; let say; w.wkTap = (v, n, at, f) => { say = f; }; heatCard(late).draw({ clientWidth: 800, clientHeight: 500, style: {}, innerHTML: '', setAttribute() {}, parentNode: { querySelector: () => null } }); w.wkTap = tap; check('furnace: a day that was not read does not say "0.0 hours of heat"', say(2) === 'Friday: not read' && say(3) === 'Saturday: 2.0 hours of heat', [say(2), say(3)]); }
 const door = (...x) => x.map(([t, s]) => ({ last_changed: T(t), state: s }));
 let d = w.weekDoor(door([-9, 'off'], [5, 'on'], [6, 'off'], [6.5, 'on'], [7, 'off'], [30, 'on'], [31, 'off']), b[7], b[14]); check('doors: opened again within a minute and a half is the same opening', d.n === 2 && d.dark === 0, d);
 d = w.weekDoor(door([-9, 'on'], [4, 'off'], [9, 'unavailable'], [99, 'off'], [120, 'unavailable'], [130, 'on']), b[7], b[14]); check('doors: open since before, or back after an outage, is no opening', d.n === 0 && near(d.dark, 100 * 60000), d);
@@ -51,6 +56,16 @@ d = w.weekDoor(door([-9, 'on'], [4, 'off'], [9, 'unavailable'], [99, 'off'], [12
 // ── the cards
 const full = () => ({ b, out: w.weekRead(read(temp), b, -20, 115), ins: w.weekRead(read(() => ({ min: 68, max: 70, mean: 69 })), b, 30, 110), gust: w.weekRead(read((i) => ({ min: 0, max: i % 30, mean: 3 })), b, 0, 120),
   rain: meter('rain', count((i) => (i === 230 ? .6 : 0))), power: meter('power', count((i) => 1 + i % 24 / 10)), water: meter('water', count(() => 5)), gas: meter('gas', count(() => .1)), ltg: meter('ltg', count((i) => (i === 231 ? 6 : 0))), heat: h, doors: [{ name: 'Front Door', n: 9, dark: 0 }, { name: 'Garage door', n: 3, dark: 0 }] });
+// a day read for only a few hours: Saturday the 13th (day 10) from midnight to 6 AM
+{ const few = (i) => i >= 246 && i < 264, card = (k, l) => { const D = { b }; D[k] = l; return w.weekCards(D).find((c) => c.id === k); };
+  const drawn = (c) => { const tap = w.wkTap, rd = { textContent: '' }; let say; w.wkTap = (v, n, a, f) => { say = f; }; const v = { clientWidth: 800, clientHeight: 500, style: {}, innerHTML: '', setAttribute() {}, parentNode: { querySelector: () => rd }, querySelector: () => null }; c.draw(v); w.wkTap = tap; return { dash: (v.innerHTML.match(/stroke-dasharray/g) || []).length, say, rd: rd.textContent }; };
+  const DASH = 'Dashed: a day that was read only in part.', gust = (skip) => w.weekRead(read(() => ({ min: 1, max: 12, mean: 6 }), skip), b, 0, 150), six = heatDay(3).slice(0, 4);
+  for (const [k, l, whole, want] of [['gas', meter('gas', count(() => .1, few)), meter('gas', count(() => .1)), 'Saturday: 0.6 ccf, read for 6 of 24 hours, 2.4 the week before'], ['rain', meter('rain', count(() => .01, few)), meter('rain', count(() => .01)), 'Saturday: 0.06 inches, read for 6 of 24 hours'],
+    ['heat', w.weekHeat(week(10, six), b), w.weekHeat(week(99), b), 'Saturday: 2.0 hours of heat, read for 6 of 24 hours'], ['gust', gust(few), gust(), 'Saturday: up to 12 mph, at 12 AM, read for 6 of 24 hours']]) {
+    const x = drawn(card(k, l)), y = drawn(card(k, whole));
+    check(k + ': a day read for six hours is dashed and says so', x.dash === 1 && x.say(3) === want && x.rd.indexOf(DASH) === 0, [x.dash, x.say(3), x.rd]);
+    check(k + ': a week read to the end has no dashes', y.dash === 0 && !/read for/.test(y.say(3)) && !/Dashed/.test(y.rd), [y.dash, y.say(3), y.rd]); }
+}
 const DAY = /(mon|tues|wednes|thurs|fri|satur|sun)day|(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/, svg = () => ({ clientWidth: 800, clientHeight: 500, style: {}, innerHTML: '', setAttribute() {}, parentNode: { querySelector: () => ({ textContent: '' }) }, querySelector: () => null });
 const words = (c) => { const v = svg(); if (c.draw) c.draw(v); return [c.k, c.n, c.s, c.c, c.m, c.html ? c.html() : '', v.innerHTML].join(' | '); };
 let cards = w.weekCards(full());
@@ -72,6 +87,13 @@ check('index.html asks for this very file (v=' + print + ')', used === print, us
 check('the page may be opened on the site, and is not written into index.html', /^\/js\/week\.js \/js\/week\.js 200$/m.test(fs.readFileSync(path.join(ROOT, '_redirects'), 'utf8')) && !/<script[^>]+week\.js/.test(PAGE), 0);
 
 (async () => {
+  { // the furnace days are read one by one: one gets no answer, the page is closed and opened again
+    const { w } = openPage(readPage(ROOT, []), { clock: '2026-06-17T17:00:00Z' }); vm.runInContext(SRC.replace("'use strict';", ''), w); const asked = []; let deaf = b[9];
+    Object.assign(w, { AbortSignal: { timeout: () => null }, getHaToken: () => 'made-up', weekShow() {}, hccDoorSensors: () => [], haStatsFetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve({ statistics: [] }) }),
+      haFetch: (u) => { if (!/climate/.test(u)) return Promise.resolve({ ok: true, json: () => Promise.resolve([]) }); const a = Date.parse(/period\/([^?]+)/.exec(u)[1]); asked.push(a); return Promise.resolve(a === deaf ? { ok: false, status: 502 } : { ok: true, json: () => Promise.resolve([heatDay((a - b[7]) / (24 * HOUR))]) }); } });
+    w.WEEK.open = true; await w.weekLoad(); const one = w.WEEK.d.heat, first = asked.length; deaf = 0; await w.weekLoad(); const two = w.WEEK.d.heat; await w.weekLoad();
+    check('furnace: opened again it asks for the day without an answer, only that one, and then no more', first === 14 && near(one.now.sum, 12) && asked.slice(14).join() === String(b[9]) && near(two.now.sum, 14) && two.now.full, [first, one.now, asked.slice(14), two.now]);
+  }
   if (process.argv.includes('--sums')) return;
   const { chromium } = require('playwright'), asked = [], ID = {}; Object.keys(STAT).forEach((k) => { ID[STAT[k][0]] = k; });
   let slow = false;

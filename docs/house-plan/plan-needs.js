@@ -23,14 +23,17 @@ function houseNeeds(states, warned, warnedOk){
   if (!smoke.length) { if (states.length) add('needs', 'Smoke & CO alarms', 'not found', 'smokeCard'); }
   else if (!on.length) {
     var base = hccSmokeBase(smoke[0]), seen = hccSmokeSib(states, base, 'sensor', '_last_seen'), onl = hccSmokeSib(states, base, 'binary_sensor', '_online'), lost = hccSmokeSib(states, base, 'binary_sensor', '_lost');
-    var q = (onl && onl.state === 'off') || (lost && lost.state === 'on') ? 'Offline' : smoke.every(hccNoData) ? 'Not updating' : seen && now - Date.parse(seen.state) > 26 * 3600000 ? 'No check-in' : '';
+    var q = (onl && onl.state === 'off') || (lost && lost.state === 'on') ? 'Offline' : smoke.some(hccNoData) ? 'Not updating' : seen && now - Date.parse(seen.state) > 26 * 3600000 ? 'No check-in' : '';
     if (q) add('needs', 'Smoke alarm', q.toLowerCase(), 'smokeCard', smoke.map(function(s){ return s.entity_id; }), 'Smoke alarm not reporting: ' + q);
-    hccSmokeFaults(states, base).filter(function(s){ return /_fault$/.test(s.entity_id) && s.state === 'on'; }).forEach(function(s){ add('needs', 'Smoke alarm fault', nm(s), 'smokeCard', [s.entity_id]); });
+    var bust = hccSmokeFaults(states, base).filter(function(s){ return /_fault$/.test(s.entity_id) && s.state === 'on'; }), cell = hccSmokeSib(states, base, 'binary_sensor', '_battery_state');
+    bust.forEach(function(s){ add('needs', 'Smoke alarm fault', nm(s), 'smokeCard', [s.entity_id]); });
+    if (cell && cell.state === 'on' && !bust.some(function(s){ return /battery/.test(s.entity_id); })) add('needs', 'Smoke alarm', 'battery low, change it', 'smokeCard', [cell.entity_id]);
+    if (hccSmokeGone(states, smoke)) add('needs', hccSmokeGone(states, smoke), 'not found', 'smokeCard');
   }
 
   var h = houseParts().h, g = garagePick(states), gs = g.cover || g.sensor;
   if (gs) {
-    var open = g.cover ? /^(open|opening|closing)$/.test(gs.state) : !hccNoData(gs) && garageSensorIsOpen(gs), ids = [gs.entity_id];
+    var open = g.cover ? /^(open|opening|closing)$/.test(gs.state) : !hccNoData(gs) && garageSensorIsOpen(gs), ids = [gs.entity_id].concat(gs.by || []);
     if (open) add(h >= 6 && h < 22 ? 'tell' : 'needs', 'Garage', 'open', 'garageCard', ids, 'Garage open');
     else if (g.cover ? gs.state !== 'closed' : hccNoData(gs)) add('needs', 'Garage door', mute(gs), 'garageCard', ids);
   }
@@ -44,12 +47,14 @@ function houseNeeds(states, warned, warnedOk){
     used['battery ' + b[1]] = 1; var leak = /leak/.test(b[1]), wk = by['binary_sensor.' + b[1] + '_battery_really_low'], fell = wk && wk.state === 'on' && wk.attributes ? +wk.attributes.lowest_7d : NaN;
     add('needs', low(nm(s).replace(/\s+Battery( Really)? Low$/i, '').replace(/(\s+door)\s+door$/i, '$1')) + ' sensor', 'battery low, change it' + (p && fell < +p.state ? ', fell to ' + Math.round(fell) + '% this week' : ''), leak ? 'utilWater' : 'doorsCard', [s.entity_id, 'binary_sensor.' + b[1] + '_battery_low']).leak = leak;
   });
-  var t = by['climate.hcc_thermostat'], warm = t && t.attributes ? t.attributes.current_temperature : null;
+  var t = by['climate.hcc_thermostat'], warm = houseInside(states), tv = t && !hccNoData(t) ? parseFloat((t.attributes || {}).current_temperature) : NaN;   // the front page's own number ...
+  if (tv < 50 && !(warm && warm.v < 50)) warm = { v: Math.round(tv), station: false, only: true };   // ... but a warm bedroom does not outvote a cold thermostat
+  var cold = !!warm && warm.v < 50;
   // freezing by our own weather station, and only on a reading from the last hour: an old one or none claims nothing
   var o = by['sensor.my_weather_station_temperature'], ice = !!o && !hccNoData(o) && String(o.state).trim() !== '' && +o.state <= 32 && now - Date.parse(o.last_reported || o.last_updated) <= 3600000;
   if (t && hccNoData(t)) add('needs', 'Thermostat', mute(t), 'tstatCard', [t.entity_id]);
-  else if (ice && t && /^(off|cool|dry|fan_only)$/.test(t.state)) add('needs', 'Heat', 'off, and it is freezing outside', 'tstatCard', [t.entity_id], 'Heat is off and it is freezing outside' + (typeof warm === 'number' && warm < 50 ? ', ' + Math.round(warm) + '\u00b0 inside' : ''));
-  else if (typeof warm === 'number' && warm < 50) add('needs', 'Cold inside', Math.round(warm) + '\u00b0', 'tstatCard', [t.entity_id]);
+  else if (ice && t && /^(off|cool|dry|fan_only)$/.test(t.state)) add('needs', 'Heat', 'off, and it is freezing outside', 'tstatCard', [t.entity_id], 'Heat is off and it is freezing outside' + (cold ? ', ' + warm.v + '\u00b0 inside' : ''));
+  if (cold && !out.needs.some(function(x){ return x.name === 'Heat'; })) add('needs', 'Cold inside', warm.v + '\u00b0' + (warm.only ? ' at the thermostat' : ''), 'tstatCard', [warm.station ? 'sensor.my_weather_station_inside_temperature' : t.entity_id]);
   states.forEach(function(s){ if (s.entity_id.indexOf('siren.') === 0 && hccNoData(s)) add('needs', nm(s) + ' siren', mute(s), '', [s.entity_id]); });
   s = by['binary_sensor.zigbee2mqtt_bridge_connection_state']; if (s && s.state === 'off') add('needs', 'Zigbee', 'down, so doors and leaks cannot be seen', '', [s.entity_id]);
   (warned || []).forEach(function(a){
@@ -65,8 +70,8 @@ function houseNeeds(states, warned, warnedOk){
     var l = k.toLowerCase(), e = by['sensor.' + l + '_meter_last_seen'], v = by['sensor.gas_meter_reading'], old = e ? now - Date.parse(e.state) : 0;
     if (old > 6 * 3600000) add('look', k + ' meter', 'quiet for ' + span(old), 'util' + k, [e.entity_id]); else if (k === 'Gas' && v && hccNoData(v)) add('look', 'Gas meter', 'no reading', 'utilGas', [v.entity_id]);
   });
-  var pow = states.filter(function(x){ return x.entity_id.indexOf('sensor.') === 0 && x.attributes && (x.attributes.device_class === 'power' || /^k?W$/.test(x.attributes.unit_of_measurement)); });
-  if (pow.length && pow.every(hccNoData)) add('look', 'Electric meter', 'no reading', 'utilElectric', pow.map(function(x){ return x.entity_id; }));
+  var em = hccElectric(states), emBad = !em ? '' : em.none ? 'no reading' : em.old ? 'quiet for ' + span(em.age) : '';
+  if (emBad) add('look', 'Electric meter', emBad, 'utilElectric', [em.id]);
   s = by['sensor.my_weather_station_temperature'];
   if (s && hccNoData(s)) add('look', 'Weather station', mute(s), '', [s.entity_id]); else if (s && now - Date.parse(s.last_reported || s.last_updated) > 3600000) add('look', 'Weather station', 'no new reading for ' + span(now - Date.parse(s.last_reported || s.last_updated)), '', [s.entity_id]);
   if (by[INV_SERVER] && by[INV_SERVER].state === 'on') {
@@ -98,8 +103,11 @@ function houseNeeds(states, warned, warnedOk){
     var ids = HAS[k].split(' '), gone = ids.filter(function(i){ return !by[i]; }), dumb = ids.filter(function(i){ return by[i] && hccNoData(by[i]) && !(by[i].state === 'unavailable' && /garagepc|officejet/.test(i)); });
     if ((gone.length || dumb.length) && !ids.some(function(i){ return used[i]; })) add(k.charAt(0) === '!' ? 'needs' : 'look', k.replace('!', ''), dumb.length ? mute(by[dumb[0]]) : 'not in Home Assistant any more', '', ids);
   });
+  // Home Assistant is still starting and has not named every house door (or leak sensor) yet: the ones it has cannot stand for all of them.
+  function partly(re){ var l = names.map(function(k){ return HAS[k]; }).filter(function(i){ return re.test(i); }); return there * 2 < names.length && l.some(function(i){ return by[i]; }) && l.some(function(i){ return !/garage_door_down|spare/.test(i) && !by[i]; }); }
+  out.starting = partly(/_contact$/); out.startingLeaks = partly(/_water_leak$/);
   if (ice) out.needs.forEach(function(x){ if (x.name === 'Thermostat') { x.say += ', and it is freezing outside'; x.text += ', and it is freezing outside'; } });
-  if (there * 2 < names.length && states.length > 100) add('needs', 'Home Assistant', 'most of the house is not there yet', 'guardianCard');
+  if (there * 2 < names.length && (states.length > 100 || out.starting || out.startingLeaks)) add('needs', 'Home Assistant', 'most of the house is not there yet', 'guardianCard');
   var quiet = hccQuietThings(states);
   quiet.list.forEach(function(x){ if (!x.ids.some(function(i){ return used[i]; })) add('look', x.name, mute(x.first), 'devices', x.ids); });
   var all = states.filter(function(x){ return /^(light|switch|sensor|binary_sensor|cover|lock|climate|camera|media_player|fan|vacuum|number|select)\./.test(x.entity_id); });
@@ -110,6 +118,12 @@ function houseNeeds(states, warned, warnedOk){
   out.say = out.red.length ? 'Look at this now.' : n === 1 ? 'One thing needs you.' : n ? n + ' things need you.' : l ? 'Nothing needs you.' : 'All is well.';
   out.lookSay = l === 1 ? 'One thing worth a look' : l ? l + ' things worth a look' : '';
   return out;
+}
+function houseInside(states, example){
+  function get(id){ return states.find(function(s){ return s.entity_id === id; }); }
+  var s = get('sensor.my_weather_station_inside_temperature'), v = hccNoData(s) ? NaN : parseFloat(s.state), t = get('climate.hcc_thermostat');
+  if (isFinite(v) && (example || !(Math.round((Date.now() - Date.parse(s.last_reported || s.last_updated)) / 60000) > 60))) return { v: Math.round(v), station: true };
+  v = hccNoData(t) ? NaN : parseFloat((t.attributes || {}).current_temperature); return isFinite(v) ? { v: Math.round(v), station: false } : null;
 }
 function hccQuietThings(states){
   var DOM = /^(light|switch|sensor|binary_sensor|cover|lock|climate|camera|media_player|fan|vacuum|number|select)\./;
@@ -167,6 +181,12 @@ function hccNormallyUnknown(id){
   return false;
 }
 function hccNoData(s){ return !s || s.state === 'unavailable' || s.state === 'unknown' || s.state == null || s.state === ''; }
+function hccElectric(states){
+  function get(r){ return states.filter(function(s){ return r.test(s.entity_id); })[0]; }
+  var now = get(/^sensor\.electric_(now|power)$/), m = now || get(/^sensor\..*smarthub.*monthly/); if (!m) return null;
+  var age = Date.now() - Date.parse(now ? m.last_reported || m.last_updated : (m.attributes || {}).last_reading_time);
+  return { id: m.entity_id, none: hccNoData(m) || !isFinite(parseFloat(m.state)), age: age, old: age > (now ? 2 : 72) * 3600000 };
+}
 function houseParts(t){
   var n=t==null?Date.now():+new Date(t), o={};
   if(!isFinite(n)) return {y:NaN,m:NaN,d:NaN,h:NaN,min:NaN,s:NaN};
@@ -212,6 +232,10 @@ function garagePick(states){
   var cover = garagePickOne(states, 'cover.', null);
   var sw = garagePickOne(states, 'switch.', garageOpenerId());
   var sensor = garagePickOne(states, 'binary_sensor.', garagePositionId());
+  // The cover is worked out from the contact on the door. With the contact silent its "closed" is a memory, not a reading.
+  if (cover && cover.state === 'closed' && sensor && hccNoData(sensor)) cover = Object.assign({}, cover, { state: 'unknown', last_changed: sensor.last_changed, by: sensor.entity_id });
+  // The contact is the one on the door: it says open, so open it is, whatever the cover still says.
+  else if (cover && cover.state === 'closed' && sensor && garageSensorIsOpen(sensor)) cover = Object.assign({}, cover, { state: 'open', last_changed: sensor.last_changed, by: sensor.entity_id });
   return { cover: cover, sw: sw, sensor: sensor };
 }
 function garageOpenerId(){ return 'switch.garage_garage_door_opener'; }
@@ -238,6 +262,11 @@ function hccSmokeSib(states, base, domain, suffix){
   for (var i = 0; i < states.length; i++) if (states[i].entity_id === want) return states[i];
   return null;
 }
+function hccSmokeGone(states, det){
+  if (!hccSmokeSib(states, hccSmokeBase(det[0]), 'binary_sensor', '_online')) return '';
+  var has = function(c){ return det.some(function(d){ return d.attributes.device_class === c; }); };
+  return !has('smoke') ? 'Smoke alarm' : !has('carbon_monoxide') ? 'CO alarm' : '';
+}
 function hccSmokeFaults(states, base){
   var pre = 'binary_sensor.' + base + '_';
   return states.filter(function(s){
@@ -253,6 +282,6 @@ function escHtml(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 function fpHour(t){ var h = houseParts(t).h; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
-window.hccNeeds = { ask: houseNeeds, mowerOut: !!MOWER_OUT_OF_SERVICE };
+window.hccNeeds = { ask: houseNeeds, inside: houseInside, mowerOut: !!MOWER_OUT_OF_SERVICE };
 Object.assign(window, { houseParts: houseParts, houseAt: houseAt, escHtml: escHtml, fpHour: fpHour });
 })();

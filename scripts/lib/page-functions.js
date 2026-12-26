@@ -27,7 +27,7 @@ function openPage(code, { clock, fields } = {}) {
     classList: { add() {}, remove() {}, toggle() {} }, querySelectorAll: () => [], appendChild() {}, addEventListener() {}, setAttribute() {}, removeAttribute() {}, focus() {} });
   const w = { Date: Clock, console, setTimeout() {}, clearTimeout() {}, navigator: {}, File: class {}, Blob: class {},
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, alert: (m) => { throw new Error('alert: ' + m); },
-    document: { getElementById: el, querySelector: () => null, querySelectorAll: () => [], body: el('body'), createElement: el } };
+    document: { getElementById: el, querySelector: () => null, querySelectorAll: () => [], body: el('body'), documentElement: el('html'), createElement: el } };
   w.window = w;
   vm.createContext(w); vm.runInContext(code, w);
   Object.assign(w, { save: () => true, closeModal() {}, toast() {},

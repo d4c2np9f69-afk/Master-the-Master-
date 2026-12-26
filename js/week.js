@@ -72,11 +72,11 @@ function weekHeatDay(rows, a, z){
   });
   return o;
 }
-function weekHeat(days, b){   // days = 14 lists, null where nothing came back
+function weekHeat(days, b){   // days = 14 lists, null = nothing was kept for that day, false = the house did not answer for it
   var d = days.map(function(r, i){ return weekHeatDay(r, b[i], b[i + 1]); });
-  if (!d.some(Boolean)) return null;
+  if (days.every(function(r){ return r === false; })) return null;
   var out = [0, 1].map(function(w){
-    var o = { heat: 0, known: 0, runs: [] }; d.slice(w * 7, w * 7 + 7).forEach(function(x){ if (!x) return; o.heat += x.heat; o.known += x.known; x.runs.forEach(function(r){ var l = o.runs[o.runs.length - 1]; if (l && r[0] - l[1] < 1000) l[1] = r[1]; else o.runs.push(r.slice()); }); });
+    var o = { heat: 0, known: 0, runs: [], mute: days.slice(w * 7, w * 7 + 7).filter(function(r){ return r === false; }).length }; d.slice(w * 7, w * 7 + 7).forEach(function(x){ if (!x) return; o.heat += x.heat; o.known += x.known; x.runs.forEach(function(r){ var l = o.runs[o.runs.length - 1]; if (l && r[0] - l[1] < 1000) l[1] = r[1]; else o.runs.push(r.slice()); }); });
     o.sum = o.heat / 3600000; o.all = weekHours(b, w); o.hours = o.known / 3600000; o.share = o.hours / o.all; o.full = o.share > .93; o.days = Math.round(o.share * 70) / 10;
     o.long = o.runs.reduce(function(m, r){ return !m || r[1] - r[0] > m[1] - m[0] ? r : m; }, null); return o; });
   return { was: out[0], now: out[1], day: d.map(function(x, i){ return { v: x ? x.heat / 3600000 : 0, h: x ? x.known / 3600000 : 0 }; }) };
@@ -113,6 +113,8 @@ function wkBeside(m, unit, d, get){
 }
 function wkMiss(o){ return +(7 - o.days).toFixed(1) + ' of 7 days missing'; }
 function wkRead(o, who){ return !o || o.full ? '' : wkMiss(o) + ': ' + who + ' was not read then.'; }
+// A day that was read only in part is not a day's total: said in words, and drawn with a dashed line, as an unfinished one.
+function wkPart(d, b, i){ var all = Math.round((b[i + 1] - b[i]) / 3600000); return d.h && d.h / all <= .93 ? ', read for ' + Math.max(1, Math.round(d.h)) + ' of ' + all + ' hours' : ''; }
 function wkGone(name, state){ return { k: name, n: '\u2014', s: state === 'wait' ? 'Reading the record\u2026' : state === 'bad' ? 'The house did not answer for this one just now.' : 'Nothing was recorded this week.', c: '', none: 1 }; }
 
 // One card = { k: its name, n: the big number, s: the one thing to say, c: beside the week before, m: what is missing, col: its color, draw }
@@ -132,12 +134,12 @@ function weekCards(D){
   x.id = 'ins'; x.col = warm; C.push(x);
 
   var H = D.heat; if (st('heat')) x = wkGone('Furnace', st('heat')); else { var hd = H.day.slice(7), hot = hd.reduce(function(m, d, i){ return d.v > hd[m].v ? i : m; }, 0);
-    x = { k: 'Furnace', n: wkNum(H.now.sum, 1) + ' <small>hours</small>', s: H.now.sum < .05 ? 'It did not have to run.' : 'It came on ' + wkNum(H.now.runs.length) + ' times. ' + wkDate(b[7 + hot], { weekday: 'long' }) + ' was its hardest day, with ' + wkNum(hd[hot].v, 1) + ' hours.', m: wkRead(H.now, 'the thermostat'), c: wkBeside(H, ' hours', 1),
-      draw: function(v){ wkBars(v, hd.map(function(d, i){ var o = out && out.day[7 + i]; return { v: d.h ? d.v : null, a: wkDate(b[7 + i], { weekday: 'short' }), b: o && o.mean != null ? Math.round(o.mean) + '\u00b0' : '', say: wkDate(b[7 + i], { weekday: 'long' }) + ': ' + wkNum(d.v, 1) + ' hours of heat' + (o && o.mean != null ? ', ' + Math.round(o.mean) + '\u00b0 outside on average' : '') }; }), warm, 1, out ? 'The degrees are the average outside that day.' : ''); } }; }
+    x = { k: 'Furnace', n: wkNum(H.now.sum, 1) + ' <small>hours</small>', s: H.now.sum < .05 ? 'It did not have to run.' : 'It came on ' + wkNum(H.now.runs.length) + ' times. ' + wkDate(b[7 + hot], { weekday: 'long' }) + ' was its hardest day, with ' + wkNum(hd[hot].v, 1) + ' hours.', m: H.now.mute ? wkMiss(H.now) + ': the house did not answer for ' + (H.now.mute === 1 ? 'one' : H.now.mute) + ' of them just now.' : wkRead(H.now, 'the thermostat'), c: wkBeside(H, ' hours', 1),
+      draw: function(v){ wkBars(v, hd.map(function(d, i){ var o = out && out.day[7 + i]; var part = wkPart(d, b, 7 + i); return { v: d.h ? d.v : null, part: part, a: wkDate(b[7 + i], { weekday: 'short' }), b: o && o.mean != null ? Math.round(o.mean) + '\u00b0' : '', say: wkDate(b[7 + i], { weekday: 'long' }) + ': ' + (d.h ? wkNum(d.v, 1) + ' hours of heat' + part : 'not read') + (o && o.mean != null ? ', ' + Math.round(o.mean) + '\u00b0 outside on average' : '') }; }), warm, 1, out ? 'The degrees are the average outside that day.' : ''); } }; }
   x.id = 'heat'; x.col = warm; C.push(x);
 
   var G = D.gas; if (st('gas')) x = wkGone('Gas', st('gas')); else x = { k: 'Gas', n: wkNum(G.now.sum, 1) + ' <small>ccf</small>', s: 'The furnace and the hot water, day by day.', m: wkRead(G.now, 'the meter'), c: wkBeside(G, ' ccf', 1),
-      draw: function(v){ wkBars(v, G.day.slice(7).map(function(d, i){ var w = G.day[i]; return { v: d.h ? d.v : null, w: w.h ? w.v : null, a: wkDate(b[7 + i], { weekday: 'short' }), say: wkDate(b[7 + i], { weekday: 'long' }) + ': ' + (d.h ? wkNum(d.v, 1) + ' ccf' : 'not read') + (w.h ? ', ' + wkNum(w.v, 1) + ' the week before' : '') }; }), warm, 1, '', ['This week', 'The week before']); } };
+      draw: function(v){ wkBars(v, G.day.slice(7).map(function(d, i){ var w = G.day[i], part = wkPart(d, b, 7 + i), wp = wkPart(w, b, i); return { v: d.h ? d.v : null, w: w.h ? w.v : null, part: part, wp: wp, a: wkDate(b[7 + i], { weekday: 'short' }), say: wkDate(b[7 + i], { weekday: 'long' }) + ': ' + (d.h ? wkNum(d.v, 1) + ' ccf' + part : 'not read') + (w.h ? ', ' + wkNum(w.v, 1) + ' the week before' + wp : '') }; }), warm, 1, '', ['This week', 'The week before']); } };
   x.id = 'gas'; x.col = warm; C.push(x);
 
   var P = D.power; if (st('power')) x = wkGone('Electric', st('power')); else { var ph = P.hod.reduce(function(m, v, i){ return v != null && (m < 0 || v > P.hod[m]) ? i : m; }, -1), hr = function(h){ return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); };
@@ -151,11 +153,11 @@ function weekCards(D){
 
   var R = D.rain; if (st('rain')) x = wkGone('Rain', st('rain')); else { var rd = R.day.slice(7), wet = rd.reduce(function(m, d, i){ return d.v > rd[m].v ? i : m; }, 0), wn = rd.filter(function(d){ return d.v >= .005; }).length;
     x = { k: 'Rain', n: R.now.sum < .005 ? 'Dry' : wkNum(R.now.sum, 2) + ' <small>inches</small>', s: R.now.sum < .005 ? 'Our gauge caught nothing' + (R.now.full ? ' all week.' : ' in the hours it was read.') : wn === 1 ? 'All of it on ' + wkDate(b[7 + wet], { weekday: 'long' }) + '.' : 'It rained on ' + wn + ' days. ' + wkDate(b[7 + wet], { weekday: 'long' }) + ' was the wettest, with ' + wkNum(rd[wet].v, 2) + '.', m: wkRead(R.now, 'the gauge'), c: wkBeside(R, ' inches', 2),
-      draw: function(v){ wkBars(v, rd.map(function(d, i){ return { v: d.h ? d.v : null, a: wkDate(b[7 + i], { weekday: 'short' }), say: wkDate(b[7 + i], { weekday: 'long' }) + ': ' + (d.h ? wkNum(d.v, 2) + ' inches' : 'not read') }; }), cool, 2, '', null, 1); } }; }
+      draw: function(v){ wkBars(v, rd.map(function(d, i){ var part = wkPart(d, b, 7 + i); return { v: d.h ? d.v : null, part: part, a: wkDate(b[7 + i], { weekday: 'short' }), say: wkDate(b[7 + i], { weekday: 'long' }) + ': ' + (d.h ? wkNum(d.v, 2) + ' inches' + part : 'not read') }; }), cool, 2, '', null, 1); } }; }
   x.id = 'rain'; x.col = cool; C.push(x);
 
   var Y = D.gust, stuck = typeof WIND_STUCK !== 'undefined' && WIND_STUCK; if (st('gust')) x = wkGone('Wind', st('gust')); else x = { k: 'Wind', n: Math.round(Y.now.max.hi) + ' <small>mph</small>', s: 'The strongest gust came ' + wkWhen(Y.now.max.t) + '.', m: stuck ? 'Our wind sensor has hardly turned since ' + wkDate(stuck, { month: 'long', day: 'numeric' }) + ', so it may have blown harder.' : wkRead(Y.now, 'the station'),
-      c: Y.was.hours ? 'The week before: ' + Math.round(Y.was.max.hi) + ' mph' + (Y.was.full ? '.' : ', with ' + wkMiss(Y.was) + '.') : 'The week before: no record.', draw: function(v){ wkWind(v, Y.day.slice(7).map(function(d, i){ return { v: d.hi, a: wkDate(b[7 + i], { weekday: 'short' }), say: wkDate(b[7 + i], { weekday: 'long' }) + ': ' + (d.hi == null ? 'not read' : 'up to ' + wkNum(d.hi) + ' mph, at ' + fpHour(new Date(d.at))) }; })); } };
+      c: Y.was.hours ? 'The week before: ' + Math.round(Y.was.max.hi) + ' mph' + (Y.was.full ? '.' : ', with ' + wkMiss(Y.was) + '.') : 'The week before: no record.', draw: function(v){ wkWind(v, Y.day.slice(7).map(function(d, i){ var part = wkPart(d, b, 7 + i); return { v: d.hi, part: part, a: wkDate(b[7 + i], { weekday: 'short' }), say: wkDate(b[7 + i], { weekday: 'long' }) + ': ' + (d.hi == null ? 'not read' : 'up to ' + wkNum(d.hi) + ' mph, at ' + fpHour(new Date(d.at)) + part) }; })); } };
   x.id = 'gust'; x.col = cool; C.push(x);
 
   // Doors: how often, for the week, and nothing else. No days, no hours, no week before.
@@ -221,18 +223,19 @@ function wkTemp(v, L, b, cover){
   if (!cover) wkTap(v, L.length, function(x){ var t = a + x / z.w * (e - a) - 1800000, k = 0; L.forEach(function(p, i){ if (Math.abs(p.t - t) < Math.abs(L[k].t - t)) k = i; }); return k; }, function(i){ return wkWhen(L[i].t) + ': ' + Math.round(L[i].v) + '\u00b0'; },
     function(i){ v.querySelector('.wk-cur').innerHTML = i < 0 ? '' : '<path d="M' + X(L[i].t + 1800000).toFixed(1) + ' ' + top + 'V' + base + '" stroke="var(--text)"/><circle cx="' + X(L[i].t + 1800000).toFixed(1) + '" cy="' + Y(L[i].v).toFixed(1) + '" r="5" fill="var(--text)" stroke="var(--bg)" stroke-width="2"/>'; });
 }
-// l = [{ v, w: the week before, a: under the bar, b: a second line, say, dim, tag }]. down = they hang from the top, like rain.
+// l = [{ v, w: the week before, a: under the bar, b: a second line, say, dim, tag, part and wp: this one (the week before) was read only in part }]. down = they hang from the top, like rain.
+var WK_DASH = 'Dashed: a day that was read only in part.';
 function wkBars(v, l, col, d, note, key, down){
-  var rd = v.parentNode.querySelector('.wk-read'); if (rd) rd.textContent = note || '';
+  var rd = v.parentNode.querySelector('.wk-read'); if (rd) rd.textContent = [l.some(function(p){ return p.part || p.wp; }) ? WK_DASH : '', note].filter(Boolean).join(' ');
   var z = wkBox(v), f = z.f, two = l.some(function(p){ return p.b; }), foot = f * (two ? 3.4 : 2), head = f * (key ? 3.6 : 1.8), max = Math.max.apply(null, l.map(function(p){ return Math.max(p.v || 0, p.w || 0); })) || 1, step = z.w / l.length, day = l.length < 10;
   var bw = Math.min(day ? (key ? 30 : 64) : 24, (step - (key ? 10 : 4)) / (key ? 2 : 1) - 1), H = z.h - foot - head, base = down ? f * .6 : z.h - foot, h = '<path d="M0 ' + base + 'H' + z.w + '" stroke="var(--border)"/>';
   if (key) h += '<rect x="0" y="' + f * .3 + '" width="' + f * .8 + '" height="' + f * .8 + '" rx="3" fill="' + col + '"/>' + wkT(f * 1.3, f * 1.05, key[0]) + '<rect x="' + f * 8 + '" y="' + f * .3 + '" width="' + f * .8 + '" height="' + f * .8 + '" rx="3" fill="var(--muted)" opacity=".7"/>' + wkT(f * 9.3, f * 1.05, key[1]);
   l.forEach(function(p, i){
-    var x = (i + .5) * step, one = function(val, bx, c, delay, dim){ var bh = val / max * H; if (bh < 1) return ''; var dd = 'style="animation-delay:' + delay + 'ms"' + (dim ? ' opacity="' + dim + '"' : ''); return down ? '<g transform="translate(0 ' + 2 * base + ') scale(1 -1)"><path class="wk-bar" ' + dd + ' d="' + wkTop(bx, base - bh, bw, bh, 8) + '" fill="' + c + '"/></g>' : '<path class="wk-bar" ' + dd + ' d="' + wkTop(bx, base - bh, bw, bh, day ? 8 : 4) + '" fill="' + c + '"/>'; };
+    var x = (i + .5) * step, one = function(val, bx, c, delay, dim, part){ var bh = val / max * H; if (bh < 1) return ''; var dd = 'style="animation-delay:' + delay + 'ms"' + (dim ? ' opacity="' + dim + '"' : '') + (part ? ' fill-opacity=".18" stroke="' + c + '" stroke-width="2" stroke-dasharray="6 5"' : ''); return down ? '<g transform="translate(0 ' + 2 * base + ') scale(1 -1)"><path class="wk-bar" ' + dd + ' d="' + wkTop(bx, base - bh, bw, bh, 8) + '" fill="' + c + '"/></g>' : '<path class="wk-bar" ' + dd + ' d="' + wkTop(bx, base - bh, bw, bh, day ? 8 : 4) + '" fill="' + c + '"/>'; };
     var dl = Math.round(i * 420 / l.length);
-    if (p.v != null) h += one(p.v, key ? x - bw - 1 : x - bw / 2, col, dl, p.dim ? .5 : 0);
-    if (p.w != null && key) h += one(p.w, x + 1, 'var(--muted)', dl + 160, .7);
-    if (p.v == null) h += wkT(x, down ? base + f * 1.4 : base - f * .5, day ? '\u2014' : '', 'middle');
+    if (p.v != null) h += one(p.v, key ? x - bw - 1 : x - bw / 2, col, dl, p.dim ? .5 : 0, p.part);
+    if (p.w != null && key) h += one(p.w, x + 1, 'var(--muted)', dl + 160, .7, p.wp);
+    if (p.v == null || p.part && p.v / max * H < 1) h += wkT(x, down ? base + f * 1.4 : base - f * .5, day ? '\u2014' : '', 'middle');
     else if ((day || p.tag) && p.v > 0 && !(p.v < .05 && d === 1)) { var bh = p.v / max * H, lx = p.tag ? Math.max(f * 1.2, Math.min(z.w - f * 1.2, x)) : key ? x - bw / 2 - 1 : x; h += wkT(lx, down ? base + bh + f * 1.4 : base - bh - f * .5, wkNum(p.v, d), 'middle', 'wk-b wk-late'); }
     var ay = down ? z.h - f * .5 : z.h - foot + f * 1.45; if (p.a) h += wkT(day ? x : x - bw / 2, ay, p.a, day ? 'middle' : 'start'); if (p.b) h += wkT(x, ay + f * 1.35, p.b, 'middle');
   });
@@ -257,12 +260,13 @@ function wkTanks(v, l){
 }
 // One streak a day: the longer, the harder it blew.
 function wkWind(v, l){
+  var rd = v.parentNode.querySelector('.wk-read'); if (rd && l.some(function(p){ return p.part; })) rd.textContent = WK_DASH;
   var z = wkBox(v), f = z.f, row = z.h / l.length, left = f * 3.2, right = f * 3.4, max = Math.max.apply(null, l.map(function(p){ return p.v || 0; })) || 1, h = '';
   l.forEach(function(p, i){ var y = (i + .5) * row, w = (p.v || 0) / max * (z.w - left - right), a = Math.min(7, row * .16);
     h += wkT(0, y + f * .35, p.a);
     if (p.v == null) { h += wkT(left, y + f * .35, 'not read'); return; }
     var d = 'M' + left + ' ' + y; for (var k = 0, n = Math.max(1, Math.round(w / 60)); k < n; k++) d += 'q' + w / n / 2 + ' ' + (k % 2 ? a : -a) * 2 + ' ' + w / n + ' 0';
-    h += '<path class="wk-line" pathLength="1" style="animation-delay:' + i * 90 + 'ms" d="' + d + '" fill="none" stroke="var(--ch-cool)" stroke-width="' + (z.w > 620 ? 6 : 4) + '" stroke-linecap="round"' + (p.v === max ? '' : ' opacity=".55"') + '/>' + wkT(left + w + f * .8, y + f * .35, Math.round(p.v), '', 'wk-b wk-late'); });
+    h += '<path ' + (p.part ? 'class="wk-late" stroke-dasharray="4 12"' : 'class="wk-line" pathLength="1" style="animation-delay:' + i * 90 + 'ms"') + ' d="' + d + '" fill="none" stroke="var(--ch-cool)" stroke-width="' + (z.w > 620 ? 6 : 4) + '" stroke-linecap="round"' + (p.v === max ? '' : ' opacity=".55"') + '/>' + wkT(left + w + f * .8, y + f * .35, Math.round(p.v), '', 'wk-b wk-late'); });
   v.innerHTML = h; wkTap(v, l.length, function(x, y){ return Math.floor(y / row); }, function(i){ return l[i].say; });
 }
 function wkRows(v, l){
@@ -292,7 +296,11 @@ function weekLoad(){
       if (!d.length) return [];
       return hist(b[7], b[14], d.map(function(x){ return x[0]; }).join(','), '&minimal_response&no_attributes').then(function(h){ if (!Array.isArray(h)) return null; return d.map(function(x){ var o = weekDoor(h.filter(function(l){ return l.length && l[0].entity_id === x[0]; })[0], b[7], b[14]); o.name = x[1]; return o; }); });
     }).catch(function(){ return null; }).then(function(d){ done('doors'); set('doors', d); }); });
-  if (want('heat')) { var H = [], left = 14; for (var i = 13; i >= 0; i--) (function(n){ jobs.push(function(){ return hist(b[n], b[n + 1], 'climate.hcc_thermostat').then(function(h){ H[n] = h && h[0] || null; if (!--left) { done('heat'); set('heat', weekHeat(H, b)); } }); }); })(i); }
+  // Fourteen questions, one a day. A day the house did not answer for is asked again when the page is opened again, the others are kept.
+  var again = D.heat && D.heat.was.mute + D.heat.now.mute > 0 && !(WEEK.busy || {}).heat; if (again) (WEEK.busy = WEEK.busy || {}).heat = 1;
+  if (want('heat') || again) { var H = D.heatDays = D.heatDays || [], left = 0; for (var i = 13; i >= 0; i--) if (!H[i] && H[i] !== null) { left++; (function(n){ jobs.push(function(){ return hist(b[n], b[n + 1], 'climate.hcc_thermostat').then(function(h){
+    H[n] = !Array.isArray(h) ? false : !h[0] ? null : h[0].map(function(x){ return { last_updated: x.last_updated || x.last_changed, state: x.state, attributes: { hvac_action: (x.attributes || {}).hvac_action } }; });
+    if (!--left) { done('heat'); set('heat', weekHeat(H, b)); } }); }); })(i); } if (!left) { done('heat'); D.heat = weekHeat(H, b); } }
   WEEK.at = Date.now(); var next = function(){ var j = jobs.shift(); return j && WEEK.open && getHaToken() ? j().then(next) : 0; };   // four questions at a time
   if (!jobs.length) return Promise.resolve();
   return Promise.all([next(), next(), next(), next()]).then(function(){ if (!jobs.length) return; WEEK.busy = {}; if (WEEK.open && getHaToken()) return weekLoad(); });   // closed before all was read: the rest is asked when it is opened again

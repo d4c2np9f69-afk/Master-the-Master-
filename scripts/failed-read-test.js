@@ -14,6 +14,7 @@ const now = new Date().toISOString();
 const E = (id, state, attributes) => ({ entity_id: id, state, attributes: attributes || {}, last_changed: now, last_updated: now, last_reported: now });
 const HOUSE = [
   E('person.a', 'home'), E('binary_sensor.hall_smoke_alarm', 'off', { device_class: 'smoke', friendly_name: 'Hall Smoke Alarm' }),
+  E('binary_sensor.back_deck_door_contact', 'off', { device_class: 'door', friendly_name: 'Back Deck Door Contact' }), E('binary_sensor.garage_man_door_contact', 'off', { device_class: 'door', friendly_name: 'Garage Man Door' }),
   E('binary_sensor.front_door_contact', 'off', { device_class: 'door', friendly_name: 'Front Door Contact' }),
   E('cover.garage_door', 'closed', { friendly_name: 'Garage Door' }),
   E('sensor.water_gallons', '1200'), E('sensor.gas_ccf', '300'), E('sensor.electric_now', '1.2'),

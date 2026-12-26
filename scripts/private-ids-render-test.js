@@ -162,7 +162,7 @@ const n = (a, s) => a.hits.filter((h) => h === s).length;
     }
     for (const [what, opt, why] of [['Home Assistant cannot be reached', { haDown: true }, 'Could not reach Beehive'], ['the car has sent no VIN', { noVin: true }, 'The car has not sent it']]) {
       console.log(`\n-- signed in, ${what} --`);
-      const a = await open(browser, api, Object.assign({ signedIn: true }, opt)); await a.tab('car');
+      const a = await open(browser, api, Object.assign({ signedIn: true }, opt)); await a.tab('car'); if (opt.haDown) await a.page.waitForTimeout(6000);   // a failed first question is asked once more after 4 seconds; until then the page is still reading
       const s = await a.read();
       check(`the rows say "${why}"`, s.carVin === why && s.carYear === why, s.carVin + ' / ' + s.carYear);
       check('FLASH is off and says why', s.flashOff === true && s.whyShown && s.why.toLowerCase().includes(why.toLowerCase()), s.why);

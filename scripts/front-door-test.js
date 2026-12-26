@@ -38,6 +38,7 @@ function house(o, at) {
     T('climate.hcc_thermostat', o.mode || 'heat', { friendly_name: 'Thermostat', current_temperature: 66, temperature: 65, hvac_action: 'idle' }),
     T('vacuum.test_robot', 'docked', { friendly_name: 'Robot' }),
     T('sensor.water_flow', '1.5', { unit_of_measurement: 'gal/min' }),
+    ...(o.station === 'gone' ? [] : [Object.assign(T('sensor.my_weather_station_inside_temperature', o.station === 'silent' ? 'unavailable' : '68.6'), o.station === 'old' ? { last_updated: new Date(Date.parse(at) - 2 * 36e5).toISOString(), last_reported: new Date(Date.parse(at) - 2 * 36e5).toISOString() } : { last_changed: new Date(Date.parse(at) - 9 * 36e5).toISOString() })]),   // steady for nine hours, and it reports
     T('sensor.my_weather_station_temperature', '47.4'), T('sensor.my_weather_station_precipitation_intensity', o.rain || '0.0'), T('sensor.my_weather_station_max_gust', '12'),
   ].filter((s) => !(o.smoke === 'none' && /smoke/.test(s.entity_id)));
 }
@@ -84,7 +85,7 @@ async function open(browser, o = {}, size = [390, 844]) {
   await pg.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded' });
   await pg.evaluate(() => { const s = document.getElementById('splashScreen'); if (s) s.style.display = 'none'; });
   const first = await words(pg); answer();
-  await pg.waitForTimeout(3500);
+  await pg.waitForTimeout(o.down ? 7000 : 3500);   // a failed first question is asked once more after 4 seconds
   return { ctx, pg, errs, api, first };
 }
 const words = (pg) => pg.evaluate(() => { const t = (i) => { const e = document.getElementById(i); return e ? e.textContent.trim() : null; };
@@ -175,7 +176,7 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
       if (size[0] !== 390) { check(`${at}: no page errors`, errs.length === 0, errs); await ctx.close(); continue; }
 
       const num = await pg.evaluate(() => Object.fromEntries(['water', 'hvac', 'doors'].map((k) => [k, (document.getElementById('fdn-' + k) || {}).textContent])));
-      check('the number behind the word', !num.water && num.hvac === '66° inside' && num.doors === '2 watched', num);
+      check('the number behind the word', !num.water && num.hvac === '69° inside' && num.doors === '2 watched', num);
       const out = await words(pg); check('the temperature from the station on the pole', out.out === '47°', out);
       const screens = await pg.evaluate(() => document.documentElement.scrollHeight / innerHeight);
       check('the page is a third of what it was: under five screens', screens < 5, screens);
@@ -251,7 +252,7 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
     const tiles = (pg) => pg.evaluate(() => Object.fromEntries(['Cli', 'Ele', 'Wat', 'Gas', 'Wx'].map((k) => [k, [document.getElementById('fp' + k + 'V').textContent.trim(), document.getElementById('fp' + k + 'S').textContent.trim(), document.querySelectorAll('#fp' + k + 'C path').length]])));
     for (const [at, size] of [['phone', [390, 844]], ['kitchen iPad', [1024, 768]], ['TV', [1536, 864]]]) {
       const { ctx, pg, errs } = await open(browser, { stats: true }, size); await pg.waitForTimeout(1200); const t = await tiles(pg);
-      check(`${at}: climate says inside, the setting, and draws two lines`, t.Cli[0] === '66\u00b0' && /^Set to 65\u00b0/.test(t.Cli[1]) && t.Cli[2] === 2, t.Cli);
+      check(`${at}: climate says inside, the setting, and draws two lines`, t.Cli[0] === '69\u00b0' && /^Set to 65\u00b0/.test(t.Cli[1]) && t.Cli[2] === 2, t.Cli);
       check(`${at}: electric, water and gas with today's number and their bars`, /kWh today$/.test(t.Ele[0]) && t.Ele[2] > 10 && t.Wat[0] === '120 gal today' && t.Wat[1] === '120 gal yesterday' && t.Gas[0] === '0.25 ccf today' && t.Gas[2] > 6, t);
       check(`${at}: the station with its barometer`, /^47\u00b0/.test(t.Wx[0]) && /^Barometer 2\d\.\d\d, rising/.test(t.Wx[1]) && t.Wx[2] > 0, t.Wx);
       const fit = await pg.evaluate(() => [...document.querySelectorAll('.fp-tile,.fp-day')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.offsetHeight < 44).length + (document.documentElement.scrollWidth > innerWidth ? 100 : 0)); check(`${at}: nothing cut off, nothing sideways`, fit === 0, fit);
@@ -260,6 +261,8 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
       await pg.click('#fsSeg [data-r="week"]'); await pg.waitForTimeout(500); h = await pg.evaluate(() => document.getElementById('fsF').innerText); check(`${at}: seven days of it, 120 gallons a day`, /Average\s*120/.test(h), h); await shot(pg, 'story-' + size[0]);
       await pg.evaluate(() => grdClose()); check(`${at}: no page errors`, errs.length === 0, errs); await ctx.close();
     }
+    for (const station of ['silent', 'old', 'gone']) { const { ctx, pg } = await open(browser, { stats: true, station }, [375, 740]); await pg.waitForTimeout(1200); const t = await tiles(pg), s = await pg.evaluate(() => { const e = document.getElementById('fdn-hvac'), b = e.closest('button'); return [e.textContent, b.scrollWidth <= b.clientWidth + 1, document.documentElement.scrollWidth <= innerWidth]; });
+      check('the station inside is ' + station + ': the thermostat\'s number, and the words say so', t.Cli[0] === '66\u00b0' && await pg.evaluate(() => document.getElementById('fpCliK').textContent) === 'Thermostat' && /^Set to 65\u00b0/.test(t.Cli[1]) && s[0] === '66\u00b0 at the thermostat' && s[1] && s[2], [t.Cli, s]); await ctx.close(); }
     { const { ctx, pg } = await open(browser, { stats: true, quiet: true }); await pg.waitForTimeout(1200); const t = await tiles(pg); check('a meter that has been quiet for two days: no "today", its last day by name', /gal Monday$/.test(t.Wat[0]) && /ccf Monday$/.test(t.Gas[0]) && !/today|yesterday/.test(t.Wat[1]), t); await ctx.close(); }
     { const { ctx, pg, api } = await open(browser, { stats: true }); api.down = true; await pg.clock.fastForward(61000); await pg.waitForTimeout(2500); const g = await pg.evaluate(() => [document.getElementById('fpGrid').classList.contains('fp-old'), document.getElementById('fpCliV').textContent]); check('contact lost: the tiles are dimmed and claim no temperature', g[0] && g[1] === '\u2014', g); await ctx.close(); }
     { const { ctx, pg } = await open(browser, { down: true }); const t = await tiles(pg); check('never any contact: no number on any tile', Object.values(t).every((x) => x[0] === '\u2014'), t); await ctx.close(); }

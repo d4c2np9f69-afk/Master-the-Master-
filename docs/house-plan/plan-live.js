@@ -272,7 +272,8 @@
       const hdr = { Authorization: 'Bearer ' + token }; if (base) hdr['X-HA-Base'] = base;
       const r = await fetch('/api/ha?path=' + encodeURIComponent('/api/states'), { headers: hdr, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const arr = await r.json(); const S = {}; arr.forEach(s => { S[s.entity_id] = s; });
+      const arr = await r.json(); if (!arr.length) throw new Error('empty answer'); const S = {};   // still starting: nothing in it is "well"
+      arr.forEach(s => { S[s.entity_id] = s; });
       live.states = S; live.err = '';
     } catch (e) { live.err = (e && e.message) || 'no answer'; live.states = null; }
     try { const r = await fetch('/api/hours', { cache: 'no-store' }); if (r.ok) live.mower = await r.json(); } catch (e) { /* mower stays as last known */ }

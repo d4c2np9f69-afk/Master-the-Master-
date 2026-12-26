@@ -285,7 +285,10 @@
   const TV = ['media_player.bedroom_apple_tv', 'media_player.fire_tv_viewing_room'], tvs = P.fixtures.filter((x) => x.kind === 'tv');
   // A screen glows only while a reading says so: a television that is on, a computer that answers. No reading, an unknown one, or a silent one: dark.
   const PCS = { 2: 'binary_sensor.hcc_machines_beast_online', 81: 'binary_sensor.hcc_machines_acer_laptop_online', 82: 'binary_sensor.hcc_machines_garage_laptop_online', 83: 'binary_sensor.hcc_machines_kitchenpc_online', 7: 'media_player.garagepc' }, VAC = 'vacuum.sharky', AWAKE = /^(playing|paused|buffering|on|idle)$/;
-  const awakeTv = (i) => AWAKE.test((st(TV[i]) || {}).state || ''), answers = (n) => { const e = st(PCS[n]); return !!e && (/^media/.test(PCS[n]) ? AWAKE.test(e.state) : e.state === 'on'); };
+  // "Paused" is what a television goes on saying for days after it was left: it counts for one hour, by the clock of the moment shown. When the
+  // pause began must be known: no time, one still to come, or a day's first record (dated at midnight, whatever its age): dark.
+  const PAUSED = 36e5, awakeTv = (i) => { const e = st(TV[i]) || {}; if (e.state !== 'paused') return AWAKE.test(e.state || ''); const t = Date.parse(e.last_changed), age = nowMs() - t; return age > -3e5 && age <= PAUSED && (!replay || t > replay.a + 1000); };
+  const answers = (n) => { const e = st(PCS[n]); return !!e && (/^media/.test(PCS[n]) ? AWAKE.test(e.state) : e.state === 'on'); };
   const vac = () => { const e = st(VAC), s = e ? e.state : ''; return s === 'cleaning' ? 'ride' : s === 'docked' ? 'dock' : /^(returning|paused|idle|error)$/.test(s) ? 'wait' : ''; };   // '': it does not answer
   const doorNow = (id) => { const e = st(SENSOR[id]); return !e || !/^(on|off)$/.test(e.state) ? null : e.state === 'on' ? 1 : 0; };
   const garageNow = () => { const e = st('cover.garage_door'); return !e || /unavailable|unknown/.test(e.state) ? null : e.state === 'closed' ? 0 : /ing$/.test(e.state) ? .5 : 1; };
@@ -756,7 +759,7 @@
     if (look === 'doors') { const k = { foyer: 'front', living: 'deck', garage: 'man' }[id]; if (!k) return null; const v = [doorNow(k)].concat(id === 'garage' ? [garageNow()] : []); return v.some((x) => x) ? { cls: 'open', rank: 4, say: v.indexOf(.5) >= 0 ? 'moving' : 'open' } : v.indexOf(null) >= 0 ? gone : { cls: 'fine', rank: 1, say: 'closed' }; }
     if (look === 'water') { const L = d.filter((q) => q.cat === 'LEA').map((q) => res(q.n)), pump = st('switch.hot_water_heater_socket_1'); if (id === 'garage') return dead(pump) ? gone : { cls: pump.state === 'on' ? 'heat' : 'off', rank: 1, say: 'hot water pump ' + pump.state };
       return !L.length ? null : L.some((r) => r && r.lvl === 'alarm') ? { cls: 'alarm', rank: 5, say: 'water' } : L.some((r) => !r || !r.lvl || r.lvl === 'down') ? gone : { cls: 'fine', rank: 1, say: 'dry' }; }
-    if (look === 'heat') { const c = st('climate.hcc_thermostat'), a = (c && c.attributes) || {}, run = c && { heating: 'heat', cooling: 'cool' }[a.hvac_action], t = id === 'master' && temp('sensor.my_weather_station_inside_temperature'), o = id === 'out' && temp('sensor.my_weather_station_temperature');
+    if (look === 'heat') { const c = st('climate.hcc_thermostat'), a = (c && c.attributes) || {}, run = c && { heating: 'heat', cooling: 'cool' }[a.hvac_action], t = id === 'master' && bedTemp(), o = id === 'out' && temp('sensor.my_weather_station_temperature');
       if (id === 'garage' || id === 'porch') return null; if (id === 'out') return o ? { cls: '', rank: 1, say: o } : gone; if (t) return { cls: run || 'fine', rank: 4, say: t };
       if (id === 'hall') return dead(c) ? gone : { cls: run || 'fine', rank: 4, say: c.state === 'off' ? 'thermostat off' : 'set to ' + Math.round(a.temperature) + '°' }; return id === 'master' ? gone : run ? { cls: run, rank: 0, say: '' } : null; }
     const B = cell(id); if (!B.length) return null; const low = B.reduce((p, q) => (q.pct != null && (p == null || q.pct < p) ? q.pct : p), null);
@@ -776,7 +779,7 @@
   const head = make('div', 'h3-head', stage), tagBox = make('div', 'h3-tags', stage), strip = make('nav', 'h3-strip', stage), lookBox = make('div', 'h3-look', stage), list = make('section', 'h3-list', stage), beatBox = make('div', 'h3-beat', stage), dayBar = make('section', 'h3-past', stage), playBtn = make('button', 'h3-play', stage, 'Play the day'); dayBar.hidden = true; playBtn.type = 'button'; playBtn.hidden = true;
   const weekBtn = make('button', 'h3-play', stage); weekBtn.type = 'button'; weekBtn.hidden = true; [[playBtn, 'day'], [weekBtn, 'week']].forEach((x) => { x[0].textContent = ''; x[0].classList.add('h3-go2'); make('span', '', x[0], 'Play the '); x[0].append(x[1]); x[0].setAttribute('aria-label', 'Play the ' + x[1]); });
   const walkBtn = make('button', 'h3-play h3-in2', stage, 'Walk inside'); walkBtn.type = 'button'; walkBtn.hidden = true;
-  const WK = window.hccWalk({ once: (k, fn) => { if (!hung || hung.k !== k) { const a = buf.length; fn(); hung = { k, v: buf.slice(a) }; } else for (let i = 0; i < hung.v.length; i++) buf.push(hung.v[i]); }, P, make, stage, NAMES, CANS, LAMPS, gaps, big, seg, room, within, placeAt, rgb, still, running: () => running(), wall, slab, box, rbox, cone, set, ringOf, cabinet, quad, outward, isOn, st, res, S, dead, inPlace, doorNow, garageNow, short: (d) => short(d), full: (d) => full(d), plain: (d, r) => plain(d, r), temp: (id) => temp(id), BAD: { warn: 1, down: 1, alarm: 1 }, asked: () => asked, flip: (a, n, id) => flip(a, n, id),
+  const WK = window.hccWalk({ once: (k, fn) => { if (!hung || hung.k !== k) { const a = buf.length; fn(); hung = { k, v: buf.slice(a) }; } else for (let i = 0; i < hung.v.length; i++) buf.push(hung.v[i]); }, P, make, stage, NAMES, CANS, LAMPS, gaps, big, seg, room, within, placeAt, rgb, still, running: () => running(), wall, slab, box, rbox, cone, set, ringOf, cabinet, quad, outward, isOn, st, res, S, dead, inPlace, doorNow, garageNow, short: (d) => short(d), full: (d) => full(d), plain: (d, r) => plain(d, r), temp: (id) => temp(id), bedTemp: () => bedTemp(), BAD: { warn: 1, down: 1, alarm: 1 }, asked: () => asked, flip: (a, n, id) => flip(a, n, id),
     walls: () => walls, outer: () => outer.concat(wins), size: () => [W, H], showing: () => showing(), later: () => later(), draw: () => { if (inside) { swing.pantry = WK.pantry(); view = WK.view(); draw(); } }, beat: () => beat(), head: () => sayHead(), headH: () => head.offsetHeight,
     app: () => { try { return window.parent !== window && window.parent.haSend ? window.parent : null; } catch (_) { return null; } },
     project: (a) => { const w = mat[3] * a[0] + mat[7] * a[1] + mat[11] * a[2] + mat[15]; return w > .3 ? spot(mat, a[0], a[1], a[2]) : null; },
@@ -816,8 +819,8 @@
   let unfolded = false;
   function sayHead() {
     if (replay) return dayHead(); if (inside) return WK.sayHead(head); if (round) return roundHead();
-    const L = live(), have = !!S(), down = L.err && L.err(), i = temp('sensor.my_weather_station_inside_temperature'), o = temp('sensor.my_weather_station_temperature'); head.textContent = '';
-    make('p', 'h3-now', head, have ? [i && i + ' inside', o && o + ' outside'].filter(Boolean).join(', ') || 'The house' : down ? 'The house is not answering.' : 'Asking the house…');
+    const L = live(), have = !!S(), down = L.err && L.err(), i = warmth(), o = temp('sensor.my_weather_station_temperature'); head.textContent = '';
+    make('p', 'h3-now', head, have ? [i, o && o + ' outside'].filter(Boolean).join(', ') || 'The house' : down ? 'The house is not answering.' : 'Asking the house…');
     const sub = make('p', 'h3-need', head); head.classList.toggle('all', unfolded);
     if (!have) { sub.textContent = down ? 'The drawing is right, but nothing on it is live.' : ''; return; }
     if (!L.active || !L.active()) { sub.textContent = 'An example, not live readings. Log in to see your house.'; return; }
@@ -831,6 +834,10 @@
     const left = n.length - head.querySelectorAll('.h3-go').length; if (!look && left > 0) make('span', 'h3-more', head, left + ' more');
     if (!look && n.length > 1) { const b = make('button', 'h3-fold', head, unfolded ? 'Hide them' : A.say + (A.lookSay ? ' ' + A.lookSay + '.' : '')); b.type = 'button'; b.setAttribute('aria-expanded', String(unfolded)); b.onclick = () => { unfolded = !unfolded; sayHead(); drawn = ''; if (W) update(); }; head.insertBefore(b, sub); }   // a phone: one line, so the house keeps its room
   }
+  // How warm it is inside, now: the app's own rule (houseInside), with its words. A replay reads its own records instead.
+  function inside1() { const L = live(); return window.hccNeeds.inside(Object.values(S() || {}), !(L.active && L.active())); }
+  function warmth() { const r = inside1(); return r && r.v + (r.station ? '° inside' : '° at the thermostat'); }
+  function bedTemp() { const r = inside1(); return r && r.station ? r.v + '°' : null; }   // the station stands in this room, the thermostat does not
   function stateOf(id) {   // the most important thing about a room, in two or three words
     const r = inPlace(id).map((x) => [x, res(x.n)]).filter((x) => x[1]), alarm = r.find((x) => x[1].lvl === 'alarm'), door = { foyer: 'front', living: 'deck', garage: 'man' }[id], big = id === 'garage' ? garageNow() : 0;
     if (alarm) return { rank: 5, cls: 'alarm', say: alarm[0].cat === 'LEA' ? 'water' : 'alarm' };
@@ -924,7 +931,7 @@
   function update() {
     if (!showing() || (!W && !measure())) return;
     { const L = live(); if (round) { if (inside || replay || !S()) endRound(true); else if (!onNow()) nextStop(); } playBtn.hidden = inside || !!replay || !!pick || !!round || !L.ask || !L.active || !L.active() || !S(); weekBtn.hidden = playBtn.hidden; weekBtn.style.bottom = playBtn.style.bottom = foot() + 4 + 'px'; playBtn.style.right = weekBtn.offsetWidth + 22 + 'px'; nowBtn.style.bottom = foot() + 4 + 'px'; nowBtn.style.right = (round ? 14 : weekBtn.offsetWidth + playBtn.offsetWidth + 30) + 'px'; walkBtn.hidden = inside || !!replay || !!pick || !!round; decorBtn.hidden = inside || !!replay || !!pick || !!look || !!round; nowBtn.hidden = playBtn.hidden && !round; nowSay(); if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
-    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e) => (st(e) || {}).state), Object.keys(PCS).map(answers), vac(), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), Math.round(weather().cloud * 10), weather().rain > 0, weather().snow > 0, look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
+    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e, i) => [(st(e) || {}).state, awakeTv(i)]), Object.keys(PCS).map(answers), vac(), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), Math.round(weather().cloud * 10), weather().rain > 0, weather().snow > 0, look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
     if (now !== drawn || !view) { drawn = now; go(700); }
   }
   if (window.ResizeObserver) new ResizeObserver(() => { const w = W, h = H; if (showing() && measure() && (w !== W || h !== H)) { view = null; drawn = ''; update(); } }).observe(stage); else window.addEventListener('resize', () => { if (showing() && measure()) { view = null; go(0); } });
@@ -999,7 +1006,7 @@
   function seek(t) {   // put the house at this moment
     const r = replay; r.t = Math.max(r.a, Math.min(r.z, t)); const dark = r.gaps.some((q) => r.t > q[0] && r.t < q[1]);
     fill(r, dark);
-    if (r.week) weekMarks(); else { r.slide.value = Math.round((r.t - r.a) / 6e4); r.slide.setAttribute('aria-valuetext', hour(r.t)); } dayHead(); const key = KEEP.slice(0, 14 + PCV.length).map((id) => (r.R[id] || {}).state).concat(blowing()).join(); if (key !== r.last) { r.last = key; names(); if (view) go(r.week ? 240 : 320); } else if (!alive() && view) later();
+    if (r.week) weekMarks(); else { r.slide.value = Math.round((r.t - r.a) / 6e4); r.slide.setAttribute('aria-valuetext', hour(r.t)); } dayHead(); const key = KEEP.slice(0, 14 + PCV.length).map((id) => (r.R[id] || {}).state).concat(blowing(), TV.map((e, i) => awakeTv(i))).join(); if (key !== r.last) { r.last = key; names(); if (view) go(r.week ? 240 : 320); } else if (!alive() && view) later();
   }
   function run(on) {
     const r = replay; if (r && r.week) return runWeek(on); if (!r || (on && r.none)) return; r.on = on; r.btn.textContent = on ? 'Pause' : 'Play'; if (!on) return; if (r.t >= r.z - 6e4) seek(r.a); if (alive()) beat(); let was = performance.now(), told2 = 0;
@@ -1052,7 +1059,7 @@
   /* What was counted. The page "This week at 301" (js/week.js) counts the same things, so its own functions do it here too: one way to
      count a door or the time of the heat, and the same words for it. The file is read after the tap; without it the week plays without sums. */
   const RAIN = 'sensor.my_weather_station_daily_rain', AIR = 'climate.hcc_thermostat', DOORS = [['binary_sensor.front_door_contact', 'Front door'], ['binary_sensor.back_deck_door_contact', 'Deck door'], ['binary_sensor.garage_man_door_contact', 'Garage side door'], ['binary_sensor.garage_door_down_contact', 'Garage door']];
-  const counts = () => { if (window.weekCards || counts.on) return; const e = (counts.on = document.createElement('script')); e.src = '/js/week.js?v=b2c51700d9'; e.onload = () => { const r = replay; if (r && r.week && !r.on) { dayHead(); if (r.done) ending(); } }; e.onerror = () => { counts.on = null; e.remove(); }; document.head.appendChild(e); };
+  const counts = () => { if (window.weekCards || counts.on) return; const e = (counts.on = document.createElement('script')); e.src = '/js/week.js?v=c86e64c7f7'; e.onload = () => { const r = replay; if (r && r.week && !r.on) { dayHead(); if (r.done) ending(); } }; e.onerror = () => { counts.on = null; e.remove(); }; document.head.appendChild(e); };
   const cooled = (l) => l && l.map((x) => ({ last_updated: x.last_updated, last_changed: x.last_changed, state: x.state, attributes: { hvac_action: x.attributes.hvac_action === 'cooling' ? 'heating' : '' } }));   // the same count for the air conditioning
   // A day until t. Null: that was not recorded.
   function sums(d, t) {
@@ -1114,7 +1121,7 @@
     const out = [], need = [], L = live(), A = (L.needs && L.needs()) || { red: [], needs: [] }, the = (id) => (/’/.test(NAMES[id]) ? '' : 'the ') + NAMES[id].replace(/^./, (c) => c.toLowerCase()).replace(/^jeff|^angela/, (c) => c[0].toUpperCase() + c.slice(1));
     const and = (l) => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), add = (k, room, say, spot) => out.push({ k, room, say, spot });
     A.red.concat(A.needs).forEach((x) => { const d = P.devices.find((q) => q.n === x.n); if ((d && d.cat === 'CAM') || NOT_HERE.test([x.text].concat(x.ids || []).join(' '))) return; need.push({ k: 'need ' + x.text, room: d ? PUT[d.n] || placeAt(d.x, d.y) : null, say: x.text.replace(/[.\s]*$/, '.') }); });
-    const air = blowing(), n = vents().length, c = st('climate.hcc_thermostat'), act = !dead(c) && (c.attributes || {}).hvac_action, i = temp('sensor.my_weather_station_inside_temperature'), o = temp('sensor.my_weather_station_temperature'), w = weather();
+    const air = blowing(), n = vents().length, c = st('climate.hcc_thermostat'), act = !dead(c) && (c.attributes || {}).hvac_action, i = warmth(), o = temp('sensor.my_weather_station_temperature'), w = weather();
     if (air) add('air', null, air === 'heat' ? 'The furnace is running. Warm air comes out of ' + n + ' vents.' : air === 'cool' ? 'The air conditioning is running. Cool air comes out of ' + n + ' vents.' : 'The house fan is moving the air.');
     const lit = []; [CANS, LAMPS].forEach((M) => Object.keys(M).forEach((q) => { const d = isOn(M[q]) && devs().find((x) => x.n === +q), id = d && (PUT[d.n] || placeAt(d.x, d.y)); if (id && NAMES[id] && lit.indexOf(id) < 0) lit.push(id); }));
     const tvOn = tvs.map((x, j) => ((st(TV[j]) || {}).state === 'playing' ? placeAt(x.rect[0] - 1, x.rect[1] + x.rect[3] / 2) : '')); if (lit.length) add('lamps', lit.find((id) => tvOn.indexOf(id) < 0) || lit[0], 'The lights are on in ' + (lit.length > 4 ? lit.length + ' rooms' : and(lit.map(the))) + '.');
@@ -1122,7 +1129,7 @@
     if (vac() === 'ride') add('vac', 'kitchen', 'Sharky is cleaning the floor.');
     const pws = byNo(PWS), mast = pws ? [pws.x, pws.y] : null; if (w.rain && heardStation()) add('rain', 'out', 'It is raining, by our own gauge.', mast); if (w.own && Math.round(w.wind) > 0) add('wind', 'out', 'The wind blows ' + Math.round(w.wind) + ' mph, by our own station.', mast);
     if (isOn('switch.mini_smart_socket11_2_socket_1')) add('fan', 'garage', 'The garage fan is on.'); if (isOn('switch.hot_water_heater_socket_1')) add('pump', 'garage', 'The hot water pump is on.');
-    const list = need.slice(0, 2); if (!out.length && (act === 'idle' || (c && c.state === 'off'))) add('calm', null, (c.state === 'off' ? 'Heating and cooling are off.' : c.state === 'cool' ? 'The air conditioning is resting.' : 'The heat is resting.') + (i ? ' ' + i + ' inside.' : ''));
+    const list = need.slice(0, 2); if (!out.length && (act === 'idle' || (c && c.state === 'off'))) add('calm', null, (c.state === 'off' ? 'Heating and cooling are off.' : c.state === 'cool' ? 'The air conditioning is resting.' : 'The heat is resting.') + (i ? ' ' + i + '.' : ''));
     const sun = !dead(st('sun.sun')) && (st('sun.sun').attributes || {}).elevation, m = moon(), full2 = m && Math.round((1 - Math.cos(m.age * 6.2832)) * 50), t = o ? ' ' + o + ' outside.' : '';
     if (sun !== false && sun > 0) add('sky', null, 'The sun is up.' + t); else if (sun !== false && sun < -4 && m && m.el > .03 && full2 > 2) add('sky', null, 'The moon is up, ' + full2 + '% lit.' + t);
     { const d = byNo(79), h = houseMinute(); if (d) add('clock', 'living', 'It is ' + ((Math.floor(h / 60) + 11) % 12 + 1) + ':' + String(h % 60).padStart(2, '0') + (h < 720 ? ' AM.' : ' PM.'), [d.x, d.y]); }

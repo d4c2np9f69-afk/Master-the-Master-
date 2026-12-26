@@ -13,7 +13,7 @@ function extract(name){
   }
   throw new Error('unbalanced: ' + name);
 }
-const code = ['garageOpenerId','garagePositionId','garageIsOverheadDoor','garagePickOne','garagePick','garageSensorIsOpen','hccDoorSensors'].map(extract).join('\n');
+const code = ['hccNoData','garageOpenerId','garagePositionId','garageIsOverheadDoor','garagePickOne','garagePick','garageSensorIsOpen','hccDoorSensors'].map(extract).join('\n');
 eval(code);
 if (typeof garagePick !== 'function') { console.error('extraction failed'); process.exit(1); }
 
@@ -33,6 +33,13 @@ check('opener switch', p.sw && p.sw.entity_id, 'switch.garage_garage_door_opener
 check('position sensor', p.sensor && p.sensor.entity_id, 'binary_sensor.garage_door_down_contact');
 check('cover is the garage door', p.cover && p.cover.entity_id, 'cover.garage_door');
 if (p.sensor) console.log('  door reads "' + p.sensor.state + '" -> ' + (garageSensorIsOpen(p.sensor) ? 'OPEN' : 'CLOSED'));
+
+// The cover is worked out from the contact on the door: a silent or open contact beats a remembered "closed".
+const withDoor = (contact) => garagePick(states.map(s => s.entity_id === 'cover.garage_door' ? Object.assign({}, s, { state: 'closed' })
+  : s.entity_id === 'binary_sensor.garage_door_down_contact' ? Object.assign({}, s, { state: contact }) : s)).cover.state;
+check('contact silent: the door is not called closed', withDoor('unavailable'), 'unknown');
+check('contact open: the door is open', withDoor('on'), 'open');
+check('contact shut: the door is closed', withDoor('off'), 'closed');
 
 console.log('\n--- every *garage* entity in the house ---');
 const expect = {

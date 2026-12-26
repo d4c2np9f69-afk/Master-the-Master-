@@ -18,6 +18,14 @@ function page(alerts, ok, clock) {
   p.els.storm = { id: 'storm', hidden: true, innerHTML: '', className: '', compareDocumentPosition: () => 4 };
   return Object.assign(p, { moves });
 }
+// The panel's own numbers. rows = [how many minutes ago the hour began, its average]
+async function baro(rows, clock) {
+  const p = openPage(code, { clock: clock || NOW }), w = p.w, now = Date.parse(clock || NOW);
+  Object.assign(w, { WIND_STUCK: null, WIND_AIR: null, _grdReadAt: now, _grdStates: [{ entity_id: w.FS_W + 'relative_pressure', state: '29.50', attributes: {}, last_updated: new Date(now).toISOString(), last_changed: new Date(now).toISOString() }],
+    haStatsFetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve({ statistics: rows.map((r) => ({ start: new Date(now - r[0] * 60000).toISOString(), mean: r[1] })) }) }) });
+  p.els.stBaro = { id: 'stBaro', textContent: 'barometer' };
+  w.stormFacts(); await new Promise((r) => setTimeout(r, 20)); return p.els.stBaro.textContent;
+}
 const W = (event, ends = 30, onset = -5, more) => Object.assign({ event, onset: t(onset), ends: t(ends), sent: t(onset), instruction: 'TAKE COVER NOW! Move to a basement or an\ninterior room.', severity: 'Extreme' }, more);
 const pick = (...l) => { const a = page(l).w.stormPick(l); return a && a.event; };
 
@@ -79,4 +87,12 @@ is('our wind sensor was stuck: its zeros are not "0 mph"', [/^Strongest gust Not
 r = facts([H((i) => ({ max: 900 })), H((i) => ({ sum: i < 5 ? 0 : 60 })), H(() => ({ mean: 2 })), H(() => ({ mean: 400 }))]);
 is('impossible readings are thrown out', /900|60\.00|400/.test(r.text), false);
 
-console.log(fails ? '\nstorm-test: ' + fails + ' FAILED' : '\nstorm-test: all pass'); process.exitCode = fails ? 1 : 0;
+console.log('--- the barometer beside three hours ago ---');
+process.exitCode = 1;   // until the last line is reached
+(async () => {
+  is('beside the hour whose middle is three hours ago', await baro([[320, 29.9], [260, 29.8], [200, 29.7], [140, 29.6], [80, 29.55]]), 'barometer, down 0.20 in 3 h');
+  is('that hour is missing and only an older one is there: no comparison', await baro([[290, 29.9], [110, 29.6], [50, 29.55]]), 'barometer');
+  is('an hour that lies too near is not three hours ago', await baro([[170, 29.9], [110, 29.6]]), 'barometer');
+  is('the same number is steady, a higher one is up', [await baro([[210, 29.5]]), await baro([[210, 29.4]])], ['barometer, steady', 'barometer, up 0.10 in 3 h']);
+  console.log(fails ? '\nstorm-test: ' + fails + ' FAILED' : '\nstorm-test: all pass'); process.exitCode = fails ? 1 : 0;
+})();

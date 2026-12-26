@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /* house-3d-screens-test.js: the screens and the robot vacuum of the 3D house show only what a reading says.
    1. A television or computer glows only while its reading says it is on or answering; off, standby, silent, unknown or no reading: dark.
+      A television that says "paused" glows for one hour after it was paused, then it is dark; also when nobody knows since when.
    2. The vacuum rides only while it reports cleaning, clear of every wall; docked it sits at its dock with its light; when it does not
       answer it stands at the dock without a light.
    3. Neither keeps a resting page drawing; only a film that plays flickers, as before; with reduced motion nothing rides.
-   4. A replayed day shows the replayed moment, and dark where nothing was recorded.
+   4. A replayed day shows the replayed moment (an old pause too), and dark where nothing was recorded.
    All values here are made up. Usage: node scripts/house-3d-screens-test.js [--root <worktree>] */
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright'); const at = process.argv.indexOf('--root'), REPO = path.resolve(at > 0 ? process.argv[at + 1] : path.join(__dirname, '..'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -13,7 +14,7 @@ let pass = 0, fails = 0; const must = (n, ok, got) => { if (ok) { pass++; consol
 (async () => {
   const browser = await chromium.launch(), eye = await browser.newPage(), errs = [], sent = []; let S, at0, start, past = [];
   const now = () => start + Date.now() - at0, row = (id, state, attributes, t) => { t = new Date(t).toISOString(); return { entity_id: id, state, attributes: attributes || {}, last_changed: t, last_updated: t, last_reported: t }; };
-  const set = (id, state, attributes) => { if (state === null) delete S[id]; else S[id] = row(id, state, attributes, now() - 3 * 36e5); };   // three hours old: a fresh one sends a pulse to its hub, which draws pictures of its own
+  const set = (id, state, attributes, min) => { if (state === null) delete S[id]; else S[id] = row(id, state, attributes, now() - (min || 180) * 6e4); };   // three hours old: a fresh one sends a pulse to its hub, which draws pictures of its own
   async function open(clock, o) {
     start = clock; at0 = Date.now(); S = {}; set('sun.sun', 'above_horizon', { elevation: 35, azimuth: 200 }); set('zone.home', 'zoning', { latitude: 40, longitude: -90 }); set(CLIMATE, 'heat', { temperature: 60, hvac_action: 'idle' });
     const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, timezoneId: 'Asia/Tokyo' }, o || {}));
@@ -42,15 +43,23 @@ let pass = 0, fails = 0; const must = (n, ok, got) => { if (ok) { pass++; consol
     let dark;
     for (const v of ['off', 'standby', 'unavailable', 'unknown']) { q = await say(pg, { [BED]: v, [LIV]: v, [PC[7]]: v, [PC[2]]: v, [PC[81]]: v, [PC[82]]: v, [PC[83]]: v }); must(v + ': every screen dark', q.on === '' && q.drawn > 0 && 'light' in q, q); if (v === 'off') dark = await shot(pg); }
     { const z = await shot(pg); const n = await apart(dark, z); must('and the picture of silent screens is that of screens switched off', n < 400, n); }
-    for (const v of ['playing', 'paused', 'idle', 'on']) { q = await say(pg, { [BED]: 'off', [LIV]: v }); must('living room television ' + v + ': only that one glows', q.on === 'true', q); }
+    for (const v of ['playing', 'paused', 'idle', 'on']) { q = await say(pg, { [BED]: 'off', [LIV]: [v, {}, v === 'paused' ? 40 : 180] }); must('living room television ' + v + ': only that one glows', q.on === 'true', q); }
     { const n = await apart(dark, await shot(pg)); must('and it can be seen in the picture', n > 250, n); } await say(pg, { [LIV]: 'off' });
+    // Paused: one hour, by the time the pause began and not by the last report; without a time to go by, dark.
+    for (const [n, min, on] of [['55 minutes ago', 55, 'true'], ['65 minutes ago', 65, ''], ['three days ago', 4320, '']]) { q = await say(pg, { [LIV]: ['paused', {}, min] }); must('paused ' + n + ': ' + (on ? 'it glows' : 'dark'), q.on === on, q); }
+    { const n = await apart(dark, await shot(pg)); must('and the picture is that of a television switched off', n < 400, n); }
+    for (const v of ['playing', 'idle', 'on']) { q = await say(pg, { [LIV]: [v, {}, 4320] }); must(v + ' for three days: it still glows', q.on === 'true', q); }
+    for (const [n, t] of [['no time', undefined], ['an empty time', ''], ['words for a time', 'a while ago'], ['a time still to come', new Date(NOON + 864e5).toISOString()]]) { set(LIV, 'paused', {}, 30); S[LIV].last_changed = t; q = await say(pg, {}); must('paused, with ' + n + ': dark', q.on === '', q); }
+    set(LIV, 'paused', {}, 4320); S[LIV].last_updated = S[LIV].last_reported = new Date(now() - 18e5).toISOString(); q = await say(pg, {}); must('paused for days, but it reported half an hour ago: dark', q.on === '', q);
+    { set(LIV, 'paused', {}, 58); q = await say(pg, {}); const f = q.drawn; start += 3 * 6e4; await pg.evaluate(() => { window.ahead += 3 * 6e4; }); const b = await say(pg, {}); must('the hour ends while the page is open: it goes dark, and that is drawn', q.on === 'true' && b.on === '' && b.drawn > f, [q, b]); }
+    await say(pg, { [LIV]: 'off' });
     for (const n of ['2', '81', '82', '83', '7']) { q = await say(pg, { [PC[n]]: n === '7' ? 'idle' : 'on' }); must('computer ' + n + ' answers: only that one glows', q.on === n, q); q = await say(pg, { [PC[n]]: n === '7' ? 'off' : 'unavailable' }); must('computer ' + n + ' falls silent: dark again', q.on === '' && q.light === false, q); }
     q = await say(pg, { [VAC]: 'cleaning' }); await pg.waitForTimeout(700); { const b = await get(pg); must('reduced motion, cleaning: shown away from its dock, but nothing moves', q.sharky === 'ride' && b.x === q.x && b.beats === q.beats, [q, b]); }
     await pg.context().close();
     pg = await open(NOON); q = await say(pg, { [VAC]: 'docked' }); must('docked: at the dock with its light', q.sharky === 'dock' && q.light === true, q); const home = q; await settle(pg);
     // Inside, where no weather runs: the only place where a picture stands still by itself, so anything that asks for pictures shows.
     await pg.evaluate(() => window.hccHouse.walk.start()); await pg.waitForTimeout(700); await settle(pg); { const r = await quiet(pg); must('inside, docked, all dark: the picture stands', r.ok, r); }
-    q = await say(pg, { [LIV]: 'paused', [PC[2]]: 'on', [PC[83]]: 'on' }); await settle(pg); { const r = await quiet(pg); must('lit screens (a paused television, two computers) ask for no pictures', q.on === 'true,2,83' && r.ok, [q, r]); }
+    q = await say(pg, { [LIV]: ['paused', {}, 30], [PC[2]]: 'on', [PC[83]]: 'on' }); await settle(pg); { const r = await quiet(pg); must('lit screens (a paused television, two computers) ask for no pictures', q.on === 'true,2,83' && r.ok, [q, r]); }
     q = await say(pg, { [VAC]: 'cleaning' }); await slowly(pg, false); await wake(pg); { const a = await get(pg); await pg.waitForTimeout(2500); const b = await get(pg), d = Math.hypot(b.x - a.x, b.z - a.z); must('cleaning: it rides', a.sharky === 'ride' && d > .5 && b.beats > a.beats, [a, b]); }
     await rest(pg); await pg.waitForTimeout(400); { const a = await get(pg); await pg.waitForTimeout(1200); const b = await get(pg), r = { ok: a.beats === b.beats, a, b }; must('the page rests: the ride asks for no more pictures', r.ok && r.a.sharky === 'ride' && r.a.x === r.b.x, r); } await wake(pg);
     for (const v of ['returning', 'paused', 'idle', 'error']) { q = await say(pg, { [VAC]: v }); await pg.waitForTimeout(500); const b = await get(pg); must(v + ': it stands still by its dock', q.sharky === 'wait' && b.x === q.x && b.z === q.z && Math.hypot(b.x - home.x, b.z - home.z) < 2, [q, b]); }
@@ -60,12 +69,16 @@ let pass = 0, fails = 0; const must = (n, ok, got) => { if (ok) { pass++; consol
     { const bad = await pg.evaluate(() => { const h = window.hccHouse; if (!h.rideAt) return 'no ride'; const L = h.walk.solid(), out = []; for (let s = 0; s < 130; s += .2) { const p = h.rideAt(s); L.forEach((w) => { const u = w.v ? p.z : p.x, c = w.v ? p.x : p.z, d = Math.hypot(Math.max(w.a - u, 0, u - w.b), c - w.c); if (d < .6) out.push([p.x.toFixed(1), p.z.toFixed(1)]); }); } return out.slice(0, 6); }); must('its whole round keeps clear of the walls', Array.isArray(bad) && !bad.length, bad); }
     await pg.context().close();
     // A past day plays: midnight to midnight, made-up rows. The computers and the vacuum of today must not show in it.
-    { const d = Date.UTC(2031, 6, 15, 5), h = 36e5; past = [[row(VAC, 'docked', {}, d), row(VAC, 'cleaning', {}, d + 6 * h), row(VAC, 'docked', {}, d + 7 * h), row(VAC, 'unavailable', {}, d + 10 * h)], [row(PC[2], 'off', {}, d), row(PC[2], 'on', {}, d + 6 * h), row(PC[2], 'off', {}, d + 9 * h)], [row(LIV, 'off', {}, d), row(LIV, 'playing', {}, d + 9 * h), row(LIV, 'off', {}, d + 10 * h)], Array.from({ length: 30 }, (_, i) => row('sensor.my_weather_station_temperature', String(50 + i % 2), {}, d + i * 18e5))]; }
+    { const d = Date.UTC(2031, 6, 15, 5), h = 36e5; past = [[row(VAC, 'docked', {}, d), row(VAC, 'cleaning', {}, d + 6 * h), row(VAC, 'docked', {}, d + 7 * h), row(VAC, 'unavailable', {}, d + 10 * h)], [row(PC[2], 'off', {}, d), row(PC[2], 'on', {}, d + 6 * h), row(PC[2], 'off', {}, d + 9 * h)], [row(LIV, 'off', {}, d), row(LIV, 'playing', {}, d + 9 * h), row(LIV, 'off', {}, d + 10 * h), row(LIV, 'paused', {}, d + 11.5 * h)], [row(BED, 'paused', {}, d)], Array.from({ length: 30 }, (_, i) => row('sensor.my_weather_station_temperature', String(50 + i % 2), {}, d + i * 18e5))]; }
     pg = await open(NOON); await say(pg, { [PC[83]]: 'on', [VAC]: 'docked' }); await pg.evaluate(() => document.querySelector('.h3-play:not(.h3-in2)').click()); await pg.waitForSelector('.h3-past input'); await pg.waitForTimeout(1500);
     const to = async (min) => { await pg.evaluate((v) => { const s = document.querySelector('.h3-past input'); s.value = v; s.oninput(); }, min); await pg.waitForTimeout(500); return get(pg); };
     q = await to(390); must('6:30 of that day: the one recorded computer glows and the vacuum rides', q.on === '2' && q.sharky === 'ride', q);
     q = await to(570); must('9:30: the television glows, the computer is dark, the vacuum is docked', q.on === 'true' && q.sharky === 'dock', q);
     q = await to(660); must('11:00: all dark, the vacuum did not answer', q.on === '' && q.sharky === '' && q.light === false, q);
+    // Paused at 11:30 of that day; the page is opened at 1 PM, so by the time of now the pause is too old. The other one was paused when the day began.
+    q = await to(720); must('12:00: paused half an hour before the moment shown: it glows', q.on === 'true', q);
+    q = await to(765); must('12:45: more than an hour by the moment shown: dark', q.on === '', q);
+    q = await to(20); must('0:20: paused since before the day began, nobody knows how long: dark', q.on === '', q);
     await pg.evaluate(() => [...document.querySelectorAll('.h3-past button')].find((b) => b.textContent === 'Close').click()); await pg.waitForTimeout(1000); q = await get(pg); must('closed: the readings of now again', q.on === '83' && q.sharky === 'dock', q); await pg.context().close();
     must('nothing was sent', !sent.length, sent); must('no error on the page', !errs.length, errs);
   } finally { await browser.close(); }

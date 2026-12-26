@@ -23,6 +23,10 @@ check('a week nobody recorded says so', w.yearSay(row('power'), y, 3)[1] === 'No
 check('part of a week says how many days', w.yearSay(row('power'), y, 52)[1] === '4 of 7 days', w.yearSay(row('power'), y, 52));
 
 y = w.yearWeeks(row('rain'), count(-31, 0, 0.1, [-12, -11]), today);
+t = w.yearSay(row('rain'), y, null);
+check('the total says how many days it is without', t[1] === 'Since May 11, without 3 days', t);
+t = w.yearSay(row('gas'), w.yearWeeks(row('gas'), count(-60, -20, 1), today), null);
+check('a record that stopped is not "since", as if up to now', t[1] === 'Apr 12 to May 21', t);
 check('days that are missing are not lumped into the next one', y.days.length === 28 && y.days.every((d) => near(d.v, 0.1)), y.days.length);
 y = w.yearWeeks(row('power'), count(-31, 0, 0), today);
 check('a recorded zero is a zero, not a gap', y.w[51].n === 7 && y.w[51].v === 0, y.w[51]);
@@ -37,4 +41,18 @@ check('could not be read is not the same as not recorded', w.yearSay(row('gas'),
 // Winter time: the house's midnight is an hour later, and the days still line up one after the other.
 const jan = w.yearDay('2026-11-05'), W = []; for (let n = -10; n <= 0; n++) W.push({ start: new Date((jan + n) * 86400000 + (jan + n > w.yearDay('2026-11-01') ? 6 : 5) * 3600000).toISOString(), sum: n * 10 });
 check('the change to winter time loses no day', w.yearWeeks(row('water'), W, jan).days.length === 10, w.yearWeeks(row('water'), W, jan).days.length);
-console.log(`\nyear-test: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+
+// The page is opened again hours later, and the house does not answer for one of the rows.
+process.exitCode = 1;   // until the last line is reached
+(async () => {
+  const p = openPage(readPage(ROOT, ['var YEAR']), { clock: '2026-06-10T17:00:00Z' }), q = p.w; let deaf = null, asked = [];
+  q.haStatsFetch = (id) => { asked.push(id); return Promise.resolve(id === deaf ? { ok: false, status: 502 } : { ok: true, json: () => Promise.resolve({ statistics: [{ start: at(-2), sum: 10, min: 50, max: 70 }, { start: at(-1), sum: 20, min: 50, max: 70 }] }) }); };
+  const gas = q.YEAR.rows.find((m) => m.k === 'gas'), sub = () => p.els.yrSub.textContent, num = () => p.els['yn-gas'].innerHTML;
+  await q.yearLoad(); const good = num();
+  check('a year that was read says nothing about it', !/again/.test(sub()) && /<strong>/.test(good), sub());
+  q.YEAR.at = 0; deaf = gas.id; await q.yearLoad();
+  check('a refresh that failed says so, with the hour of the numbers that stay', sub().endsWith(' to today. Could not be read again just now: ' + gas.n + ' as of 12 PM.') && num() === good, [sub(), num()]);
+  asked = []; deaf = null; await q.yearLoad();
+  check('that row alone is asked again at the next opening, and then the note is gone', JSON.stringify(asked) === JSON.stringify([gas.id]) && !/again/.test(sub()), [asked, sub()]);
+  console.log(`\nyear-test: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+})();

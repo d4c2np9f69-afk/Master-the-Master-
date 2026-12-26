@@ -48,7 +48,7 @@ async function map(states, now, o) {
   const p3 = read('plan-3d.js'), a = p3.indexOf('  function sayHead() {'), b = p3.indexOf('  function stateOf('), f = p3.indexOf('  const failing = '); w.head = box(); w.box = box; let err;
   try { vm.runInContext('(function () { const P = window.PLAN, devs = () => P.devices, res = (n) => window.hccLive.get(n), BAD = { warn: 1, down: 1, alarm: 1 }, COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"], full = (d) => d.name, plain = () => "", live = () => window.hccLive || {}, S = () => live().states && live().states(), replay = null, round = null, inside = false, look = "", W = null, PUT = {}, temp = () => "", running = () => "", make = (t, c, p, x) => { const e = window.box(); e.className = c || ""; if (x != null) e.textContent = x; if (p) p.appendChild(e); return e; }, head = window.head; let unfolded = false;\n' + (f < 0 ? '' : p3.slice(f, p3.indexOf('\n', f))) + '\n' + p3.slice(a, b) + '\nsayHead(); })()', w); } catch (e) { err = String(e); }
   const pick = (c) => w.head.querySelectorAll('.' + c).map(text);
-  return { w, bar: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), need: pick('h3-need'), go: pick('h3-go'), err };
+  return { w, bar: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), need: pick('h3-need'), now: pick('h3-now')[0], go: pick('h3-go'), err };
 }
 
 (async () => {
@@ -68,7 +68,7 @@ async function map(states, now, o) {
     // the heat, while it freezes outside by our own station (2026-12-25): the thermostat reading 'off' only made its tile amber
     ['heat off, 20 outside', DAY, { [T]: 'off', [O]: '20' }, 'One thing needs you.', '', ['Heat is off and it is freezing outside']],
     ['set to cool, exactly 32 outside', DAY, { [T]: 'cool', [O]: '32' }, 'One thing needs you.', '', ['Heat is off and it is freezing outside']],
-    ['heat off, 20 outside, cold inside: one thing, not two', DAY, { [T]: { state: 'off', a: { current_temperature: 45 } }, [O]: '20' }, 'One thing needs you.', '', ['Heat is off and it is freezing outside, 45\u00b0 inside']],
+    ['heat off, 20 outside, cold inside: one thing, not two', DAY, { [T]: { state: 'off', a: { current_temperature: 45 } }, 'sensor.my_weather_station_inside_temperature': '45', [O]: '20' }, 'One thing needs you.', '', ['Heat is off and it is freezing outside, 45\u00b0 inside']],
     ['thermostat silent, 20 outside: that is not "off"', DAY, { [T]: 'unavailable', [O]: '20' }, 'One thing needs you.', '', [/^Thermostat: not answering for 10 hours, and it is freezing outside$/]],
     ['thermostat gone, 20 outside', DAY, { [T]: null, [O]: '20' }, 'One thing needs you.', '', ['Thermostat: not in Home Assistant any more, and it is freezing outside']],
     ['thermostat silent, 40 outside: nothing about freezing', DAY, { [T]: 'unavailable' }, 'One thing needs you.', '', [/^Thermostat: not answering for 10 hours$/]],
@@ -90,6 +90,21 @@ async function map(states, now, o) {
     }
     if (look) ok(name + ': the front page has the same second line', f.lines.some((l) => l.startsWith(look + ': ')), f.lines);
     names.filter((n) => !look || !/Sharky|Beast|Weather station/.test(String(n))).forEach((n) => ok(name + ': the front page names it too (' + n + ')', has(f.lines, n), f.lines));
+  }
+  // how warm it is inside: the big number of the Climate tile, the small line over the photo and the words over the 3D house
+  const I = 'sensor.my_weather_station_inside_temperature', at71 = (state, more) => Object.assign({ [T]: { state: 'heat', a: { current_temperature: 71 } }, [I]: state }, more);
+  for (const [name, change, v, where] of [['the station says 73, the thermostat 71', at71('73.4'), 73, 'inside'], ['the station steady for ten hours, but it reported', at71({ state: '73.4', age: 59 }), 73, 'inside'], ['the station has sent nothing for two hours', at71({ state: '73.4', age: 120 }), 71, 'at the thermostat'],
+    ['the station does not answer', at71('unavailable'), 71, 'at the thermostat'], ['the station is unknown', at71('unknown'), 71, 'at the thermostat'], ['the station is gone', at71(null), 71, 'at the thermostat'], ['the thermostat is silent, the station is not', at71('73.4', { [T]: 'unavailable' }), 73, 'inside'], ['both silent', at71('unavailable', { [T]: { state: 'unavailable', a: { current_temperature: 71 } } }), 0, '']]) {
+    const S = house(DAY, change), { w, els } = openPage(code, { clock: new Date(DAY) }); Object.assign(w, { WIND_STUCK: false, fpCharts() {}, weekSlot() {}, billsSlot() {}, fdRain() {}, fpBars() {} }); let err = ''; try { w.fdNums(S); } catch (e) { err = String(e); }
+    const tile = els.fpCliV ? els.fpCliV.innerHTML.replace(/<[^>]+>/g, '') : err, small = els['fdn-hvac'] ? els['fdn-hvac'].textContent : err, m = await map(S, DAY), head = m.now;
+    ok('inside, ' + name + ': the tile', tile === (v ? v + '\u00b0' : '\u2014') && (els.fpCliK || {}).textContent === (v && where !== 'inside' ? 'Thermostat' : 'Climate'), [tile, (els.fpCliK || {}).textContent, err]); ok('inside, ' + name + ': the line over the photo', small === (v ? v + '\u00b0 ' + where : ''), [small, err]);
+    ok('inside, ' + name + ': the 3D house says the same', v ? head === v + '\u00b0 ' + where : head === 'The house', [head, m.err]);
+  }
+  // outside: a number older than an hour is not the weather now, in the corner of the photo and on the weather tile
+  for (const [name, o, v] of [['reported this hour', { state: '40', age: 59 }, '40'], ['sent nothing for two hours', { state: '40', age: 120 }, ''], ['does not answer', 'unavailable', '']]) {
+    const { w, els } = openPage(code, { clock: new Date(DAY) }); Object.assign(w, { WIND_STUCK: false, fpCharts() {}, weekSlot() {}, billsSlot() {}, fdRain() {}, fpBars() {} }); let err = ''; try { w.fdNums(house(DAY, { [O]: o })); } catch (e) { err = String(e); }
+    const corner = els.fdTemp ? els.fdTemp.textContent : err, tile = els.fpWxV ? els.fpWxV.innerHTML.replace(/<[^>]+>/g, '') : err;
+    ok('outside, ' + name + ': the corner of the photo', corner === (v && v + '\u00b0'), [corner, err]); ok('outside, ' + name + ': the weather tile', v ? tile.startsWith(v + '\u00b0') : /^\u2014/.test(tile), tile);
   }
   // every reading the map watches, silenced and then taken away, one at a time: the map counts what the front page counts, no more, no less
   for (const [how, to] of [['silent', 'unavailable'], ['blank', 'unknown'], ['gone', null]]) {

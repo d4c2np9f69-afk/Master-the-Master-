@@ -3,7 +3,7 @@
 // starts, so the door and smoke cards counted from there. A time is now said only for a change of the sensor's own.
 // The People tile names the people, and asks for a login when there is none. All values here are made up. No browser.
 const { readPage, openPage } = require('./lib/page-functions'), path = require('path');
-const DIR = process.argv[2] ? path.resolve(process.argv[2]) : path.join(__dirname, '..'), code = readPage(DIR);
+const DIR = process.argv[2] ? path.resolve(process.argv[2]) : path.join(__dirname, '..'), code = readPage(DIR, ['var INV_SERVER', 'var MOWER_OUT_OF_SERVICE']);
 let fails = 0; const ok = (n, good, got) => { if (!good) fails++; console.log((good ? '  PASS  ' : '  FAIL  ') + n + (good ? '' : '   got ' + JSON.stringify(got))); };
 const NOW = Date.parse('2030-01-15T18:00:00Z'), ago = (min) => new Date(NOW - min * 60000).toISOString();
 const door = (n, min, state) => ({ entity_id: 'binary_sensor.' + n + '_contact', state: state || 'off', attributes: { device_class: 'door', friendly_name: n.replace(/_/g, ' ') + ' door' }, last_changed: ago(min) });

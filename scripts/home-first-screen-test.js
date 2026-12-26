@@ -29,7 +29,7 @@ function house(o) {
   return [
     E('climate.hcc_thermostat', o.mode, Object.assign({ friendly_name: 'Thermostat', current_temperature: 66, temperature: 65 }, o.action === null ? {} : { hvac_action: o.action })),
     E('sensor.water_meter_reading', '301293.0'), E('sensor.gas_meter_reading', o.gas), E('sensor.gas_meter_last_seen', o.gasSeen),
-    E(MONTH, o.elec, { unit_of_measurement: 'kWh', device_class: 'energy' }),
+    E(MONTH, o.elec, { unit_of_measurement: 'kWh', device_class: 'energy', last_reading_time: iso(NOW - 20 * H) }),
     E('binary_sensor.front_door_contact', 'off', { device_class: 'door', friendly_name: 'Front Door Contact' }),
     E('light.livingroom_cans', 'on', { friendly_name: 'Livingroom Cans' }),
     ...(o.livePower ? [E('sensor.electric_now', '2.35', { unit_of_measurement: 'kW', device_class: 'power' })] : []),
