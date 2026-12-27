@@ -2693,7 +2693,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <div class="irr-hero-stats">
         <div class="irr-hero-stat"><div class="irr-hero-lbl">Mode</div><div class="irr-hero-val" id="irrMode">--</div></div>
         <div class="irr-hero-stat"><div class="irr-hero-lbl">Rain Delay</div><div class="irr-hero-val" id="irrRainDelay">--</div></div>
-        <div class="irr-hero-stat"><div class="irr-hero-lbl">Smart Zones</div><div class="irr-hero-val" id="irrHeroSmartZones">--</div></div>
+        <div class="irr-hero-stat"><div class="irr-hero-lbl">Zones</div><div class="irr-hero-val" id="irrHeroSmartZones">--</div></div>
       </div>
       <div class="irr-hero-btns">
         <button class="irr-hero-btn ihb-stop" onclick="irrStopAll()">&#9632; STOP ALL</button>
@@ -4037,7 +4037,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
   <button class="car-pick yard-pick" id="pick-water" onclick="hccSection('irrigation',document.getElementById('snav-yard'))">
     <span class="car-pick-icon">&#128688;</span>
     <span class="car-pick-name">WATERING</span>
-    <span class="car-pick-sub">B-Hyve &middot; 6 zones</span>
+    <span class="car-pick-sub">B-Hyve timer</span>
   </button>
 </div>
 <div id="section-irrigation" class="hcc-section">
@@ -4057,7 +4057,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
       <div class="irr-next-run" id="irrNextRun"></div>
       <div id="irrUsage"></div>
       <button class="btn-full btn-gray" style="margin-top:10px" onclick="loadIrrigation()">&#128260; Refresh Irrigation</button>
-      <div class="wx-note" style="margin-top:6px">Live from Orbit B-Hyve &bull; Water Hog</div>
+      <div class="wx-note" id="irrSource" style="margin-top:6px"></div>
     </div>
 
     <!-- B-HYVE INTELLIGENCE + LAWN WATER NEED — combined into one card (Jeff, 08-08:
@@ -4080,7 +4080,6 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
         <li><span class="sk">Current Rain Rate</span><span class="sv" id="wxRain7">&mdash;</span></li>
         <li><span class="sk">Drought Status (37188)</span><span class="sv" id="wxDroughtCat">&mdash;</span></li>
       </ul>
-      <div class="wx-note">B-Hyve automatically skips watering when rain is forecasted by your weather station &bull; Smart zones adjust runtime based on soil moisture &amp; ET</div>
       <div class="wx-note" id="wxDroughtNote" style="margin-top:6px">U.S. Drought Monitor &bull; Robertson County &bull; rainfall from your weather station</div>
     </div>
 
@@ -4120,15 +4119,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
 
     <div class="card cat-status" id="irrZonesCard">
       <div class="card-title">&#127807; Your Zones &bull; Water Hog</div>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:14px;line-height:1.6">Connect B-Hyve to enable live status and zone control. Zone names will update automatically once connected.</div>
-      <div id="irrZonesPreview">
-        <div class="zone-card"><img class="zone-photo" src="./images/zones/zone-1.jpg" loading="lazy"><div class="zone-body"><div class="zone-header"><div class="zone-name">Z1 Front Right</div><span class="zone-badge zone-badge-idle">IDLE</span></div><div class="zone-sub">Station 1</div><div class="zone-footer"><button class="zone-run-btn" onclick="irrStart(1)">&#9654; Run Zone</button></div></div></div>
-        <div class="zone-card"><img class="zone-photo" src="./images/zones/zone-2.jpg" loading="lazy"><div class="zone-body"><div class="zone-header"><div class="zone-name">Z2 Front Left</div><span class="zone-badge zone-badge-idle">IDLE</span></div><div class="zone-sub">Station 2</div><div class="zone-footer"><button class="zone-run-btn" onclick="irrStart(2)">&#9654; Run Zone</button></div></div></div>
-        <div class="zone-card"><img class="zone-photo" src="./images/zones/zone-3.jpg" loading="lazy"><div class="zone-body"><div class="zone-header"><div class="zone-name">Z3 Back Left</div><span class="zone-badge zone-badge-idle">IDLE</span></div><div class="zone-sub">Station 3</div><div class="zone-footer"><button class="zone-run-btn" onclick="irrStart(3)">&#9654; Run Zone</button></div></div></div>
-        <div class="zone-card"><img class="zone-photo" src="./images/zones/zone-4.jpg" loading="lazy"><div class="zone-body"><div class="zone-header"><div class="zone-name">Z4 Back Right</div><span class="zone-badge zone-badge-idle">IDLE</span></div><div class="zone-sub">Station 4</div><div class="zone-footer"><button class="zone-run-btn" onclick="irrStart(4)">&#9654; Run Zone</button></div></div></div>
-        <div class="zone-card"><img class="zone-photo" src="./images/zones/zone-5.jpg" loading="lazy"><div class="zone-body"><div class="zone-header"><div class="zone-name">Z5 Right Side Drive</div><span class="zone-badge zone-badge-idle">IDLE</span></div><div class="zone-sub">Station 5</div><div class="zone-footer"><button class="zone-run-btn" onclick="irrStart(5)">&#9654; Run Zone</button></div></div></div>
-        <div class="zone-card"><img class="zone-photo" src="./images/zones/zone-6.jpg" loading="lazy"><div class="zone-body"><div class="zone-header"><div class="zone-name">Garden</div><span class="zone-badge zone-badge-idle">IDLE</span></div><div class="zone-sub">Station 6</div><div class="zone-footer"><button class="zone-run-btn" onclick="irrStart(6)">&#9654; Run Zone</button></div></div></div>
-      </div>
+      <div class="wx-note" id="irrZonesPreview">Nothing read from the timer yet.</div>
     </div>
 
     <!-- SETUP CARD — shown until B-Hyve is connected -->
@@ -6986,7 +6977,7 @@ var DROUGHT={loaded:false};
 // 2026-12-11: Jeff winterized the system 12-09 and unplugged the B-Hyve timer (Jeff 12-10). Offline is
 // EXPECTED in this window, so say why. Outside the window the note disappears, and Offline reads as a finding again.
 // Next season: update these dates when he winterizes. Spring opening is gated on the Zone 4 valve (#119w).
-var IRR_WINTERIZED={from:'2026-12-09', until:'2027-04-01'};
+var IRR_WINTERIZED = {from:'2026-12-09', until:'2027-04-01'};
 function irrWinterized(){ var d=new Date().toLocaleDateString('en-CA'); return d>=IRR_WINTERIZED.from && d<IRR_WINTERIZED.until; }
 function irrWinterNote(){ return irrWinterized() ? ' &middot; <b>winterized Dec 9, unplugged for the season</b>' : ''; }
 function irrDay(t){ try{ return houseTime(t).toLocaleDateString([],{timeZone:'America/Chicago', month:'short',day:'numeric'}); }catch(e){ return ''; } }
@@ -7004,6 +6995,20 @@ function irrOffState(connected,lastConn){
       banner:'&#128688; The timer is OFFLINE'+since+'. Nothing will water until it is back.', zone:'Timer offline'}; }
   return {why:'unknown', mode:'', badge:'', pill:'CHECK APP', color:'var(--warn)', cls:'wx-load',
     banner:'No zone is running, but B-Hyve has not said whether the timer is connected.', zone:''};
+}
+// Where this card's words come from. "Live" only while Orbit says it hears the timer.
+function irrSource(connected,at){
+  var e=document.getElementById('irrSource'); if(!e) return;
+  e.textContent=connected===true?'Live from the timer, through Orbit':'Not live. '+(at?'Orbit last heard the timer '+irrDay(at)+'.':'Orbit has not said when it last heard the timer.');
+}
+// The same answer for the zone switches the house holds, for the 3D house and the Devices tile: null when a zone runs or Orbit says the
+// timer is connected. A switch that says "off" proves nothing about a timer without power.
+function irrTimer(zones){
+  var z=zones.filter(Boolean), a=(z[0]&&z[0].attributes)||{}, at=a.connection_raw&&a.connection_raw.last_connected_at;
+  if(!z.length || a.connected===true || z.some(function(x){ return x.state==='on'; }) || z.every(hccNoData)) return null;
+  if(a.connected!==false) return {why:'unknown', say:'Orbit has not said whether the timer is connected'};
+  var o=irrOffState(false,at), on=at?irrDay(at):'';
+  return {why:o.why, say:o.zone+(on?', last heard '+on:'')};
 }
 // The four buttons on the lawn photo reach nothing when the timer is off, so they go quiet with it.
 function irrHeroButtons(off){
@@ -8702,7 +8707,8 @@ function loadIrrigationFromHA(token,base,onFail){
       if(dev.last_watered && !activeZone) isetHA('irrIntelLast', irrWhen(dev.last_watered));
       if(!dead) isetHA('irrIntelNext', irrNextOk(dev.next_start_time)?irrWhen(dev.next_start_time):'No schedule set');
     }).catch(function(){});
-    isetHA('irrHeroSmartZones', zones.length+' zones', '');
+    isetHA('irrHeroSmartZones', dead?'Off':String(zones.length), '');
+    irrSource(za.connected,lastConn);
     var html='';
     zones.forEach(function(z){
       var isA=z.state==='on';
@@ -8869,8 +8875,8 @@ function loadIrrigationDirect(){
       var iic=document.getElementById('irrIntelCard');
       if(iic){ iic.style.display=''; }
       function iset(id,v,color){ var e=document.getElementById(id); if(e){ e.innerHTML=v; if(color) e.style.color=color; else e.style.color=''; } }
-      var smartCount=(d.zones||[]).filter(function(z){return z.smart;}).length;
-      iset('irrHeroSmartZones', smartCount+'/'+(d.zones||[]).length, null);
+      iset('irrHeroSmartZones', dead?'Off':String((d.zones||[]).length), null);
+      irrSource(dev.connected,dev.last_connected);
       if(dead) iset('irrIntelNext', off.why==='winter'?'None until spring':'None while offline','var(--muted)');
       else if(irrNextOk(dev.next_start_time)) iset('irrIntelNext', irrWhen(dev.next_start_time));
       else { iset('irrIntelNext','No schedule set'); }
@@ -15468,7 +15474,7 @@ function loadGuardian(){
       var dcls = offline === 0 ? 'hs-ok' : (frac > 0.15 ? 'hs-red' : 'hs-neutral');
       // 12-24: "422 / 460 ONLINE" counted readings, not things: 15 of the 38 missing were one robot vacuum.
       var quiet = hccQuietThings(states);
-      grdSet('grd-devices', quiet.things.length ? quiet.things.length + ' not answering' : 'All answering', dcls === 'hs-red' ? dcls : (quiet.things.length ? 'hs-neutral' : 'hs-ok'));
+      grdSet('grd-devices', quiet.things.length ? quiet.things.length + ' not answering' : irrOut(states) ? 'All but sprinklers' : 'All answering', dcls === 'hs-red' ? dcls : (quiet.things.length ? 'hs-neutral' : 'hs-ok'));
     } else grdSet('grd-devices', '—', 'hs-dim');
 
     fdSay(states); fdNums(states);
@@ -15886,6 +15892,8 @@ function hccLiveBadge(conn, ents){
 // silently - HA can no longer see or clear DND. Filter the display, not the data.
 // What is silent, by name. A thing = the shortest name all of whose readings are silent; one blank reading on a
 // thing that otherwise answers is counted as a blank reading, so nothing without a reason here can disappear.
+// The sprinkler timer has no power or no link: Orbit says so itself, while its switches go on saying "off".
+function irrOut(states){ var q = irrTimer(states.filter(function(s){ return s.entity_id.indexOf('switch.') === 0 && s.attributes && s.attributes.is_watering != null; })); return !!q && q.why !== 'unknown'; }
 function hccQuietThings(states){
   var DOM = /^(light|switch|sensor|binary_sensor|cover|lock|climate|camera|media_player|fan|vacuum|number|select)\./;
   var all = states.filter(function(s){ return DOM.test(s.entity_id); }), acer = states.filter(function(s){ return s.entity_id === INV_SERVER; })[0];

@@ -70,13 +70,13 @@
     37: { none: 'The package unit does not report to Home Assistant itself - the thermostat (39) is what HA sees.' },
     39: { e: ['climate.hcc_thermostat'], offOk: true, info: ['sensor.hcc_thermostat_cooling', 'sensor.hcc_thermostat_heating'] },
     41: { e: ['cover.garage_door', 'switch.garage_garage_door_opener'] },
-    42: { e: ['switch.z1_front_right', 'switch.z2_front_left', 'switch.z3_back_left', 'switch.z4_back_right', 'switch.z5_right_side_drive', 'switch.garden'], say: { off: 'All zones idle' } },
-    43: { e: ['switch.z1_front_right'] },
-    44: { e: ['switch.z2_front_left'] },
-    45: { e: ['switch.z3_back_left'] },
-    46: { e: ['switch.z4_back_right'] },
-    47: { e: ['switch.z5_right_side_drive'] },
-    48: { e: ['switch.garden'] },
+    42: { e: ['switch.z1_front_right', 'switch.z2_front_left', 'switch.z3_back_left', 'switch.z4_back_right', 'switch.z5_right_side_drive', 'switch.garden'], timer: true, say: { off: 'All zones idle' } },
+    43: { e: ['switch.z1_front_right'], timer: true },
+    44: { e: ['switch.z2_front_left'], timer: true },
+    45: { e: ['switch.z3_back_left'], timer: true },
+    46: { e: ['switch.z4_back_right'], timer: true },
+    47: { e: ['switch.z5_right_side_drive'], timer: true },
+    48: { e: ['switch.garden'], timer: true },
     50: { e: ['media_player.jeffrey_s_fire_tv'] },
     51: { e: ['media_player.bedroom_apple_tv'] },
     54: { e: ['media_player.living_room_echo_dot'] },
@@ -84,7 +84,7 @@
     64: { fresh: 'sensor.water_meter_last_seen' },
     65: { fresh: 'sensor.gas_meter_last_seen' },
     67: { e: ['sensor.my_weather_station_temperature'], quietMin: 60 },
-    79: { e: ['input_boolean.grandfather_clock'], offOk: true, note: 'HA runs the chimes; the Beast plays them on the W200. The speaker itself does not report to HA.' },
+    79: { e: ['input_boolean.grandfather_clock'], beats: 'input_datetime.grandfather_clock_heartbeat', offOk: true, note: 'HA runs the chimes; the Beast plays them on the W200. The speaker itself does not report to HA.' },
     80: { mower: true },
     82: { e: ['binary_sensor.hcc_machines_garage_laptop_online'], offOk: true, say: { on: 'Online (Machine Health, every 5 min)', off: 'Off / asleep' } },
     83: { e: ['binary_sensor.hcc_machines_kitchenpc_online'], offOk: true, say: { on: 'Online (Machine Health, every 5 min)', off: 'Off / asleep' } },
@@ -158,6 +158,7 @@
     if (!live.states) return { lvl: 'unknown', lines: ['Waiting for Home Assistant'] };
     if (m.smoke) return judgeSmoke(m.smoke);
     const S = live.states, lines = []; let lvl = 'ok';
+    if (m.timer) { const q = window.hccNeeds.timer(m.e.map(id => S[id])); if (q) return { lvl: q.why === 'unknown' ? 'unknown' : 'off', lines: [q.say] }; }
     if (m.host) { const h = S[m.host]; if (!h || h.state !== 'on') return { lvl: 'off', lines: [m.hostOff || 'Host machine is off'] }; }
     if (m.status && S[m.status] && S[m.status].state !== 'ok') return { lvl: 'unknown', lines: ['Meter paused: ' + S[m.status].state] };
     const bump = l => { if (RANK[l] > RANK[lvl]) lvl = l; };
@@ -743,7 +744,11 @@
       return { mows: a.history || [], cells: b.coverage || {}, meter: typeof a.meter_hours === 'number' && isFinite(a.meter_hours) ? a.meter_hours : null, heard: Date.parse(a.lastSync) || null };
     },
     storm: async () => { if (!live.on) return null; const r = await fetch('/api/lightning', { cache: 'no-store' }); return r.ok ? r.json() : null; },
-    heard: n => { const m = MAP[n], S = live.states; if (!m || !S) return 0; return [].concat(m.e || [], m.lqi || [], m.pct || [], m.fresh || []).reduce((t, id) => { const e = S[id]; return !e || /^(unavailable|unknown)$/.test(e.state) ? t : Math.max(t, Date.parse(e.last_reported || e.last_updated) || 0); }, 0); },
+    // When a device last sent word ITSELF: only a time it (or its radio, or its own program) wrote. Home Assistant's last_reported and
+    // last_updated are the house system's own clock: every restart moves them, and a timer unplugged for weeks "checked in" that way
+    // (Jeff, 26 Dec 2026). A device without a time of its own gives 0, and nothing is said about it.
+    heard: n => { const m = MAP[n], S = live.states; if (!m || !S) return 0; const id = m.fresh || m.beat || m.beats || (m.smoke && 'sensor.' + m.smoke + '_last_seen'), e = id && S[id]; if (!e || /^(unavailable|unknown)$/.test(e.state)) return 0;
+      const own = m.beats ? +(e.attributes || {}).timestamp * 1000 : Date.parse(e.state); return own > 0 && own < Date.now() + 60000 ? own : 0; },
     get: n => live.res[n], states: () => live.states, err: () => live.err, life: () => { try { paintLife(); } catch (e) { console.warn('life layer', e); } },   // for plan-3d.js
   };
 

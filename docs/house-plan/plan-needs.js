@@ -3,6 +3,7 @@
 (function () {
 var MOWER_OUT_OF_SERVICE = 'Replacement engine installed 12-19 is defective (never ran) — warranty claim in progress';
 var INV_SERVER = 'binary_sensor.hcc_machines_acer_laptop_online';
+var IRR_WINTERIZED = {from:'2026-12-09', until:'2027-04-01'};
 function houseNeeds(states, warned, warnedOk){
   var out = { red: [], needs: [], look: [], tell: [] }, by = {}, now = Date.now(), used = {}; states.forEach(function(s){ by[s.entity_id] = s; });
   function add(k, name, say, go, ids, text){ var x = { name: name, say: say, text: text || name + ': ' + say, go: go, ids: ids || [] }; out[k].push(x); x.ids.forEach(function(i){ used[i] = 1; }); return x; }
@@ -118,6 +119,29 @@ function houseNeeds(states, warned, warnedOk){
   out.say = out.red.length ? 'Look at this now.' : n === 1 ? 'One thing needs you.' : n ? n + ' things need you.' : l ? 'Nothing needs you.' : 'All is well.';
   out.lookSay = l === 1 ? 'One thing worth a look' : l ? l + ' things worth a look' : '';
   return out;
+}
+function irrTimer(zones){
+  var z=zones.filter(Boolean), a=(z[0]&&z[0].attributes)||{}, at=a.connection_raw&&a.connection_raw.last_connected_at;
+  if(!z.length || a.connected===true || z.some(function(x){ return x.state==='on'; }) || z.every(hccNoData)) return null;
+  if(a.connected!==false) return {why:'unknown', say:'Orbit has not said whether the timer is connected'};
+  var o=irrOffState(false,at), on=at?irrDay(at):'';
+  return {why:o.why, say:o.zone+(on?', last heard '+on:'')};
+}
+function irrOffState(connected,lastConn){
+  if(connected===true) return null;
+  if(irrWinterized()) return {why:'winter', mode:'WINTER', badge:'OFF', pill:'OFF FOR WINTER', color:'var(--muted)', cls:'wx-load',
+    banner:'&#10052;&#65039; Winterized '+irrDay(IRR_WINTERIZED.from)+' and unplugged. Nothing runs until spring.', zone:'Off for the winter'};
+  if(connected===false){ var since=lastConn?' since '+irrDay(lastConn):'';
+    return {why:'offline', mode:'OFFLINE', badge:'OFFLINE', pill:'OFFLINE'+since, color:'var(--bad)', cls:'wx-no',
+      banner:'&#128688; The timer is OFFLINE'+since+'. Nothing will water until it is back.', zone:'Timer offline'}; }
+  return {why:'unknown', mode:'', badge:'', pill:'CHECK APP', color:'var(--warn)', cls:'wx-load',
+    banner:'No zone is running, but B-Hyve has not said whether the timer is connected.', zone:''};
+}
+function irrWinterized(){ var d=new Date().toLocaleDateString('en-CA'); return d>=IRR_WINTERIZED.from && d<IRR_WINTERIZED.until; }
+function irrDay(t){ try{ return houseTime(t).toLocaleDateString([],{timeZone:'America/Chicago', month:'short',day:'numeric'}); }catch(e){ return ''; } }
+function houseTime(v){
+  var m=/^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d))?(?:\.\d+)?)?$/.exec(String(v));
+  return m ? houseAt(+m[1],m[2]-1,+m[3],m[4]==null?12:+m[4],+(m[5]||0),+(m[6]||0)) : new Date(v||NaN);
 }
 function houseInside(states, example){
   function get(id){ return states.find(function(s){ return s.entity_id === id; }); }
@@ -286,6 +310,6 @@ function escHtml(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 function fpHour(t){ var h = houseParts(t).h; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
-window.hccNeeds = { ask: houseNeeds, inside: houseInside, mowerOut: !!MOWER_OUT_OF_SERVICE };
+window.hccNeeds = { ask: houseNeeds, inside: houseInside, timer: irrTimer, mowerOut: !!MOWER_OUT_OF_SERVICE };
 Object.assign(window, { houseParts: houseParts, houseAt: houseAt, escHtml: escHtml, fpHour: fpHour });
 })();
