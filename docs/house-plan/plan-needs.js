@@ -10,12 +10,12 @@ function houseNeeds(states, warned, warnedOk){
   function nm(s){ return String((s.attributes && s.attributes.friendly_name) || s.entity_id.split('.')[1].replace(/_/g, ' ')).trim(); }
   function low(t){ return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); }
   function span(ms){ var m = Math.round(ms / 60000); return m < 90 ? m + ' minutes' : m < 2880 ? Math.round(m / 60) + ' hours' : Math.round(m / 1440) + ' days'; }
-  function mute(s){ var t = s && now - Date.parse(s.last_changed); return 'not answering' + (t > 5400000 ? ' for ' + span(t) : ''); }
+  function mute(){ return 'not answering'; }   // without how long: Home Assistant's own time for it moves at every restart (27 Dec 2026)
   function sensor(cls, end){ return states.filter(function(s){ return s.entity_id.indexOf('binary_sensor.') === 0 && ((s.attributes && s.attributes.device_class === cls) || (end && end.test(s.entity_id))); }); }
 
   sensor('moisture', /_water_leak$/).forEach(function(s){
     var n = nm(s).replace(/\s+(Moisture|Water leak)$/i, '');
-    if (s.state === 'on') add('red', 'Water leak', n, 'utilWater', [s.entity_id]).since = s.last_changed;
+    if (s.state === 'on') add('red', 'Water leak', n, 'utilWater', [s.entity_id]).wet = true;
     else if (hccNoData(s)) add('needs', low(n) + ' sensor', mute(s), 'utilWater', [s.entity_id]);
   });
   sensor('gas').forEach(function(s){ if (s.state === 'on') add('red', 'Gas alarm', nm(s), 'utilGas', [s.entity_id]); });

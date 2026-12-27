@@ -16,6 +16,7 @@
  * The status bar says SHOWCASE / not live readings, so this can never be mistaken for
  * a reading. */
 window.HCC_PLAN_DEMO = {
+"climate.hcc_thermostat":{"entity_id":"climate.hcc_thermostat","state":"cool","attributes":{"friendly_name":"301 Thermostat (SHOWCASE)","hvac_action":"cooling"},"last_changed":"2026-11-14T16:00:00+00:00","last_updated":"2026-11-14T16:00:00+00:00"},
 "sensor.hcc_thermostat_cooling":{"entity_id":"sensor.hcc_thermostat_cooling","state":"1","attributes":{"friendly_name":"301 Thermostat Cooling (SHOWCASE - set busy 2026-11-14; replaces the retired switch.ac_relay as the airflow trigger)"},"last_changed":"2026-11-14T16:00:00+00:00","last_updated":"2026-11-14T16:00:00+00:00"},
 "alarm_control_panel.blink_loewen301":{
 "entity_id":"alarm_control_panel.blink_loewen301",

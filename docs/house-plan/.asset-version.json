@@ -1,14 +1,14 @@
 {
-  "version": "20261226q",
+  "version": "20261227a",
   "assets": {
-    "plan-demo.js": "7abc3898bb77ad0f",
+    "plan-demo.js": "61e9ac349a41f79f",
     "plan-data.js": "b11f49c38cd79219",
-    "plan-needs.js": "0e2c264d1bc69dbb",
-    "plan-live.js": "c37fd47b4937b2e2",
+    "plan-needs.js": "a3c029cc7a103bef",
+    "plan-live.js": "d509e82aae3b51bb",
     "plan-app.js": "006ecec4443801ed",
     "plan-walk.js": "2e572a32dc846ddd",
-    "plan-3d.js": "68aa9ae69151debb",
+    "plan-3d.js": "d687973db380de93",
     "plan-out.js": "7b6bee95c016c74e",
-    "plan-touch.js": "06161dce92a3a285"
+    "plan-touch.js": "1d846ebf2ca5e71f"
   }
 }

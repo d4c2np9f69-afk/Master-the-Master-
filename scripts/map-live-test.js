@@ -45,7 +45,7 @@ function states(o) {
     E('sensor.my_weather_station_temperature', '48', { unit_of_measurement: '°F' }, o.wxStaleMin || 2),
     E('media_player.living_room_echo_dot', 'idle'),
     E('media_player.all_devices_echo_dot', 'playing'),
-    E('device_tracker.gle_350_device_tracker', o.carHome ? 'home' : 'unavailable', o.carHome ? { latitude: 36.5, longitude: -86.6 } : {}),
+    E('device_tracker.gle_350_device_tracker', o.carHome ? 'home' : 'unavailable', o.carHome ? { latitude: 36.5, longitude: -86.6, timestamp: iso(now - 600000) } : {}),
     E('zone.home', '0', { latitude: 36.5, longitude: -86.6 }),
     E('media_player.garagepc', o.gpcOn ? 'idle' : 'unavailable', { friendly_name: 'GaragePC' }, 600),
     E('sensor.hp_officejet_4650_series', o.printer || 'idle', { friendly_name: 'HP OfficeJet 4650 series' }),

@@ -14708,7 +14708,7 @@ function fdDraw(){
   var lines = [], red = A.red.length;
   [['red', 'bad'], ['needs', ''], ['tell', 'tell']].forEach(function(k){ A[k[0]].forEach(function(x){
     if (x.alert && x.alert === storm) return;
-    lines.push({ text: x.text + (x.since && leakMeter.say ? '. ' + leakMeter.say : ''), to: x.go || 'guardianCard', cls: k[1] });
+    lines.push({ text: x.text + (x.wet && leakMeter.say ? '. ' + leakMeter.say : ''), to: x.go || 'guardianCard', cls: k[1] });
   }); });
   // The house went quiet with an alarm on: a fire can take the network down, so its last word stays, with its time.
   if (h.lost && getHaToken() && window._grdStates) houseNeeds(window._grdStates).red.forEach(function(x){ lines.push({ text: x.text + '. Last heard at ' + hccWhen(window._grdReadAt), to: x.go || 'guardianCard', cls: 'bad' }); });
@@ -14755,7 +14755,7 @@ function showGo(){
   if (!getHaToken() || !getCtrlToken()) { famAsk(FAM_TITLE, '', showGo); return; }
   if (typeof showOpen === 'function') { showOpen(); return; }
   if (showGo.busy) return; showGo.busy = true;
-  var e = document.createElement('script'), say = fpEl('showBtn').querySelector('small'); e.src = './js/show.js?v=ff8bfe2077';
+  var e = document.createElement('script'), say = fpEl('showBtn').querySelector('small'); e.src = './js/show.js?v=5c4093b579';
   e.onload = function(){ showGo.busy = false; showOpen(); }; e.onerror = function(){ showGo.busy = false; e.remove(); say.textContent = 'It did not load just now. Touch it again.'; };
   document.head.appendChild(e);
 }
@@ -14847,8 +14847,8 @@ function fpCharts(){
   var W = 'sensor.my_weather_station_', mean = function(l){ return l.filter(function(x){ return x.mean != null; }).map(function(x){ return { t: new Date(x.start), v: x.mean }; }); };
   Promise.all([fpStats(W + 'inside_temperature', 24), fpStats(W + 'temperature', 24)]).then(function(r){ var a = mean(r[0]), b = mean(r[1]); if (a.length && b.length) fpLines('fpCliC', [{ n: 'in', c: 'var(--ch-warm)', v: a }, { n: 'out', c: 'var(--ch-cool)', v: b }]); });
   fpStats(W + 'relative_pressure', 24).then(function(r){ var a = mean(r); if (a.length < 4) return; fpLines('fpWxC', [{ n: '', c: 'var(--ch-cool)', v: a }]);
-    var end = window._fpBar != null ? window._fpBar : a[a.length - 1].v;
-    fpEl('fpWxS').textContent = 'Barometer ' + end.toFixed(2) + ', ' + fpBaro(a, end, window._fpBar3); });
+    var now = window._fpBar != null, last = a[a.length - 1], end = now ? window._fpBar : last.v;   // no reading now: the last full hour, and it says which
+    fpEl('fpWxS').textContent = 'Barometer ' + end.toFixed(2) + (now ? '' : ' on average from ' + fpHour(last.t) + ' to ' + fpHourDay(new Date(+last.t + 3600000))) + ', ' + fpBaro(a, end, now ? window._fpBar3 : a.length > 3 ? end - a[a.length - 4].v : 0); });
   fpStats('smarthub:smarthub_energy_sensor_4501007001_16290', 50).then(function(r){ var d = fpDiff(r), gaps = d.gaps, key = localDay(new Date()), today = d.filter(function(p){ return localDay(p.t) === key; });
     while (d.length && !d[d.length - 1].v) d.pop();
     var end = d.length ? d[d.length - 1].t : null; if (!end) return;
@@ -15206,7 +15206,7 @@ function fdNums(states){
   // No water flow here: the meter sends a new number once an hour (measured 12-24: 146 of 150 steps right after the hour),
   // so "now" would be the average of an hour that is over. The tile's gallons are what the meter really says.
   var room = houseInside(states);
-  put('devices', states.length ? hccQuietThings(states).say : '');
+  put('devices', states.length ? hccQuietThings(states).say : ''); if (!states.length) put('people', '');
   put('hvac', room && room.v + '\u00b0 ' + (room.station ? 'inside' : 'at the thermostat'));
   var n = hccDoorSensors(states).length; put('doors', n && n + ' watched');
   // The sky over the house, from the station on the pole: the temperature in the corner, and its rain falling on the photo.
@@ -15270,11 +15270,8 @@ function loadGuardian(){
     // PEOPLE — person.* home count, else device_tracker
     var persons = dom('person.');
     var trackers = dom('device_tracker.');
-    var home = null;
-    if (persons.length) home = persons.filter(function(p){ return p.state === 'home'; }).length;
-    else if (trackers.length) home = trackers.filter(function(t){ return t.state === 'home'; }).length;
-    if (home != null) grdSet('grd-people', home + ' HOME', home > 0 ? 'hs-ok' : 'hs-neutral');
-    else grdSet('grd-people', '—', 'hs-dim');
+    var who = peopleSay(persons.length ? persons : trackers);
+    grdSet('grd-people', who[0], who[1]); fpEl('fdn-people').textContent = who[2];
 
     // WATER — leak sensor trips red; else a live water meter reads NORMAL
     // 2026-09-16: this used to be `onState('leak') || onState('water') && hasSensor('moisture')`,
@@ -15293,7 +15290,8 @@ function loadGuardian(){
     });
     if (wetSensor.length) {
       grdSet('grd-water', 'LEAK', 'hs-red');
-      leakMeter(wetSensor[0].last_changed);
+      var wetAt = hccSince(wetSensor[0], function(at){ if (at) leakMeter(new Date(at).toISOString()); });
+      if (wetAt) leakMeter(new Date(wetAt).toISOString()); else leakMeter.say = '';   // since when it is wet is not known: nothing about what ran through since then
     }
     // 2026-12-10 (Jeff: "the guest bathroom needs a battery in the leak sensor so somebody has set
     // that to report okay"). NORMAL used to mean only "nothing is wet". A leak sensor that is not
@@ -15587,6 +15585,13 @@ function guardianAwayMode(){
 }
 
 // The People tile: who is home, by name. It opened the Home Guardian card, which says nothing about people.
+// A phone that does not report is not "away": it is counted by itself.
+function peopleSay(list){
+  if (!list.length) return ['\u2014', 'hs-dim', ''];
+  var mute = list.filter(hccNoData).length, home = list.filter(function(p){ return p.state === 'home'; }).length;
+  if (mute === list.length) return ['NOT KNOWN', 'hs-dim', ''];
+  return [home + ' HOME', home > 0 ? 'hs-ok' : 'hs-neutral', mute ? mute + ' not known' : ''];
+}
 function peopleShow(){
   var ttl = '&#128101; People', states = window._grdStates;
   if (!getHaToken()) { famThen(ttl, 'Log in to see who is home.', function(){ houseThen(function(){ return window._grdStates; }, peopleShow); }); return; }
@@ -15860,6 +15865,27 @@ function hccDoorIsOpen(s){ return s.state === 'on' || s.state === 'open'; }
 function hccIsGroup(s){ return Array.isArray(s && s.attributes && s.attributes.entity_id); }
 // Real lights: no Zigbee mesh repeaters (light.*_repeater, on 24/7 on purpose, Jeff 09-28) and no groups.
 function hccRealLights(states){ return hccLightsAndPlugs(states).filter(hccIsLight); }
+// Since when is it so? Home Assistant writes a new last_changed at every restart, so the recorder's ten days are read: back from
+// now, over the times nobody answered, to the last different state. No change in there, or one that fell while nobody answered: 0,
+// and the card says no time (27 Dec 2026). The map has the same rule: changed() in docs/house-plan/plan-live.js.
+function hccChanged(rows, now){
+  var none = /^(unavailable|unknown|)$/, at = 0, sure = false;
+  for (var i = rows.length - 1; i >= 0; i--) { var s = rows[i].state || ''; if (s === now) { at = Date.parse(rows[i].last_changed || rows[i].last_updated) || 0; sure = true; } else if (none.test(s)) sure = false; else return sure ? at : 0; }
+  return 0;
+}
+// The answer that is there, 0 while there is none; asked once for each state (after no answer again in five minutes), then() with the answer.
+function hccSince(e, then){
+  if (hccNoData(e)) return 0; var K = hccSince.known = hccSince.known || {}, k = K[e.entity_id]; if (k && k.s === e.state && k.c === e.last_changed && !(k.failed && Date.now() - k.failed > 300000)) return k.at;
+  k = K[e.entity_id] = { s: e.state, c: e.last_changed, at: 0 };   // a new last_changed: it may have changed there and back while nobody looked
+  haFetch('/api/history/period/' + new Date(Date.now() - 864000000).toISOString() + '?end_time=' + encodeURIComponent(new Date().toISOString()) + '&filter_entity_id=' + e.entity_id + '&minimal_response&no_attributes', { signal: AbortSignal.timeout(25000) })
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(h){ if (K[e.entity_id] !== k) return; var rows = (h && h[0]) || []; if (rows.length && rows[rows.length - 1].state !== k.s) rows = rows.concat({ state: k.s, last_changed: e.last_changed }); k.at = hccChanged(rows, k.s); then(k.at); })
+    .catch(function(){ k.failed = Date.now(); });
+  return 0;
+}
+function hccSinceSay(el, e, word){   // asks only for a card that is on screen
+  var id = el.hccSince = e ? [e.entity_id, e.state, e.last_changed].join(' ') : '', put = function(at){ if (el.hccSince === id) el.textContent = at ? word + hccWhen(at) : ''; };
+  put(e && el.getClientRects && (el.parentNode || el).getClientRects().length ? hccSince(e, put) : 0);
+}
 function hccNoData(s){ return !s || s.state === 'unavailable' || s.state === 'unknown' || s.state == null || s.state === ''; }
 // The card badge: green LIVE only when every device the card is drawn from has a real state.
 // 'Beehive answered' is not 'the device is reporting' (2026-12-10).
@@ -15991,12 +16017,12 @@ function houseNeeds(states, warned, warnedOk){
   function nm(s){ return String((s.attributes && s.attributes.friendly_name) || s.entity_id.split('.')[1].replace(/_/g, ' ')).trim(); }
   function low(t){ return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); }
   function span(ms){ var m = Math.round(ms / 60000); return m < 90 ? m + ' minutes' : m < 2880 ? Math.round(m / 60) + ' hours' : Math.round(m / 1440) + ' days'; }
-  function mute(s){ var t = s && now - Date.parse(s.last_changed); return 'not answering' + (t > 5400000 ? ' for ' + span(t) : ''); }
+  function mute(){ return 'not answering'; }   // without how long: Home Assistant's own time for it moves at every restart (27 Dec 2026)
   function sensor(cls, end){ return states.filter(function(s){ return s.entity_id.indexOf('binary_sensor.') === 0 && ((s.attributes && s.attributes.device_class === cls) || (end && end.test(s.entity_id))); }); }
 
   sensor('moisture', /_water_leak$/).forEach(function(s){
     var n = nm(s).replace(/\s+(Moisture|Water leak)$/i, '');
-    if (s.state === 'on') add('red', 'Water leak', n, 'utilWater', [s.entity_id]).since = s.last_changed;
+    if (s.state === 'on') add('red', 'Water leak', n, 'utilWater', [s.entity_id]).wet = true;
     else if (hccNoData(s)) add('needs', low(n) + ' sensor', mute(s), 'utilWater', [s.entity_id]);
   });
   sensor('gas').forEach(function(s){ if (s.state === 'on') add('red', 'Gas alarm', nm(s), 'utilGas', [s.entity_id]); });
@@ -16346,8 +16372,7 @@ function loadGarage(preFetchedStates){
         if (closeBtn) closeBtn.disabled = false;
       }
       if (changed){
-        if (cover.last_changed){ try { var d = new Date(cover.last_changed); changed.textContent = 'Since ' + hccWhen(+d); } catch(e){ changed.textContent = ''; } }
-        else changed.textContent = '';
+        hccSinceSay(changed, cover.by ? sensor : cover, 'Since ');
       }
       if (specs){
         // 2026-08-26, Jeff: "the connection is wrong and says 0% don't know what that means."
@@ -16394,9 +16419,7 @@ function loadGarage(preFetchedStates){
     else { if (label) { label.textContent = sensor ? 'NOT REPORTING' : sw ? 'Ready' : '--'; label.style.color = 'var(--muted)'; } }
 
     if (changed){
-      var src = sensor || sw;
-      if (src && src.last_changed){ try { var d2 = new Date(src.last_changed); changed.textContent = (sensor ? 'Since ' : 'Last triggered ') + hccWhen(+d2); } catch(e){ changed.textContent = ''; } }
-      else changed.textContent = '';
+      hccSinceSay(changed, sensor || sw, sensor ? 'Since ' : 'Last triggered ');
     }
     if (specs){
       var swName = sw ? ((sw.attributes && sw.attributes.friendly_name) || sw.entity_id) : ((sensor.attributes && sensor.attributes.friendly_name) || sensor.entity_id);

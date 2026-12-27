@@ -180,8 +180,8 @@
     (m.e || []).forEach(id => {
       const st = S[id];
       if (!st) { bump('down'); lines.push(id + ' - not found in Home Assistant'); return; }
-      if (st.state === 'unavailable' && m.unavOff) { bump('off'); lines.push(fname(st, id) + ' - unavailable for at least ' + ago(Date.now() - Date.parse(st.last_changed)).replace(' ago', '').replace('just now', 'a moment') + '. ' + m.unavOff); return; }
-      if (st.state === 'unavailable') { bump('down'); lines.push(fname(st, id) + ' - unavailable for at least ' + ago(Date.now() - Date.parse(st.last_changed)).replace(' ago', '').replace('just now', 'a moment')); return; }
+      if (st.state === 'unavailable' && m.unavOff) { bump('off'); lines.push(fname(st, id) + ' - unavailable. ' + m.unavOff); return; }
+      if (st.state === 'unavailable') { bump('down'); lines.push(fname(st, id) + ' - unavailable'); return; }
       if (st.quiet) { bump('unknown'); lines.push((many ? fname(st, id) + ': ' : '') + 'Not known: ' + st.quiet + '. Last known: ' + words(id, { state: st.last })); return; }
       if (st.state === 'unknown') { bump('warn'); lines.push(fname(st, id) + ' - state unknown'); return; }
       if (many && !m.say) lines.push(fname(st, id) + ': ' + words(id, st));
@@ -293,6 +293,39 @@
     const c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(() => c.abort(), 25000);
     try { const r = await fetch(url, Object.assign({ cache: 'no-store' }, o, c ? { signal: c.signal } : {})); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { if (t) clearTimeout(t); }
   }
+  /* When did it really change? Home Assistant's last_changed moves at every restart, so a door that has not moved for days "closed" at
+     the restart (27 Dec 2026). The recorder knows it: walk back from now, over the times nobody answered, to the last different state.
+     No change in those ten days, or one that fell while nobody answered: 0, and the page says no time.
+     rows: [[ms, state], ...], the oldest first. The first row is only where the reading starts, never an event. */
+  const GONE = /^(unavailable|unknown|)$/;
+  function changed(rows) {
+    let i = rows.length - 1, at = 0, sure = false; const now = i < 0 ? '' : rows[i][1] || ''; if (GONE.test(now)) return 0;
+    for (; i >= 0; i--) { const s = rows[i][1] || ''; if (s === now) { at = rows[i][0]; sure = true; } else if (GONE.test(s)) sure = false; else return sure ? at : 0; }
+    return 0;
+  }
+  /* When did a Zigbee sensor last talk? Its signal strength is a number that comes with each message, so where it went from one number to
+     another, a message came. Not the first number after a gap: that is only the hub handing out what it had kept. The same number twice is
+     not seen, so this may be a little too old, never too new. */
+  function talked(rows) { for (let i = rows.length - 1; i > 0; i--) if (!GONE.test(rows[i][1] || '') && !GONE.test(rows[i - 1][1] || '') && rows[i][1] !== rows[i - 1][1]) return rows[i][0]; return 0; }
+  const signalOf = (ids) => (Object.values(MAP).find(m => m.lqi && m.e.some(id => ids.indexOf(id) >= 0)) || {}).lqi || '';
+  const PAST = 10 * 864e5, pastPath = (ids) => '/api/history/period/' + new Date(Date.now() - PAST).toISOString() + '?end_time=' + encodeURIComponent(new Date().toISOString()) + '&filter_entity_id=' + ids.join(',') + '&minimal_response&no_attributes';
+  // The recorder's answer as { entity: rows }. What the house says now closes the list when the recorder has not written it yet.
+  function pastRows(j, ids) {
+    const out = {}; ids.forEach((id) => { out[id] = []; }); (Array.isArray(j) ? j : []).forEach((l) => { const id = l && l[0] && l[0].entity_id; if (out[id]) out[id] = l.map((q) => [Date.parse(q.last_changed || q.last_updated), q.state]).sort((p, q) => p[0] - q[0]); });
+    ids.forEach((id) => { const e = (live.raw || {})[id], l = out[id]; if (e && l.length && l[l.length - 1][1] !== e.state) l.push([Date.parse(e.last_changed), e.state]); }); return out;
+  }
+  // The same for the drawings, for what stands open or paused now: null while it is being asked, 0 when not known. Asked once for each
+  // new state, everything of one moment in one request, never again at the next poll. When the answer is there the drawing is made again.
+  const asked = {}; let wanted = null;
+  function since(id) {
+    const e = live.on && (live.raw || {})[id]; if (!e || GONE.test(e.state)) return 0; const k = asked[id]; if (k && k.s === e.state && k.c === e.last_changed) return k.at;   // a new last_changed: it may have closed and opened while the page slept
+    asked[id] = { s: e.state, c: e.last_changed, at: null }; if (!wanted) { wanted = []; Promise.resolve().then(async () => {
+      const ids = wanted, was = ids.map((i) => asked[i]); wanted = null; let got = null; try { got = pastRows(await getJson('/api/ha?path=' + encodeURIComponent(pastPath(ids)), { headers: head() }), ids); } catch (x) { /* no answer: no time */ }
+      ids.forEach((i, n) => { was[n].at = got ? changed(got[i]) : 0; });
+      if (document.body.classList.contains('house3d')) { if (window.hccHouse) window.hccHouse.update(); } else window.hccLive.life();
+    }); } wanted.push(id); return null;
+  }
+  const head = () => { const h = { Authorization: 'Bearer ' + token }; if (base) h['X-HA-Base'] = base; return h; };
   async function poll() {
     if (document.hidden) return;
     try {
@@ -353,44 +386,46 @@
     const bad = c.down + c.alarm;
 
     // lights/switches genuinely on, excluding the helper groups and the camera-motion switches
-    let lit = 0;
+    let lit = 0, mute = 0;
     Object.keys(live.states).forEach(id => {
       if (!/^(light|switch)\./.test(id)) return;
       if (/all_lights|do_not_disturb|camera_motion_detection|_led$|auto_update/.test(id)) return;
       if (/^light\.[a-z0-9_]*_repeater$/.test(id)) return;                     // Zigbee repeaters' indicator LEDs, not lights (12-11)
       const at = live.states[id].attributes; if (at && Array.isArray(at.entity_id)) return;   // a group is not one more light
       if (/^switch\./.test(id) && !/lamp|light|cans/i.test((at && at.friendly_name) || id)) return;   // a plug counts only if it runs a light - the hot-water pump is not one
-      if (live.states[id].state === 'on') lit++;
+      if (live.states[id].state === 'on') lit++; else if (!known(live.states[id].state)) mute++;   // no answer is not "off"
     });
 
     // the clock heartbeat: HA holds a timestamp the Beast refreshes every 5 min
     let beatMin = null;
-    const hb = stt('input_datetime.grandfather_clock_heartbeat');
-    if (hb) { const t = Date.parse(hb.replace(' ', 'T')); if (isFinite(t)) beatMin = Math.round((Date.now() - t) / 60000); }
+    // its own timestamp: the words in the state are house time, which a phone in another zone reads hours wrong
+    const hb = live.states['input_datetime.grandfather_clock_heartbeat'], t = hb && hb.attributes ? +hb.attributes.timestamp * 1000 : NaN;
+    if (t > 0) beatMin = Math.round((Date.now() - t) / 60000);
 
     const tiles = [];
     const T = (k, v, u, lamp, cls, title) => tiles.push({ k, v, u, lamp, cls, title });
 
     // 12-11: a frozen station kept its last value under a green lamp. Amber after 60 min with no report.
+    const hour = min => ' at ' + new Date(Date.now() - min * 6e4).toLocaleString('en-US', Object.assign({ timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }, min > 1200 ? { weekday: 'short' } : {}));
     const quiet = id => { const s = live.states[id]; const t = s ? Date.parse(s.last_reported || s.last_updated) : NaN; return isNaN(t) ? null : Math.round((Date.now() - t) / 60000); };
     const qIn = quiet('sensor.my_weather_station_inside_temperature'), qOut = quiet('sensor.my_weather_station_temperature');
-    T('Inside', inside == null ? '--' : inside, '°F', inside == null ? 'idle' : qIn > 60 ? 'warn' : 'ok',
+    T('Inside', inside == null ? '--' : inside, '°F' + (inside != null && qIn > 60 ? hour(qIn) : ''), inside == null ? 'idle' : qIn > 60 ? 'warn' : 'ok',
       inside == null ? '' : inside >= 78 ? 'hot' : inside <= 64 ? 'cold' : '', 'Ambient weather station, indoor sensor' + (qIn > 60 ? ' - NO NEW READING FOR ' + qIn + ' MIN' : ''));
-    T('Outside', out == null ? '--' : out, '°F', out == null ? 'idle' : qOut > 60 ? 'warn' : 'ok',
+    T('Outside', out == null ? '--' : out, '°F' + (out != null && qOut > 60 ? hour(qOut) : ''), out == null ? 'idle' : qOut > 60 ? 'warn' : 'ok',
       out == null ? '' : out >= 90 ? 'hot' : out <= 40 ? 'cold' : '', 'Jeff’s own weather station' + (qOut > 60 ? ' - NO NEW READING FOR ' + qOut + ' MIN' : ''));
-    T('Alarm', alarm ? (alarm === 'armed_away' ? 'ARMED' : alarm === 'armed_home' ? 'HOME' : alarm === 'disarmed' ? 'OFF' : String(alarm).toUpperCase()) : '--',
-      '', alarm == null ? 'idle' : /^armed/.test(alarm) ? 'ok' : 'warn', '', 'Blink system arm state');
+    T('Alarm', alarm && known(alarm) ? (alarm === 'armed_away' ? 'ARMED' : alarm === 'armed_home' ? 'HOME' : alarm === 'disarmed' ? 'OFF' : String(alarm).toUpperCase()) : '--',
+      '', !alarm || !known(alarm) ? 'idle' : /^armed/.test(alarm) ? 'ok' : 'warn', '', 'Blink system arm state');
     T('Garage', garage && known(garage) ? String(garage).toUpperCase() : '--', '',
       !garage || !known(garage) ? 'idle' : garage === 'closed' ? 'ok' : 'warn', garage && known(garage) && garage !== 'closed' ? 'alarmed' : '',
       'Open in daytime heat is CORRECT by Jeff’s rule; still open after 10 PM is a real finding');
     T('Last water use', flow == null ? '--' : flow.toFixed(2), 'gpm', flow == null ? 'idle' : flow > 2 ? 'warn' : 'ok', '',
       'The meter sends a new number once an hour: this is the average of the hour in which water last ran');
     T('Power this month', kwh == null ? '--' : kwh, 'kWh', kwh == null ? 'idle' : 'ok', '', 'SmartHub running total since the 1st');
-    T('Lights on', lit, '', lit ? 'ok' : 'idle', '', 'Real lights and plugs that are on right now');
+    T('Lights on', lit || !mute ? lit : '--', mute ? mute + ' not known' : '', lit ? 'ok' : 'idle', '', 'Real lights and plugs that are on right now' + (mute ? ' - ' + mute + ' DO NOT ANSWER' : ''));
     T('Devices', c.ok, 'ok', bad ? 'bad' : c.warn ? 'warn' : 'ok', bad ? 'alarmed' : '',
       bad ? (bad + ' down') : c.warn ? (c.warn + ' need a look') : 'Everything that reports is answering');
-    T('Internet', net === 'on' ? 'UP' : net == null ? '--' : 'DOWN', '', net === 'on' ? 'ok' : net == null ? 'idle' : 'bad',
-      net === 'on' ? '' : 'alarmed', 'Home Assistant cloud link');
+    T('Internet', net === 'on' ? 'UP' : net == null || !known(net) ? '--' : 'DOWN', '', net === 'on' ? 'ok' : net == null || !known(net) ? 'idle' : 'bad',
+      net === 'off' ? 'alarmed' : '', 'Home Assistant cloud link');
 
     let html = '';
     tiles.forEach(t => {
@@ -471,8 +506,9 @@
     const esc2 = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     // labels are sized for the whole-house view on Jeff's 1536-wide screen (at Fit the drawing is ~0.6x), so every size is scaled up 1.5x
     const text = (x, y, s, o, parent) => { const a = Object.assign({ x, y, 'font-size': 7, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'var(--body)', 'font-weight': 600 }, o || {}); a['font-size'] = +(a['font-size'] * 1.5).toFixed(1); if (a['stroke-width']) a['stroke-width'] = +(a['stroke-width'] * 1.4).toFixed(1); const t = mk('text', a, parent); t.textContent = s; return t; };
-    const mins = iso => Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
-    const dur = m => m < 60 ? m + ' min' : (m / 60).toFixed(m < 600 ? 1 : 0) + ' h';
+    const mins = iso => Math.max(0, Math.round((Date.now() - iso) / 60000));
+    const dur = m => m < 60 ? m + ' min' : m < 2880 ? (m / 60).toFixed(m < 600 ? 1 : 0) + ' h' : Math.round(m / 1440) + ' days';
+    const open = e => { const t = since(e.by || e.entity_id); return 'OPEN' + (t ? ' · ' + dur(mins(t)) : ''); };   // the time only when the recorder knows when it opened
 
     // 1. ROOM LIGHT — a warm pool under every can, brightness from the dimmer
     Object.entries(CANS).forEach(([n, id]) => {
@@ -527,13 +563,13 @@
       const g = d.gap;
       mk('line', { x1: X(g[0]), y1: Y(g[1]), x2: X(g[2]), y2: Y(g[3]), stroke: '#ffb31a', 'stroke-width': 9, 'stroke-linecap': 'round', opacity: .85, class: 'door-open' }, top);
       mk('ellipse', { cx: (X(g[0]) + X(g[2])) / 2, cy: (Y(g[1]) + Y(g[3])) / 2, rx: 2.4 * PF, ry: 2.4 * PF, fill: 'url(#pool-amber)', opacity: .6 }, pools);
-      text((X(g[0]) + X(g[2])) / 2, (Y(g[1]) + Y(g[3])) / 2 - 12, 'OPEN · ' + dur(mins(e.last_changed)), { 'font-size': 7.5, fill: '#ffd27a', 'paint-order': 'stroke', stroke: '#1b1206', 'stroke-width': 2.4 }, top);
+      text((X(g[0]) + X(g[2])) / 2, (Y(g[1]) + Y(g[3])) / 2 - 12, open(e), { 'font-size': 7.5, fill: '#ffd27a', 'paint-order': 'stroke', stroke: '#1b1206', 'stroke-width': 2.4 }, top);
     });
     { const e = st('cover.garage_door'), gd = P.bigDoors.find(z => z.id === 'garage-door');
       if (e && gd && /^open|closing/.test(e.state)) {   // not known is not open
         const s = gd.seg, moving = e.state === 'opening' || e.state === 'closing';
         mk('line', { x1: X(s[0]), y1: Y(s[1]), x2: X(s[2]), y2: Y(s[3]), stroke: '#ffb31a', 'stroke-width': 10, 'stroke-linecap': 'round', opacity: .85, class: moving ? 'door-open fast' : 'door-open' }, top);
-        text((X(s[0]) + X(s[2])) / 2, Y(s[1]) - 14, 'GARAGE DOOR ' + (moving ? e.state.toUpperCase() + '…' : 'OPEN · ' + dur(mins(e.last_changed))), { 'font-size': 8, fill: '#ffd27a', 'paint-order': 'stroke', stroke: '#1b1206', 'stroke-width': 2.4 }, top);
+        text((X(s[0]) + X(s[2])) / 2, Y(s[1]) - 14, 'GARAGE DOOR ' + (moving ? e.state.toUpperCase() + '…' : open(e)), { 'font-size': 8, fill: '#ffd27a', 'paint-order': 'stroke', stroke: '#1b1206', 'stroke-width': 2.4 }, top);
       } }
 
     // 4. SPRINKLERS
@@ -578,9 +614,9 @@
         83: 'binary_sensor.hcc_machines_kitchenpc_online',
       };
       const hub = dev(HUB);
-      if (hub && st(MESH[HUB])) {
+      if (hub && on(MESH[HUB])) {   // known is only who is online: a still line, nothing that moves as if data were seen
         const hx = X(hub.x), hy = Y(hub.y);
-        let linked = 0;
+        let online = 1;
         Object.keys(MESH).forEach((k) => {
           const n = +k; if (n === HUB) return;
           const d = dev(n); if (!d) return;
@@ -590,20 +626,12 @@
             x1: hx, y1: hy, x2, y2,
             stroke: alive ? '#23a55a' : '#0a0d12',
             'stroke-width': alive ? 1.8 : 1,
-            'stroke-dasharray': '4 6',
             'stroke-linecap': 'round',
-            opacity: alive ? 0.85 : 0.3,
-            class: alive ? 'air' : null,
+            opacity: alive ? 0.6 : 0.3,
           }, top);
-          if (alive) {
-            linked++;
-            const pkt = mk('circle', { r: 2.6, fill: '#7df0a8' }, top);
-            mk('animateMotion', { dur: '2.6s', repeatCount: 'indefinite', path: `M ${hx} ${hy} L ${x2} ${y2}` }, pkt);
-          }
+          if (alive) online++;
         });
-        if (linked) {
-          text(hx, hy - 20, linked + ' linked', { 'font-size': 6.5, fill: '#8fe6ad' }, top);
-        }
+        text(hx, hy - 20, online + ' online', { 'font-size': 6.5, fill: '#8fe6ad' }, top);
       }
     }
 
@@ -627,7 +655,7 @@
         }
       }
       const it = st('sensor.my_weather_station_inside_temperature'), d = dev(21);
-      if (it && d && !isNaN(+it.state)) text(X(d.x), Y(d.y) + 26, `${(+it.state).toFixed(1)}°F inside`, { 'font-size': 7, fill: '#ffe2a0', 'paint-order': 'stroke', stroke: '#1b1206', 'stroke-width': 2.2 }, top);
+      if (it && d && !isNaN(+it.state) && !(live.on && Date.now() - Date.parse(it.last_reported || it.last_updated) > 36e5)) text(X(d.x), Y(d.y) + 26, `${(+it.state).toFixed(1)}°F inside`, { 'font-size': 7, fill: '#ffe2a0', 'paint-order': 'stroke', stroke: '#1b1206', 'stroke-width': 2.2 }, top);
       const pr = st('sensor.my_weather_station_precipitation_intensity');
       if (rain) rain.hidden = !(pr && +pr.state > 0) || old(20);
     }
@@ -635,7 +663,8 @@
     // 9. THE MERCEDES — parked in the driveway when it is home
     // 12-11: the tracker is a lapsed PAID service (unavailable since 10-17, Jeff's choice). No data is not
     // "away" - with no tracker reading the car is simply not drawn.
-    if (st('device_tracker.gle_350_device_tracker') && !/^(unavailable|unknown)$/.test(st('device_tracker.gle_350_device_tracker').state))
+    // The same rule as carHere() in plan-3d.js: its word counts for one hour by the car's own clock, a restart gives the record a new time but not the car.
+    if (carSaid(st('device_tracker.gle_350_device_tracker')))
     { const e = st('device_tracker.gle_350_device_tracker'); const home = e && e.state === 'home';
       const cx = X(7.4), cy = Y(-1.4), w = 6.3 * PF, l = 13 * PF;
       const g = mk('g', { transform: `translate(${cx} ${cy})`, opacity: home ? 1 : .35 }, top);
@@ -657,6 +686,15 @@
       }
       text(cx, cy + l / 2 + 12, home ? 'GLE 350 · home' : 'GLE 350 · ' + where,{ 'font-size': 7.5, fill: '#dfe7ef', 'paint-order': 'stroke', stroke: '#0b1420', 'stroke-width': 2.4 }, top);
     }
+  }
+
+  function carSaid(e) {
+    const a = (e && e.attributes) || {}; if (!e || !known(e.state)) return false; if (!live.on) return true;   // the showcase, which says that it is not live
+    if (!a.timestamp || (a.retrievalstatus && a.retrievalstatus !== 'VALID')) return false;
+    let t = String(a.timestamp).replace(' ', 'T');
+    if (/(Z|[+-]\d\d:?\d\d)$/.test(t)) t = Date.parse(t);
+    else { const u = Date.parse(t.slice(0, 19) + 'Z'); if (isNaN(u)) return false; t = u + u - Date.parse(new Date(u).toLocaleString('sv-SE', { timeZone: 'America/Chicago' }).replace(' ', 'T') + 'Z'); }   // no zone in it: house time
+    const old = Date.now() - t; return old > -3e5 && old < 36e5;
   }
 
   /* ---------- the bar at the top of the map ---------- */
@@ -722,9 +760,8 @@
   /* ---------- hooks plan-app.js calls ---------- */
   // Is air moving in the ducts? 'heat', 'cool', 'fan' or '' - from what the thermostat reports it is doing, never from what it is set to.
   function airIn(S) {
-    const c = S && S['climate.hcc_thermostat'], act = c && c.attributes && c.attributes.hvac_action, n = (id) => { const e = S && S[id]; return e ? parseFloat(e.state) : 0; };
-    if (act === 'heating' || act === 'cooling' || act === 'fan') return { heating: 'heat', cooling: 'cool', fan: 'fan' }[act];
-    return n('sensor.hcc_thermostat_cooling') > 0 ? 'cool' : n('sensor.hcc_thermostat_heating') > 0 ? 'heat' : '';
+    const c = S && S['climate.hcc_thermostat'], act = c && known(c.state) && c.attributes && c.attributes.hvac_action;
+    return { heating: 'heat', cooling: 'cool', fan: 'fan' }[act] || '';
   }
   window.hccLive = {
     air() { return airIn(this.states && this.states()); },
@@ -763,7 +800,8 @@
     battery: n => { const m = MAP[n], S = live.states || {}; if (!m || !m.pct || !S[m.pct]) return null; const v = parseFloat(S[m.pct].state), on = id => !!(id && S[id] && S[id].state === 'on'), week = m.bat && m.bat.replace(/_battery_low$/, '_battery_really_low'), fell = on(week) ? parseFloat((S[week].attributes || {}).lowest_7d) : NaN;
       return { n: +n, fell: fell < v ? Math.round(fell) : null, pct: isFinite(v) ? Math.round(v) : null, gone: !isFinite(v), low: on(m.bat) || on(m.bat && m.bat.replace(/_battery_low$/, '_battery_really_low')) || v < 15 }; },
     // When a device last sent word itself: the newest report among what it answers with. Nothing for what does not answer.
-    ask: p => { const h = { Authorization: 'Bearer ' + token }; if (base) h['X-HA-Base'] = base; return fetch('/api/ha?path=' + encodeURIComponent(p), { headers: h, cache: 'no-store' }); },   // reading only: a past day for plan-3d.js
+    since, changed, talked, signalOf, pastPath, pastRows, raw: id => (live.raw || {})[id],                 // when it really changed: for plan-touch.js and plan-3d.js
+    ask: p => fetch('/api/ha?path=' + encodeURIComponent(p), { headers: head(), cache: 'no-store' }),   // reading only: a past day for plan-3d.js
     // The mows with a recorded path and the ground the mower has covered. The server gives places only to a family login: without one nothing is asked.
     yard: async () => {
       let key = ''; try { key = localStorage.getItem('ctrl_token') || ''; } catch (e) {} if (!live.on || !key) return null;

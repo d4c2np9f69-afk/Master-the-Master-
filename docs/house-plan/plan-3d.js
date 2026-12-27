@@ -44,13 +44,17 @@
   .h3-head.h3-onlawn::before{content:'';position:absolute;inset:0 0 -34px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(11,17,24,.74) 45%,rgba(11,17,24,0))} body.house3d.h3-day .h3-head.h3-onlawn{color:#f2f6fb;text-shadow:none}
   body.h3-lot .h3-tags{visibility:hidden} .h3-sky .h3-bolt{position:absolute;inset:0;background:#dfe9ff;opacity:var(--bolt,0)}`);
   const saw = (w) => { window.hccHouseSaw = w; }, wish = () => { let v = null; try { v = localStorage.getItem(KEY); } catch (_) {} return v || (body.classList.contains('embedded') ? 'house' : 'blueprint'); };
-  const context = (c) => { try { return c.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true }); } catch (_) { return null; } };
+  /* A small computer whose browser draws without a graphics chip (the kitchen PC, 27 Dec 2026: 20 seconds for one picture). It gets its own way of
+     drawing, see "The patient picture" in section 7. Known by its name for the drawing and by its few cores, before the first picture. */
+  let patient = false; const software = (g) => { try { const e = g.getExtension('WEBGL_debug_renderer_info'); return (navigator.hardwareConcurrency || 8) <= 4 && /SwiftShader|llvmpipe|softpipe|Basic Render/i.test(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); } catch (_) { return false; } };
+  const context = (c) => { try { return c.getContext('webgl', { antialias: !patient, alpha: true, premultipliedAlpha: true }); } catch (_) { return null; } };
   let card = null; function sorry(say) {   // the house cannot be drawn: one line, try again, or the blueprint
     unsorry(); card = make('section', 'h3-sorry', stage); card.setAttribute('role', 'alert'); make('p', '', card, say); const a = make('button', '', card, 'TRY AGAIN'), b = make('button', '', card, 'Show the blueprint'); a.type = b.type = 'button';
     a.onclick = () => location.reload(); b.onclick = () => { unsorry(); if (window.hccHouse) window.hccHouse.view('blueprint'); };
   }
   function unsorry() { if (card) card.remove(); card = null; }
   let cv = make('canvas', 'h3-cv', stage), gl = context(cv);
+  if (gl && software(gl)) { patient = true; cv.remove(); cv = make('canvas', 'h3-cv', stage); gl = context(cv); body.classList.add('h3-soft'); }   // the edges are smoothed another way there
   if (!gl) { cv.remove(); saw('nogl'); if (wish() === 'house') sorry('This device cannot draw the house right now.'); return; }
 
   /* ---------- 1. Rooms: which part of the plan belongs to which place ---------- */
@@ -337,15 +341,17 @@
   /* ---------- 4. What changes: doors, the garage door, screens, water ---------- */
   let replay = null; const nowMs = () => replay ? replay.t : Date.now();   // a past day being played instead of the readings of now
   const live = () => replay ? replay.L : window.hccLive || {}, S = () => (live().states && live().states()) || null, st = (id) => { const s = S(); return s && s[id]; };
-  const isOn = (id) => { const e = st(id); return !!e && e.state === 'on'; }, res = (n) => (live().get && live().get(n)) || null;
+  let grayed = [];
+  const isOn = (id) => { const e = st(id); return !!e && e.state === 'on'; }, GRAY = '#8b9096', silent = (id) => { if (!S() || !dead(st(id))) return false; grayed.push(id); return true; },   // asked, and no answer: gray like a silent door, so it is not taken for off
+     res = (n) => (live().get && live().get(n)) || null;
   const CANS = { 16: 'light.bedroom_cans', 17: 'light.kitchen_dining_room_cans', 18: 'light.livingroom_cans', 19: 'switch.masterbath_cans' }, LAMPS = { 21: 'switch.bed_lamp_socket_1', 22: 'switch.smart_socket_2_socket_1' };
-  const SENSOR = { front: 'binary_sensor.front_door_contact', deck: 'binary_sensor.back_deck_door_contact', man: 'binary_sensor.garage_man_door_contact' };
+  const PUMP = 'switch.hot_water_heater_socket_1', FAN = 'switch.mini_smart_socket11_2_socket_1', SENSOR = { front: 'binary_sensor.front_door_contact', deck: 'binary_sensor.back_deck_door_contact', man: 'binary_sensor.garage_man_door_contact' };
   const TV = ['media_player.bedroom_apple_tv', 'media_player.fire_tv_viewing_room'], tvs = P.fixtures.filter((x) => x.kind === 'tv');
   // A screen glows only while a reading says so: a television that is on, a computer that answers. No reading, an unknown one, or a silent one: dark.
   const PCS = { 2: 'binary_sensor.hcc_machines_beast_online', 81: 'binary_sensor.hcc_machines_acer_laptop_online', 82: 'binary_sensor.hcc_machines_garage_laptop_online', 83: 'binary_sensor.hcc_machines_kitchenpc_online', 7: 'media_player.garagepc' }, VAC = 'vacuum.sharky', AWAKE = /^(playing|paused|buffering|on|idle)$/;
   // "Paused" is what a television goes on saying for days after it was left: it counts for one hour, by the clock of the moment shown. When the
   // pause began must be known: no time, one still to come, or a day's first record (dated at midnight, whatever its age): dark.
-  const PAUSED = 36e5, awakeTv = (i) => { const e = st(TV[i]) || {}; if (e.state !== 'paused') return AWAKE.test(e.state || ''); const t = Date.parse(e.last_changed), age = nowMs() - t; return age > -3e5 && age <= PAUSED && (!replay || t > replay.a + 1000); };
+  const PAUSED = 36e5, awakeTv = (i) => { const e = st(TV[i]) || {}; if (e.state !== 'paused') return AWAKE.test(e.state || ''); const t = replay ? Date.parse(e.last_changed) : live().since ? live().since(TV[i]) : 0, age = nowMs() - t; return !!t && age > -3e5 && age <= PAUSED && (!replay || t > replay.a + 1000); };
   const answers = (n) => { const e = st(PCS[n]); return !!e && (/^media/.test(PCS[n]) ? AWAKE.test(e.state) : e.state === 'on'); };
   const vac = () => { const e = st(VAC), s = e ? e.state : ''; return s === 'cleaning' ? 'ride' : s === 'docked' ? 'dock' : /^(returning|paused|idle|error)$/.test(s) ? 'wait' : ''; };   // '': it does not answer
   const doorNow = (id) => { const e = st(SENSOR[id]); return !e || !/^(on|off)$/.test(e.state) ? null : e.state === 'on' ? 1 : 0; };
@@ -368,7 +374,7 @@
       puff(x - .3, 1.15, m, 2.1, '#ff8a3a', .7 * g); pool(x - 1.9, .06, m, 5, '#ff8a3a', .6 * g); } }
   }
   function moving() {
-    buf = []; asis = []; if (inside) WK.cans(); if (dressed('tree')) as(0, tree); if (inside && asis.length === 0) as(0, () => 0); if (inside) asis[0] = [0, asis[0][1], 0];
+    grayed = []; buf = []; asis = []; if (inside) WK.cans(); if (dressed('tree')) as(0, tree); if (inside && asis.length === 0) as(0, () => 0); if (inside) asis[0] = [0, asis[0][1], 0];
     P.doors.forEach((d) => { if (!SENSOR[d.id]) return;
       const g = seg(d.gap), c = ext.find((e) => e.v === g.v && Math.abs(e.c - g.c) <= .9).c, a = d.a.slice(), b = d.b.slice(); a[g.v ? 0 : 1] = b[g.v ? 0 : 1] = c;
       const x = b[0] - a[0], z = b[1] - a[1], into = g.v ? [1, 0] : [0, d.id === 'deck' ? -1 : 1], way = Math.sign(x * into[1] - z * into[0]) || 1, tx = g.v ? .09 : 0, tz = g.v ? 0 : .09;
@@ -382,12 +388,14 @@
     if (s < .98) for (let i = 0; i < 4; i++) { const a = y0 + i * h, e = a + h - .06; box(g.a + .02, a + .02, g.c + .12, g.b - .02, e, g.c + .15, '#26282b'); if (i === 2) for (let k = 0; k < 4; k++) { const x = g.a + .5 + k * 2.15, q = Math.min(h - .25, .7); box(x, a + .12, g.c + .15, x + 1.6, a + .12 + q, g.c + .18, '#b3262b'); box(x + .12, a + .22, g.c + .18, x + 1.48, a + .02 + q, g.c + .2, '#9fb4bd'); } }   // inside: black, with red window frames
     if (s > .3) { box(g.a, TOP - .2, g.c, g.b, TOP - .05, g.c + 5 * s, '#e3e5e3'); quad([g.a, GROUND + .1, g.c - 3], [g.b, GROUND + .1, g.c - 3], [g.b, GROUND + .1, g.c], [g.a, GROUND + .1, g.c], [0, 1, 0], rgb('#ffa51f'), GLOW); }
     mast(); if (carHere()) car();
-    tvs.forEach((x, i) => { const e = st(TV[i]), r = x.rect, y = x.over ? 2.6 : 2; as(x.over ? .5 : 1.4, () => { box(r[0], y, r[1], r[0] + r[2], TOP - .1, r[1] + r[3], '#101316'); if (awakeTv(i)) box(r[0] - .06, y + .15, r[1] + .15, r[0], TOP - .25, r[1] + r[3] - .15, e.state === 'playing' ? '#9fd0ff' : '#4f7fb0', GLOW); }); });
+    tvs.forEach((x, i) => { const e = st(TV[i]), r = x.rect, y = x.over ? 2.6 : 2; as(x.over ? .5 : 1.4, () => { box(r[0], y, r[1], r[0] + r[2], TOP - .1, r[1] + r[3], silent(TV[i]) ? GRAY : '#101316'); if (awakeTv(i)) box(r[0] - .06, y + .15, r[1] + .15, r[0], TOP - .25, r[1] + r[3] - .15, e.state === 'playing' ? '#9fd0ff' : '#4f7fb0', GLOW); }); });
     computers(); if (vac() !== 'ride') robot(vac());
     // The lamps themselves: two bedside lamps, and the ceiling lights where the ceiling would be. A lit one glows, in the color of its brightness.
-    Object.keys(LAMPS).forEach((n) => { const d = devs().find((x) => x.n === +n), on = isOn(LAMPS[n]); if (!d) return; lamp(d.x, d.y, 2.1, 1.6, on); });
-    Object.keys(CANS).forEach((n) => { const at = devs().find((x) => x.n === +n); if (inside || !isOn(CANS[n]) || !P.cans[n] || !at || (look !== 'lamps' && !(pick && placeAt(at.x, at.y) === pick))) return;   // the ceiling is cut away: from above they would hang in the air, so only in their own room or the lamp view
-      const a = st(CANS[n]).attributes || {}, b = a.brightness != null ? .8 + .2 * a.brightness / 255 : 1, c = '#' + [255, 236, 190].map((v) => Math.round(v * b).toString(16).padStart(2, '0')).join(''); P.cans[n].forEach((p) => tube(p[0], p[1], .3, TOP - .06, TOP, c, GLOW)); });
+    Object.keys(LAMPS).forEach((n) => { const d = devs().find((x) => x.n === +n), on = isOn(LAMPS[n]); if (!d) return; const q = silent(LAMPS[n]) ? GRAY : ''; lamp(d.x, d.y, 2.1, 1.6, on, q, q); });
+    Object.keys(CANS).forEach((n) => { const at = devs().find((x) => x.n === +n); const q = !isOn(CANS[n]); if (inside || (q && !silent(CANS[n])) || !P.cans[n] || !at || (look !== 'lamps' && !(pick && placeAt(at.x, at.y) === pick))) return;   // the ceiling is cut away: from above they would hang in the air, so only in their own room or the lamp view
+      const a = (st(CANS[n]) || {}).attributes || {}, b = a.brightness != null ? .8 + .2 * a.brightness / 255 : 1, c = '#' + [255, 236, 190].map((v) => Math.round(v * b).toString(16).padStart(2, '0')).join(''); P.cans[n].forEach((p) => tube(p[0], p[1], .3, TOP - .06, TOP, q ? GRAY : c, q ? PLAIN : GLOW)); });
+    if (!inside && (!look || look === 'water')) { const h = P.fixtures.find((x) => x.kind === 'wh'); if (h && silent(PUMP)) tube(h.at[0], h.at[1], 1.02, 2.7, 3.1, GRAY, PLAIN); }   // the pump: a gray band round the heater, where its turning light would be
+    { const d = byNo(23); if (!look && d && silent(FAN)) for (let i = 0; i < 3; i++) { const q = i * 2.094, c = Math.cos(q), n = Math.sin(q); quad([d.x, 3, d.y], [d.x + 1.1 * c - .3 * n, 3, d.y + 1.1 * n + .3 * c], [d.x + 1.1 * c + .3 * n, 3, d.y + 1.1 * n - .3 * c], [d.x, 3, d.y], [0, 1, 0], ink(GRAY), PLAIN); } }
     wet().forEach((d) => { const r = room(placeAt(d.x, d.y)); if (r) flat(polyOf(r), .03, '#2f8dff', GLOW); });
     // One thing at a time: the floor of every room that has it takes the color of its answer.
     if (look) ORDER.forEach((id) => { const r = room(id), q = r && !wet().some((d) => placeAt(d.x, d.y) === id) && seen(id); if (q && TINTS[q.cls]) flat(polyOf(r), id === 'garage' || id === 'porch' ? .02 : .03, TINTS[q.cls], TINT); });
@@ -472,10 +480,10 @@
       tvs.forEach((x, i) => { const e = st(TV[i]), r = x.rect; if (!e || e.state !== 'playing') return; const w = wobble(t, i * 3), z = r[1] + r[3] / 2, c = ['#6fa8ff', '#9fc4ff', '#7fe0ff', '#c8b4ff'][Math.floor(t * 1.3 + i) % 4]; puff(r[0] - .4, 3.3, z, r[3] * .75, c, .35 + .3 * w); pool(r[0] - 3, .1, z, 5.5, c, .16 + .2 * w); });
       Object.keys(LAMPS).forEach((n) => { const d = byNo(+n); if (d && isOn(LAMPS[n])) puff(d.x, 3.2, d.y, 1.9, '#ffb45e', .5); });
     }
-    if (!look || look === 'water') { const h = P.fixtures.find((x) => x.kind === 'wh'); if (h && !inside && isOn('switch.hot_water_heater_socket_1')) for (let i = 0; i < 22; i++) { const q = t * 2.2 - i * .16; puff(h.at[0] + 1.35 * Math.cos(q), .5 + ((i * .13 + t * .5) % 3), h.at[1] + 1.35 * Math.sin(q), .32, '#ff8a5c', .75 * (1 - i / 22)); } }
+    if (!look || look === 'water') { const h = P.fixtures.find((x) => x.kind === 'wh'); if (h && !inside && isOn(PUMP)) for (let i = 0; i < 22; i++) { const q = t * 2.2 - i * .16; puff(h.at[0] + 1.35 * Math.cos(q), .5 + ((i * .13 + t * .5) % 3), h.at[1] + 1.35 * Math.sin(q), .32, '#ff8a5c', .75 * (1 - i / 22)); } }
     shineOut(t, 1 - sky().d); sunFalls(t);
     if (!look || look === 'yard') falling(t); if (inside) { const a0 = buf.length; sparkle(t); for (let i = a0; i < buf.length; i += 10) if (buf[i + 1] > TOP + .05 && !within(buf[i], buf[i + 2], P.outline)) buf[i + 1] = 8.2; } else sparkle(t);
-    { const d = byNo(23); if (!look && d && isOn('switch.mini_smart_socket11_2_socket_1')) for (let i = 0; i < 3; i++) { const q = t * 8 + i * 2.094, c = Math.cos(q), n = Math.sin(q); quad([d.x, 3, d.y], [d.x + 1.1 * c - .3 * n, 3, d.y + 1.1 * n + .3 * c], [d.x + 1.1 * c + .3 * n, 3, d.y + 1.1 * n - .3 * c], [d.x, 3, d.y], [0, 1, 0], ink('#d9e4ea'), GLOW); } }
+    { const d = byNo(23); if (!look && d && isOn(FAN)) for (let i = 0; i < 3; i++) { const q = t * 8 + i * 2.094, c = Math.cos(q), n = Math.sin(q); quad([d.x, 3, d.y], [d.x + 1.1 * c - .3 * n, 3, d.y + 1.1 * n + .3 * c], [d.x + 1.1 * c + .3 * n, 3, d.y + 1.1 * n - .3 * c], [d.x, 3, d.y], [0, 1, 0], ink('#d9e4ea'), GLOW); } }
   }
   /* The computers that report whether they answer (Machine Health). They stand on the table or bench nearest to their spot on the plan;
      the Beast is a case on the floor with one light, its screen is the bedroom television. The four screens on the office desk, the
@@ -487,9 +495,9 @@
   }
   const leaf2 = (x0, y0, x1, y1, h, d, col, mt) => { const l = Math.hypot(x1 - x0, y1 - y0), n = [(y1 - y0) / l, (x0 - x1) / l, 0], o = (x, y, z) => [x + n[0] * d, y + n[1] * d, z]; quad(o(x0, y0, -h), o(x0, y0, h), o(x1, y1, h), o(x1, y1, -h), n, rgb(col), mt || PLAIN); };   // a flat sheet that leans back
   function computers() {
-    as(0, () => Object.keys(PCS).forEach((n) => { const d = byNo(+n), on = d && answers(n), at = d && (+n === 2 ? { x: d.x, z: d.y, y: 0, face: Math.PI / 2 } : deskOf(d)); if (!at) return;
-      set(at.x, at.z, at.face, () => { const y = at.y, glass = on ? '#8fc4f2' : '#1a1f24', mt = on ? GLOW : LEATHER;
-        if (+n === 2) { box(-.75, 0, -.36, .75, 1.6, .36, '#1b1e22', LEATHER, { top: '#2a2e33' }); box(.75, .2, -.28, .77, 1.45, .28, '#101316'); box(.77, 1.3, -.2, .785, 1.38, .2, on ? '#7fe3b4' : '#2a2f34', on ? GLOW : PLAIN); return; }
+    as(0, () => Object.keys(PCS).forEach((n) => { const d = byNo(+n), on = d && answers(n), mute = d && silent(PCS[n]), at = d && (+n === 2 ? { x: d.x, z: d.y, y: 0, face: Math.PI / 2 } : deskOf(d)); if (!at) return;
+      set(at.x, at.z, at.face, () => { const y = at.y, glass = on ? '#8fc4f2' : mute ? GRAY : '#1a1f24', mt = on ? GLOW : LEATHER;
+        if (+n === 2) { box(-.75, 0, -.36, .75, 1.6, .36, '#1b1e22', LEATHER, { top: '#2a2e33' }); box(.75, .2, -.28, .77, 1.45, .28, '#101316'); box(.77, 1.3, -.2, .785, 1.38, .2, on ? '#7fe3b4' : mute ? GRAY : '#2a2f34', on ? GLOW : PLAIN); return; }
         const lap = /^8[12]$/.test(n), w = lap ? .62 : .85, x0 = lap ? -.28 : 0, y0 = y + (lap ? .07 : .22), x1 = x0 - (lap ? .3 : .2), y1 = y0 + (lap ? .82 : 1.1);
         if (lap) { box(-.3, y + .01, -w, .5, y + .07, w, '#3a3e43', PLAIN, { top: '#24272b' }); box(-.2, y + .07, -w + .1, .18, y + .08, w - .1, '#4a4f55'); } else { box(-.45, y + .01, -.45, .2, y + .06, .45, '#3a3e43', STEEL); box(-.3, y + .06, -.16, -.2, y0 + .45, .16, '#3a3e43', STEEL); }
         leaf2(x0, y0 - .05, x1, y1, w, -.05, '#3a3e43'); leaf2(x0, y0 - .05, x1, y1, w, 0, '#15181b'); const k = .08; leaf2(x0 - .3 * k, y0 + k, x1 + .3 * k, y1 - k, w - k, .012, glass, mt); if (on) { const q = (u) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u]; leaf2(...q(.1), ...q(.17), w - k, .03, '#2f5f8f', GLOW); } }); }));
@@ -538,8 +546,9 @@
     for (let i = 0; i < 8; i++) tongue(r[0] + .86, 2.72, r[1] + .85 + i * .35, .8, .7 + .3 * wobble(t * 1.6, i * 1.9)); puff(r[0] + .9, 2.9, r[1] + 2, 2.4, '#ff7a2a', .35 + .08 * wobble(t, 4));
   }
   // The weather over the house. Rain falls only while the station's own gauge counts it. The gauge cannot count snow, so snow and
-  // clouds come from the forecast for this hour. The wind is our own station's while its cups turn: under 1.5 mph they may be stuck
-  // (index.html, "IS THE WIND SENSOR STILL TURNING?") and the forecast speaks. The words say which.
+  // clouds come from the forecast for this hour. The wind in the picture is our own station's, heard in the last 20 minutes, while its
+  // cups turn: under 1.5 mph they may be stuck (index.html, "IS THE WIND SENSOR STILL TURNING?"). The forecast's wind is only told in
+  // words (`said`), never drawn: nobody measured it here.
   const WIND_CREEP = 1.5, heardOf = (e) => (e ? nowMs() - Date.parse(e.last_reported || e.last_updated) : NaN);
   // The station sends its temperature every minute or so, its rain only when that changes: the silence of the first tells the age of both.
   const mutePws = (min) => !replay && heardOf(st('sensor.my_weather_station_temperature')) > min * 6e4;
@@ -547,20 +556,26 @@
     const id = 'sensor.my_weather_station_wind_', e = st(id + 'speed'), v = num(id + 'speed'), b = num(id + 'direction'), g = num(id + 'gust'); if (replay || v === null || b === null || v < WIND_CREEP || !(heardOf(e) < 12e5)) return null;
     const u = (e.attributes || {}).unit_of_measurement || 'mph', k = /km/.test(u) ? .621 : /m\/s/.test(u) ? 2.237 : 1; return { wind: v * k, from: b, gust: Math.max(v, g || 0) * k };
   }
+  // Without a forecast nobody knows the sky (`known`): no sun, star or cloud is drawn, the light is even, as under cloud, and the words say it.
   const num = (id) => { const e = st(id), v = e ? parseFloat(e.state) : NaN; return isNaN(v) ? null : v; };
   function weather() {
     const f = st('weather.forecast_home'), a = (f && f.attributes) || {}, w = f && !/^(unavailable|unknown)$/.test(f.state) ? f.state : '', out = num('sensor.my_weather_station_temperature'), rain = mutePws(20) ? 0 : num('sensor.my_weather_station_precipitation_intensity') || 0;
-    const own = ownWind(), kmh = /km/.test(a.wind_speed_unit || '') ? .621 : 1, CLOUD = { cloudy: 1, partlycloudy: .45, rainy: 1, pouring: 1, snowy: 1, 'snowy-rainy': 1, fog: 1, 'lightning-rainy': 1, lightning: .9 };
-    return { word: w, rain: rain > 0 ? Math.min(1, .35 + rain) : 0, snow: !rain && /^snowy/.test(w) && out !== null && out <= 36 ? .7 : 0, own: !!own, gust: own ? own.gust : null, wind: own ? own.wind : w && a.wind_speed != null ? a.wind_speed * kmh : null, from: own ? own.from : w && a.wind_bearing != null && !isNaN(+a.wind_bearing) ? +a.wind_bearing : null, cloud: !w ? 0 : a.cloud_coverage != null ? a.cloud_coverage / 100 : CLOUD[w] || 0 };
+    const own = ownWind(), known = !!w || rain > 0, kmh = /km/.test(a.wind_speed_unit || '') ? .621 : 1, CLOUD = { cloudy: 1, partlycloudy: .45, rainy: 1, pouring: 1, snowy: 1, 'snowy-rainy': 1, fog: 1, 'lightning-rainy': 1, lightning: .9 };
+    return { word: w, rain: rain > 0 ? Math.min(1, .35 + rain) : 0, snow: !rain && /^snowy/.test(w) && out !== null && out <= 36 ? .7 : 0, own: !!own, gust: own ? own.gust : null, wind: own ? own.wind : null, from: own ? own.from : null, said: w && a.wind_speed != null ? a.wind_speed * kmh : null, known, cloud: !w ? 1 : a.cloud_coverage != null ? a.cloud_coverage / 100 : CLOUD[w] || 0 };
   }
   const SKYWORD = { cloudy: 'Cloudy', partlycloudy: 'Partly cloudy', sunny: 'Sunny', 'clear-night': 'Clear', rainy: 'Rain near', pouring: 'Heavy rain near', snowy: 'Snow', 'snowy-rainy': 'Sleet', fog: 'Fog', lightning: 'Lightning near', 'lightning-rainy': 'Storms near', windy: 'Windy', 'windy-variant': 'Windy', hail: 'Hail', exceptional: 'Unusual weather' };
-  const skyWords = () => { const w = weather(); const at = replay && replay.sky ? replay.sky + ': ' : ''; return !live().active || !live().active() ? '' : w.rain ? at + (replay ? 'Rain' : 'Raining now') + ', by our own gauge' : w.own ? 'Wind ' + Math.round(w.wind) + ' mph, by our own station' + (w.word ? '. ' + (SKYWORD[w.word] || w.word) + ', by the forecast' : '') : w.word ? at + (SKYWORD[w.word] || w.word) + (w.wind == null ? '' : ', wind ' + Math.round(w.wind) + ' mph') + ', by the forecast' : ''; };
-  // Wind you can see: thin streaks over the lawn, the way the forecast says it blows. Under 7 mph there are none; under 4 where our own station measured it, between houses and trees.
-  const blows = (w) => w.from != null && w.wind >= (w.own ? 4 : 7);
+  const skyWords = () => { const w = weather(); const at = replay && replay.sky ? replay.sky + ': ' : ''; return !live().active || !live().active() ? '' : w.rain ? at + (replay ? 'Rain' : 'Raining now') + ', by our own gauge' : w.own ? 'Wind ' + Math.round(w.wind) + ' mph, by our own station' + (w.word ? '. ' + (SKYWORD[w.word] || w.word) + ', by the forecast' : '. No forecast right now') : w.word ? at + (SKYWORD[w.word] || w.word) + (w.said == null ? '' : ', wind ' + Math.round(w.said) + ' mph') + ', by the forecast' : replay ? '' : 'No forecast right now'; };
+  /* Wind you can see, only from the speed and the direction our own station measured, from 4 mph on: long, soft, bent veils lying flat on
+     the lawn. Rain falls steeply, so a veil never may: one that would stand steeper than 40 degrees on the screen is not drawn. When the
+     wind blows towards the eye or away from it, veils lying across it drift with it instead. */
+  const blows = (w) => w.own && w.wind >= 4;
   let streaks = 0; function gusts(t, w) {
-    streaks = 0; if (inside || !blows(w)) return; const b = w.from * Math.PI / 180, dx = -Math.sin(b), dz = Math.cos(b), n = Math.min(14, Math.round(4 + w.wind * .6)), v = 4 + w.wind * .8, Z = Math.max(1, Math.min(2.2, view.dist / 95)), c = ink('#eaf4ff'); streaks = n;
-    for (let i = 0; i < n; i++) { const span = 96, u = ((t * v / span + i * .618) % 1), s = (i * .382 % 1 - .5) * 84, y = 6.5 + (i % 4) * 1.4, len = 5 + w.wind * .3, a = .5 * Math.sin(u * Math.PI); let px = null;
-      for (let k = 0; k <= 6; k++) { const m = (u - .5) * span - len * k / 6, off2 = Math.sin(m * .13 + i * 2) * 1.1, x = 27 + dx * m - dz * (s + off2), z = 17 + dz * m + dx * (s + off2), h = .06 * Z * (1 - Math.abs(k / 6 - .4)); if (px) quad([px[0], y - h, px[1]], [x, y - h, z], [x, y + h, z], [px[0], y + h, px[1]], [a, 0, 0], c, SHINE); px = [x, z]; } }
+    streaks = 0; if (inside || !blows(w)) return; const b = w.from * Math.PI / 180, dx = -Math.sin(b), dz = Math.cos(b), n = Math.min(14, Math.round(4 + w.wind * .6)), v = 3 + w.wind * .5, Z = Math.max(1, Math.min(2, view.dist / 95)), c = ink('#eaf4ff'), y = GROUND + .3, len = 30, K = 8;
+    for (let i = 0; i < n * 2; i++) { const across = i >= n, span = 96, u = (t * v / span + i * .618) % 1, s = (i * .382 % 1 - .5) * 84, m = (u - .5) * span, p = [];
+      for (let k = 0; k <= K; k++) { const l = len * (k / K - .5), bend = 1.5 * Math.sin(l * .13 + i * 2 + t * .3), f = across ? m + bend : m + l, g = across ? s + l : s + bend; p.push([27 + dx * f - dz * g, 17 + dz * f + dx * g]); }
+      let steep = 0; const q = p.map((o) => spot(mat, o[0], y, o[1])); for (let k = 1; k <= K; k++) steep = Math.max(steep, Math.atan2(Math.abs(q[k][1] - q[k - 1][1]) * H, Math.abs(q[k][0] - q[k - 1][0]) * W) * 57.3);
+      const e = Math.max(0, Math.min(1, (40 - steep) / 12)) * .5 * Math.sin(u * Math.PI); if (e < .02) continue; streaks++; const h = .55 * Z, ox = (across ? dx : -dz) * h, oz = (across ? dz : dx) * h;
+      for (let k = 1; k <= K; k++) { const A = p[k - 1], B = p[k], va = 2 * (k - 1) / K - 1, vb = 2 * k / K - 1; [[A, -1, va], [B, -1, vb], [B, 1, vb], [A, -1, va], [B, 1, vb], [A, 1, va]].forEach((o) => buf.push(o[0][0] + ox * o[1], y, o[0][1] + oz * o[1], e, o[1], o[2], c[0], c[1], c[2], SHINE)); } }
   }
   // The weather station on its mast, drawn larger than it is: the cups turn as fast as the wind it measures, the arrow points into the
   // wind. Silent for 20 minutes: gray and still. Calm, or cups that may be stuck: it stands still in its own color.
@@ -620,7 +635,7 @@
   function falling(t) {
     const w = weather(), n = Math.round(w.rain ? 180 + w.rain * 520 : w.snow * 420); gusts(t, w); if (!n) return;
     if (!drops) { drops = []; for (let i = 0; drops.length < 700 && i < 4000; i++) { const a = i * 2.39996, r = 47 * Math.sqrt((i % 997) / 997), x = 27 + r * Math.cos(a), z = 17 + r * Math.sin(a) * .95; if (!within(x, z, P.outline)) drops.push([x, z, (i * .7549 + .37 * Math.sin(i * 12.9)) % 1 + 1]); } }
-    const lean = Math.min(1, (w.wind || 0) / 25), b = (w.from == null ? 270 : w.from) * Math.PI / 180, lx = -Math.sin(b) * lean, lz = Math.cos(b) * lean;
+    const lean = Math.min(1, (w.wind || 0) / 25), b = (w.from || 0) * Math.PI / 180, lx = -Math.sin(b) * lean, lz = Math.cos(b) * lean;
     const far = lotOn(); for (let i = 0; i < Math.min(n, drops.length); i++) { const d = far ? [31 + (drops[i][0] - 27) * 1.75, 30 + (drops[i][1] - 17) * 2.3, drops[i][2]] : drops[i]; if (far && within(d[0], d[1], P.outline)) continue; const u = (t * (w.rain ? 1.5 : .16) + d[2]) % 1, y = GROUND + 17 * (1 - u), x = d[0] + lx * 7 * u + (w.rain ? 0 : .7 * Math.sin(t * 1.3 + i)), z = d[1] + lz * 7 * u; if (w.rain) { const h = far ? .12 : .05, c = ink('#c3dcf5'), lg = far ? 4 : 2.2; quad([x - h * eyeR[0], y, z - h * eyeR[2]], [x + h * eyeR[0], y, z + h * eyeR[2]], [x + h * eyeR[0] - lx * .9, y + lg, z + h * eyeR[2] - lz * .9], [x - h * eyeR[0] - lx * .9, y + lg, z - h * eyeR[2] - lz * .9], [.32, 0, 0], c, SHINE); if (u > .86) { const q = (u - .86) / .14; pool(x, GROUND + .1, z, .3 + q * 1.1, '#c3dcf5', -.7 * (1 - q)); } } else puff(x, y, z, .24, '#ffffff', .95, MIST); }
   }
   // Where the moon stands over this house right now, from the date and the house's own place in Home Assistant (never written here).
@@ -637,17 +652,18 @@
   // drifts the way the wind blows. No cover, no wind direction, no light: no shade.
   const step2 = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
   const cloudShade = (w, bright) => (inside || look || still() || w.from == null || w.rain ? 0 : step2(.12, .35, w.cloud) * (1 - step2(.82, .97, w.cloud)) * bright);
-  const skyMoves = () => clouds.classList.toggle('go', alive() && weather().cloud > .05);
+  // The clouds in the sky go the way the wind goes over the screen, and only while our own station measures one.
+  const skyMoves = () => { const w = weather(); clouds.classList.toggle('go', alive() && w.known && w.cloud > .05 && w.own); if (w.own && view) { const b = w.from * Math.PI / 180, x = -Math.sin(b) * Math.cos(view.yaw) - Math.cos(b) * Math.sin(view.yaw); if (Math.abs(x) > .3) clouds.classList.toggle('back', x < 0); } };
   function sunAt(ms, home) {   // the sun over the house at any moment, the same sums as for the moon
     const R = Math.PI / 180, d = ms / 864e5 - 10957.5, sin = Math.sin, cos = Math.cos, ob = R * 23.4397, M = R * (357.5291 + .98560028 * d), L = M + R * (1.9148 * sin(M) + .02 * sin(2 * M)) + R * 282.9372, dec = Math.asin(sin(ob) * sin(L)), ra = Math.atan2(sin(L) * cos(ob), cos(L)), ph = R * home.latitude, H1 = R * (280.16 + 360.9856235 * d) + R * home.longitude - ra;
     return { elevation: Math.asin(sin(ph) * sin(dec) + cos(ph) * cos(dec) * cos(H1)) / R, azimuth: 180 + Math.atan2(sin(H1), cos(H1) * sin(ph) - Math.tan(dec) * cos(ph)) / R };
   }
   function paintSky() {
     skyMoves();
-    const k = sky(), w = weather(), m = moon(), up2 = m && m.el > .03, night = 1 - k.d, key = JSON.stringify([Math.round(k.d * 20), Math.round(w.cloud * 10), up2, m && Math.round(m.age * 40), replay && Math.round(replay.t / 3e5), Math.round((w.wind || 0) / 3), head.offsetHeight, S() ? 1 : 0]); if (key === paintSky.was) return; paintSky.was = key;
-    stars.style.opacity = (night * Math.max(0, 1 - w.cloud * 1.02)).toFixed(2); clouds.style.opacity = (w.cloud * (k.d > .4 ? .95 : .8)).toFixed(2); clouds.style.setProperty('--go', Math.round(190 - Math.min(150, (w.wind || 0) * 5)) + 's'); 
-    const day2 = k.d > .5; orb.className = 'h3-orb' + (day2 ? ' sun' : ''); { const s = (st('sun.sun') || {}).attributes || {}, el = day2 ? s.elevation : m ? m.el * 57.3 : 0, az = day2 ? s.azimuth : m ? m.az * 57.3 : 180; orb.style.right = replay ? (W >= 1200 ? Math.max(79, Math.min(94, 95 - ((az % 360) - 60) / 240 * 16)) : wide() ? Math.max(4, Math.min(48, 50 - ((az % 360) - 60) / 240 * 46)) : Math.max(4, Math.min(86, 88 - ((az % 360) - 60) / 240 * 84))).toFixed(1) + '%' : ''; orb.style.top = replay ? Math.round((W >= 1200 ? head.offsetTop + head.offsetHeight + 40 : wide() ? 18 : head.offsetTop + Math.max(82, head.offsetHeight) + 2) + (wide() ? 34 : 8) * (1 - Math.min(1, Math.max(0, el) / 40))) + 'px' : ''; } orb.style.opacity = !S() ? 0 : day2 ? Math.max(.12, 1 - w.cloud) : up2 ? Math.max(.2, 1 - w.cloud * .85) : 0; { const g = (k.d > .5 ? 2 - 2 * k.d : 2 * k.d) * (1 - .55 * w.cloud); skyBox.style.setProperty('--glow', g.toFixed(2)); skyBox.style.setProperty('--dusk', (k.d > .5 ? 0 : g * .9).toFixed(2)); }   // the light left after sunset and before sunrise
-    skyBox.style.setProperty('--grey', (k.d > .5 ? Math.min(1, w.cloud * 1.05 + (w.rain ? .1 : 0)) : 0).toFixed(2));
+    const k = sky(), w = weather(), m = moon(), up2 = m && m.el > .03, night = 1 - k.d, key = JSON.stringify([Math.round(k.d * 20), Math.round(w.cloud * 10), up2, m && Math.round(m.age * 40), replay && Math.round(replay.t / 3e5), Math.round((w.wind || 0) / 3), w.known, k.none, head.offsetHeight, S() ? 1 : 0]); if (key === paintSky.was) return; paintSky.was = key;
+    stars.style.opacity = (k.none || !w.known ? 0 : night * Math.max(0, 1 - w.cloud * 1.02)).toFixed(2); clouds.style.opacity = (!w.known ? 0 : w.cloud * (k.d > .4 ? .95 : .8)).toFixed(2); clouds.style.setProperty('--go', Math.round(190 - Math.min(150, (w.wind || 0) * 5)) + 's'); 
+    const day2 = k.d > .5; orb.className = 'h3-orb' + (day2 ? ' sun' : ''); { const el = day2 ? k.el : m ? m.el * 57.3 : 0, az = day2 ? k.az : m ? m.az * 57.3 : 180; orb.style.right = replay ? (W >= 1200 ? Math.max(79, Math.min(94, 95 - ((az % 360) - 60) / 240 * 16)) : wide() ? Math.max(4, Math.min(48, 50 - ((az % 360) - 60) / 240 * 46)) : Math.max(4, Math.min(86, 88 - ((az % 360) - 60) / 240 * 84))).toFixed(1) + '%' : ''; orb.style.top = replay ? Math.round((W >= 1200 ? head.offsetTop + head.offsetHeight + 40 : wide() ? 18 : head.offsetTop + Math.max(82, head.offsetHeight) + 2) + (wide() ? 34 : 8) * (1 - Math.min(1, Math.max(0, el) / 40))) + 'px' : ''; } orb.style.opacity = !S() || k.none || !w.known ? 0 : day2 ? Math.max(.12, 1 - w.cloud) : up2 ? Math.max(.2, 1 - w.cloud * .85) : 0; { const g = (k.d > .5 ? 2 - 2 * k.d : 2 * k.d) * (1 - .55 * w.cloud); skyBox.style.setProperty('--glow', g.toFixed(2)); skyBox.style.setProperty('--dusk', (k.d > .5 ? 0 : g * .9).toFixed(2)); }   // the light left after sunset and before sunrise
+    skyBox.style.setProperty('--grey', (k.d > .5 ? (w.known ? Math.min(1, w.cloud * 1.05 + (w.rain ? .1 : 0)) : .5) : 0).toFixed(2));
     if (!day2 && m) { const f = m.age, lit2 = f < .5, x = 20 * Math.cos(f * 2 * Math.PI); orb.innerHTML = '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#2b3a4c"/><path fill="#f6f0da" d="M22 2A20 20 0 0 ' + (lit2 ? 1 : 0) + ' 22 42A' + Math.abs(x).toFixed(1) + ' 20 0 0 ' + (lit2 ? (x > 0 ? 0 : 1) : (x > 0 ? 1 : 0)) + ' 22 2Z"/><g fill="#8d8a7c" opacity=".3"><circle cx="16" cy="15" r="5"/><circle cx="27" cy="19" r="4"/><circle cx="19" cy="28" r="6"/><circle cx="30" cy="30" r="2.5"/></g></svg>'; } else orb.innerHTML = '';
   }
   // The words for the light that is on its way; between two of them, the weather.
@@ -696,7 +712,9 @@
     const w = (LOT[2] - LOT[0]) / MOWN, h = (LOT[3] - LOT[1]) / MOWN; bare = bare || ground0(); mownPix = mownPix || mownMap([]);
     TREES.forEach((t) => { const X = t[0] + 1, Z = t[1] - 1.5, R = t[2] * 1.6, i1 = Math.min(MOWN - 1, (X + R - LOT[0]) / w), j1 = Math.min(MOWN - 1, (Z + R - LOT[1]) / h); for (let j = Math.max(0, Math.floor((Z - R - LOT[1]) / h)); j <= j1; j++) for (let i = Math.max(0, Math.floor((X - R - LOT[0]) / w)); i <= i1; i++) { const d = Math.hypot(LOT[0] + (i + .5) * w - X, LOT[1] + (j + .5) * h - Z) / R, n = (j * MOWN + i) * 4 + 2; if (d < 1) bare[n] = mownPix[n] = Math.max(bare[n], 255 * Math.pow(1 - d * d, .9)); } });
   }
-  function mownUp() { if (!mownTex) return; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, mownTex); mownPix = mownPix || mownMap([]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MOWN, MOWN, 0, gl.RGBA, gl.UNSIGNED_BYTE, mownPix); gl.activeTexture(gl.TEXTURE0); }
+  // The stripes are only drawn while the date of the last recorded mow stands on the screen: in the yard, and where the round stops at it.
+  const dated = () => !!(lotOn() && yard && yard.say && (look === 'yard' || (peek && peek.k === 'mow'))); let striped = false;
+  function mownUp() { striped = dated(); if (!mownTex) return; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, mownTex); mownPix = mownPix || mownMap([]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MOWN, MOWN, 0, gl.RGBA, gl.UNSIGNED_BYTE, striped ? mownPix : bare); gl.activeTexture(gl.TEXTURE0); }
   let heldAt = 0; const mowRest = (on) => { const t = performance.now(); if (on && !heldAt) heldAt = t; else if (!on && heldAt) { mowFrom += t - heldAt; heldAt = 0; } };   // a card is open over the house: the mower waits where it is and goes on from there
   const mowClock = () => (!yard || !yard.route ? 0 : still() ? yard.route.end : (Math.max(0, (heldAt || performance.now()) - mowFrom) / 1000) % (yard.route.end + STOPS));
   function mowerAt(s) {   // where it is, which way it looks, and how far it is set down (1) or lifted (0)
@@ -810,27 +828,46 @@
     + 'if(cl.z>0.){vec2 q=(P.xz-cl.xy)*.042;float d=cl.z*smoothstep(cl.w-.1,cl.w+.1,ns(q)*.72+ns(q*2.7)*.28);s*=1.-.85*d;o*=1.-.22*d;}'
     + 'float ins=step(pq,0.);vec3 w=amb*(mix(.62,1.02,ins)+mix(.38,.16,ins)*N.y+.12*N.x)*mix(o,1.,ins*.3)+sun*s*max(dot(N,dir),0.)*mix(1.,o,.6)+l*mix(1.15,.42,cap)*mix(.7,1.,up)*in_;vec2 bi=smoothstep(B.xy-.4,B.xy,P.xz)*(1.-smoothstep(B.zw,B.zw+.4,P.xz));w+=vec3(.46,.45,.43)*bi.x*bi.y*in_*(1.-amb.x*1.6)*o*(.75+.25*N.y+.1*N.x);'
     + 'vec3 V=normalize(eye-P);float fr=pow(1.-max(dot(N,V),0.),3.);c*=w;c+=gl*(sun*s*pow(max(dot(N,normalize(dir+V)),0.),36.)*.5+amb*(.05+.3*fr)*o+l*.07*in_*up);c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(.4545));c+=(h(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(c*a,a);}';
+  /* One program for each material. Without a graphics chip a program runs through all its ifs for every dot, so the one program that knows wood, tile,
+     brick and grass costs them all everywhere. Here the triangles are sorted by material and each sort gets a program that knows only itself; the
+     grain comes from a small picture instead of being worked out. The values set for the one program are kept and handed to each of them. */
+  let stuff = null; function perStuff(sh2) {
+    const vals = {}, own = {}, n = 256, d = new Uint8Array(n * n), t = gl.createTexture(), a = FS.indexOf('float h(vec2 v)'), z = FS.indexOf('float ln('); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = Math.sin(x * 12.99 + y * 78.23) * 43758.55; d[y * n + x] = (v - Math.floor(v)) * 255; }
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, n, n, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, d); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.LINEAR)); gl.activeTexture(gl.TEXTURE0);
+    const FS2 = FS.slice(0, a) + 'uniform sampler2D Z;float h(vec2 v){return texture2D(Z,(floor(v)+.5)/256.).r;}float ns(vec2 v){vec2 i=floor(v),f=fract(v);return texture2D(Z,(i+f*f*(3.-2.*f)+.5)/256.).r;}' + FS.slice(z);
+    if (!gl.own2) { gl.own2 = 1; ['uniform1f', 'uniform1i', 'uniform2f', 'uniform3f', 'uniform4f', 'uniform3fv', 'uniform4fv', 'uniformMatrix4fv'].forEach((m) => { const o = gl[m]; gl[m] = (l, ...q) => { if (l && l.n) stuff.vals[l.n] = [o, q]; else o.call(gl, l, ...q); }; }); }
+    const get = (k) => own[k] || (own[k] = (() => { const p = gl.createProgram(), at = {}; sh2(p, gl.VERTEX_SHADER, VS); sh2(p, gl.FRAGMENT_SHADER, FS2.replace('varying float K;', 'const float K=' + k + '.;')); ['p', 'n', 'c', 'm'].forEach((q, i) => gl.bindAttribLocation(p, i, q)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('stuff ' + k + ': ' + gl.getProgramInfoLog(p)); Object.keys(U).concat('Z').forEach((x) => { at[x] = gl.getUniformLocation(p, x); }); return { p, at, had: {} }; })());
+    Object.keys(U).forEach((x) => { U[x] = { n: x }; }); vals.Z = [gl.uniform1i, [3]];
+    stuff = { vals, tri(first, n, parts) { (parts || []).forEach(([k, a, c]) => { const x = Math.max(a, first), y = Math.min(a + c, first + n); if (y <= x) return; const g = get(k); gl.useProgram(g.p); Object.keys(vals).forEach((q) => { if (g.had[q] !== vals[q] && g.at[q]) vals[q][0].call(gl, g.at[q], ...vals[q][1]); g.had[q] = vals[q]; }); gl.drawArrays(gl.TRIANGLES, x, y - x); }); } };
+  }
+  const CLEAR = [8, 9, 10, 18, 19];   // what light comes through is drawn last
+  function sorted(a, base, keep) {   // [the triangles by material, where each material begins]
+    if (!patient) return [a instanceof Float32Array ? a : new Float32Array(a), null]; const n = a.length / 30, by = {}, out = new Float32Array(a.length), parts = []; let at = 0; const put2 = (k, l) => { parts.push([+k, base + at * 3, l.length * 3]); l.forEach((i) => { for (let j = 0; j < 30; j++) out[at * 30 + j] = a[i * 30 + j]; at++; }); };
+    for (let i = 0; i < n; i++) { const k = Math.round(a[i * 30 + 9]); if (i < (keep || 0)) put2(k, [i]); else (by[k] = by[k] || []).push(i); } const ks = Object.keys(by).map(Number); ks.filter((k) => !CLEAR.includes(k)).concat(ks.filter((k) => CLEAR.includes(k))).forEach((k) => put2(k, by[k])); return [out, parts];
+  }
+  const load = (b, how) => { const s = sorted(buf, 0); gl.bufferData(gl.ARRAY_BUFFER, s[0], how); b.parts = s[1]; }, tri = (b, first, n) => (patient ? stuff.tri(first, n, b.parts) : gl.drawArrays(gl.TRIANGLES, first, n));
   let main, sunMap = null, shadeKey = '', shades = 0, U = {}, vb1, vb2, vb3, vb4, n1 = 0, n2 = 0, tex, lost = false;
   function setup() {
+    const sh2 = (p, t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); };
     const prog = gl.createProgram(), sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(prog, x); };
     sh(gl.VERTEX_SHADER, VS); sh(gl.FRAGMENT_SHADER, FS); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(prog, i, a)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('link: ' + gl.getProgramInfoLog(prog)); gl.useProgram(prog);
     ['M', 'T', 'G', 'B', 'amb', 'sun', 'dir', 'eye', 'pq', 'wd', 'L', 'D', 'sh', 'wv', 'cl', 'Y', 'yb', 'bz', 'ld', 'to', 'ts', 'tc'].forEach((x) => { U[x] = gl.getUniformLocation(prog, x); });
-    main = prog; sunMap = null; shadeKey = ''; { const p2 = gl.createProgram(); [[gl.VERTEX_SHADER, VD], [gl.FRAGMENT_SHADER, FD]].forEach((q) => { const x = gl.createShader(q[0]); gl.shaderSource(x, q[1]); gl.compileShader(x); gl.attachShader(p2, x); }); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(p2, i, a)); gl.linkProgram(p2);
+    main = prog; if (patient) perStuff(sh2); sunMap = null; shadeKey = ''; { const p2 = gl.createProgram(); [[gl.VERTEX_SHADER, VD], [gl.FRAGMENT_SHADER, FD]].forEach((q) => { const x = gl.createShader(q[0]); gl.shaderSource(x, q[1]); gl.compileShader(x); gl.attachShader(p2, x); }); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(p2, i, a)); gl.linkProgram(p2);
       const t = gl.createTexture(), f = gl.createFramebuffer(), d = gl.createRenderbuffer(), n = window.innerWidth >= 700 ? 2048 : 1024; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE));
       gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, n, n); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
       if (gl.getProgramParameter(p2, gl.LINK_STATUS) && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) sunMap = { prog: p2, t, f, n, L: gl.getUniformLocation(p2, 'L'), to: gl.getUniformLocation(p2, 'to'), ts: gl.getUniformLocation(p2, 'ts'), tc: gl.getUniformLocation(p2, 'tc') }; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.activeTexture(gl.TEXTURE0); }
     vb1 = gl.createBuffer(); vb2 = gl.createBuffer(); vb3 = gl.createBuffer(); vb4 = gl.createBuffer(); tex = gl.createTexture(); mownTex = gl.createTexture();
     [mownTex, tex].forEach((x) => { gl.bindTexture(gl.TEXTURE_2D, x);
     [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1])); }); mownUp();
-    inside = false; walkBuf = null; lotBuf = null; lotTodo = null; lotAt = 0; house(); n1 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb1); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.STATIC_DRAW); lit = null;
+    inside = false; walkBuf = null; lotBuf = null; lotTodo = null; lotAt = 0; house(); n1 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb1); load(vb1, gl.STATIC_DRAW); lit = null;
     if (WK.on()) enter(true);
   }
   /* The lot around the lawn, after the first picture: one small piece at a time, so a finger is never held up. lotNow finishes it at once (the Yard,
      the walk). lotK: how far it has come in, 0 to 1. */
   let lotBuf = null, lotTodo = null, lotAt = 0; const lotK = () => (!lotAt ? 0 : still() ? 1 : Math.min(1, (performance.now() - lotAt) / 900)), ease = (t) => t * t * (3 - 2 * t);
   function lotStep() {   // true: there is more to do
-    if (lost) return false; if (!lotTodo) { const v = [], cuts = [], part = (fn) => () => { const keep = buf; buf = []; fn(); cuts.push(v.length ? cuts[cuts.length - 1] + buf.length / 10 : buf.length / 10); v.push(new Float32Array(buf)); buf = keep; };
-      lotTodo = [part(lotGround)].concat(SHAPES.map((k) => part(() => yardTree(0, 0, k[0], k[1], k[2], k[3]))), [treeDark, () => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v.reduce((n, a) => n + a.byteLength, 0), gl.STATIC_DRAW); v.reduce((n, a) => { gl.bufferSubData(gl.ARRAY_BUFFER, n, a); return n + a.byteLength; }, 0); mownUp(); lotBuf = { b, cuts }; lotAt = performance.now(); }]); }
+    if (lost) return false; if (!lotTodo) { const v = [], cuts = [], parts = [], part = (fn) => () => { const keep = buf; buf = []; fn(); const from = cuts[cuts.length - 1] || 0, so = sorted(buf, from, v.length ? 0 : 2); if (so[1]) parts.push(...so[1]); cuts.push(v.length ? cuts[cuts.length - 1] + buf.length / 10 : buf.length / 10); v.push(so[0]); buf = keep; };
+      lotTodo = [part(lotGround)].concat(SHAPES.map((k) => part(() => yardTree(0, 0, k[0], k[1], k[2], k[3]))), [treeDark, () => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v.reduce((n, a) => n + a.byteLength, 0), gl.STATIC_DRAW); v.reduce((n, a) => { gl.bufferSubData(gl.ARRAY_BUFFER, n, a); return n + a.byteLength; }, 0); mownUp(); b.parts = parts; lotBuf = { b, cuts }; lotAt = performance.now(); }]); }
     if (lotTodo.length) lotTodo.shift()(); return lotTodo.length > 0;
   }
   const lotNow = () => { if (!lotAt) { while (lotStep()); lotIn(); } };
@@ -838,12 +875,12 @@
   function lotIn() { (function step() { if (lost || !lotAt) return; if (!showing()) { slowed = false; slow = []; return; } const k = lotK(); if (view && showing() && !gliding && !waiting) paint(); if (k < 1) requestAnimationFrame(step); else { slowed = false; slow = []; } })(); }   // building it was no sign of a slow machine: the count begins anew
   const bindAt = () => [3, 3, 3, 1].reduce((o, n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); return o + n * 4; }, 0), noPut = (u) => { gl.uniform3f(u.to, 0, 0, 0); gl.uniform3f(u.ts, 1, 1, 1); gl.uniform2f(u.tc, 1, 0); };
   function drawLot(u, tall2) {   // the ground (its first two triangles are the soft shadow on the table, not seen from inside), then every tree
-    if (!lotBuf) return; const c = lotBuf.cuts, skip = inside ? 6 : 0; gl.bindBuffer(gl.ARRAY_BUFFER, lotBuf.b); bindAt(); gl.drawArrays(gl.TRIANGLES, skip, c[0] - skip);
-    TREES.forEach((t, i) => { const n = kindOf(t, i), k = SHAPES[n]; gl.uniform3f(u.to, t[0], GROUND, t[1]); gl.uniform3f(u.ts, t[2] / k[0], t[3] / k[1] * tall2, t[2] / k[0]); gl.uniform2f(u.tc, Math.cos(i), Math.sin(i)); gl.drawArrays(gl.TRIANGLES, c[n], c[n + 1] - c[n]); }); noPut(u);
+    if (!lotBuf) return; const c = lotBuf.cuts, skip = inside ? 6 : 0; gl.bindBuffer(gl.ARRAY_BUFFER, lotBuf.b); bindAt(); const go3 = u === U ? tri : (b, f, n) => gl.drawArrays(gl.TRIANGLES, f, n); go3(lotBuf.b, skip, c[0] - skip);
+    TREES.forEach((t, i) => { const n = kindOf(t, i), k = SHAPES[n]; gl.uniform3f(u.to, t[0], GROUND, t[1]); gl.uniform3f(u.ts, t[2] / k[0], t[3] / k[1] * tall2, t[2] / k[0]); gl.uniform2f(u.tc, Math.cos(i), Math.sin(i)); go3(lotBuf.b, c[n], c[n + 1] - c[n]); }); noPut(u);
   }
   // The house from inside is built once, the first time somebody walks in.
   let walkBuf = null, outBuf = null, hung = null; function enter(on) {
-    if (on) { lotNow(); if (!walkBuf) { const keep = feet; inside = true; asis = []; house(); feet = keep; walkBuf = [gl.createBuffer(), buf.length / 10]; gl.bindBuffer(gl.ARRAY_BUFFER, walkBuf[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.STATIC_DRAW); } if (vb1 !== walkBuf[0]) outBuf = [vb1, n1]; vb1 = walkBuf[0]; n1 = walkBuf[1]; inside = true; }
+    if (on) { lotNow(); if (!walkBuf) { const keep = feet; inside = true; asis = []; house(); feet = keep; walkBuf = [gl.createBuffer(), buf.length / 10]; gl.bindBuffer(gl.ARRAY_BUFFER, walkBuf[0]); load(walkBuf[0], gl.STATIC_DRAW); } if (vb1 !== walkBuf[0]) outBuf = [vb1, n1]; vb1 = walkBuf[0]; n1 = walkBuf[1]; inside = true; }
     else { if (outBuf) { vb1 = outBuf[0]; n1 = outBuf[1]; } inside = false; } shadeKey = '';
   }
   const feed = (v) => { gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); bindAt(); gl.drawArrays(gl.TRIANGLES, 0, v[1]); };
@@ -855,10 +892,11 @@
       gl.useProgram(sunMap.prog); gl.bindFramebuffer(gl.FRAMEBUFFER, sunMap.f); gl.viewport(0, 0, sunMap.n, sunMap.n); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(sunMap.L, false, sunL); noPut(sunMap); if (grown) drawLot(sunMap, grown); feed([vb1, n1]); if (n2) feed([vb2, n2]); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(main); }
     gl.uniformMatrix4fv(U.L, false, sunL); gl.uniform1f(U.bz, 80 / (lot2 || sunMap.n > 1024 ? 170 : 90)); return strong;
   }
-  // Day and night from the sun over the house (Home Assistant's sun.sun): height and direction.
+  // Day and night from the sun over the house (Home Assistant's sun.sun): height and direction. When it does not say, they are worked out from
+  // the clock and the place of the house; without that either (`none`) the picture is dark and shows no stars, no moon and no sun.
   function sky() {
-    const e = st('sun.sun'), a = (e && e.attributes) || {}, el = a.elevation == null ? (e && e.state === 'above_horizon' ? 30 : -20) : +a.elevation, az = (+a.azimuth || 180) * Math.PI / 180, h = Math.max(.35, el * Math.PI / 180);
-    return { d: Math.max(0, Math.min(1, (el + 6) / 10)), dir: [Math.sin(az) * Math.cos(h), Math.sin(h), -Math.cos(az) * Math.cos(h)] };
+    const e = st('sun.sun'), z = (st('zone.home') || {}).attributes, own = (e && e.attributes) || {}, a = own.elevation == null && z && z.latitude != null ? sunAt(nowMs(), z) : own, none = a.elevation == null && !(e && /_horizon$/.test(e.state)), el = a.elevation == null ? (e && e.state === 'above_horizon' ? 30 : -20) : +a.elevation, az = (+a.azimuth || 180) * Math.PI / 180, h = Math.max(.35, el * Math.PI / 180);
+    return { none, el, az: az * 180 / Math.PI, d: Math.max(0, Math.min(1, (el + 6) / 10)), dir: [Math.sin(az) * Math.cos(h), Math.sin(h), -Math.cos(az) * Math.cos(h)] };
   }
   let view = null, mat = null, W = 0, H = 0, yaw = null, pitch = .92, zoom = 1, pick = null, anim = 0, waiting = false, drawn = '';
   function matrix(v) {   // the viewpoint: turned around the house, looking down at it
@@ -878,7 +916,7 @@
     for (let i = 0; i < 22; i++) { v.dist = (lo + hi) / 2; const b = span(matrix(v)); if (b[1] - b[0] > fw || b[3] - b[2] > fh) lo = v.dist; else hi = v.dist; }
     v.dist = Math.max(r ? (near ? 26 : 40) : near && (round || peek) ? 48 : 0, hi * (r ? 1.25 : 1)) / zoom; const b = span(matrix(v)); v.ox = (free.l - free.r) / W - (b[0] + b[1]) / 2; v.oy = (free.b - free.t) / H - (b[2] + b[3]) / 2; return v;
   }
-  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)'), still = () => !!calm && calm.matches, wide = () => W >= 700;
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)'), still = () => patient || (!!calm && calm.matches), wide = () => W >= 700;
   /* The first picture: until it is really on the glass there is one line, "Building the house…", and no names hang in an empty sky. Reading one
      dot back waits for the graphics chip, which on a phone is still busy when the drawing calls are long done. */
   let built = false, seen1 = false, late = 0;
@@ -889,32 +927,54 @@
     waiting = false; if (lost || !built || !showing() || !W || !(view || inside)) return;
     if (inside || lotOn()) lotNow(); else if (seen1) lotLater();
     if (shine()) { dimFrom = shown && alive() ? shown.slice() : null; dimAt = performance.now(); if (!dimFrom) { shown = light.slice(); onto(shown); } }
-    moving(); n2 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb2); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW);
+    moving(); n2 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb2); load(vb2, gl.DYNAMIC_DRAW);
     if (inside) view = WK.view(); mat = matrix(view); paint(); tags(); window.hccHouse.frames++; beat(); if (!seen1) firstSeen();
   }
   // A lamp that goes on or off comes and goes within a second, as the eye expects of a lamp.
   let shadeOf = 0, moonK = 0, shown = null, dimFrom = null, dimAt = 0;
   const onto = (b) => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); };
   function dim(ms) { if (!dimFrom) return; const k = alive() ? Math.min(1, (ms - dimAt) / 900) : 1, e = k * k * (3 - 2 * k); for (let i = 0; i < shown.length; i++) shown[i] = dimFrom[i] + (light[i] - dimFrom[i]) * e; onto(shown); if (k === 1) dimFrom = null; }
+  /* The patient picture. Without a graphics chip every dot is expensive. So while a finger moves the house there is a coarse
+     picture at once, and as soon as it rests the fine one is made in strips, so that the page never waits, and fades in when it is whole. Nothing runs in between: it draws again when a reading changes. */
+  let glass = null, fineNo = 0, fineT = 0, strip2 = 60, hand = 0, fines = 0, coarse = 0, quicks = 0; const FINE = 1.5;
+  document.addEventListener('pointerdown', () => { hand = performance.now(); }, true); document.addEventListener('pointermove', (e) => { if (e.buttons) hand = performance.now(); }, true); document.addEventListener('keydown', () => { hand = performance.now(); }, true);
+  function pane() {   // two sheets over the canvas: one is seen, the next one is made ready
+    if (!glass) { const box = make('div', 'h3-glass'); cv.after(box); glass = [make('canvas', 'h3-pane', box), make('canvas', 'h3-pane', box)]; }
+    const d = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(W * d), h = Math.round(H * d); if (glass[0].width !== w || glass[0].height !== h) glass.forEach((g) => { g.width = w; g.height = h; }); return glass;
+  }
+  function turnPane(ms) { const [a, b] = glass; b.style.transition = 'none'; b.style.opacity = 0; a.style.zIndex = 0; b.style.zIndex = 1; void b.offsetWidth; b.style.transition = ms ? 'opacity ' + ms + 'ms ease' : 'none'; b.style.opacity = 1; glass = [b, a]; tagBox.classList.remove('h3-late'); }
   function paint() {
-    const ms = performance.now(); dim(ms); { const b = flash(ms); if (b !== bolt) skyBox.style.setProperty('--bolt', (b * .7).toFixed(2)); bolt = b; } eyeR = [Math.cos(view.yaw), 0, -Math.sin(view.yaw)]; eyeU = [-Math.sin(view.yaw) * Math.sin(view.pitch), Math.cos(view.pitch), -Math.cos(view.yaw) * Math.sin(view.pitch)];
-    lively(still() ? 400 : ms); const n4 = buf.length / 10; if (n4) { gl.bindBuffer(gl.ARRAY_BUFFER, vb4); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW); }
-    airs(still() ? .4 : ms / 1000); const n3 = buf.length / 10; if (n3) { gl.bindBuffer(gl.ARRAY_BUFFER, vb3); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW); }
+    if (!patient) return paint1(); const t = performance.now(), quick = !seen1 || !fines || ptr.size || t - hand < 4000; clearTimeout(fineT); fineNo++;
+    if (quick) { paint1(); const b = pane()[1], x = b.getContext('2d'); x.clearRect(0, 0, b.width, b.height); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, b.width, b.height); turnPane(0); quicks++; coarse = performance.now() - t; } else tagBox.classList.add('h3-late');
+    fineT = setTimeout(fine, quick ? (ptr.size ? 700 : 350) : 30);
+  }
+  function fine() {
+    if (ptr.size) { fineT = setTimeout(fine, 400); return; } const me = ++fineNo, ms = performance.now(), w = Math.round(glass[0].width * FINE), h = Math.round(glass[0].height * FINE), big = document.createElement('canvas'), x = big.getContext('2d'); big.width = w; big.height = h; let at = 0, left = 0;
+    (function step() {
+      if (me !== fineNo || lost || !showing() || !view) return; if (document.hidden) { fineT = setTimeout(fine, 1000); return; } const t = performance.now(), n = Math.min(strip2, h - at, cv.height), m = Math.min(cv.width, w - left);
+      paint1({ ms, w, h, x: left, y: h - at - n, m, n }); x.drawImage(cv, 0, cv.height - n, m, n, left, at, m, n); left += m; if (left >= w) { left = 0; at += n; const took = (performance.now() - t); strip2 = Math.max(16, Math.min(cv.height, Math.round(strip2 * Math.max(.5, Math.min(2, 110 / took))))); }
+      if (at < h) { fineT = setTimeout(step, 25); return; } const b = pane()[1], y = b.getContext('2d'); y.clearRect(0, 0, b.width, b.height); y.imageSmoothingQuality = 'high'; y.drawImage(big, 0, 0, b.width, b.height); big.width = big.height = 0; turnPane(fines ? 1200 : 300); fines++;
+    })();
+  }
+  function paint1(part) {
+    const ms = part ? part.ms : performance.now(), across = part ? Math.min(part.w, part.h) : Math.min(cv.width, cv.height); dim(ms); { const b = flash(ms); if (b !== bolt) skyBox.style.setProperty('--bolt', (b * .7).toFixed(2)); bolt = b; } eyeR = [Math.cos(view.yaw), 0, -Math.sin(view.yaw)]; eyeU = [-Math.sin(view.yaw) * Math.sin(view.pitch), Math.cos(view.pitch), -Math.cos(view.yaw) * Math.sin(view.pitch)];
+    lively(still() ? 400 : ms); const n4 = buf.length / 10; if (n4) { gl.bindBuffer(gl.ARRAY_BUFFER, vb4); load(vb4, gl.DYNAMIC_DRAW); }
+    airs(still() ? .4 : ms / 1000); const n3 = buf.length / 10; if (n3) { gl.bindBuffer(gl.ARRAY_BUFFER, vb3); load(vb3, gl.DYNAMIC_DRAW); }
     const s = sky(), mix = (a, b) => a.map((v, i) => v + (b[i] - v) * s.d), w0 = weather(), mn = inside ? null : moonlight(1 - Math.min(1, s.d / .05), w0), sh = shadeNow = inside ? shadow(s.d > .05 ? s : { dir: [-.4, .8, -.45] }, 1.667) : mn ? shadow(mn, Math.min(.9, mn.k)) : shadow(s, Math.max(0, s.d * 2 - 1) * (1 - w0.cloud * .85)), cs = shadeOf = cloudShade(w0, mn ? mn.k : Math.max(0, s.d * 2 - 1)), br = (w0.from == null ? 250 : w0.from) * Math.PI / 180; if (body.classList.contains('h3-day') !== s.d > .5) body.classList.toggle('h3-day');
-    gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (part) { gl.viewport(-part.x, -part.y, part.w, part.h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, part.m, part.n); } else gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.uniformMatrix4fv(U.M, false, mat); gl.uniform1i(U.T, 0); gl.uniform1i(U.Y, 2); gl.uniform4f(U.yb, LOT[0], LOT[1], 1 / (LOT[2] - LOT[0]), 1 / (LOT[3] - LOT[1])); gl.uniform4f(U.G, LX, LZ, 1 / LW, 1 / LH); if (inside) gl.uniform4f(U.B, 0, 0, 54.25, 34.83); else { const q0 = aim || pick, p = q0 && room(q0) ? polyOf(room(q0)) : null, a = p ? p.map((q) => q[0]) : [0], b = p ? p.map((q) => q[1]) : [0]; gl.uniform4f(U.B, p ? Math.min(...a) : 900, p ? Math.min(...b) : 900, p ? Math.max(...a) : 901, p ? Math.max(...b) : 901); }   // the picked room is bright enough to look into, whatever is lit
     gl.uniform1i(U.D, 1); gl.uniform1f(U.sh, sh); moonK = mn ? mn.k : 0; { const v = (3 + (w0.wind || 0) * .45) * ((ms / 1000) % 3600); gl.uniform4f(U.cl, -Math.sin(br) * v, Math.cos(br) * v, cs, .66 - .3 * w0.cloud); } gl.uniform3f(U.wv, -Math.sin(br), Math.cos(br), w0.rain ? 1 : 0); gl.uniform2f(U.wd, still() ? 0 : (ms / 1000) % 3600, Math.min(1, (w0.wind || 0) / (w0.own ? 16 : 25))); paintSky();
-    gl.uniform3fv(U.amb, inside ? mix([.24, .28, .39], [.66, .67, .7]) : mix([.21, .26, .4], [.5, .53, .6]).map((v) => v * (1 - .22 * moonK) + bolt * .55)); { const g = inside ? (sh && s.d > .05 ? 1 - w0.cloud * .85 : 0) : 1 - w0.cloud * .35 * s.d, a = mix([.2, .25, .38], [.92, .8, .6]); gl.uniform3fv(U.sun, a.map((v, i) => v * g + [.42, .5, .68][i] * moonK)); } gl.uniform3fv(U.dir, mn ? mn.dir : s.d > .05 ? s.dir : [-.4, .8, -.45]); if (inside) gl.uniform3fv(U.eye, view.eye); else gl.uniform3f(U.eye, view.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist, 1 + Math.sin(view.pitch) * view.dist, view.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist); gl.uniform1f(U.pq, inside ? -2 * Math.tan(view.f) / Math.min(cv.width, cv.height) : view.dist * .49 / Math.min(cv.width, cv.height));
+    gl.uniform3fv(U.amb, inside ? mix([.24, .28, .39], [.66, .67, .7]) : mix([.21, .26, .4], [.5, .53, .6]).map((v) => v * (1 - .22 * moonK) + bolt * .55)); { const g = inside ? (sh && s.d > .05 ? 1 - w0.cloud * .85 : 0) : 1 - w0.cloud * .35 * s.d, a = mix([.2, .25, .38], [.92, .8, .6]); gl.uniform3fv(U.sun, a.map((v, i) => v * g + [.42, .5, .68][i] * moonK)); } gl.uniform3fv(U.dir, mn ? mn.dir : s.d > .05 ? s.dir : [-.4, .8, -.45]); if (inside) gl.uniform3fv(U.eye, view.eye); else gl.uniform3f(U.eye, view.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist, 1 + Math.sin(view.pitch) * view.dist, view.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist); gl.uniform1f(U.pq, inside ? -2 * Math.tan(view.f) / across : view.dist * .49 / across);
     // Finished, the lot is drawn first. While it comes in it is drawn over the house's own lawn, or the sky would shine through where both lie.
     const come = ease(lotK()), whole = come === 1 || inside; gl.uniform1f(U.ld, come); noPut(U); if (whole) drawLot(U, 1);
-    [[vb1, n1], [vb3, n3], [vb2, n2], [vb4, n4]].forEach((v) => { if (v[0] === vb3 && come && !whole) { gl.blendColor(0, 0, 0, come); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); drawLot(U, 1); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } if (!v[1]) return; gl.depthMask(v[0] !== vb4); gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); bindAt(); gl.drawArrays(gl.TRIANGLES, 0, v[1]); }); gl.depthMask(true);
+    [[vb1, n1], [vb3, n3], [vb2, n2], [vb4, n4]].forEach((v) => { if (v[0] === vb3 && come && !whole) { gl.blendColor(0, 0, 0, come); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); drawLot(U, 1); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } if (!v[1]) return; gl.depthMask(v[0] !== vb4); gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); bindAt(); tri(v[0], 0, v[1]); }); gl.depthMask(true); if (part) gl.disable(gl.SCISSOR_TEST);
   }
   // How long it moves: "still" comes from plan-app.js, a minute after the last touch. A device that is held in the hand, or has
   // a real graphics card, goes on until ten minutes, but only if its pictures came quickly enough all along.
   const strong = (() => { if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return true; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return /NVIDIA|GeForce|Radeon RX|Apple M\d/.test(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); } catch (_) { return false; } })();
   // An older tablet: if eight pictures in a row come too slowly (the air is drawn every 60 thousandths anyway), draw fewer dots, never fewer than one to a point.
-  let sharp = 2, slow = [], last = 0, slowed = false, crawl = false;
-  function pace(limit) { const t = performance.now(), gap = t - last; last = t; if (gap > 1500) return; /* a pause (the view was on its way) is no picture; the ones before it still count */ slow.push(gap); if (slow.length < 8) return; const mid = slow.sort((a, b) => a - b)[4]; slow = []; if (mid > limit) slowed = true; if (mid > 250) crawl = true; if (mid > limit && Math.min(window.devicePixelRatio || 1, sharp) > 1) { sharp = Math.max(1, Math.min(window.devicePixelRatio || 1, sharp) * .75); if (measure()) paint(); } }   // painted at once: the canvas with its new size is empty
+  let sharp = patient ? .5 : 2, slow = [], last = 0, slowed = false, crawl = false, long = 0;
+  function pace(limit) { const t = performance.now(), gap = t - last; last = t; if (gap > 1500) { if (++long > 2) { long = 0; slowed = crawl = true; if (sharp > 1) { sharp = 1; if (measure()) paint(); } } return; } long = 0; /* a pause (the view was on its way) is no picture; the ones before it still count. Three in a row are no pause: each picture takes that long */ slow.push(gap); if (slow.length < 8) return; const mid = slow.sort((a, b) => a - b)[4]; slow = []; if (mid > limit) slowed = true; if (mid > 250) crawl = true; if (mid > limit && Math.min(window.devicePixelRatio || 1, sharp) > 1) { sharp = Math.max(1, Math.min(window.devicePixelRatio || 1, sharp) * .75); if (measure()) paint(); } }   // painted at once: the canvas with its new size is empty
   let gust = 0, puffs = 0, beats = 0, resting = body.classList.contains('still') ? -1e9 : 0, touched = 0, phase = 0, off = 0, gliding = false, lastBeat = 0;
   const awake = () => !resting || (replay && replay.on !== false) || (strong && !slowed && performance.now() - resting < 540000);
   const alive = () => showing() && W && view && !lost && built && !document.hidden && !still() && awake();
@@ -960,7 +1020,7 @@
     if (!showing() || !W) return;
     if (inside) return doors2(ms);
     if (yaw == null) { yaw = Math.PI + (W < 700 ? 1.47 : W < H * .8 ? 1.34 : W >= 1200 ? .3 : .5); if (W < 700) pitch = 1.16; else if (W < H * .8) pitch = .98; else if (W >= 1200) pitch = .8; }
-    if (toLot()) ms = Math.max(ms, 1700); body.classList.toggle('h3-lot', lotOn());
+    if (toLot()) ms = Math.max(ms, 1700); if (built && dated() !== striped) mownUp(); body.classList.toggle('h3-lot', lotOn());
     const lift = !view && !still() ? rise : null, fly = !view && !lift && !flown && !still() && S(), stay = view && body.classList.contains('h3-held'), to = stay ? Object.assign({}, view) : fit({ yaw: yaw + off, pitch }, whereTo()), want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim; if (fly) flown = t0 + 1900; if (stay) owed = true; if (!view || pick || look) speak();
     rise = null; const from = view || (lift ? Object.assign({}, to, { x: lift[0], z: lift[1], dist: 11, pitch: 1.35 }) : fly ? Object.assign({}, to, { dist: to.dist * 1.75, pitch: Math.min(1.45, to.pitch + .4), yaw: to.yaw - .75 }) : to), len = still() || (!view && !fly && !lift) ? 0 : lift ? 2400 : Math.max(ms, (flown || 0) - t0); if (!gliding) moved = t0; gliding = len > 0;
     // In a replay the next change often comes before this one is through. So a door goes on at one speed; starting each time anew it would hang half open for hours.
@@ -986,12 +1046,14 @@
     const B = cell(id); if (!B.length) return null; const low = B.reduce((p, q) => (q.pct != null && (p == null || q.pct < p) ? q.pct : p), null);
     return B.some((q) => q.low) ? { cls: 'warn', rank: 4, say: 'change one' + (B.some((q) => q.low && q.fell != null) ? ', fell to ' + Math.min(...B.filter((q) => q.low && q.fell != null).map((q) => q.fell)) + '%' : low == null ? '' : ', ' + low + '%') } : low == null || B.some((q) => q.gone) ? gone : { cls: 'fine', rank: 1, say: low + '%' };
   }
+  // When the water meter last sent word, by its own clock. It comes about once an hour: after three without, it is called silent.
+  const meterSaid = () => { const L = live(), t = L.heard ? L.heard(64) : 0, day = t && local(t, { month: 'short', day: 'numeric' }), at = t && (day === local(nowMs(), { month: 'short', day: 'numeric' }) ? '' : day + ', ') + hour(t); return !t ? 'does not say when it last reported' : nowMs() - t > 108e5 ? 'has been silent since ' + at : 'last reported at ' + at; };
   function sayLook() {   // the same in one sentence for the whole house
-    if (look === 'yard') return (yard && yard.say) || 'The lot around the house.';
+    if (look === 'yard') return (yard && yard.say && yard.say + (yard.cells.length && lotOn() ? ' Striped: all the ground it is recorded on so far.' : '')) || 'The lot around the house.';
     const ids = ORDER.map((id) => [id, seen(id)]).filter((x) => x[1]), of = (c) => ids.filter((x) => x[1].cls === c).map((x) => NAMES[x[0]]), and = (l) => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), mute = of('mute'), tail = mute.length ? ' No answer from: ' + and(mute) + '.' : '';
     if (look === 'lamps') return (of('lit').length ? 'Lamps on: ' + and(of('lit')) + '.' : 'No lamp is on.') + tail;
     if (look === 'doors') return (of('open').length ? 'Open: ' + and(of('open')) + '.' : mute.length ? 'No door seen open.' : 'Every door is closed.') + tail;
-    if (look === 'water') { const f = st('sensor.water_flow'), g = f ? parseFloat(f.state) : NaN; return (of('alarm').length ? 'Water on the floor: ' + and(of('alarm')) + '. ' : of('fine').length ? 'Nothing leaking where we have a sensor. ' : '') + (isFinite(g) ? 'The water meter reports once an hour.' : 'The water meter does not answer.') + tail; }
+    if (look === 'water') { const f = st('sensor.water_flow'), g = f ? parseFloat(f.state) : NaN; return (of('alarm').length ? 'Water on the floor: ' + and(of('alarm')) + '. ' : of('fine').length ? 'Nothing leaking where we have a sensor. ' : '') + (isFinite(g) ? 'The water meter ' + meterSaid() + '.' : 'The water meter does not answer.') + tail; }
     if (look === 'heat') { const c = st('climate.hcc_thermostat'), a = (c && c.attributes) || {}; return dead(c) ? 'The thermostat is not answering.' : (c.state === 'off' ? 'Heating and cooling off.' : (c.state === 'cool' ? 'Cooling' : 'Heat') + ' set to ' + Math.round(a.temperature) + '°, ' + (/^(heating|cooling)$/.test(a.hvac_action) ? 'running now.' : 'resting.')); }
     const all = ORDER.reduce((l, id) => l.concat(cell(id)), []).filter((q) => q.pct != null).sort((a, b) => (a.fell == null ? a.pct : a.fell) - (b.fell == null ? b.pct : b.fell)); return (all.length ? 'Lowest battery: ' + full(P.devices.find((d) => d.n === all[0].n)) + ', ' + all[0].pct + '%' + (all[0].fell == null ? '' : ' now, but it fell to ' + all[0].fell + '% this week') + '.' : 'No battery answers.') + (of('warn').length ? ' Change one in: ' + and(of('warn')) + '.' : '') + tail;
   }
@@ -1086,11 +1148,23 @@
   ORDER.forEach((id) => { const b = (chips[id] = make('button', 'h3-chip', strip)); b.type = 'button'; b.dataset.room = id; make('i', '', b); make('span', '', b, NAMES[id]); make('em', '', b); b.onclick = () => openRoom(pick === id ? null : id);
     if (id !== 'out') { const t = (tagOf[id] = make('button', 'h3-tag', tagBox)); t.type = 'button'; t.tabIndex = -1; t.dataset.room = id; make('b', '', t, NAMES[id].replace(' bedroom', '')); make('span', '', t); t.onclick = () => openRoom(id); } });
   function names() { ORDER.forEach((id) => { const s = stateOf(id), c = chips[id], t = tagOf[id]; c.className = 'h3-chip ' + s.cls + (pick === id ? ' on' : ''); c.setAttribute('aria-pressed', pick === id ? 'true' : 'false'); c.setAttribute('aria-label', NAMES[id] + (s.say ? ', ' + s.say : '')); c.lastChild.textContent = look ? s.say : ''; if (t) { t.className = 'h3-tag ' + s.cls; t.lastChild.textContent = s.say; t.rank = s.rank; t.size = null; } }); }
+  /* What is only decoration says so in the picture, on every screen: a small word at the tree and one at the fire, above the thing itself.
+     Inside, only while the thing can be seen from where you stand. */
+  const forShow = ['tree', 'fire'].map((k) => { const e = make('p', 'h3-forshow', stage); e.hidden = true; return { k, e }; });
+  function markShow(first, last, right, btns, taken) {
+    const h = P.fixtures.find((x) => x.kind === 'hearth'), eye = inside && view && view.eye; forShow.forEach((q) => {
+      const at = q.k === 'tree' ? [TREE[0], 5.9, TREE[1]] : h && [h.rect[0] + h.rect[2], 2.9, h.rect[1] + h.rect[3] / 2], w = at && dressed(q.k) && mat[3] * at[0] + mat[7] * at[1] + mat[11] * at[2] + mat[15]; q.box = null;
+      const p = w > .3 && !(eye && walls.concat(outer, wins).some((o) => { const a = o.v ? eye[0] : eye[2], b = o.v ? at[0] : at[2], u = o.v ? eye[2] : eye[0], v = o.v ? at[2] : at[0], t = (o.c - a) / ((b - a) || 1e-6), m = u + (v - u) * t; return t > 0 && t < 1 && Math.abs(b - o.c) >= .45 && m > o.a && m < o.b; })) && spot(mat, at[0], at[1], at[2]);
+      let x = p && (p[0] + 1) / 2 * W, y = p && (1 - p[1]) / 2 * H; const ok = p && x > 0 && x < right && y > (eye ? -H * .5 : 0) && y < last + 20; if (q.e.hidden === !!ok) q.e.hidden = !ok; if (!ok) return;
+      const say = q.k === 'tree' ? (phone && !inside ? 'Decoration' : 'Tree and lights: decoration') : phone && !inside ? 'Decoration' : 'Fire: decoration'; if (q.say !== say) { q.e.textContent = q.say = say; q.w = 0; } if (!q.w) { q.w = q.e.offsetWidth; q.h = q.e.offsetHeight; q.e.size = [q.w / 2, q.h / 2]; } x = Math.max(8, Math.min(right - q.w - 8, x - q.w / 2)); y = Math.max(first, Math.min(last - q.h, y - q.h)); const on = (dx, dy) => { const b = [x + dx - 3, y + dy - 2, x + dx + q.w + 3, y + dy + q.h + 2]; return b[0] >= 2 && b[2] <= right && b[1] >= first - 3 && b[3] <= last + 3 && !btns.concat(taken).some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) && b; };
+      const s = [0, -1, 1, -2, 2, 3, -3, 4].flatMap((j) => [0, -.5, .5, -1, 1].map((i) => [i * q.w, j * (q.h + 4)])).find((d) => on(d[0], d[1])) || [0, 0]; q.box = on(s[0], s[1]) || [x, y, x + q.w, y + q.h]; taken.push(q.box); const to = 'translate(' + (x + s[0]).toFixed(1) + 'px,' + (y + s[1]).toFixed(1) + 'px)'; if (q.to !== to) q.e.style.transform = q.to = to;
+    });
+  }
   const area = (id) => { const r = room(id); return r.rect ? r.rect[2] * r.rect[3] : 200; };
   function tags() {   // the names stand on their rooms; where two would touch, the more important one stays
-    if (inside) return WK.tags();
+    if (inside) { WK.tags(); const s = stage.getBoundingClientRect(), l = [].map.call(stage.querySelectorAll('.h3-walk button,.h3-info:not([hidden])'), (b) => b.getClientRects()[0]).filter(Boolean).map((r) => [r.left - s.left, r.top - s.top, r.right - s.left, r.bottom - s.top]); return markShow(head.offsetHeight + 8, H - 70, W, l, []); }
     const btns = phone ? [] : [walkBtn, decorBtn, playBtn, weekBtn, nowBtn].filter((o) => !o.hidden && o.offsetWidth).map((o) => [o.offsetLeft - 6, o.offsetTop - 4, o.offsetLeft + o.offsetWidth, o.offsetTop + o.offsetHeight + 4]);
-    const taken = [], first = head.offsetHeight + 14, last = H - (!list.hidden && !wide() ? list.offsetHeight : foot()) - 8, right = W - (!list.hidden && wide() ? list.offsetWidth + 14 : 0);
+    const taken = [], first = head.offsetHeight + 14, last = H - (!list.hidden && !wide() ? list.offsetHeight : foot()) - 8, right = W - (!list.hidden && wide() ? list.offsetWidth + 14 : 0); markShow(first, last, right, btns, taken);
     Object.keys(tagOf).sort((a, b) => (b === pick) - (a === pick) || tagOf[b].rank - tagOf[a].rank || area(b) - area(a)).forEach((id) => {
       const t = tagOf[id], r = room(id), l = r.label || [r.rect[0] + r.rect[2] / 2, r.rect[1] + r.rect[3] / 2], p = spot(mat, l[0], 1.2, l[1]), x = (p[0] + 1) / 2 * W, y = (1 - p[1]) / 2 * H;
       if (!t.size) { t.hidden = false; t.size = [t.offsetWidth / 2 + 3, t.offsetHeight / 2 + 2]; }
@@ -1113,7 +1187,7 @@
     told.sort((a, b) => rank(a[1]) - rank(b[1]) || cat(a[0]) - cat(b[0])).forEach((q) => { const r = q[1], row = make('details', 'h3-row lv-' + r.lvl, list), s = make('summary', '', row), i = make('i', '', s); row.dataset.n = q[0].n; i.style.background = C[r.lvl]; i.title = words[r.lvl] || ''; make('span', '', s, short(q[0])); const bt = live().battery && live().battery(q[0].n); make('b', '', s, plain(q[0], r) + (bt && bt.pct != null && !/battery/i.test(plain(q[0], r)) ? ', battery ' + bt.pct + '%' : ''));
       r.lines.forEach((l) => make('p', '', row, l)); const b = make('button', 'h3-show', row, 'Show it on the blueprint'); b.type = 'button'; b.onclick = () => { setView('blueprint'); if (window.hccPlan && window.hccPlan.select) window.hccPlan.select(q[0].n); }; if (openRows.indexOf(String(q[0].n)) >= 0) row.open = true; lampButton(app, row, q[0]); });
     const flow = st('sensor.water_flow'), taps = P.fixtures.some((q) => { const at = q.at || [q.rect[0] + .1, q.rect[1] + .1]; return /sink|tub|toilet/.test(q.kind) && placeAt(at[0], at[1]) === pick; }) || pick === 'laundry';
-    if (taps && flow && isFinite(parseFloat(flow.state))) { const w = make('div', 'h3-row', list); make('i', 'none', w); make('span', '', w, 'Water, whole house'); make('b', '', w, 'counted once an hour'); }
+    if (taps && flow && isFinite(parseFloat(flow.state))) { const w = make('div', 'h3-row', list); make('i', 'none', w); make('span', '', w, 'Water, whole house'); make('b', '', w, 'meter ' + meterSaid()); }
     // Everything but a lamp is worked on the app's own cards: this only goes there.
     const to = []; if (d.some((q) => CANS[q.n] || LAMPS[q.n])) to.push(['Lamp switches', 'lightsCard']); if (pick === 'hall' || pick === 'master') to.push(['Thermostat', 'tstatCard']); if (pick === 'garage') to.push(['Garage door', 'garageCard']); if (taps) to.push(['Water use', 'utilWater']);
     if (app && to.length) { const g = make('div', 'h3-to', list); to.forEach((t) => { const b = make('button', 'h3-show', g, t[0]); b.type = 'button'; b.onclick = () => { app.hccSection('home', app.document.getElementById('snav-home')); app.setTimeout(() => app.homeJump(t[1]), 250); }; }); }
@@ -1179,7 +1253,7 @@
   function update() {
     if (!showing() || (!W && !measure())) return;
     askYard(); arrange(); { const L = live(); if (round) { if (inside || replay || !S()) endRound(true); else if (!onNow()) nextStop(); } playBtn.hidden = inside || !!replay || !!pick || !!round || !L.ask || !L.active || !L.active() || !S(); weekBtn.hidden = playBtn.hidden; two.previousSibling && (two.previousSibling.hidden = playBtn.hidden); weekBtn.style.bottom = playBtn.style.bottom = foot() + 4 + 'px'; playBtn.style.right = weekBtn.offsetWidth + 22 + 'px'; nowBtn.style.bottom = foot() + 4 + 'px'; nowBtn.style.right = (round ? 14 : weekBtn.offsetWidth + playBtn.offsetWidth + 30) + 'px'; walkBtn.hidden = inside || !!replay || !!pick || !!round || (phone && !!look); decorBtn.hidden = inside || !!replay || !!pick || !!look || !!round; nowBtn.hidden = (playBtn.hidden && !round) || (phone && !!look); nowSay(); if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
-    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e, i) => [(st(e) || {}).state, awakeTv(i)]), Object.keys(PCS).map(answers), vac(), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), Math.round(weather().cloud * 10), weather().rain > 0, weather().snow > 0, look, stormSay(), carHere(), ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
+    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e, i) => [(st(e) || {}).state, awakeTv(i)]), Object.keys(PCS).map(answers), S() && [PUMP, FAN].concat(TV, Object.values(PCS), Object.values(LAMPS), Object.values(CANS)).filter((id) => dead(st(id))), vac(), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), Math.round(weather().cloud * 10), weather().rain > 0, weather().snow > 0, look, stormSay(), carHere(), ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
     if (now !== drawn || !view) { drawn = now; go(700); }
   }
   if (window.ResizeObserver) new ResizeObserver(() => { const w = W, h = H; if (showing() && measure() && (w !== W || h !== H)) { view = null; drawn = ''; update(); } }).observe(stage); else window.addEventListener('resize', () => { if (showing() && measure()) { view = null; go(0); } });
@@ -1191,7 +1265,7 @@
     if (!lost || document.hidden) return; const c = make('canvas', 'h3-cv'), g = context(c); if (!g || g.isContextLost()) { clearTimeout(late); sorry('The picture of the house was lost.'); return; }
     const old = cv; old.replaceWith(c); old.width = old.height = 1; cv = c; gl = g; onHand(); if (W) { W = 0; measure(); } anew();
   }
-  function broke(e) { console.warn('house model', e); clearTimeout(late); clearTimeout(lostT); saw('error'); built = false; lost = true; const was = body.classList.contains('house3d'); body.classList.remove('house3d', 'h3-wait'); [nowBtn, walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, weekBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw, row1, sheet, buildBox].forEach((x) => x.remove()); delete window.hccHouse; if (was || wish() === 'house') sorry('Something went wrong while drawing the house.'); }
+  function broke(e) { console.warn('house model', e); clearTimeout(late); clearTimeout(lostT); saw('error'); built = false; lost = true; const was = body.classList.contains('house3d'); body.classList.remove('house3d', 'h3-wait'); [nowBtn, walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, weekBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw, row1, sheet, buildBox].concat(forShow.map((q) => q.e)).forEach((x) => x.remove()); delete window.hccHouse; if (was || wish() === 'house') sorry('Something went wrong while drawing the house.'); }
   /* ---------- 9. Play the day ----------
      Jeff: "more life to it with more action in it". A whole day in half a minute, from what Home Assistant stored and nothing else:
      a stretch without records goes dark and says so. The sun and the moon are worked out for the moment shown. Cameras are not asked. */
@@ -1319,9 +1393,9 @@
   const cooled = (l) => l && l.map((x) => ({ last_updated: x.last_updated, last_changed: x.last_changed, state: x.state, attributes: { hvac_action: x.attributes.hvac_action === 'cooling' ? 'heating' : '' } }));   // the same count for the air conditioning
   // A day until t. Null: that was not recorded.
   function sums(d, t) {
-    const no = (k) => !window.weekCards || d.miss.indexOf(k) >= 0, ran = (k, l) => (d[k] = d[k] || (window.weekHeatDay(l, d.a, d.z) || { runs: [] }).runs).reduce((s, x) => s + Math.max(0, Math.min(x[1], t) - x[0]), 0), T = d.rows[AIR], doors = no('the doors') ? null : DOORS.map((q) => d.rows[q[0]] || []);
+    const no = (k) => !window.weekCards || d.miss.indexOf(k) >= 0, ran = (k, l) => (d[k] = d[k] || (window.weekHeatDay(l, d.a, d.z) || { runs: [] }).runs).reduce((s, x) => s + Math.max(0, Math.min(x[1], t) - x[0]), 0), T = d.rows[AIR], doors = no('the doors') ? null : DOORS.map((q) => d.rows[q[0]] || []), part = !!doors && doors.some((l) => !l.some((x) => !gone(x)));   // one door without a record: the count is no longer about all of them
     if (doors) { const n = doors.reduce((s, l) => s + l.filter((x) => stamp(x) < t).length, 0); if (d.upTo !== n) { d.upTo = n; d.count = doors.reduce((s, l) => s + window.weekDoor(l, d.a, t).n, 0); } }
-    return { gap: !window.weekCards || d.gaps.some((g) => g[0] < t), doors: doors && d.count, heat: no('the heat') ? null : ran('hot', T), cool: no('the heat') ? null : ran('cold', cooled(T)) };
+    return { gap: !window.weekCards || d.gaps.some((g) => g[0] < t), part, doors: doors && d.count, heat: no('the heat') ? null : ran('hot', T), cool: no('the heat') ? null : ran('cold', cooled(T)) };
   }
   // The rows of the week as that page gets them, one line an hour: the lowest, the highest, and how far a counter had come.
   function lines(id) {
@@ -1348,7 +1422,7 @@
     (l || [['The week', '', 'The sums could not be read just now.']]).forEach((x) => { const q = make('div', '', box); make('dt', '', q, x[0]); if (x[1]) make('dd', 'n', q).innerHTML = l ? window.wkTie(x[1]) : ''; make('dd', '', q, l ? window.wkTie(x[2]) : x[2]); });
   }
   const span = (ms) => { const m = Math.round(ms / 6e4), h = Math.floor(m / 60); return (h ? h + ' h ' : '') + (m % 60 || !h ? m % 60 + ' min' : ''); };
-  const tally = (s) => [s.doors == null ? '' : s.doors ? 'Doors opened ' + (s.doors === 1 ? 'once' : s.doors === 2 ? 'twice' : s.doors + ' times') : s.gap ? '' : 'No door opened', s.heat ? 'heat ' + span(s.heat).trim() : '', s.cool ? 'cooling ' + span(s.cool).trim() : ''].filter(Boolean).join(' · ').replace(/^[a-z]/, (q) => q.toUpperCase());
+  const tally = (s) => [s.doors == null ? '' : s.doors ? 'Doors opened ' + (s.doors === 1 ? 'once' : s.doors === 2 ? 'twice' : s.doors + ' times') + (s.part ? ', as far as recorded' : '') : s.gap ? '' : 'No door opened' + (s.part ? ', as far as recorded' : ''), s.heat ? 'heat ' + span(s.heat).trim() : '', s.cool ? 'cooling ' + span(s.cool).trim() : ''].filter(Boolean).join(' · ').replace(/^[a-z]/, (q) => q.toUpperCase());
   const line = (e) => hour(e[0]) + ', ' + e[1].replace(/^[A-Z]/, (q) => q.toLowerCase());
   function weekHead(head) {
     const r = replay, d = r.week[r.i], n = performance.now(), i = temp(T_IN), o = temp(T_OUT), g = r.gaps.find((q) => r.t > q[0] && r.t < q[1]), ok = d.state === 'ok'; head.textContent = '';
@@ -1418,7 +1492,7 @@
     frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
     rideAt: (s) => onWay(s),
     slowly: (v) => { crawl = !!v; slow = []; },   // for the tests: behave as on a slow machine, or as on a fast one
-    state: () => ({ key: drawn, pick, look, swing: Object.assign({}, swing), lit, beats, crawl, slowed, lot: lotK(), pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), peek: peek && { k: peek.k, say: peek.say }, visits, yard: { on: lotOn(), cells: yard ? yard.cells.length : 0, legs: yard && yard.route ? yard.route.legs.length : 0, say: yard ? yard.say : '', at: yard && yard.route ? mowerAt(mowClock()) : null, car: carHere(), storm: stormSay(), flash: bolt }, sunIn: sunIn.map((r) => r.room), life: { flutter, turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
+    state: () => ({ key: drawn, gray: grayed.slice(), soft: patient, fines, quicks, coarse, pick, look, swing: Object.assign({}, swing), lit, beats, crawl, slowed, lot: lotK(), pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), peek: peek && { k: peek.k, say: peek.say }, visits, yard: { on: lotOn(), striped, cells: yard ? yard.cells.length : 0, legs: yard && yard.route ? yard.route.legs.length : 0, say: yard ? yard.say : '', at: yard && yard.route ? mowerAt(mowClock()) : null, car: carHere(), storm: stormSay(), flash: bolt }, sunIn: sunIn.map((r) => r.room), life: { flutter, turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
   /* The words above the house can come after the house itself (a notice, a font). Then it is placed once more, once per new height: placing it never
      changes that height, so this cannot go round in circles. */
   let headH = 0;

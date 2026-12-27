@@ -6,7 +6,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 let pass = 0, fails = 0; const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } else { fails++; console.log('FAIL ' + n + '   got: ' + JSON.stringify(got)); } };
 (async () => {
   const browser = await chromium.launch(), errs = [], sent = [], t = new Date().toISOString(), E = (id, state, attributes) => ({ entity_id: id, state, attributes: attributes || {}, last_changed: t, last_updated: t, last_reported: t });
-  const S = [E('sun.sun', 'above_horizon', { elevation: 40, azimuth: 180 }), E('climate.hcc_thermostat', 'heat', { temperature: 70, current_temperature: 68, hvac_action: 'heating' }), E('sensor.my_weather_station_temperature', '50')];
+  const S = [E('sun.sun', 'above_horizon', { elevation: 40, azimuth: 180 }), E('climate.hcc_thermostat', 'heat', { temperature: 70, current_temperature: 68, hvac_action: 'heating' }), E('sensor.my_weather_station_temperature', '50'), E('binary_sensor.smoke_and_co2_smoke_alarm', 'off'), E('binary_sensor.smoke_and_co2_co_alarm', 'off'), E('binary_sensor.smoke_and_co2_online', 'on'), E('sensor.smoke_and_co2_last_seen', t)];
   async function open(w, h, init, touch) {
     const c = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: !!touch, isMobile: !!touch }); c.setDefaultTimeout(40000);
     await c.route('**/*', (rt) => { const r = rt.request(), u = new URL(r.url()); if (r.method() !== 'GET') { sent.push(r.url()); return rt.abort(); } if (u.hostname !== '127.0.0.1') return rt.abort();

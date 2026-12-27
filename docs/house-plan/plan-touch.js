@@ -58,7 +58,7 @@
     const none = !may || !S(); if (box.hidden !== none) box.hidden = none; if (none || !bw || !bh) return;
     const w = bw, H = bh, used = [], says = [], lot = document.body.classList.contains('h3-lot'), mower = h.mower();   // looking at the whole lot: only what stands outside, the names are not there
     // A name that stays because it has something to say keeps its place; the mark stands beside it. plan-3d.js has measured the names already.
-    if (!lot) for (const q of names.children) { const m = !q.hidden && q.size && /\b(warn|open|alarm)\b/.test(q.className) && /\(([-\d.]+)px, ?([-\d.]+)px/.exec(q.style.transform); if (m) says.push([m[1] - 18, m[2] - 18, +m[1] + 2 * q.size[0] + 12, +m[2] + 2 * q.size[1] + 14]); }
+    if (!lot) for (const q of [...names.children, ...document.querySelectorAll('.h3-forshow')]) { const m = !q.hidden && q.size && /\b(warn|open|alarm|h3-forshow)\b/.test(q.className) && /\(([-\d.]+)px, ?([-\d.]+)px/.exec(q.style.transform); if (m) says.push([m[1] - 18, m[2] - 18, +m[1] + 2 * q.size[0] + 12, +m[2] + 2 * q.size[1] + 14]); }
     // The mark that was touched last keeps its place too: it has the focus, and a card goes back to it.
     const mine = now ? now.b : document.activeElement, first = pins.find((p) => p.b === mine); (first ? [first].concat(pins.filter((p) => p !== first)) : pins).forEach((p) => {
       const t = p.t, onDrive = t.n === 'car' && car, out = t.n === 'mower' ? mower : onDrive || t.n === 67, d = t.at || (typeof t.n === 'number' && plan(t.n)), xy = t.n === 'mower' ? mower && [mower.x, mower.z] : onDrive || (d && (t.at || [d.x, d.y])), at = xy && (!lot || out) && h.at(xy[0], onDrive ? 7 : t.k[1], xy[1]);
@@ -94,7 +94,7 @@
     if (t.n === 23) { const q = fan(A); return A.gfanRun.busy ? [DOC.querySelector('#gfanCard .gfan-now b').textContent, '', ''] : [q[0], '', q[1]]; }
     if (t.n === 'mower') { const m = window.hccHouse.mower(); if (!m) return ['', '', 'The house has no reading of it right now.']; return [(Math.round(m.meter * 10) / 10).toFixed(1), 'hours', 'on its engine.' + (A.MOWER_OUT_OF_SERVICE ? ' Out of service.' : '') + (m.heard ? ' The box on it last reported ' + A.hccWhen(m.heard) + '.' : '') + ' ' + m.say.replace(/ About here\.$/, '')]; }
     if (!t.on) return ['', '', '']; if (dead(e)) return ['Not answering', '', 'The house has no reading of it right now.'];
-    const at = e.attributes || {}, since = Date.parse(e.last_changed) ? 'since ' + A.hccWhen(Date.parse(e.last_changed)) : '';
+    const at = e.attributes || {}, at0 = t.line && now && now.rows ? window.hccLive.changed(now.rows[e.by || t.on] || []) : 0, word = t.line && now && now.rows && now.sig ? window.hccLive.talked(now.rows[now.sig] || []) : 0, since = [at0 ? 'since ' + A.hccWhen(at0) : '', word ? 'heard ' + A.hccWhen(word) : ''].filter(Boolean).join(', ');   // the real change, from the recorder; not known: only the state
     if (t.n === 39) return ['', '', { heating: 'Heating now', cooling: 'Cooling now', fan: 'Only the fan runs' }[at.hvac_action] || (e.state === 'off' ? 'Switched off' : 'Resting')];
     if (/^(on|off)$/.test(e.state)) return [t.k === DOOR ? (e.state === 'on' ? 'Open' : 'Closed') : cap(e.state), e.state === 'on' && at.brightness ? Math.round(at.brightness / 2.55) + '%' : '', since];
     return [cap(e.state), '', since];
@@ -112,7 +112,8 @@
     me.paint = () => {
       if (now !== me) return; if (!window.frameElement.getClientRects().length) { shut(true); return; }   // the map is no longer on the screen
       if (pick && !me.busy && !A.gfanRun.busy && me.st !== S()) { me.st = S(); if (me.st) A.loadGarage(Object.values(me.st)); }   // each new answer of the house goes through the app's own card
-      const e = t.on ? st(t.on) : null, w = words(A, t, e), a = t.on && !dead(e) ? act(A, t, e) : null, live = own.map((q) => [q.className, q.disabled || me.busy]), q = step && DOC.getElementById('tsSet'), v = q ? parseFloat(q.getAttribute('data-sp')) : NaN;
+      const e = t.on ? st(t.on) : null; if (me.rows) Object.keys(me.rows).forEach((id) => { const q = window.hccLive.raw(id), l = me.rows[id]; if (q && (!l.length || l[l.length - 1][1] !== q.state)) l.push([Date.parse(q.last_changed), q.state]); });   // it changes while the card is open
+      const w = words(A, t, e), a = t.on && !dead(e) ? act(A, t, e) : null, live = own.map((q) => [q.className, q.disabled || me.busy]), q = step && DOC.getElementById('tsSet'), v = q ? parseFloat(q.getAttribute('data-sp')) : NaN;
       const is = JSON.stringify([w, a, live, e && e.state, v, me.no, me.busy, Date.now() - me.t0 > 9000]); if (me.is === is) return; me.is = is;   // looked at once a second, written only when it changed
       live.forEach((l, i) => { const e = pick.children[i]; e.className = l[0]; e.disabled = l[1]; e.setAttribute('aria-pressed', l[0] === 'on'); });
       if (step) { hide(step, dead(e) || (!isFinite(v) && Date.now() - me.t0 > 9000)); set.textContent = isFinite(v) ? 'Set to ' + Math.round(v) + '°' : '…'; if (w[2]) mk('small', '', set, w[2]); }
@@ -137,12 +138,13 @@
     for (const ms of [700, 900, 1400, 2500, 4000, 5000, 6000]) { await new Promise((r) => setTimeout(r, ms)); try { await window.hccLive.again(); } catch (e) {} const e = st(me.t.on); if (!dead(e) && a.did(e)) { ok = true; break; } }
     me.busy = false; me.no = ok ? '' : NOT; me.paint(); told = 0; place();
   }
-  // The last 24 hours of something that is on or off, open or closed. What nobody recorded stays hatched.
+  // The last 24 hours of something that is on or off, open or closed. What nobody recorded stays hatched. The same answer reaches ten days
+  // back: it also tells when the thing really changed last (me.rows, see changed() in plan-live.js).
   async function strip(A, me, to) {
-    const t = me.t, z = Date.now(), a = z - 864e5, h = (v) => new Date(v).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric' }), bar = make('div', 'tc-bar wait', to, '', DOC), ax = make('div', 'tc-ax', to, '', DOC), say = make('div', 'tc-hours', to, 'Reading the last 24 hours…', DOC); [h(a), h(a + 432e5), 'now'].forEach((q) => make('span', '', ax, q, DOC));
-    let l = null; try { const r = await A.haFetch('/api/history/period/' + new Date(a).toISOString() + '?end_time=' + encodeURIComponent(new Date(z).toISOString()) + '&filter_entity_id=' + t.on + '&minimal_response&no_attributes'); if (r.ok) { const j = await r.json(); l = (Array.isArray(j) && j[0]) || []; } } catch (e) {}
-    if (now !== me) return; bar.classList.remove('wait'); if (!l || !l.length) { bar.classList.add('none'); say.textContent = l ? 'Nothing is stored for the last 24 hours.' : 'The house did not answer.'; return; }
-    const at = l.map((q) => [Math.max(a, Date.parse(q.last_changed || q.last_updated)), q.state]).sort((p, q) => p[0] - q[0]); if (at[0][0] - a > 6e4) at.unshift([a, 'unknown']); let on = 0, times = 0, blind = 0, was = false;
+    const L = window.hccLive, t = me.t, by = (st(t.on) || {}).by, sig = L.signalOf([t.on, by]), ids = [t.on, by, sig].filter(Boolean), z = Date.now(), a = z - 864e5, h = (v) => new Date(v).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric' }), bar = make('div', 'tc-bar wait', to, '', DOC), ax = make('div', 'tc-ax', to, '', DOC), say = make('div', 'tc-hours', to, 'Reading the last 24 hours…', DOC); [h(a), h(a + 432e5), 'now'].forEach((q) => make('span', '', ax, q, DOC));
+    let l = null; try { const r = await A.haFetch(L.pastPath(ids)); if (r.ok) { const p = L.pastRows(await r.json(), ids); l = p[t.on]; if (now === me) { me.rows = p; me.sig = sig; } } } catch (e) {}
+    if (now !== me) return; me.paint(); if (now !== me) return; bar.classList.remove('wait'); if (!l || !l.length) { bar.classList.add('none'); say.textContent = l ? 'Nothing is stored for the last 24 hours.' : 'The house did not answer.'; return; }
+    const k = l.filter((q) => q[0] <= a).length, at = l.slice(Math.max(0, k - 1)).map((q) => [Math.max(a, q[0]), q[1]]); if (at[0][0] - a > 6e4) at.unshift([a, 'unknown']); let on = 0, times = 0, blind = 0, was = false;
     at.forEach((p, i) => { const end = i + 1 < at.length ? at[i + 1][0] : z, gone = /^(unavailable|unknown|)$/.test(p[1]), hot = !gone && t.line.test(p[1]); if (hot) { on += end - p[0]; if (!was) times++; } if (gone) blind += end - p[0]; was = hot; if (!hot && !gone) return; const s = make('i', gone ? 'gap' : '', bar, '', DOC); s.style.left = ((p[0] - a) / 864e3).toFixed(2) + '%'; s.style.width = 'max(2px,' + ((end - p[0]) / 864e3).toFixed(2) + '%)'; });
     const m = Math.round(on / 6e4), hold = m < 1 ? 'less than a minute' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); say.textContent = (times ? t.was + ' ' + hold + (times > 1 ? ', ' + times + ' times' : '') + ' in the last 24 hours' : 'Not ' + t.was.toLowerCase() + ' in the last 24 hours') + (blind > 6e5 ? ', as far as it was recorded' : '');
   }
