@@ -337,6 +337,11 @@
   .h3-head.all:not(.over) .h3-fold~.h3-also{display:block} .h3-now{font:700 28px/1.1 var(--display);margin:0} .h3-now.h3-say{font-size:24px;line-height:1.2;max-width:22em;min-height:2.4em} .h3-need,.h3-run{font:500 15px/1.35 var(--body);margin:4px 0 0}
   .h3-go{pointer-events:auto;font:600 14px/1.25 var(--body);text-align:left;min-height:44px;margin:7px 8px 0 0;padding:6px 14px;border-radius:22px;border:0;background:#ffd166;color:#241a02;cursor:pointer} .h3-go.lv-alarm{background:#c81e33;color:#fff} .h3-go.lv-look{background:#dce4ec;color:#17212b} .h3-more{font:500 14px var(--body)} .h3-fold{display:none} @media screen and (max-width:699px){ .h3-fold{display:block;pointer-events:auto;min-height:44px;margin:6px 0 0;padding:0 16px;border:0;border-radius:22px;background:#ffd166;color:#241a02;font:600 15px var(--body);cursor:pointer} .h3-fold~.h3-need,.h3-head:not(.all) .h3-fold~.h3-go:not(.lv-alarm),.h3-head:not(.all) .h3-fold~.h3-more,.h3-in .h3-fold,.h3-head.over .h3-fold{display:none} body.house3d .h3-dbox:not([hidden]){left:14px;right:14px;width:auto;padding:6px 12px;display:flex;flex-wrap:wrap;gap:0 14px} .h3-dbox p{flex:1 1 100%;margin:2px 0 0;font-size:12.5px} .h3-dbox button{flex:1 1 0;width:auto} .h3-dbox button::after{padding:3px 9px} .h3-dbox p i{display:none} }
   body.house3d .h3-tags{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+  /* plan-touch.js: a round mark on everything that opens its card; 44 px for a finger, the disc inside it smaller */
+  .h3-pins{display:none} body.house3d .h3-pins{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2} body.house3d .h3-pins[hidden],body.h3-walking .h3-pins,body.h3-replay .h3-pins{display:none!important}
+  .h3-pin{pointer-events:auto;position:absolute;left:0;top:0;width:44px;height:44px;padding:9px;border:0;background:none;cursor:pointer} .h3-pin[hidden]{display:none} .h3-pins.h3-pins .h3-pin svg{display:block;width:26px;height:26px;padding:5px;box-sizing:border-box;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(11,17,24,.55),0 3px 10px rgba(0,0,0,.5);fill:none;stroke:#0b1118;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .h3-pins.h3-pins .h3-pin.lit svg{background:#ffd166;stroke:#241a02} .h3-pins.h3-pins .h3-pin.mute svg{background:#a9b3bd;stroke:#2b333b} .h3-pins.h3-pins .h3-pin svg{transition:transform .22s cubic-bezier(.2,1.5,.4,1),box-shadow .22s;touch-action:manipulation} .h3-pins.h3-pins .h3-pin:active svg,.h3-pins.h3-pins .h3-pin.held svg{transform:scale(1.4);background:#ffd166;stroke:#241a02;box-shadow:0 0 0 2px #fff} .h3-pin.held{z-index:3} body.house3d .stage{transition:transform .32s cubic-bezier(.2,.85,.2,1)} @media(prefers-reduced-motion:reduce){.h3-pins.h3-pins .h3-pin svg,body.house3d .stage{transition:none}} .h3-pins.h3-pins .h3-pin:not(.held):hover svg{transform:scale(1.15)} .h3-pin:focus-visible{outline:none} .h3-pins.h3-pins .h3-pin:focus-visible svg{box-shadow:0 0 0 2px #0b1118,0 0 0 5px #ffd166} .h3-pin::before{content:'';position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px;border-radius:50%;background:radial-gradient(circle,rgba(255,221,140,.95) 12%,rgba(255,209,102,.5) 38%,rgba(255,209,102,0) 70%);opacity:0;transform:scale(.3);transition:opacity .25s,transform .35s cubic-bezier(.2,.85,.2,1);pointer-events:none} .h3-pin.held::before{opacity:1;transform:none} .h3-pin svg{position:relative} .h3-tags,.h3-pin{transition:opacity .2s} body.h3-held .h3-tags{opacity:0} body.h3-held .h3-pin:not(.held){opacity:.35}
+  @media screen and (min-width:900px){ .h3-pin{padding:6px} .h3-pins.h3-pins .h3-pin svg{width:32px;height:32px;padding:6px} }
   .h3-tag{pointer-events:auto;position:absolute;left:0;top:0;border:0;border-radius:9px;padding:4px 9px;background:rgba(11,17,24,.8);color:#f2f6fb;font:600 13px/1.2 var(--body);text-align:center;cursor:pointer;white-space:nowrap} .h3-tag[hidden]{display:none}
   .h3-tag b{display:block;font-weight:600} .h3-tag span{display:block;font-weight:500;font-size:12px;color:#c3ced9} .h3-tag span:empty{display:none}
   .h3-tag.lit{background:#4a3208} .h3-tag.lit span{color:#ffd58a} .h3-tag.warn,.h3-tag.open{background:#ffd166;color:#241a02} .h3-tag.warn span,.h3-tag.open span{color:#241a02} .h3-tag.alarm{background:#c81e33;color:#fff} .h3-tag.alarm span{color:#fff}
@@ -458,8 +463,8 @@
 </main>
 
 <!-- SHOWCASE ONLY. Never used when an HA token is present - see plan-demo.js header. -->
-<script src="plan-demo.js?v=20261226e"></script>
-<script src="plan-data.js?v=20261226e"></script>
+<script src="plan-demo.js?v=20261226n"></script>
+<script src="plan-data.js?v=20261226n"></script>
 <script>
   (function () { const ol = document.getElementById('scope'); window.PLAN.duct.scope.forEach(s => { const li = document.createElement('li'); li.innerHTML = '<b>' + s[0] + ':</b> ' + s[1]; ol.appendChild(li); });
     const lg = document.getElementById('cat-legend'); window.PLAN.cats.forEach(c => { const d = document.createElement('div'); d.innerHTML = '<i style="background:' + c.color + '"></i> ' + c.name; lg.appendChild(d); }); })();
@@ -492,9 +497,10 @@
     });
   })();
 </script>
-<script src="plan-needs.js?v=20261226e"></script>
-<script src="plan-live.js?v=20261226e"></script>
-<script src="plan-app.js?v=20261226e"></script>
-<script src="plan-walk.js?v=20261226e"></script>
-<script src="plan-3d.js?v=20261226e"></script>
-<script src="plan-out.js?v=20261226e"></script>
+<script src="plan-needs.js?v=20261226n"></script>
+<script src="plan-live.js?v=20261226n"></script>
+<script src="plan-app.js?v=20261226n"></script>
+<script src="plan-walk.js?v=20261226n"></script>
+<script src="plan-3d.js?v=20261226n"></script>
+<script src="plan-out.js?v=20261226n"></script>
+<script src="plan-touch.js?v=20261226n"></script>

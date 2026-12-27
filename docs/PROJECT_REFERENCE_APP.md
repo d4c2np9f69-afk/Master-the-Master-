@@ -123,7 +123,7 @@ beehive/esphome/hcc-mower.yaml     — ESP32 heartbeat config (NOT flashed to ha
 images/                           — hero-home-dusk.jpg, hero-irr.jpg, hero-yard.jpg, hero-guardian.jpg, hero-car.jpg, hero-cameras.jpg, hero-lux.jpg (guardian, lux, weather, splash, dispatch and util-* are shown from the .webp copy next to the .jpg, quality 78, same pixels)
 fonts/                            — Archivo and Cinzel, served from here: nothing the first picture needs comes from another company
 icons/                            — icon-192.png, icon-512.png
-docs/house-plan/                  — the HMAP tab (its own page in a frame). plan-data.js = the plan, plan-live.js = the readings and how each device is judged, plan-3d.js = the model of the house (draws only when something changed; test: house-3d-test.js), plan-app.js = the blueprint and its editor. After any change: raise ?v= in its index.html, then `node scripts/asset-version-gate-test.js --record`
+docs/house-plan/                  — the HMAP tab (its own page in a frame). plan-data.js = the plan, plan-live.js = the readings and how each device is judged, plan-3d.js = the model of the house and its lot (draws only when something changed; tests: house-3d-test.js, house-yard-test.js), plan-touch.js = the marks and cards on it (test: touch-house-test.js), plan-app.js = the blueprint and its editor. After any change: raise ?v= in its index.html, then `node scripts/asset-version-gate-test.js --record`
 ```
 
 ---

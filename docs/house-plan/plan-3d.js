@@ -39,7 +39,10 @@
     body.house3d .h3-sheet .h3-deco:not([hidden]){position:static;width:100%;margin-top:10px;background:#25303b} body.house3d .h3-sheet .h3-dbox:not([hidden]){position:static;width:auto;padding:8px 2px 0;background:none}
     body.house3d:not(.h3-replay) .h3-beat{display:block;left:10px;padding:0 10px;border-radius:10px;background:rgba(11,17,24,.66);color:#cfeee4;max-width:calc(100% - 20px);box-sizing:border-box;font-size:13px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} body.house3d .h3-beat::before{display:inline-block;margin-right:7px;background:#6ff2cf}
     body.h3-replay .h3-row1,body.h3-walking .h3-row1,body.h3-replay .h3-sheet,body.h3-walking .h3-sheet{display:none!important}
-  }`);
+    body.house3d.h3-lot .h3-head.h3-by .h3-run{white-space:normal}
+  }
+  .h3-head.h3-onlawn::before{content:'';position:absolute;inset:0 0 -34px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(11,17,24,.74) 45%,rgba(11,17,24,0))} body.house3d.h3-day .h3-head.h3-onlawn{color:#f2f6fb;text-shadow:none}
+  body.h3-lot .h3-tags{visibility:hidden} .h3-sky .h3-bolt{position:absolute;inset:0;background:#dfe9ff;opacity:var(--bolt,0)}`);
   const saw = (w) => { window.hccHouseSaw = w; }, wish = () => { let v = null; try { v = localStorage.getItem(KEY); } catch (_) {} return v || (body.classList.contains('embedded') ? 'house' : 'blueprint'); };
   const context = (c) => { try { return c.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true }); } catch (_) { return null; } };
   let card = null; function sorry(say) {   // the house cannot be drawn: one line, try again, or the blueprint
@@ -139,12 +142,35 @@
 
   // The package unit in the yard: a dark opening with slats on two sides, behind it the burners, and a slot cut into the lid so they are seen from above, over the wall.
   function burnerDoor(r) { const x = r[0] + .6, z = r[1] + .3; box(x + .06, 2.6, z + .3, x + .46, 2.63, z + 3.1, '#1d2124'); box(x + .35, .45, z - .02, x + 2.85, 1.75, z, '#1d2124'); box(x - .02, .45, z + .35, x, 1.75, z + 2.95, '#1d2124'); [.8, 1.12, 1.44].forEach((y) => { box(x + .35, y, z - .05, x + 2.85, y + .06, z - .02, '#aab0ae', STEEL); box(x - .05, y, z + .35, x - .02, y + .06, z + 2.95, '#aab0ae', STEEL); }); }
+  /* The lot (26 Dec 2026): a piece of ground with a clean cut edge, like a model on a table. The street, the drive and the trees stand about where
+     the picture from above shows them, by eye, in feet from the house. It is no survey. */
+  const LOT = [-56, -84, 118, 144], KERB = -46, OVER = -68;   // west, north, east and south edge; the near and the far side of the street
+  const TREES = [[56, -37, 8, 22], [79, -36, 9, 25], [-24, -35, 8, 21], [-29, -14, 7, 19], [-25, 35, 7.5, 20], [-26, 59, 8, 22], [99, 50, 7, 20], [104, -20, 8, 23], [27, 79, 6.5, 18], [36, 97, 7.5, 21], [-22, 85, 7, 20], [-2, 119, 8, 23], [-42, 104, 5.5, 25, 1], [-40, 128, 6, 29, 1], [24, 135, 5.5, 26, 1], [48, 133, 8, 22], [74, 136, 6, 29, 1], [101, 124, 6, 27, 1], [106, 98, 5, 23, 1], [-46, -76, 5, 21, 1], [100, -77, 5, 22, 1]];
+  function yardTree(x, z, r, h, pine, i) {
+    const y = 0, w = (n) => .5 + .5 * Math.sin(i * 7.3 + n * 2.4), greens = pine ? ['#2c5a35', '#336640', '#27512f'] : ['#5b8f3c', '#4c8036', '#6a9c45'];
+    ringOf([[r * .13, r * .13, y, 0], [r * .08, r * .08, y + h * .55, 0]], x, z, 8, rgb('#6b4f39'), PLAIN);
+    if (pine) { for (let n = 0; n < 5; n++) { const k = n / 5, q = r * (1 - k * .8), b = y + h * (.1 + k * .72); ringOf([[q * .3, q * .3, b + .4, -.6], [q, q, b, .1], [q * .52, q * .52, b + h * .13, .5], [.05, .05, b + h * .27, .6]], x, z, 9, rgb(greens[n % 3]), LEAF); } return; }
+    const blob = (a, up, out, q, c) => ringOf([-.92, -.55, 0, .5, .85, 1].map((v) => [q * Math.sqrt(1 - v * v), q * Math.sqrt(1 - v * v), y + up + q * .82 * v, v]), x + out * Math.cos(a), z + out * Math.sin(a), 9, rgb(greens[c]), LEAF);
+    blob(0, h * .74, 0, r * .72, 0); for (let n = 0; n < 5; n++) blob(n * 1.257 + i, h * (.5 + .14 * w(n)), r * .5, r * (.44 + .12 * w(n + 5)), 1 + n % 2 * (n > 2 ? 1 : 0));
+  }
+  /* None of this is in the first picture (26 Dec 2026: with it the first picture came a quarter later). That one shows the house on its lawn; the rest is
+     built afterwards in small pieces (see lotStep) and fades in, or at once when somebody wants the yard. The trees are three shapes, each drawn many times. */
+  const LAWN = [-30, -36, 85, 72], SHAPES = [[8, 22, 0, 0], [8, 22, 0, 3], [6, 27, 1, 1]], kindOf = (t, i) => (t[4] ? 2 : i % 2);
+  function lotGround() {
+    const a = LOT, rim = [], R0 = 9, y = GROUND; [[a[2] - R0, a[3] - R0, 0], [a[0] + R0, a[3] - R0, 1], [a[0] + R0, a[1] + R0, 2], [a[2] - R0, a[1] + R0, 3]].forEach((c) => { for (let i = 0; i <= 6; i++) { const q = (c[2] + i / 6) * 1.5708; rim.push([c[0] + R0 * Math.cos(q), c[1] + R0 * Math.sin(q), Math.cos(q), Math.sin(q)]); } });
+    { const c = ink('#0a1016'), p = (u, v) => buf.push(31 + u * 128, y - 7, 34 + v * 158, .85, u, v, c[0], c[1], c[2], MIST); p(-1, -1); p(1, -1); p(1, 1); p(-1, -1); p(1, 1); p(-1, 1); }   // its soft shadow on the table
+    rim.forEach((p, i) => { const q = rim[(i + 1) % rim.length], mid = [31, y, 30], n = [p[2] + q[2], 0, p[3] + q[3]], l = Math.hypot(n[0], n[2]); n[0] /= l; n[2] /= l; quad(mid, [p[0], y, p[1]], [q[0], y, q[1]], mid, [0, 1, 0], rgb('#548a3e'), GRASS);
+      [[0, -.7, '#456f35'], [-.7, -2.6, '#6e5238'], [-2.6, -6, '#574230']].forEach((b) => quad([p[0], y + b[1], p[1]], [q[0], y + b[1], q[1]], [q[0], y + b[0], q[1]], [p[0], y + b[0], p[1]], n, rgb(b[2]), SPECK)); });
+    quad([a[0], y + .04, OVER], [a[2], y + .04, OVER], [a[2], y + .04, KERB], [a[0], y + .04, KERB], [0, 1, 0], rgb('#565b61'), CONCRETE);
+    [[a[0], .6 - 2.5], [14.2 + 2.5, a[2]]].forEach((q) => box(q[0], y, KERB, q[1], y + .28, KERB + .7, '#c9c6bd', CONCRETE)); box(a[0], y, OVER - .7, a[2], y + .28, OVER, '#c9c6bd', CONCRETE);
+    quad([.6 - 2.5, y + .055, KERB], [14.2 + 2.5, y + .055, KERB], [14.2, y + .055, KERB + 5], [.6, y + .055, KERB + 5], [0, 1, 0], rgb('#c6c3ba'), CONCRETE); quad([.6, y + .06, KERB], [14.2, y + .06, KERB], [14.2, y + .06, LAWN[1]], [.6, y + .06, LAWN[1]], [0, 1, 0], rgb('#c6c3ba'), CONCRETE); for (let z = KERB + 10; z < LAWN[1]; z += 10) joint(z);
+  }
+  const joint = (z) => box(.6, GROUND, z, 14.2, GROUND + .07, z + .16, '#8f8c84');
   function house() {
     buf = [];
-    quad([-30, GROUND, -36], [85, GROUND, -36], [85, GROUND, 72], [-30, GROUND, 72], [0, 1, 0], rgb('#4f7d45'), GRASS);
+    quad([LAWN[0], GROUND, LAWN[1]], [LAWN[2], GROUND, LAWN[1]], [LAWN[2], GROUND, LAWN[3]], [LAWN[0], GROUND, LAWN[3]], [0, 1, 0], rgb('#548a3e'), GRASS); for (let z = LAWN[1]; z < 0; z += 10) joint(z);
     P.yard.forEach((y) => { const r = y.rect;
-      if (y.kind === 'street') quad([-30, GROUND + .04, -36], [85, GROUND + .04, -36], [85, GROUND + .04, y.seg[1] - .2], [-30, GROUND + .04, y.seg[1] - .2], [0, 1, 0], rgb('#4b4f54'), CONCRETE);
-      if (y.kind === 'drive') flat(y.poly.map((q) => [q[0], Math.max(q[1], -8.2)]), GROUND + .06, '#b9b7b0', CONCRETE);
+      if (y.kind === 'drive') flat(y.poly.map((q) => [q[0], q[1] < 0 ? LAWN[1] : q[1]]), GROUND + .06, '#c6c3ba', CONCRETE);
       if (y.kind === 'walk') flat(y.poly, GROUND + .05, '#c4c1b8', CONCRETE);
       if (y.kind === 'deck') { const xs = y.poly.map((q) => q[0]), zs = y.poly.map((q) => q[1]); box(Math.min(...xs), GROUND, Math.min(...zs), Math.max(...xs), -.06, Math.max(...zs), '#8a5f3f', PLAIN, { top: '#a87850', topMat: BOARDS }); }
       if (y.kind === 'steps') { const back = r[1] > 20; for (let i = 0; i < 3; i++) box(r[0], GROUND, r[1] + r[3] * i / 3, r[0] + r[2], back ? -.2 - i * .16 : -.5 + i * .16, r[1] + r[3] * (i + 1) / 3, back ? '#94683f' : '#bdb9b0', back ? BOARDS : CONCRETE); }
@@ -355,7 +381,7 @@
     if (s < .98) for (let i = 0; i < 4; i++) box(g.a, y0 + i * h, g.c - .12, g.b, y0 + (i + 1) * h - .06, g.c + .12, garageNow() === null ? '#8b9096' : '#f0f1ef', PLAIN, { top: '#dcdedb' });
     if (s < .98) for (let i = 0; i < 4; i++) { const a = y0 + i * h, e = a + h - .06; box(g.a + .02, a + .02, g.c + .12, g.b - .02, e, g.c + .15, '#26282b'); if (i === 2) for (let k = 0; k < 4; k++) { const x = g.a + .5 + k * 2.15, q = Math.min(h - .25, .7); box(x, a + .12, g.c + .15, x + 1.6, a + .12 + q, g.c + .18, '#b3262b'); box(x + .12, a + .22, g.c + .18, x + 1.48, a + .02 + q, g.c + .2, '#9fb4bd'); } }   // inside: black, with red window frames
     if (s > .3) { box(g.a, TOP - .2, g.c, g.b, TOP - .05, g.c + 5 * s, '#e3e5e3'); quad([g.a, GROUND + .1, g.c - 3], [g.b, GROUND + .1, g.c - 3], [g.b, GROUND + .1, g.c], [g.a, GROUND + .1, g.c], [0, 1, 0], rgb('#ffa51f'), GLOW); }
-    mast();
+    mast(); if (carHere()) car();
     tvs.forEach((x, i) => { const e = st(TV[i]), r = x.rect, y = x.over ? 2.6 : 2; as(x.over ? .5 : 1.4, () => { box(r[0], y, r[1], r[0] + r[2], TOP - .1, r[1] + r[3], '#101316'); if (awakeTv(i)) box(r[0] - .06, y + .15, r[1] + .15, r[0], TOP - .25, r[1] + r[3] - .15, e.state === 'playing' ? '#9fd0ff' : '#4f7fb0', GLOW); }); });
     computers(); if (vac() !== 'ride') robot(vac());
     // The lamps themselves: two bedside lamps, and the ceiling lights where the ceiling would be. A lit one glows, in the color of its brightness.
@@ -376,7 +402,7 @@
      Only when the thermostat reports that it heats or cools, not when it is merely set to. The ducts lie under the floor, so they are drawn on it. */
   const AIRS = { heat: '#ff8a3a', cool: '#5fd0ff', fan: '#e6edf2' }, blowing = () => (S() && live().air && live().air()) || '';
   function airs(t) {
-    buf = []; station(t); const a = !look || look === 'heat' ? blowing() : '', runs = [trunk()].concat(vents()); if (!a && look !== 'heat') return;
+    buf = []; station(t); mowing(); const a = !look || look === 'heat' ? blowing() : '', runs = [trunk()].concat(vents()); if (!a && look !== 'heat') return;
     if (!inside) runs.forEach((r) => { const w = r.size / 24; for (let i = 0; i < r.path.length - 1; i++) { const p = r.path[i], q = r.path[i + 1]; box(Math.min(p[0], q[0]) - w, .04, Math.min(p[1], q[1]) - w, Math.max(p[0], q[0]) + w, .045, Math.max(p[1], q[1]) + w, '#4d6475', GLASS); } });
     if (!a) return;
     const col = rgb(AIRS[a]);
@@ -422,7 +448,7 @@
   const hubOf = (d) => byNo(/^(CON|LEA|ZIG)$/.test(d.cat) ? 8 : 3) || byNo(1);
   const unit = P.yard.find((y) => y.kind === 'box' && /A\/C/.test(y.label));
   function lively(ms) {
-    buf = []; const t = ms / 1000, a = blowing();
+    buf = []; const t = ms / 1000, a = blowing(); lanes();
     if (!look && !inside) {
       pulses = pulses.filter((p) => ms < p.t + BEAT); let said = null; again(ms);
       pulses.forEach((p) => { const k = (ms - p.t) / BEAT, d = byNo(p.n), h = d && hubOf(d); if (k < 0 || !d || !h) return; if (!said || said.at || !p.at) said = p;
@@ -448,7 +474,7 @@
     }
     if (!look || look === 'water') { const h = P.fixtures.find((x) => x.kind === 'wh'); if (h && !inside && isOn('switch.hot_water_heater_socket_1')) for (let i = 0; i < 22; i++) { const q = t * 2.2 - i * .16; puff(h.at[0] + 1.35 * Math.cos(q), .5 + ((i * .13 + t * .5) % 3), h.at[1] + 1.35 * Math.sin(q), .32, '#ff8a5c', .75 * (1 - i / 22)); } }
     shineOut(t, 1 - sky().d); sunFalls(t);
-    if (!look) falling(t); if (inside) { const a0 = buf.length; sparkle(t); for (let i = a0; i < buf.length; i += 10) if (buf[i + 1] > TOP + .05 && !within(buf[i], buf[i + 2], P.outline)) buf[i + 1] = 8.2; } else sparkle(t);
+    if (!look || look === 'yard') falling(t); if (inside) { const a0 = buf.length; sparkle(t); for (let i = a0; i < buf.length; i += 10) if (buf[i + 1] > TOP + .05 && !within(buf[i], buf[i + 2], P.outline)) buf[i + 1] = 8.2; } else sparkle(t);
     { const d = byNo(23); if (!look && d && isOn('switch.mini_smart_socket11_2_socket_1')) for (let i = 0; i < 3; i++) { const q = t * 8 + i * 2.094, c = Math.cos(q), n = Math.sin(q); quad([d.x, 3, d.y], [d.x + 1.1 * c - .3 * n, 3, d.y + 1.1 * n + .3 * c], [d.x + 1.1 * c + .3 * n, 3, d.y + 1.1 * n - .3 * c], [d.x, 3, d.y], [0, 1, 0], ink('#d9e4ea'), GLOW); } }
   }
   /* The computers that report whether they answer (Machine Health). They stand on the table or bench nearest to their spot on the plan;
@@ -593,7 +619,7 @@
     const w = weather(), n = Math.round(w.rain ? 180 + w.rain * 520 : w.snow * 420); gusts(t, w); if (!n) return;
     if (!drops) { drops = []; for (let i = 0; drops.length < 700 && i < 4000; i++) { const a = i * 2.39996, r = 47 * Math.sqrt((i % 997) / 997), x = 27 + r * Math.cos(a), z = 17 + r * Math.sin(a) * .95; if (!within(x, z, P.outline)) drops.push([x, z, (i * .7549 + .37 * Math.sin(i * 12.9)) % 1 + 1]); } }
     const lean = Math.min(1, (w.wind || 0) / 25), b = (w.from == null ? 270 : w.from) * Math.PI / 180, lx = -Math.sin(b) * lean, lz = Math.cos(b) * lean;
-    for (let i = 0; i < Math.min(n, drops.length); i++) { const d = drops[i], u = (t * (w.rain ? 1.5 : .16) + d[2]) % 1, y = GROUND + 17 * (1 - u), x = d[0] + lx * 7 * u + (w.rain ? 0 : .7 * Math.sin(t * 1.3 + i)), z = d[1] + lz * 7 * u; if (w.rain) { const h = .05, c = ink('#c3dcf5'), lg = 2.2; quad([x - h * eyeR[0], y, z - h * eyeR[2]], [x + h * eyeR[0], y, z + h * eyeR[2]], [x + h * eyeR[0] - lx * .9, y + lg, z + h * eyeR[2] - lz * .9], [x - h * eyeR[0] - lx * .9, y + lg, z - h * eyeR[2] - lz * .9], [.32, 0, 0], c, SHINE); if (u > .86) { const q = (u - .86) / .14; pool(x, GROUND + .1, z, .3 + q * 1.1, '#c3dcf5', -.7 * (1 - q)); } } else puff(x, y, z, .24, '#ffffff', .95, MIST); }
+    const far = lotOn(); for (let i = 0; i < Math.min(n, drops.length); i++) { const d = far ? [31 + (drops[i][0] - 27) * 1.75, 30 + (drops[i][1] - 17) * 2.3, drops[i][2]] : drops[i]; if (far && within(d[0], d[1], P.outline)) continue; const u = (t * (w.rain ? 1.5 : .16) + d[2]) % 1, y = GROUND + 17 * (1 - u), x = d[0] + lx * 7 * u + (w.rain ? 0 : .7 * Math.sin(t * 1.3 + i)), z = d[1] + lz * 7 * u; if (w.rain) { const h = far ? .12 : .05, c = ink('#c3dcf5'), lg = far ? 4 : 2.2; quad([x - h * eyeR[0], y, z - h * eyeR[2]], [x + h * eyeR[0], y, z + h * eyeR[2]], [x + h * eyeR[0] - lx * .9, y + lg, z + h * eyeR[2] - lz * .9], [x - h * eyeR[0] - lx * .9, y + lg, z - h * eyeR[2] - lz * .9], [.32, 0, 0], c, SHINE); if (u > .86) { const q = (u - .86) / .14; pool(x, GROUND + .1, z, .3 + q * 1.1, '#c3dcf5', -.7 * (1 - q)); } } else puff(x, y, z, .24, '#ffffff', .95, MIST); }
   }
   // Where the moon stands over this house right now, from the date and the house's own place in Home Assistant (never written here).
   function moon() {
@@ -624,7 +650,91 @@
   }
   // The words for the light that is on its way; between two of them, the weather.
   let told = '';
-  function tell(p) { if (peek) p = null; const w = peek ? peek.say : p ? p.name + (p.at ? since(p.at) : ' just checked in') : pick || look || round || (replay && replay.done) ? '' : skyWords(); beatBox.classList.toggle('sky', !p); if (w === told) return; told = w; if (w) { beatBox.textContent = w; beatBox.style.bottom = foot() + (wide() || replay ? 8 : 4) + 'px'; } beatBox.classList.toggle('on', !!w); }
+  function tell(p) { if (peek) p = null; const w = peek ? peek.say : p ? p.name + (p.at ? since(p.at) : ' just checked in') : pick || (look && look !== 'yard') || round || (replay && replay.done) ? '' : stormSay() || skyWords(); beatBox.classList.toggle('sky', !p); if (w === told) return; told = w; if (w) { beatBox.textContent = w; beatBox.style.bottom = foot() + (wide() || replay ? 8 : 4) + (wide() && W < 1000 && !replay ? 50 : 0) + 'px'; } beatBox.classList.toggle('on', !!w); }
+
+  /* ---------- 4d. The yard: the ground that was mown, and the last mow that has a path ----------
+     The box on the mower writes down where it was. Those places come from the server only for a family login (plan-live.js, yard()); without one
+     nothing of it is drawn and nothing is said. Nothing about them is written in this file: the place of the house comes from Home Assistant, and
+     the few feet and the turn below lay the plan over the picture from above, by eye. So the words say "about here".
+     The mower drives only from one recorded point to the next. Where two lie far apart, or the house is between them, it is lifted. */
+  const LAID = { east: 45, south: 21, turn: -27 }, FAR2 = 60, SPEED = 21, HOP = .9, STOPS = 3, FEWEST = 40;
+  let yard = null, yardAsk = 0, storm = null, stormAsk = 0, mowFrom = 0, homeView = null, mownPix = null, mownTex = null;
+  const lotOn = () => !inside && !replay && !pick && (look === 'yard' || aim === 'lot'), whereTo = () => (look === 'yard' && !pick ? 'lot' : aim || pick);
+  function onPlan(home) { const r = LAID.turn * Math.PI / 180, c = Math.cos(r), n = Math.sin(r), k = Math.cos(home.latitude * Math.PI / 180) * 365220; return (la, lo) => { const X = (lo - home.longitude) * k - LAID.east, Y = (home.latitude - la) * 364000 - LAID.south; return [27 + X * c + Y * n, 17 - X * n + Y * c]; }; }
+  const onLot = (p) => p[0] > LOT[0] && p[0] < LOT[2] && p[1] > LOT[1] && p[1] < LOT[3], built2 = (x, z) => within(x, z, P.outline) || (DECK && within(x, z, DECK.poly));
+  function routeOf(track) {   // the drive as pieces that were really driven: from, to, seconds
+    const runs = [[]]; track.forEach((p) => { let run = runs[runs.length - 1], l = run[run.length - 1]; if (!isFinite(p[0]) || !isFinite(p[1]) || !onLot(p) || built2(p[0], p[1])) { if (run.length) runs.push([]); return; }
+      if (l) { const d = Math.hypot(p[0] - l[0], p[1] - l[1]); let free = d <= FAR2; for (let i = 1; free && i < d / 2; i++) free = !built2(l[0] + (p[0] - l[0]) * i * 2 / d, l[1] + (p[1] - l[1]) * i * 2 / d); if (d < .5) return; if (!free) { runs.push([]); run = runs[runs.length - 1]; } } run.push(p); });
+    const legs = []; let t = 0; runs.filter((r) => r.length > 1).forEach((r) => { for (let i = 1; i < r.length; i++) { const d = Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); legs.push({ a: r[i - 1], b: r[i], t0: t, t1: t += d / SPEED, first: i === 1, last: i === r.length - 1, way: Math.atan2(r[i][1] - r[i - 1][1], r[i][0] - r[i - 1][0]) }); } t += HOP; });
+    return legs.length ? { legs, end: t - HOP } : null;
+  }
+  function learnYard(a) {   // a: what the server gave { mows, cells }, or nothing
+    const h = (st('zone.home') || {}).attributes; if (!a || !h || h.latitude == null) return null; const at = onPlan(h), ok = (a.mows || []).filter((m) => Array.isArray(m.track) && m.track.length >= FEWEST && isFinite(Date.parse(m.date))).sort((p, q) => Date.parse(q.date) - Date.parse(p.date))[0];
+    const cells = Object.keys(a.cells || {}).map((k) => k.split(',').map((v) => v / 1e5)).filter((q) => isFinite(q[0]) && isFinite(q[1])).map((q) => at(q[0], q[1])).filter(onLot), route = ok ? routeOf(ok.track.map((p) => at(p[0], p[1]))) : null, day = ok && new Date(ok.date), Y = (d) => d.toLocaleDateString('en-US', { year: 'numeric', timeZone: 'America/Chicago' });
+    const min = ok && +ok.hours_mow > 0 ? Math.round(ok.hours_mow * 60) : 0; return { cells, route, meter: a.meter == null ? null : a.meter, heard: a.heard || null, say: !route ? '' : 'Last mow with its path recorded: ' + day.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/Chicago' }) + (Y(day) === Y(new Date(nowMs())) ? '' : ', ' + Y(day)) + (min ? ', ' + (min >= 60 ? Math.floor(min / 60) + '\u00a0h' + (min % 60 ? '\u00a0' + min % 60 + '\u00a0min' : '') : min + '\u00a0min') : '') + '. About here.' };
+  }
+  function askYard() {   // once an hour; after a failure again in five minutes
+    const L = live(), now = Date.now(); if (replay || !L.active || !L.active() || !S() || document.hidden) return;
+    if (L.yard && now > yardAsk) { yardAsk = now + 3e5; Promise.resolve(L.yard()).then((a) => { yardAsk = Date.now() + 36e5; yard = learnYard(a); mownPix = mownMap(yard ? yard.cells : []); if (built && !lost) { mownUp(); shadeKey = ''; drawn = ''; update(); } }).catch(() => {}); }
+    if (L.storm && now > stormAsk) { stormAsk = now + 18e4; Promise.resolve(L.storm()).then((d) => { const was = stormSay(); storm = d ? { d, at: Date.now() } : null; if (was !== stormSay()) { drawn = ''; if (built && !lost) update(); } }).catch(() => { storm = null; }); }
+  }
+  // One soft map of the ground: red = mown (the recorded cells; the grass shader lays the stripes into them), green = the dark where a tree or the house meets the ground.
+  // The trees' own dark is kept apart in blue: it comes with the trees.
+  const MOWN = 256; let bare = null; function mownMap(cells) {
+    if (!bare) bare = ground0(); const m = bare.slice(), w = (LOT[2] - LOT[0]) / MOWN, h = (LOT[3] - LOT[1]) / MOWN, R0 = 6; cells.forEach((p) => { const i0 = Math.max(0, Math.floor((p[0] - R0 - LOT[0]) / w)), j0 = Math.max(0, Math.floor((p[1] - R0 - LOT[1]) / h)); for (let j = j0; j < MOWN && LOT[1] + j * h < p[1] + R0; j++) for (let i = i0; i < MOWN && LOT[0] + i * w < p[0] + R0; i++) { const d = Math.hypot(LOT[0] + (i + .5) * w - p[0], LOT[1] + (j + .5) * h - p[1]) / R0, v = 255 * Math.max(0, Math.min(1, (1 - d) * 2.2)), n = (j * MOWN + i) * 4; if (v > m[n]) m[n] = v; } });
+    return m;
+  }
+  function ground0() {
+    const m = new Uint8Array(MOWN * MOWN * 4), w = (LOT[2] - LOT[0]) / MOWN, h = (LOT[3] - LOT[1]) / MOWN, O = P.outline.concat([P.outline[0]]), off2 = (x, z) => { let d = 1e9; for (let i = 1; i < O.length; i++) { const p = O[i - 1], q = O[i], ux = q[0] - p[0], uz = q[1] - p[1], u = Math.max(0, Math.min(1, ((x - p[0]) * ux + (z - p[1]) * uz) / (ux * ux + uz * uz || 1))); d = Math.min(d, Math.hypot(x - p[0] - ux * u, z - p[1] - uz * u)); } return d; };
+    for (let j = 0; j < MOWN; j++) for (let i = 0; i < MOWN; i++) { const x = LOT[0] + (i + .5) * w, z = LOT[1] + (j + .5) * h; let a = 0; if (x > -16 && x < 70 && z > -16 && z < 52) a = within(x, z, P.outline) ? 1 : Math.pow(Math.max(0, 1 - off2(x, z) / 14), 1.35);
+      m[(j * MOWN + i) * 4 + 1] = 255 * a; }
+    return m;
+  }
+  function treeDark() {
+    const w = (LOT[2] - LOT[0]) / MOWN, h = (LOT[3] - LOT[1]) / MOWN; bare = bare || ground0(); mownPix = mownPix || mownMap([]);
+    TREES.forEach((t) => { const X = t[0] + 1, Z = t[1] - 1.5, R = t[2] * 1.6, i1 = Math.min(MOWN - 1, (X + R - LOT[0]) / w), j1 = Math.min(MOWN - 1, (Z + R - LOT[1]) / h); for (let j = Math.max(0, Math.floor((Z - R - LOT[1]) / h)); j <= j1; j++) for (let i = Math.max(0, Math.floor((X - R - LOT[0]) / w)); i <= i1; i++) { const d = Math.hypot(LOT[0] + (i + .5) * w - X, LOT[1] + (j + .5) * h - Z) / R, n = (j * MOWN + i) * 4 + 2; if (d < 1) bare[n] = mownPix[n] = Math.max(bare[n], 255 * Math.pow(1 - d * d, .9)); } });
+  }
+  function mownUp() { if (!mownTex) return; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, mownTex); mownPix = mownPix || mownMap([]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MOWN, MOWN, 0, gl.RGBA, gl.UNSIGNED_BYTE, mownPix); gl.activeTexture(gl.TEXTURE0); }
+  let heldAt = 0; const mowRest = (on) => { const t = performance.now(); if (on && !heldAt) heldAt = t; else if (!on && heldAt) { mowFrom += t - heldAt; heldAt = 0; } };   // a card is open over the house: the mower waits where it is and goes on from there
+  const mowClock = () => (!yard || !yard.route ? 0 : still() ? yard.route.end : (Math.max(0, (heldAt || performance.now()) - mowFrom) / 1000) % (yard.route.end + STOPS));
+  function mowerAt(s) {   // where it is, which way it looks, and how far it is set down (1) or lifted (0)
+    const L = yard.route.legs; s = Math.min(s, yard.route.end); let lo = 0, hi = L.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L[m].t0 <= s) lo = m; else hi = m - 1; } let g = L[lo], k = 1;
+    if (s > g.t1 && L[lo + 1]) { const u = (s - g.t1) / HOP; if (u < .5) k = 1 - u * 2; else { g = L[lo + 1]; k = u * 2 - 1; } s = u < .5 ? g.t1 : g.t0; }
+    const u = Math.max(0, Math.min(1, (s - g.t0) / (g.t1 - g.t0))), d = u * (g.t1 - g.t0) * SPEED, rest2 = (1 - u) * (g.t1 - g.t0) * SPEED, n = L.indexOf(g), bend = (o, f) => { let q = o.way - g.way; q = Math.atan2(Math.sin(q), Math.cos(q)); return q * f; };   // it turns within the last and the first feet of a line
+    let way = g.way; if (rest2 < 5 && !g.last) way += bend(L[n + 1], .5 * (1 - rest2 / 5)); else if (d < 5 && !g.first) way += bend(L[n - 1], .5 * (1 - d / 5)); return { x: g.a[0] + (g.b[0] - g.a[0]) * u, z: g.a[1] + (g.b[1] - g.a[1]) * u, way, k, n };
+  }
+  function wheel(x, y, z, r, w, col) { const c = rgb(col || '#1d1f21'), hub = rgb('#c9cdd0'), N = 12, p = (i, o, q) => [x + q * Math.cos(i / N * 6.2832), y + q * Math.sin(i / N * 6.2832), z + o]; for (let i = 0; i < N; i++) { const a = (i + .5) / N * 6.2832; quad(p(i, -w, r), p(i + 1, -w, r), p(i + 1, w, r), p(i, w, r), [Math.cos(a), Math.sin(a), 0], c, PLAIN); [-1, 1].forEach((d) => { quad([x, y, z + d * w], p(i, d * w, r), p(i + 1, d * w, r), [x, y, z + d * w], [0, 0, d], c, PLAIN); quad([x, y, z + d * (w + .02)], p(i, d * (w + .02), r * .55), p(i + 1, d * (w + .02), r * .55), [x, y, z + d * (w + .02)], [0, 0, d], hub, PLAIN); }); } }
+  function mowing() {   // the mower itself, drawn larger than it is so you find it
+    if (!lotOn() || !yard || !yard.route) return; const m = mowerAt(mowClock()), Z = 2.3 * (.25 + .75 * m.k), up = (1 - m.k) * 5;
+    set(m.x, m.z, m.way, () => { const i0 = buf.length, bar = (z) => [[-.05, 0], [0, .05]].forEach((o) => { quad([-1.3 - o[0], .95 - o[1], z - .05], [-1.3 + o[0], .95 + o[1], z + .05], [-3.4 + o[0], 3.1 + o[1], z + .05], [-3.4 - o[0], 3.1 - o[1], z - .05], [.7, .7, 0], rgb('#23262a'), PLAIN); });
+      soft(-1.5, .32, -1.3, 1.45, 1, 1.3, '#d01424', LEATHER, .4); soft(-.75, .95, -.7, .8, 1.75, .7, '#25282c', LEATHER, .3); cone(0, 0, .42, .36, 1.7, 1.95, '#e9ebec', STEEL); soft(-3, .65, -.85, -1.45, 1.75, .85, '#2f3338', CARPET, .35); [[1.15, .42], [-1.2, .5]].forEach((q) => [-1.42, 1.42].forEach((z) => wheel(q[0], q[1], z, q[1], .16))); bar(-.8); bar(.8); box(-3.5, 3.02, -.85, -3.32, 3.2, .85, '#17191b');
+      for (let i = i0; i < buf.length; i += 10) { buf[i] *= Z; buf[i + 1] = GROUND + .08 + up + buf[i + 1] * Z; buf[i + 2] *= Z; } });
+  }
+  function lanes() {   // the lines it has driven so far: the whole way pale, the last of it bright, and what the blade throws out
+    if (!lotOn() || !yard || !yard.route) return; const s = mowClock(), m = mowerAt(s), y = GROUND + .16, line = (a, b, w, k0, k1, col) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l * w, z = (b[0] - a[0]) / l * w, c = ink(col), p = (q, d, k) => buf.push(q[0] + x * d, y, q[1] + z * d, k, d, 0, c[0], c[1], c[2], MIST); p(a, -1, k0); p(b, -1, k1); p(b, 1, k1); p(a, -1, k0); p(b, 1, k1); p(a, 1, k0); };
+    yard.route.legs.forEach((g) => { if (g.t0 >= s) return; const u = Math.min(1, (s - g.t0) / (g.t1 - g.t0)), e = [g.a[0] + (g.b[0] - g.a[0]) * u, g.a[1] + (g.b[1] - g.a[1]) * u], age = (q) => (still() ? 0 : Math.max(0, 1 - (s - q) / 9)); line(g.a, e, 3.4, .5 + .4 * age(g.t0), .5 + .4 * age(Math.min(s, g.t1)), '#e6f5b8'); });
+    { const c = ink('#0a120a'), p = (u, v) => buf.push(m.x + u * 6.5, y + .02, m.z + v * 6.5, .55 * m.k, u, v, c[0], c[1], c[2], MIST); p(-1, -1); p(1, -1); p(1, 1); p(-1, -1); p(1, 1); p(-1, 1); }
+    if (still() || m.k < 1) return; for (let i = 0; i < 7; i++) { const u = (s * 1.9 + i / 7) % 1, q = m.way + 1.57 + .5 * Math.sin(i * 5); puff(m.x + Math.cos(q) * (3 + u * 5), GROUND + .5 + Math.sin(u * 3.14) * 1.8, m.z + Math.sin(q) * (3 + u * 5), .5 + u * .6, '#8fbf56', .8 * (1 - u), MIST); }
+  }
+  /* The car stands on the drive only while its own word says it is at the house and that word is less than an hour old by the car's own clock (Home
+     Assistant gives every entity a new time at each restart, so that one does not count). Otherwise it is not drawn, and nothing says why. */
+  const CARS = 'device_tracker.gle_350_device_tracker'; function carHere() {
+    const e = st(CARS), a = (e && e.attributes) || {}; if (replay || !e || e.state !== 'home' || !a.timestamp || (a.retrievalstatus && a.retrievalstatus !== 'VALID')) return false; let t = String(a.timestamp).replace(' ', 'T');
+    if (/(Z|[+-]\d\d:?\d\d)$/.test(t)) t = Date.parse(t); else { const u = Date.parse(t.slice(0, 19) + 'Z'); if (isNaN(u)) return false; t = u + u - Date.parse(new Date(u).toLocaleString('sv-SE', { timeZone: 'America/Chicago' }).replace(' ', 'T') + 'Z'); } const old = Date.now() - t; return old > -3e5 && old < 36e5;
+  }
+  function car() {   // a large car of no certain color, nose to the garage
+    const y = GROUND, B = '#aab2ba', glass = rgb('#1b242c'), roof = rgb(B), X = 3.1; set(7.4, -20, Math.PI / 2, () => {
+      soft(-8.1, y + .9, -X, 8.1, y + 3.4, X, B, LEATHER, .8); box(-7.6, y + .6, -X + .1, 7.6, y + 1.3, X - .1, '#22262a');
+      const lo = [[-7.4, -X + .15], [4.2, -X + .15], [4.2, X - .15], [-7.4, X - .15]], hi = [[-6.3, -X + .7], [1.9, -X + .7], [1.9, X - .7], [-6.3, X - .7]], n = [[0, .4, -.9], [.7, .7, 0], [0, .4, .9], [-.8, .5, 0]], y0 = y + 3.3, y1 = y + 5.4; lo.forEach((p, i) => { const j = (i + 1) % 4; quad([p[0], y0, p[1]], [lo[j][0], y0, lo[j][1]], [hi[j][0], y1, hi[j][1]], [hi[i][0], y1, hi[i][1]], n[i], glass, LEATHER); });
+      soft(-6.5, y1 - .08, -X + .6, 2.1, y1 + .22, X - .6, B, LEATHER, .3); [[5.1, X - .15], [-5, X - .15]].forEach((q) => [-1, 1].forEach((d) => wheel(q[0], y + 1.2, d * q[1], 1.2, .3)));
+      [-1, 1].forEach((d) => { box(7.7, y + 2.2, d * 2.2 - .6, 8.14, y + 2.7, d * 2.2 + .6, '#eef3f6'); box(-8.14, y + 2.3, d * 2.4 - .5, -7.8, y + 2.9, d * 2.4 + .5, '#a3171f'); }); });
+  }
+  /* Thunder and lightning as the airports around here report them (/api/lightning). It flashes only for lightning that was reported within 30 miles
+     and the last half hour; the words say how far and how long ago. */
+  function stormNow() { const d = storm && !replay && storm.d; if (!d || !d.ok || d.stale) return null; const old = (Date.now() - storm.at) / 6e4, l = (d.observedBy || []).filter((h) => (h.ltg || h.ts) && isFinite(h.mi) && isFinite(h.ageMin) && h.ageMin + old <= 60)[0]; return l ? { ltg: !!l.ltg, mi: l.mi, min: Math.round(l.ageMin + old) } : null; }
+  const stormSay = () => { const w = stormNow(); return w ? (w.ltg ? 'Lightning' : 'Thunder') + ' reported ' + (w.mi < 1 ? 'less than a mile' : w.mi + (w.mi === 1 ? ' mile' : ' miles')) + ' away, ' + (w.min < 1 ? 'just now' : w.min + ' min ago') : ''; };
+  const flash = (ms) => { const w = !look || look === 'yard' ? stormNow() : null; if (!w || !w.ltg || w.mi > 30 || w.min > 30 || still() || inside || heldAt) return 0; const u = ms % 11000; return u < 90 ? u / 90 : u < 700 ? (1 - (u - 90) / 610) * .9 : 0; };
+  let bolt = 0;
 
   /* ---------- 5. Light: how far each lamp reaches, worked out once per lamp on the floor plan ----------
      A lamp lights what it can see. Walls stop it, doorways and the half wall let it through, so the kitchen lamps
@@ -661,15 +771,17 @@
   }
 
   /* ---------- 6. Drawing ---------- */
-  const VS = 'attribute vec3 p,n,c;attribute float m;uniform mat4 M;uniform highp vec2 wd;uniform mat4 L;varying vec3 P,N0,C,Q;varying float K;void main(){P=p;vec3 q=p;Q=(L*vec4(p,1.)).xyz*.5+.5;if(m>16.5&&m<17.5&&(p.z>34.||p.x>56.)){q.x+=sin(wd.x*2.3+p.x+p.z)*wd.y*.35*max(0.,p.y+.7);q.z+=cos(wd.x*1.7+p.x)*wd.y*.2*max(0.,p.y+.7);}N0=n;C=c;K=m;gl_Position=M*vec4(q,1.);}';
+  // put: a shape that is drawn in many places (a tree) is sized, turned and set down here; for everything else it changes nothing.
+  const PUT3 = 'uniform vec3 to,ts;uniform vec2 tc;vec3 put(vec3 p){vec3 b=p*ts;return vec3(b.x*tc.x-b.z*tc.y,b.y,b.x*tc.y+b.z*tc.x)+to;}';
+  const VS = 'attribute vec3 p,n,c;attribute float m;uniform mat4 M;uniform highp vec2 wd;uniform mat4 L;' + PUT3 + 'varying vec3 P,N0,C,Q;varying float K;void main(){P=put(p);vec3 q=P;Q=(L*vec4(P,1.)).xyz*.5+.5;if(m>16.5&&m<17.5&&(P.z>34.||P.x>56.||P.z<-12.||P.x<-15.)){float up=min(3.4,max(0.,P.y+.7));q.x+=sin(wd.x*2.3+P.x*.4+P.z*.4)*wd.y*.35*up;q.z+=cos(wd.x*1.7+P.x*.4)*wd.y*.2*up;}N0=vec3(n.x*tc.x-n.z*tc.y,n.y,n.x*tc.y+n.z*tc.x);C=c;K=m;gl_Position=M*vec4(q,1.);}';
   // The shadow of the house: how far the sun sees, drawn only when the sun or a door has moved, and then looked up.
-  const VD = 'attribute vec3 p,n,c;attribute float m;uniform mat4 L;varying float K;void main(){K=m;gl_Position=L*vec4(p,1.);}';
+  const VD = 'attribute vec3 p,n,c;attribute float m;uniform mat4 L;' + PUT3 + 'varying float K;void main(){K=m;gl_Position=L*vec4(put(p),1.);}';
   const FD = 'precision highp float;varying float K;void main(){if((K>7.5&&K<10.5)||K>17.5)discard;vec4 e=fract(gl_FragCoord.z*vec4(1.,255.,65025.,16581375.));gl_FragColor=e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);}';
-  const FS = 'precision highp float;uniform sampler2D T,D;uniform vec4 G,B,cl;uniform vec3 amb,sun,dir,eye,wv;uniform float pq,sh;float px;uniform highp vec2 wd;varying vec3 P,N0,C,Q;varying float K;'
+  const FS = 'precision highp float;uniform sampler2D T,D,Y;uniform vec4 G,B,cl,yb;uniform vec3 amb,sun,dir,eye,wv;uniform float pq,sh,bz,ld;float px;uniform highp vec2 wd;varying vec3 P,N0,C,Q;varying float K;'
     + 'float dp(vec2 v,float z){return step(z,dot(texture2D(D,v),vec4(1.,1./255.,1./65025.,1./16581375.)));}'
     + 'float h(vec2 v){return fract(sin(dot(v,vec2(12.99,78.23)))*43758.55);}float ns(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}'
     + 'float ln(float v,float s,float w){float d=(.5-abs(fract(v/s)-.5))*s;return (1.-smoothstep(w,w+px*1.3,d))*clamp(w*2.6/px,0.,1.);}'
-    + 'void main(){px=pq>0.?pq:-pq*distance(eye,P);vec3 c=C,N=normalize(N0);float gl=.05;vec2 u=abs(N.y)>.5?P.xz:abs(N.x)>.5?P.zy:P.xy;float a=1.,far=1.-smoothstep(33.,47.,length((P.xz-vec2(27.,17.))*vec2(.9,1.)));'
+    + 'void main(){px=pq>0.?pq:-pq*distance(eye,P);vec3 c=C,N=normalize(N0);float gl=.05;vec2 u=abs(N.y)>.5?P.xz:abs(N.x)>.5?P.zy:P.xy;float a=1.;vec4 yd=texture2D(Y,(P.xz-yb.xy)*yb.zw);'
     + 'if(K>7.5&&K<8.5){gl_FragColor=vec4(pow(c,vec3(.4545)),1.);return;}'
     + 'if(K>17.5){float r=length(N0.yz),q=abs(N0.x)*(N0.x<0.?smoothstep(.6,.84,r)*smoothstep(1.,.88,r):pow(max(0.,1.-r),1.7));gl_FragColor=vec4(pow(c,vec3(.4545))*q,K>18.5?q:q*.18);return;}'
     + 'if(K>9.5&&K<10.5){gl_FragColor=vec4(pow(c,vec3(.4545))*.58,.58);return;}'
@@ -677,9 +789,9 @@
     + 'else if(K>.5&&K<1.5){float r=floor(u.y/.45),s=floor((u.x+h(vec2(r,3.))*7.)/4.5);c*=.72+.5*h(vec2(r,s))+.12*ns(vec2(u.x*2.,u.y*22.));c*=1.-.45*ln(u.y,.45,.012);gl=.3;}'
     + 'else if(K<2.5&&K>1.5){c*=.95+.08*h(floor(u));float v=ns(u*1.6+3.*ns(u*1.1));c*=1.-.22*smoothstep(.06,0.,abs(v-.5));c*=1.-.3*max(ln(u.x,1.,.02),ln(u.y,1.,.02));gl=.35;}'
     + 'else if(K<3.5&&K>2.5){c*=.9+.12*ns(u*9.)+.06*ns(u*1.3);}'
-    + 'else if(K<4.5&&K>3.5){c*=.86+.16*ns(u*1.1)+.08*ns(u*7.);if(P.z<-8.3)a=far;}'
+    + 'else if(K<4.5&&K>3.5){c*=.86+.16*ns(u*1.1)+.08*ns(u*7.);}'
     + 'else if(K<5.5&&K>4.5){float r=floor(u.y/.27),o=mod(r,2.)*.4;c*=.78+.4*h(vec2(r,floor((u.x+o)/.8)));c=mix(c,vec3(.55,.5,.44),.7*max(ln(u.y,.27,.02),ln(u.x+o,.8,.02)));}'
-    + 'else if(K<6.5&&K>5.5){c*=.66+.4*ns(u*.55)+.28*ns(u*3.1);c*=1.+wd.y*1.1*1.5*(ns(u*.16-wv.xy*wd.x*.55)-.45)*(.7+.6*ns(u*vec2(2.6,.9)-wv.xy*wd.x));vec2 q=vec2(dot(u,wv.xy),dot(u,vec2(-wv.y,wv.x)));float g=ns(vec2(q.x*.13-wd.x*(.5+wd.y),q.y*.04+3.*ns(q*.05)));c*=1.+min(1.,wd.y*2.2)*(.95*smoothstep(.56,.86,g)-.16);a=far;}'
+    + 'else if(K<6.5&&K>5.5){c*=.66+.4*ns(u*.55)+.28*ns(u*3.1);c*=1.+wd.y*1.1*1.5*(ns(u*.16-wv.xy*wd.x*.55)-.45)*(.7+.6*ns(u*vec2(2.6,.9)-wv.xy*wd.x));vec2 q=vec2(dot(u,wv.xy),dot(u,vec2(-wv.y,wv.x)));float g=ns(vec2(q.x*.13-wd.x*(.5+wd.y),q.y*.04+3.*ns(q*.05)));float fa=.55+.45*smoothstep(105.,190.,distance(eye,P));c*=1.+min(1.,wd.y*2.2)*(.95*smoothstep(.56,.86,g)-.16)*(1.-.75*fa);c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(.98,1.04,.8),.22*fa);float mw=smoothstep(.25,.6,yd.r+.14*(ns(u*.5)-.5)),sw=sin(P.x*.5236);c=mix(c*.8,c*mix(vec3(.98,1.03,.86),vec3(1.5,1.44,1.22),smoothstep(-.1-px*.4,.1+px*.4,sw)),mw);}'
     + 'else if(K>10.5&&K<11.5){float v=ns(u*4.5+3.*ns(u*2.6)),q=ns(u*16.);c*=.62+.42*smoothstep(.2,.8,v)*(.7+.6*q);c=mix(c,vec3(.85,.8,.7),.35*smoothstep(.05,0.,abs(v-.5)));gl=.8;}'
     + 'else if(K>11.5&&K<12.5){c*=.8+.25*ns(P.xz*2.+P.y)+.12*ns(u*14.);gl=.4;}'
     + 'else if(K>12.5&&K<13.5){c*=.72+.3*ns(u*1.2)+.5*step(.86,h(floor(u*11.)));gl=.3;}'
@@ -689,9 +801,10 @@
     + 'else if(K>16.5){c*=.6+.75*ns(P.xz*8.+P.y*5.);}'
     + 'else if(K>6.5&&K<7.5){c*=.8+.3*h(vec2(floor(u.x/.5),1.));c*=1.-.5*ln(u.x,.5,.03);}'
     + 'vec4 t=texture2D(T,(P.xz+N.xz*.42-G.xy)*G.zw);vec3 l=t.rgb*t.rgb*2.5;float up=step(.5,N.y),in_=step(-.5,P.y),cap=up*step(4.3,P.y);'
+    + 'c*=1.-.86*max(yd.g,yd.b*ld)*step(P.y,-.25)*step(3.5,K)*step(K,6.5)*step(.5,N.y);'
     + 'float o=mix(mix(t.a,1.,.55),t.a,up);o=mix(o,1.,cap);o=mix(o,1.,up*smoothstep(.3,1.1,P.y)*.75);if(up<.5)o*=mix(.72,1.,smoothstep(0.,2.6,P.y));if(pq<=0.)o=mix(o,1.,N.y<-.5?step(7.5,P.y):up<.5?.8*smoothstep(2.2,5.5,P.y):0.);'
     + 'float wet=wv.z*up*step(P.y,-.3);c*=1.-.34*wet;gl+=wet*(K<4.5?1.3:.35);'
-    + 'float s=1.;if(sh>0.&&Q.x>.01&&Q.x<.99&&Q.y>.01&&Q.y<.99){float z=Q.z-.0022-.004*(1.-max(dot(N,dir),0.)),e=.0009;s=.25*(dp(Q.xy+vec2(-e,-e),z)+dp(Q.xy+vec2(e,-e),z)+dp(Q.xy+vec2(-e,e),z)+dp(Q.xy+vec2(e,e),z));s=max(0.,1.-(1.-s)*sh*mix(1.,.6,in_));}'
+    + 'float s=1.;if(sh>0.&&Q.x>.01&&Q.x<.99&&Q.y>.01&&Q.y<.99){float z=Q.z-(.0022+.004*(1.-max(dot(N,dir),0.)))*bz,e=.0009;s=.25*(dp(Q.xy+vec2(-e,-e),z)+dp(Q.xy+vec2(e,-e),z)+dp(Q.xy+vec2(-e,e),z)+dp(Q.xy+vec2(e,e),z));s=max(0.,1.-(1.-s)*sh*mix(1.,.6,in_));}'
     + 'if(cl.z>0.){vec2 q=(P.xz-cl.xy)*.042;float d=cl.z*smoothstep(cl.w-.1,cl.w+.1,ns(q)*.72+ns(q*2.7)*.28);s*=1.-.85*d;o*=1.-.22*d;}'
     + 'float ins=step(pq,0.);vec3 w=amb*(mix(.62,1.02,ins)+mix(.38,.16,ins)*N.y+.12*N.x)*mix(o,1.,ins*.3)+sun*s*max(dot(N,dir),0.)*mix(1.,o,.6)+l*mix(1.15,.42,cap)*mix(.7,1.,up)*in_;vec2 bi=smoothstep(B.xy-.4,B.xy,P.xz)*(1.-smoothstep(B.zw,B.zw+.4,P.xz));w+=vec3(.46,.45,.43)*bi.x*bi.y*in_*(1.-amb.x*1.6)*o*(.75+.25*N.y+.1*N.x);'
     + 'vec3 V=normalize(eye-P);float fr=pow(1.-max(dot(N,V),0.),3.);c*=w;c+=gl*(sun*s*pow(max(dot(N,normalize(dir+V)),0.),36.)*.5+amb*(.05+.3*fr)*o+l*.07*in_*up);c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(.4545));c+=(h(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(c*a,a);}';
@@ -699,29 +812,46 @@
   function setup() {
     const prog = gl.createProgram(), sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(prog, x); };
     sh(gl.VERTEX_SHADER, VS); sh(gl.FRAGMENT_SHADER, FS); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(prog, i, a)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('link: ' + gl.getProgramInfoLog(prog)); gl.useProgram(prog);
-    ['M', 'T', 'G', 'B', 'amb', 'sun', 'dir', 'eye', 'pq', 'wd', 'L', 'D', 'sh', 'wv', 'cl'].forEach((x) => { U[x] = gl.getUniformLocation(prog, x); });
+    ['M', 'T', 'G', 'B', 'amb', 'sun', 'dir', 'eye', 'pq', 'wd', 'L', 'D', 'sh', 'wv', 'cl', 'Y', 'yb', 'bz', 'ld', 'to', 'ts', 'tc'].forEach((x) => { U[x] = gl.getUniformLocation(prog, x); });
     main = prog; sunMap = null; shadeKey = ''; { const p2 = gl.createProgram(); [[gl.VERTEX_SHADER, VD], [gl.FRAGMENT_SHADER, FD]].forEach((q) => { const x = gl.createShader(q[0]); gl.shaderSource(x, q[1]); gl.compileShader(x); gl.attachShader(p2, x); }); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(p2, i, a)); gl.linkProgram(p2);
-      const t = gl.createTexture(), f = gl.createFramebuffer(), d = gl.createRenderbuffer(), n = 1024; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE));
+      const t = gl.createTexture(), f = gl.createFramebuffer(), d = gl.createRenderbuffer(), n = window.innerWidth >= 700 ? 2048 : 1024; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE));
       gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, n, n); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
-      if (gl.getProgramParameter(p2, gl.LINK_STATUS) && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) sunMap = { prog: p2, t, f, n, L: gl.getUniformLocation(p2, 'L') }; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.activeTexture(gl.TEXTURE0); }
-    vb1 = gl.createBuffer(); vb2 = gl.createBuffer(); vb3 = gl.createBuffer(); vb4 = gl.createBuffer(); tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]));
-    inside = false; walkBuf = null; house(); n1 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb1); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.STATIC_DRAW); lit = null;
+      if (gl.getProgramParameter(p2, gl.LINK_STATUS) && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) sunMap = { prog: p2, t, f, n, L: gl.getUniformLocation(p2, 'L'), to: gl.getUniformLocation(p2, 'to'), ts: gl.getUniformLocation(p2, 'ts'), tc: gl.getUniformLocation(p2, 'tc') }; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.activeTexture(gl.TEXTURE0); }
+    vb1 = gl.createBuffer(); vb2 = gl.createBuffer(); vb3 = gl.createBuffer(); vb4 = gl.createBuffer(); tex = gl.createTexture(); mownTex = gl.createTexture();
+    [mownTex, tex].forEach((x) => { gl.bindTexture(gl.TEXTURE_2D, x);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1])); }); mownUp();
+    inside = false; walkBuf = null; lotBuf = null; lotTodo = null; lotAt = 0; house(); n1 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb1); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.STATIC_DRAW); lit = null;
     if (WK.on()) enter(true);
+  }
+  /* The lot around the lawn, after the first picture: one small piece at a time, so a finger is never held up. lotNow finishes it at once (the Yard,
+     the walk). lotK: how far it has come in, 0 to 1. */
+  let lotBuf = null, lotTodo = null, lotAt = 0; const lotK = () => (!lotAt ? 0 : still() ? 1 : Math.min(1, (performance.now() - lotAt) / 900)), ease = (t) => t * t * (3 - 2 * t);
+  function lotStep() {   // true: there is more to do
+    if (lost) return false; if (!lotTodo) { const v = [], cuts = [], part = (fn) => () => { const keep = buf; buf = []; fn(); cuts.push(v.length ? cuts[cuts.length - 1] + buf.length / 10 : buf.length / 10); v.push(new Float32Array(buf)); buf = keep; };
+      lotTodo = [part(lotGround)].concat(SHAPES.map((k) => part(() => yardTree(0, 0, k[0], k[1], k[2], k[3]))), [treeDark, () => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v.reduce((n, a) => n + a.byteLength, 0), gl.STATIC_DRAW); v.reduce((n, a) => { gl.bufferSubData(gl.ARRAY_BUFFER, n, a); return n + a.byteLength; }, 0); mownUp(); lotBuf = { b, cuts }; lotAt = performance.now(); }]); }
+    if (lotTodo.length) lotTodo.shift()(); return lotTodo.length > 0;
+  }
+  const lotNow = () => { if (!lotAt) { while (lotStep()); lotIn(); } };
+  let lotT = 0; const lotLater = () => { if (!lotAt && !lotT) lotT = setTimeout(function go2() { lotT = 0; if (lotAt || lost || !built || !showing()) return; if (lotStep()) lotT = setTimeout(go2, 30); else lotIn(); }, 250); };
+  function lotIn() { (function step() { if (lost || !lotAt) return; if (!showing()) { slowed = false; slow = []; return; } const k = lotK(); if (view && showing() && !gliding && !waiting) paint(); if (k < 1) requestAnimationFrame(step); else { slowed = false; slow = []; } })(); }   // building it was no sign of a slow machine: the count begins anew
+  const bindAt = () => [3, 3, 3, 1].reduce((o, n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); return o + n * 4; }, 0), noPut = (u) => { gl.uniform3f(u.to, 0, 0, 0); gl.uniform3f(u.ts, 1, 1, 1); gl.uniform2f(u.tc, 1, 0); };
+  function drawLot(u, tall2) {   // the ground (its first two triangles are the soft shadow on the table, not seen from inside), then every tree
+    if (!lotBuf) return; const c = lotBuf.cuts, skip = inside ? 6 : 0; gl.bindBuffer(gl.ARRAY_BUFFER, lotBuf.b); bindAt(); gl.drawArrays(gl.TRIANGLES, skip, c[0] - skip);
+    TREES.forEach((t, i) => { const n = kindOf(t, i), k = SHAPES[n]; gl.uniform3f(u.to, t[0], GROUND, t[1]); gl.uniform3f(u.ts, t[2] / k[0], t[3] / k[1] * tall2, t[2] / k[0]); gl.uniform2f(u.tc, Math.cos(i), Math.sin(i)); gl.drawArrays(gl.TRIANGLES, c[n], c[n + 1] - c[n]); }); noPut(u);
   }
   // The house from inside is built once, the first time somebody walks in.
   let walkBuf = null, outBuf = null, hung = null; function enter(on) {
-    if (on) { if (!walkBuf) { const keep = feet; inside = true; asis = []; house(); feet = keep; walkBuf = [gl.createBuffer(), buf.length / 10]; gl.bindBuffer(gl.ARRAY_BUFFER, walkBuf[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.STATIC_DRAW); } if (vb1 !== walkBuf[0]) outBuf = [vb1, n1]; vb1 = walkBuf[0]; n1 = walkBuf[1]; inside = true; }
+    if (on) { lotNow(); if (!walkBuf) { const keep = feet; inside = true; asis = []; house(); feet = keep; walkBuf = [gl.createBuffer(), buf.length / 10]; gl.bindBuffer(gl.ARRAY_BUFFER, walkBuf[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.STATIC_DRAW); } if (vb1 !== walkBuf[0]) outBuf = [vb1, n1]; vb1 = walkBuf[0]; n1 = walkBuf[1]; inside = true; }
     else { if (outBuf) { vb1 = outBuf[0]; n1 = outBuf[1]; } inside = false; } shadeKey = '';
   }
-  const feed = (v) => { gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); [3, 3, 3, 1].reduce((o, n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); return o + n * 4; }, 0); gl.drawArrays(gl.TRIANGLES, 0, v[1]); };
+  const feed = (v) => { gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); bindAt(); gl.drawArrays(gl.TRIANGLES, 0, v[1]); };
   // The sun's own picture of the house, at night the moon's. `strong` is 0 without either and under full cloud: no light, no shadow.
   let shadeNow = 0, sunL = null; function shadow(s, strong) {
-    if (!sunMap || strong <= .02) return 0; const step = replay ? 50 : 200, dir = s.dir.map((v) => Math.round(v * step) / step), len = Math.hypot(dir[0], dir[1], dir[2]), d = dir.map((v) => v / len), key = d.concat(n1, Object.keys(swing).map((q) => Math.round(swing[q] * 8)), n2).join();
-    if (key !== shadeKey) { shadeKey = key; shades++; const rl = Math.hypot(d[2], d[0]) || 1, R = [d[2] / rl, 0, -d[0] / rl], Up = [d[1] * R[2] - d[2] * R[1], d[2] * R[0] - d[0] * R[2], d[0] * R[1] - d[1] * R[0]], c = [29, 0, 19], k = 1 / 46, f = 1 / 80, dot = (a) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+    if (!sunMap || strong <= .02) return 0; const step = replay ? 50 : 200, dir = s.dir.map((v) => Math.round(v * step) / step), len = Math.hypot(dir[0], dir[1], dir[2]), d = dir.map((v) => v / len), lot2 = lotOn(), grown = Math.ceil(ease(lotK()) * 6) / 6, key = d.concat(n1, lot2, grown, Object.keys(swing).map((q) => Math.round(swing[q] * 8)), n2).join();
+    if (key !== shadeKey) { shadeKey = key; shades++; const rl = Math.hypot(d[2], d[0]) || 1, R = [d[2] / rl, 0, -d[0] / rl], Up = [d[1] * R[2] - d[2] * R[1], d[2] * R[0] - d[0] * R[2], d[0] * R[1] - d[1] * R[0]], c = lot2 ? [31, 0, 30] : [29, 0, 19], k = 1 / (lot2 ? 118 : sunMap.n > 1024 ? 92 : 50), f = 1 / (lot2 || sunMap.n > 1024 ? 170 : 90), dot = (a) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
       sunL = new Float32Array([R[0] * k, Up[0] * k, -d[0] * f, 0, R[1] * k, Up[1] * k, -d[1] * f, 0, R[2] * k, Up[2] * k, -d[2] * f, 0, -dot(R) * k, -dot(Up) * k, dot(d) * f, 1]);
-      gl.useProgram(sunMap.prog); gl.bindFramebuffer(gl.FRAMEBUFFER, sunMap.f); gl.viewport(0, 0, sunMap.n, sunMap.n); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(sunMap.L, false, sunL); feed([vb1, n1]); if (n2) feed([vb2, n2]); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(main); }
-    gl.uniformMatrix4fv(U.L, false, sunL); return strong;
+      gl.useProgram(sunMap.prog); gl.bindFramebuffer(gl.FRAMEBUFFER, sunMap.f); gl.viewport(0, 0, sunMap.n, sunMap.n); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(sunMap.L, false, sunL); noPut(sunMap); if (grown) drawLot(sunMap, grown); feed([vb1, n1]); if (n2) feed([vb2, n2]); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(main); }
+    gl.uniformMatrix4fv(U.L, false, sunL); gl.uniform1f(U.bz, 80 / (lot2 || sunMap.n > 1024 ? 170 : 90)); return strong;
   }
   // Day and night from the sun over the house (Home Assistant's sun.sun): height and direction.
   function sky() {
@@ -731,7 +861,7 @@
   let view = null, mat = null, W = 0, H = 0, yaw = null, pitch = .92, zoom = 1, pick = null, anim = 0, waiting = false, drawn = '';
   function matrix(v) {   // the viewpoint: turned around the house, looking down at it
     const eye = v.eye, cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), F = [-sy * cp, -sp, -cy * cp], R = [cy, 0, -sy], Up = [-sy * sp, cp, -cy * sp], E = eye || [v.x - F[0] * v.dist, 1 - F[1] * v.dist, v.z - F[2] * v.dist];
-    const row = (a) => [a[0], a[1], a[2], -(a[0] * E[0] + a[1] * E[1] + a[2] * E[2])], rx = row(R), ry = row(Up), rz = row(F), z = 1 / Math.tan(v.f || .24), wh = W / H, n = eye ? .25 : Math.max(1, v.dist - 70), r = eye ? 130 : v.dist + 90, sx = wh > 1 ? z / wh : z, sY = wh > 1 ? z : z * wh, m = [];
+    const row = (a) => [a[0], a[1], a[2], -(a[0] * E[0] + a[1] * E[1] + a[2] * E[2])], rx = row(R), ry = row(Up), rz = row(F), z = 1 / Math.tan(v.f || .24), wh = W / H, n = eye ? .25 : Math.max(2, v.dist - 170), r = eye ? 180 : v.dist + 230, sx = wh > 1 ? z / wh : z, sY = wh > 1 ? z : z * wh, m = [];
     for (let i = 0; i < 4; i++) { const w = rz[i]; m.push(rx[i] * sx + w * v.ox, ry[i] * sY + w * v.oy, w * (r + n) / (r - n) - (i === 3 ? 2 * r * n / (r - n) : 0), w); }
     return m;
   }
@@ -739,22 +869,23 @@
   // Fill the free part of the screen (what the words and the list leave) with the house, or with one room.
   function fit(v, id) {
     const r = id && room(id), pts = [], ext2 = (a) => [Math.min(...a), Math.max(...a)], span = (m) => { const q = pts.map((p) => spot(m, p[0], p[1], p[2])); return ext2(q.map((a) => a[0])).concat(ext2(q.map((a) => a[1]))); };
-    (near && (r || round || peek) ? [[near[0] - 6, near[1] - 6], [near[0] + 6, near[1] + 6]] : r ? polyOf(r) : id === 'out' ? [[-4, -8], [62, -8], [62, 45], [-4, 45]] : P.outline.concat([[54, 38.5], [22.5, 38.5]])).forEach((p) => { pts.push([p[0], 0, p[1]], [p[0], TOP, p[1]]); });
+    (near && (r || round || peek) ? [[near[0] - 6, near[1] - 6], [near[0] + 6, near[1] + 6]] : r ? polyOf(r) : id === 'lot' ? [[LOT[0] + 3, LOT[1] + 3], [LOT[2] - 3, LOT[1] + 3], [LOT[2] - 3, LOT[3] - 3], [LOT[0] + 3, LOT[3] - 3]] : id === 'out' ? [[-4, -8], [62, -8], [62, 45], [-4, 45]] : P.outline.concat([[54, 38.5], [22.5, 38.5]])).forEach((p) => { pts.push([p[0], id === 'lot' ? GROUND - 6 : 0, p[1]], [p[0], TOP, p[1]]); });
     const xs = ext2(pts.map((p) => p[0])), zs = ext2(pts.map((p) => p[2])); v.x = (xs[0] + xs[1]) / 2; v.z = (zs[0] + zs[1]) / 2; v.ox = v.oy = 0;
-    const free = wide() || replay ? { l: 14, r: 14, t: Math.min(H * .35, head.offsetHeight + 22) + (replay && !wide() ? 54 : 0), b: foot() + 34 } : { l: 6, r: 6, t: Math.min(H * .35, head.offsetHeight + 6), b: foot() + 28 }; if (W >= 1200) { free.t = 64; free.b = foot() + 12; if (!pick) free.l = Math.min(W * .24, 380); } if (!list.hidden) { if (wide()) free.r = list.offsetWidth + 24; else free.b = list.offsetHeight + 10; }
-    const fw = Math.max(80, W - free.l - free.r) / W * 2, fh = Math.max(80, H - free.t - free.b) / H * 2; let lo = 8, hi = 400;
+    const free = wide() || replay ? { l: 14, r: 14, t: Math.min(H * .35, head.offsetHeight + 22) + (replay && !wide() ? 54 : 0), b: foot() + 34 } : { l: 6, r: 6, t: Math.min(H * .35, head.offsetHeight + 6), b: foot() + 28 }; if (W >= 1200) { free.t = 64; free.b = foot() + 12; if (!pick) free.l = Math.min(W * .24, 380); } if (id === 'lot') { free.b += W >= 1200 ? 24 : wide() ? 44 : 14; if (W < 1200) { free.l += W * .05; free.r += W * .05; } } if (!list.hidden) { if (wide()) free.r = list.offsetWidth + 24; else free.b = list.offsetHeight + 10; }
+    const fw = Math.max(80, W - free.l - free.r) / W * 2, fh = Math.max(80, H - free.t - free.b) / H * 2; let lo = 8, hi = id === 'lot' ? 900 : 400;
     for (let i = 0; i < 22; i++) { v.dist = (lo + hi) / 2; const b = span(matrix(v)); if (b[1] - b[0] > fw || b[3] - b[2] > fh) lo = v.dist; else hi = v.dist; }
     v.dist = Math.max(r ? (near ? 26 : 40) : near && (round || peek) ? 48 : 0, hi * (r ? 1.25 : 1)) / zoom; const b = span(matrix(v)); v.ox = (free.l - free.r) / W - (b[0] + b[1]) / 2; v.oy = (free.b - free.t) / H - (b[2] + b[3]) / 2; return v;
   }
-  const still = () => window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, wide = () => W >= 700;
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)'), still = () => !!calm && calm.matches, wide = () => W >= 700;
   /* The first picture: until it is really on the glass there is one line, "Building the house…", and no names hang in an empty sky. Reading one
      dot back waits for the graphics chip, which on a phone is still busy when the drawing calls are long done. */
   let built = false, seen1 = false, late = 0;
-  function firstSeen() { seen1 = true; setTimeout(() => { if (lost) { seen1 = false; return; } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); clearTimeout(late); unsorry(); body.classList.remove('h3-wait'); saw('house'); speak(); }, 0); }
+  function firstSeen() { seen1 = true; setTimeout(() => { if (lost) { seen1 = false; return; } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); clearTimeout(late); unsorry(); body.classList.remove('h3-wait'); saw('house'); speak(); lotLater(); }, 0); }
   function hold() { seen1 = false; body.classList.add('h3-wait'); clearTimeout(late); late = setTimeout(() => { if (!seen1 && showing() && !document.hidden) { saw(lost ? 'lost' : 'error'); sorry('The house is not drawn yet. It takes too long.'); } }, 20000); }
   function draw() { if (seen1) return draw1(); try { draw1(); } catch (e) { broke(e); } }
   function draw1() {
     waiting = false; if (lost || !built || !showing() || !W || !(view || inside)) return;
+    if (inside || lotOn()) lotNow(); else if (seen1) lotLater();
     if (shine()) { dimFrom = shown && alive() ? shown.slice() : null; dimAt = performance.now(); if (!dimFrom) { shown = light.slice(); onto(shown); } }
     moving(); n2 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb2); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW);
     if (inside) view = WK.view(); mat = matrix(view); paint(); tags(); window.hccHouse.frames++; beat(); if (!seen1) firstSeen();
@@ -764,28 +895,30 @@
   const onto = (b) => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); };
   function dim(ms) { if (!dimFrom) return; const k = alive() ? Math.min(1, (ms - dimAt) / 900) : 1, e = k * k * (3 - 2 * k); for (let i = 0; i < shown.length; i++) shown[i] = dimFrom[i] + (light[i] - dimFrom[i]) * e; onto(shown); if (k === 1) dimFrom = null; }
   function paint() {
-    const ms = performance.now(); dim(ms); eyeR = [Math.cos(view.yaw), 0, -Math.sin(view.yaw)]; eyeU = [-Math.sin(view.yaw) * Math.sin(view.pitch), Math.cos(view.pitch), -Math.cos(view.yaw) * Math.sin(view.pitch)];
+    const ms = performance.now(); dim(ms); { const b = flash(ms); if (b !== bolt) skyBox.style.setProperty('--bolt', (b * .7).toFixed(2)); bolt = b; } eyeR = [Math.cos(view.yaw), 0, -Math.sin(view.yaw)]; eyeU = [-Math.sin(view.yaw) * Math.sin(view.pitch), Math.cos(view.pitch), -Math.cos(view.yaw) * Math.sin(view.pitch)];
     lively(still() ? 400 : ms); const n4 = buf.length / 10; if (n4) { gl.bindBuffer(gl.ARRAY_BUFFER, vb4); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW); }
     airs(still() ? .4 : ms / 1000); const n3 = buf.length / 10; if (n3) { gl.bindBuffer(gl.ARRAY_BUFFER, vb3); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf), gl.DYNAMIC_DRAW); }
     const s = sky(), mix = (a, b) => a.map((v, i) => v + (b[i] - v) * s.d), w0 = weather(), mn = inside ? null : moonlight(1 - Math.min(1, s.d / .05), w0), sh = shadeNow = inside ? shadow(s.d > .05 ? s : { dir: [-.4, .8, -.45] }, 1.667) : mn ? shadow(mn, Math.min(.9, mn.k)) : shadow(s, Math.max(0, s.d * 2 - 1) * (1 - w0.cloud * .85)), cs = shadeOf = cloudShade(w0, mn ? mn.k : Math.max(0, s.d * 2 - 1)), br = (w0.from == null ? 250 : w0.from) * Math.PI / 180; if (body.classList.contains('h3-day') !== s.d > .5) body.classList.toggle('h3-day');
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniformMatrix4fv(U.M, false, mat); gl.uniform1i(U.T, 0); gl.uniform4f(U.G, LX, LZ, 1 / LW, 1 / LH); if (inside) gl.uniform4f(U.B, 0, 0, 54.25, 34.83); else { const q0 = aim || pick, p = q0 && room(q0) ? polyOf(room(q0)) : null, a = p ? p.map((q) => q[0]) : [0], b = p ? p.map((q) => q[1]) : [0]; gl.uniform4f(U.B, p ? Math.min(...a) : 900, p ? Math.min(...b) : 900, p ? Math.max(...a) : 901, p ? Math.max(...b) : 901); }   // the picked room is bright enough to look into, whatever is lit
+    gl.uniformMatrix4fv(U.M, false, mat); gl.uniform1i(U.T, 0); gl.uniform1i(U.Y, 2); gl.uniform4f(U.yb, LOT[0], LOT[1], 1 / (LOT[2] - LOT[0]), 1 / (LOT[3] - LOT[1])); gl.uniform4f(U.G, LX, LZ, 1 / LW, 1 / LH); if (inside) gl.uniform4f(U.B, 0, 0, 54.25, 34.83); else { const q0 = aim || pick, p = q0 && room(q0) ? polyOf(room(q0)) : null, a = p ? p.map((q) => q[0]) : [0], b = p ? p.map((q) => q[1]) : [0]; gl.uniform4f(U.B, p ? Math.min(...a) : 900, p ? Math.min(...b) : 900, p ? Math.max(...a) : 901, p ? Math.max(...b) : 901); }   // the picked room is bright enough to look into, whatever is lit
     gl.uniform1i(U.D, 1); gl.uniform1f(U.sh, sh); moonK = mn ? mn.k : 0; { const v = (3 + (w0.wind || 0) * .45) * ((ms / 1000) % 3600); gl.uniform4f(U.cl, -Math.sin(br) * v, Math.cos(br) * v, cs, .66 - .3 * w0.cloud); } gl.uniform3f(U.wv, -Math.sin(br), Math.cos(br), w0.rain ? 1 : 0); gl.uniform2f(U.wd, still() ? 0 : (ms / 1000) % 3600, Math.min(1, (w0.wind || 0) / (w0.own ? 16 : 25))); paintSky();
-    gl.uniform3fv(U.amb, inside ? mix([.24, .28, .39], [.66, .67, .7]) : mix([.21, .26, .4], [.5, .53, .6]).map((v) => v * (1 - .22 * moonK))); { const g = inside ? (sh && s.d > .05 ? 1 - w0.cloud * .85 : 0) : 1 - w0.cloud * .35 * s.d, a = mix([.2, .25, .38], [.92, .8, .6]); gl.uniform3fv(U.sun, a.map((v, i) => v * g + [.42, .5, .68][i] * moonK)); } gl.uniform3fv(U.dir, mn ? mn.dir : s.d > .05 ? s.dir : [-.4, .8, -.45]); if (inside) gl.uniform3fv(U.eye, view.eye); else gl.uniform3f(U.eye, view.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist, 1 + Math.sin(view.pitch) * view.dist, view.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist); gl.uniform1f(U.pq, inside ? -2 * Math.tan(view.f) / Math.min(cv.width, cv.height) : view.dist * .49 / Math.min(cv.width, cv.height));
-    [[vb1, n1], [vb3, n3], [vb2, n2], [vb4, n4]].forEach((v) => { if (!v[1]) return; gl.depthMask(v[0] !== vb4); gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); [3, 3, 3, 1].reduce((o, n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); return o + n * 4; }, 0); gl.drawArrays(gl.TRIANGLES, 0, v[1]); }); gl.depthMask(true);
+    gl.uniform3fv(U.amb, inside ? mix([.24, .28, .39], [.66, .67, .7]) : mix([.21, .26, .4], [.5, .53, .6]).map((v) => v * (1 - .22 * moonK) + bolt * .55)); { const g = inside ? (sh && s.d > .05 ? 1 - w0.cloud * .85 : 0) : 1 - w0.cloud * .35 * s.d, a = mix([.2, .25, .38], [.92, .8, .6]); gl.uniform3fv(U.sun, a.map((v, i) => v * g + [.42, .5, .68][i] * moonK)); } gl.uniform3fv(U.dir, mn ? mn.dir : s.d > .05 ? s.dir : [-.4, .8, -.45]); if (inside) gl.uniform3fv(U.eye, view.eye); else gl.uniform3f(U.eye, view.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist, 1 + Math.sin(view.pitch) * view.dist, view.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist); gl.uniform1f(U.pq, inside ? -2 * Math.tan(view.f) / Math.min(cv.width, cv.height) : view.dist * .49 / Math.min(cv.width, cv.height));
+    // Finished, the lot is drawn first. While it comes in it is drawn over the house's own lawn, or the sky would shine through where both lie.
+    const come = ease(lotK()), whole = come === 1 || inside; gl.uniform1f(U.ld, come); noPut(U); if (whole) drawLot(U, 1);
+    [[vb1, n1], [vb3, n3], [vb2, n2], [vb4, n4]].forEach((v) => { if (v[0] === vb3 && come && !whole) { gl.blendColor(0, 0, 0, come); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); drawLot(U, 1); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } if (!v[1]) return; gl.depthMask(v[0] !== vb4); gl.bindBuffer(gl.ARRAY_BUFFER, v[0]); bindAt(); gl.drawArrays(gl.TRIANGLES, 0, v[1]); }); gl.depthMask(true);
   }
   // How long it moves: "still" comes from plan-app.js, a minute after the last touch. A device that is held in the hand, or has
   // a real graphics card, goes on until ten minutes, but only if its pictures came quickly enough all along.
   const strong = (() => { if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return true; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return /NVIDIA|GeForce|Radeon RX|Apple M\d/.test(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); } catch (_) { return false; } })();
   // An older tablet: if eight pictures in a row come too slowly (the air is drawn every 60 thousandths anyway), draw fewer dots, never fewer than one to a point.
   let sharp = 2, slow = [], last = 0, slowed = false, crawl = false;
-  function pace(limit) { const t = performance.now(), gap = t - last; last = t; if (gap > 1500) { slow = []; return; } slow.push(gap); if (slow.length < 8) return; const mid = slow.sort((a, b) => a - b)[4]; slow = []; if (mid > limit) slowed = true; if (mid > 250) crawl = true; if (mid > limit && Math.min(window.devicePixelRatio || 1, sharp) > 1) { sharp = Math.max(1, Math.min(window.devicePixelRatio || 1, sharp) * .75); if (measure()) later(); } }
+  function pace(limit) { const t = performance.now(), gap = t - last; last = t; if (gap > 1500) return; /* a pause (the view was on its way) is no picture; the ones before it still count */ slow.push(gap); if (slow.length < 8) return; const mid = slow.sort((a, b) => a - b)[4]; slow = []; if (mid > limit) slowed = true; if (mid > 250) crawl = true; if (mid > limit && Math.min(window.devicePixelRatio || 1, sharp) > 1) { sharp = Math.max(1, Math.min(window.devicePixelRatio || 1, sharp) * .75); if (measure()) paint(); } }   // painted at once: the canvas with its new size is empty
   let gust = 0, puffs = 0, beats = 0, resting = body.classList.contains('still') ? -1e9 : 0, touched = 0, phase = 0, off = 0, gliding = false, lastBeat = 0;
   const awake = () => !resting || (replay && replay.on !== false) || (strong && !slowed && performance.now() - resting < 540000);
   const alive = () => showing() && W && view && !lost && built && !document.hidden && !still() && awake();
   let shownAt = 0; const speak = () => { shownAt = performance.now(); tagBox.classList.remove('quiet'); clearTimeout(speak.t); speak.t = setTimeout(() => { if (!pick && !look) tagBox.classList.add('quiet'); }, 7000); };
-  const drifts = () => !round && !inside && !crawl && !pick && !ptr.size && performance.now() - touched > 5000;
-  const busy = () => replay || drifts() || (crawl && !inside && !pick && !look && performance.now() - rest > 12000) || dimFrom || (inside && !crawl && sunIn.length) || weather().rain || weather().snow || ((blows(weather()) || weather().own || (weather().cloud > .12 && weather().from != null)) && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || (!crawl && !look && vac() === 'ride') || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
+  const drifts = () => !round && !heldAt && !inside && !crawl && !pick && !ptr.size && performance.now() - touched > 5000;
+  const busy = () => replay || (lotOn() && yard && yard.route) || (!still() && !crawl && !inside && (stormNow() || {}).ltg) || drifts() || (crawl && !inside && !pick && !look && performance.now() - rest > 12000) || dimFrom || (inside && !crawl && sunIn.length) || weather().rain || weather().snow || ((blows(weather()) || weather().own || (weather().cloud > .12 && weather().from != null)) && !look && !crawl) || (!crawl && (dressed('tree') || dressed('fire'))) || pulses.length || ((!look || look === 'heat') && blowing()) || (!crawl && !look && vac() === 'ride') || TV.some((e) => (st(e) || {}).state === 'playing') || isOn('switch.hot_water_heater_socket_1') || isOn('switch.mini_smart_socket11_2_socket_1');
   /* It goes and looks by itself (26 Dec 2026). While nobody touches it, in the first minute, the view goes close to what is really going on, one
      thing at a time, with one sentence, and back to the whole house: at most three. The things come from "What is on now" (section 10),
      so nothing is visited that no reading reports. A finger holds the view where it is; a tapped room opens as ever. Never on a slow machine,
@@ -794,32 +927,39 @@
   function comeBack() { if (!peek) return; peek = null; aim = near = null; homeAt = performance.now(); }
   function wander(ms) {   // true: the view is on its way, so this picture is not needed
     if (!drifts() || look || replay || !S() || !live().active || !live().active()) return false; const now = performance.now();
-    if (peek) { if (now - peek.at < VISIT && happenings().some((x) => x.k === peek.k)) return false; comeBack(); tell(null); go(1500); return true; }
+    if (peek) { if (now - peek.at < (peek.k === 'mow' ? 17000 : VISIT) && (peek.k === 'mow' || happenings().some((x) => x.k === peek.k))) return false; comeBack(); tell(null); go(1500); return true; }
     if (resting || slowed || visits > 2 || now - homeAt < 7000 || (touched && now - touched < 15000)) return false;
-    const s = happenings().map((x) => (x.k === 'air' && unit ? Object.assign(x, { room: 'out', spot: [unit.rect[0] + 2.2, unit.rect[1] + 2] }) : x)).filter((x) => !/^(need |calm|sky)/.test(x.k) && (x.room || x.spot)).sort((a, b) => (visited[a.k] || 0) - (visited[b.k] || 0) || (a.k === 'clock') - (b.k === 'clock'))[0]; homeAt = now; if (!s) return false;
+    const s = visits && !visited.mow && yard && yard.route ? { k: 'mow', room: 'lot', say: yard.say } : happenings().map((x) => (x.k === 'air' && unit ? Object.assign(x, { room: 'out', spot: [unit.rect[0] + 2.2, unit.rect[1] + 2] }) : x)).filter((x) => !/^(need |calm|sky)/.test(x.k) && (x.room || x.spot)).sort((a, b) => (visited[a.k] || 0) - (visited[b.k] || 0) || (a.k === 'clock') - (b.k === 'clock'))[0] || (!visited.mow && yard && yard.route ? { k: 'mow', room: 'lot', say: yard.say } : null); homeAt = now; if (!s) return false;
     visits++; visited[s.k] = now; peek = { k: s.k, say: s.say, at: now }; aim = s.room; near = s.spot || null; tell(null); go(1600); return true;
   }
+  const underCard = () => body.classList.contains('h3-held') && !dimFrom;   // a card is open on something in the house (plan-touch.js): the house stands still under it, and the card has the machine for itself. Only a lamp that was just switched may finish going on or off.
   function beat() {
-    if (gust || !alive()) return;
-    gust = setTimeout(() => { requestAnimationFrame((ms) => { gust = 0; if (!alive()) { skyMoves(); return; } const dt = Math.min(100, ms - lastBeat); lastBeat = ms;
+    if (gust || underCard() || !alive()) return;
+    // In the Yard the mower drives: every picture the screen can show (60 a second at most). A pause on top of the drawing itself would let every second one go by. Around the house that pause is wanted, for the battery.
+    const quick = lotOn() && busy() && strong && !slowed && !resting; gust = 1; const next = () => { requestAnimationFrame((ms) => { if (quick && ms - lastBeat < 12) return next(); gust = 0; if (underCard()) return; if (!alive()) { skyMoves(); return; } const dt = Math.min(100, ms - lastBeat); lastBeat = ms;
       if (!waiting && !gliding && !(inside && WK.moving()) && busy()) {
         if (drifts()) { phase += dt / 1000; off = .24 * Math.sin(phase * .14); view = Object.assign({}, view, { yaw: yaw + off }); mat = matrix(view); tags(); }   // a slow turn to and fro, about 45 seconds
-        if (wander(ms)) { beat(); return; } paint(); beats++; if (blowing()) puffs++; pace(95); }
-      beat(); }); }, busy() ? (strong && !slowed && (!resting || replay) ? (replay && replay.week && !wide() ? 26 : 16) : 45) : 400);
+        if (wander(ms)) { beat(); return; } paint(); beats++; if (lotOn() && window.hccTouch) window.hccTouch.place(); if (blowing()) puffs++; pace(95); } else last = performance.now();   // a finger turns the house, those pictures are drawn elsewhere: no gap of a slow machine
+      beat(); }); }; if (quick) next(); else gust = setTimeout(next, busy() ? (strong && !slowed && (!resting || replay) ? (replay && replay.week && !wide() ? 26 : 16) : 45) : 400);
   }
   document.addEventListener('visibilitychange', () => { beat(); if (!document.hidden) { tock(); if (lost || gl.isContextLost()) gone1(); } });
-  new MutationObserver(() => { const r = body.classList.contains('still'); if (r === !!resting) return; resting = r ? performance.now() : 0; skyMoves(); if (r && peek) { comeBack(); go(1200); return; } if (!r) visits = 0; if (alive()) beat(); else if (r && view && showing() && !lost) { pulses = []; paint(); } }).observe(body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { const had = heldAt; mowRest(body.classList.contains('h3-held')); if (heldAt && !had && gliding) go(300); else if (!heldAt && owed) { owed = false; go(900); } if (heldAt && bolt && view && !lost && showing()) paint(); const r = body.classList.contains('still'); if (r === !!resting) { beat(); return; } resting = r ? performance.now() : 0; skyMoves(); if (r && peek) { comeBack(); go(1200); return; } if (!r) visits = 0; if (alive()) beat(); else if (r && view && showing() && !lost) { pulses = []; paint(); } }).observe(body, { attributes: true, attributeFilter: ['class'] });
   const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(draw); } };
   function doors2(ms) { const want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim, len = still() ? 0 : ms; delete want.pantry; gliding = false; (function step() { if (me !== anim || !inside) return; const t = len ? Math.min(1, (performance.now() - t0) / len) : 1; Object.keys(want).forEach((q) => { swing[q] = was[q] + (want[q] - was[q]) * t; }); draw(); if (t < 1) requestAnimationFrame(step); })(); }
   let round = null;   // "What is on now" (section 10)
   let aim = null, near = null;   // a room plan-out.js looks at without opening its list, and the spot in it to come close to
   let flown = 0, moved = 0, rise = null;   // the first time it opens, the view flies in from above; after the tour it rises from the last room (rise = where)
+  function toLot() {   // the yard has its own viewpoint, from above the street; the one of the house is kept and comes back
+    const on = lotOn(); if (on === !!homeView) return false; if (off) { yaw += off; off = phase = 0; } if (on) { homeView = { yaw, pitch, zoom }; yaw = Math.PI + (W >= 1200 ? .55 : wide() ? .42 : .34) + 6.2832 * Math.round((yaw - Math.PI - .4) / 6.2832); pitch = W >= 1200 ? .62 : wide() ? .78 : .9; zoom = 1; mowFrom = performance.now() + 1300; } else { yaw = homeView.yaw; pitch = homeView.pitch; zoom = homeView.zoom; homeView = null; } return true;
+  }
+  let owed = false;   // under an open card the view stays where it is, or the mark would leave the card; a door or a lamp still moves. The way it owes, it goes when the card is closed.
   function go(ms) {   // move the viewpoint and the doors to where they belong
-    head.classList.toggle('over', !!(pick || near || round || peek) || inside); head.classList.toggle('h3-by', !!peek);
+    { const o = !!(pick || near || round || peek) || inside; head.classList.toggle('over', o && !lotOn()); head.classList.toggle('h3-onlawn', !o && !lotOn()); } head.classList.toggle('h3-by', !!peek);
     if (!showing() || !W) return;
     if (inside) return doors2(ms);
     if (yaw == null) { yaw = Math.PI + (W < 700 ? 1.47 : W < H * .8 ? 1.34 : W >= 1200 ? .3 : .5); if (W < 700) pitch = 1.16; else if (W < H * .8) pitch = .98; else if (W >= 1200) pitch = .8; }
-    const lift = !view && !still() ? rise : null, fly = !view && !lift && !flown && !still() && S(), to = fit({ yaw: yaw + off, pitch }, aim || pick), want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim; if (fly) flown = t0 + 1900; if (!view || pick || look) speak();
+    if (toLot()) ms = Math.max(ms, 1700); body.classList.toggle('h3-lot', lotOn());
+    const lift = !view && !still() ? rise : null, fly = !view && !lift && !flown && !still() && S(), stay = view && body.classList.contains('h3-held'), to = stay ? Object.assign({}, view) : fit({ yaw: yaw + off, pitch }, whereTo()), want = target(), was = Object.assign({}, swing), t0 = performance.now(), me = ++anim; if (fly) flown = t0 + 1900; if (stay) owed = true; if (!view || pick || look) speak();
     rise = null; const from = view || (lift ? Object.assign({}, to, { x: lift[0], z: lift[1], dist: 11, pitch: 1.35 }) : fly ? Object.assign({}, to, { dist: to.dist * 1.75, pitch: Math.min(1.45, to.pitch + .4), yaw: to.yaw - .75 }) : to), len = still() || (!view && !fly && !lift) ? 0 : lift ? 2400 : Math.max(ms, (flown || 0) - t0); if (!gliding) moved = t0; gliding = len > 0;
     // In a replay the next change often comes before this one is through. So a door goes on at one speed; starting each time anew it would hang half open for hours.
     let drew = 0; const rare = replay && replay.week && !wide() ? 30 : 0;   // a phone in the week: something moves almost all the time, so not every picture the screen could show
@@ -828,12 +968,12 @@
 
   /* ---------- 6b. One thing at a time: lamps, doors, water, heat or batteries, room by room ----------
      Each says what the devices in the room answer. A room without such a device stays plain and carries no name. */
-  const LOOKS = [['', 'All'], ['lamps', 'Lamps'], ['doors', 'Doors'], ['water', 'Water'], ['heat', 'Heat'], ['batteries', 'Batteries']], TINTS = { fine: '#2fae66', lit: '#ffb84d', open: '#ffc21a', warn: '#ff9d1c', mute: '#8b9096', heat: '#ff7a3c', cool: '#3aa0ff' };
+  const LOOKS = [['', 'All'], ['lamps', 'Lamps'], ['doors', 'Doors'], ['water', 'Water'], ['heat', 'Heat'], ['batteries', 'Batteries'], ['yard', 'Yard']], TINTS = { fine: '#2fae66', lit: '#ffb84d', open: '#ffc21a', warn: '#ff9d1c', mute: '#8b9096', heat: '#ff7a3c', cool: '#3aa0ff' };
   let look = '';
   const level = (id) => { const e = st(id), a = e && e.attributes; return a && a.brightness != null ? ' ' + Math.round(a.brightness / 2.55) + '%' : ''; }, dead = (e) => !e || /^(unavailable|unknown|)$/.test(e.state);
   const cell = (id) => inPlace(id).map((d) => live().battery && live().battery(d.n)).filter(Boolean);
   function seen(id) {
-    const d = inPlace(id), gone = { cls: 'mute', rank: 3, say: 'not answering' }; if (!S()) return null;
+    const d = inPlace(id), gone = { cls: 'mute', rank: 3, say: 'not answering' }; if (!S() || look === 'yard') return null;
     if (look === 'lamps') { const L = d.map((q) => CANS[q.n] || LAMPS[q.n]).filter(Boolean), on = L.filter(isOn); return !L.length ? null : on.length ? { cls: 'lit', rank: 4, say: on.length > 1 ? on.length + ' on' : 'on' + level(on[0]) } : L.some((e) => dead(st(e))) ? gone : { cls: 'off', rank: 1, say: 'off' }; }
     if (look === 'doors') { const k = { foyer: 'front', living: 'deck', garage: 'man' }[id]; if (!k) return null; const v = [doorNow(k)].concat(id === 'garage' ? [garageNow()] : []); return v.some((x) => x) ? { cls: 'open', rank: 4, say: v.indexOf(.5) >= 0 ? 'moving' : 'open' } : v.indexOf(null) >= 0 ? gone : { cls: 'fine', rank: 1, say: 'closed' }; }
     if (look === 'water') { const L = d.filter((q) => q.cat === 'LEA').map((q) => res(q.n)), pump = st('switch.hot_water_heater_socket_1'); if (id === 'garage') return dead(pump) ? gone : { cls: pump.state === 'on' ? 'heat' : 'off', rank: 1, say: 'hot water pump ' + pump.state };
@@ -845,6 +985,7 @@
     return B.some((q) => q.low) ? { cls: 'warn', rank: 4, say: 'change one' + (B.some((q) => q.low && q.fell != null) ? ', fell to ' + Math.min(...B.filter((q) => q.low && q.fell != null).map((q) => q.fell)) + '%' : low == null ? '' : ', ' + low + '%') } : low == null || B.some((q) => q.gone) ? gone : { cls: 'fine', rank: 1, say: low + '%' };
   }
   function sayLook() {   // the same in one sentence for the whole house
+    if (look === 'yard') return (yard && yard.say) || 'The lot around the house.';
     const ids = ORDER.map((id) => [id, seen(id)]).filter((x) => x[1]), of = (c) => ids.filter((x) => x[1].cls === c).map((x) => NAMES[x[0]]), and = (l) => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), mute = of('mute'), tail = mute.length ? ' No answer from: ' + and(mute) + '.' : '';
     if (look === 'lamps') return (of('lit').length ? 'Lamps on: ' + and(of('lit')) + '.' : 'No lamp is on.') + tail;
     if (look === 'doors') return (of('open').length ? 'Open: ' + and(of('open')) + '.' : mute.length ? 'No door seen open.' : 'Every door is closed.') + tail;
@@ -854,7 +995,7 @@
   }
 
   /* ---------- 7. Words: the headline, the names on the rooms, the list ---------- */
-  const skyBox = make('div', 'h3-sky', stage), stars = make('div', 'h3-stars', skyBox), orb = make('div', 'h3-orb', skyBox), clouds = make('div', 'h3-clouds', skyBox); for (let i = 0; i < 4; i++) make('i', '', clouds); skyBox.setAttribute('aria-hidden', 'true');
+  const skyBox = make('div', 'h3-sky', stage), stars = make('div', 'h3-stars', skyBox), orb = make('div', 'h3-orb', skyBox), clouds = make('div', 'h3-clouds', skyBox); for (let i = 0; i < 4; i++) make('i', '', clouds); make('div', 'h3-bolt', skyBox); skyBox.setAttribute('aria-hidden', 'true');
   const head = make('div', 'h3-head', stage), tagBox = make('div', 'h3-tags', stage), strip = make('nav', 'h3-strip', stage), lookBox = make('div', 'h3-look', stage), list = make('section', 'h3-list', stage), beatBox = make('div', 'h3-beat', stage), dayBar = make('section', 'h3-past', stage), playBtn = make('button', 'h3-play', stage, 'Play the day'); dayBar.hidden = true; playBtn.type = 'button'; playBtn.hidden = true;
   const weekBtn = make('button', 'h3-play', stage); weekBtn.type = 'button'; weekBtn.hidden = true; [[playBtn, 'day'], [weekBtn, 'week']].forEach((x) => { x[0].textContent = ''; x[0].classList.add('h3-go2'); make('span', '', x[0], 'Play the '); x[0].append(x[1]); x[0].setAttribute('aria-label', 'Play the ' + x[1]); });
   const walkBtn = make('button', 'h3-play h3-in2', stage, 'Walk inside'); walkBtn.type = 'button'; walkBtn.hidden = true;
@@ -885,7 +1026,7 @@
     if (p) { const home = look ? row1 : sheet, had = lookBox.contains(document.activeElement) && document.activeElement; if (lookBox.parentNode !== home) { if (look) row1.append(lookBox); else sheet.insertBefore(lookBox, sheet.querySelectorAll('h3')[1]); if (had && look) had.focus({ preventScroll: true }); } moreBtn.hidden = !!look || !!round; if (pick || round || replay || inside) more(false); }
     row1.hidden = !p || !!pick || !!replay || inside;
   }
-  function showOnly(l) { endRound(true); look = LOOKS.some((q) => q[0] === l) ? l : ''; lookBtn.forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === look ? 'true' : 'false')); drawn = ''; if (W) update(); }
+  function showOnly(l) { endRound(true); look = LOOKS.some((q) => q[0] === l) ? l : ''; lookBtn.forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === look ? 'true' : 'false')); drawn = ''; if (!W) return; /* the start: nothing to scroll yet, and asking where a button stands would lay out the whole blueprint before the first picture */ update(); const b = lookBtn.find((x) => x.dataset.look === look), r = b.getBoundingClientRect(); [lookBox, row1].forEach((x) => { if (x.scrollWidth > x.clientWidth) { const q = x.getBoundingClientRect(); x.scrollLeft += r.left - q.left - (q.width - r.width) / 2; } }); }
   const BAD = { warn: 1, down: 1, alarm: 1 };
   const short = (d) => d.name.replace(/\s*[·(+].*$/, '').replace(/ (leak sensor|contact)$/i, '');
   const full = (d) => d.name.replace(/\s*[·(+].*$/, '');   // where the room alone could be read as the trouble: "Kitchen sink leak sensor, battery low"
@@ -995,7 +1136,7 @@
 
   /* ---------- 8. Hands: turn, tilt, zoom, tap ---------- */
   const ptr = new Map(); let start = null, apart = 0;
-  const turn = () => { speak(); anim++; gliding = false; touched = performance.now(); if (off) { yaw += off; off = phase = 0; } Object.assign(swing, target()); view = fit({ yaw, pitch }, aim || pick); later(); }, zoomTo = (z) => { zoom = Math.max(.6, Math.min(5, z)); turn(); };
+  const turn = () => { speak(); anim++; gliding = false; touched = performance.now(); if (off) { yaw += off; off = phase = 0; } Object.assign(swing, target()); view = fit({ yaw, pitch }, whereTo()); later(); }, zoomTo = (z) => { zoom = Math.max(.6, Math.min(5, z)); turn(); };
   function floorAt(sx, sy) {   // the spot on the floor under a finger
     const x = sx / W * 2 - 1, y = 1 - sy / H * 2, m = mat, a = m[0] - x * m[3], b = m[8] - x * m[11], c = m[12] - x * m[15], d = m[1] - y * m[3], e = m[9] - y * m[11], g = m[13] - y * m[15], q = a * e - b * d; return q ? [(b * g - c * e) / q, (c * d - a * g) / q] : null; }
   const onHand = () => { cv.addEventListener('pointerdown', (e) => { if (inside) { touched = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} return WK.down(e); } speak(); touched = performance.now(); if (off) { yaw += off; off = phase = 0; } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) start = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; else start.moved = true; apart = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -1013,7 +1154,19 @@
   const sw = make('div', 'h3-switch'), btn = {}, hdr = document.querySelector('header'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'How to draw the house');
   [['house', 'House'], ['blueprint', 'Blueprint']].forEach((v) => { const b = (btn[v[0]] = make('button', '', sw, v[1])); b.type = 'button'; b.onclick = () => { setView(v[0]); try { localStorage.setItem(KEY, v[0]); } catch (_) {} }; });
   hdr.insertBefore(sw, hdr.querySelector('.tools'));
-  const showing = () => body.classList.contains('house3d');
+  /* Is the house on the screen? In the app the map stays in the page behind another tab, and there the browser goes on asking for pictures, with
+     nothing on the glass to hold them back: the lot coming in queued 55 of them at 60 a second, and a TV without a graphics chip was then busy for
+     half a minute (26 Dec 2026). So behind another tab nothing is drawn, nothing is built and no day plays; back in sight it goes on from there. */
+  const onGlass = () => { try { const f = window.frameElement; return !f || f.getClientRects().length > 0; } catch (_) { return true; } };
+  const showing = () => body.classList.contains('house3d') && onGlass();
+  let behind = !onGlass(), paused = false;
+  function sight() {
+    const g = !onGlass(); if (g === behind) return; behind = g; if (!body.classList.contains('house3d')) return;
+    if (g) { skyMoves(); clearTimeout(lotT); lotT = 0; endRound(); if (replay && replay.on && replay.btn) { run(false); paused = true; } return; }
+    if (lost || gl.isContextLost()) { gone1(); return; } if (!seen1) hold(); if (!built) return;
+    const w = W, h = H; if (measure() && (w !== W || h !== H)) view = null; if (!view) drawn = ''; update(); if (view) later(); if (WK.on()) WK.again(); if (paused && replay && replay.btn) run(true); paused = false;
+  }
+  try { const f = window.frameElement, R = f && f.ownerDocument.defaultView.ResizeObserver; if (R) new R(sight).observe(f); } catch (_) { /* on its own page it is always in sight */ }
   function measure() { const r = stage.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, sharp); W = Math.round(r.width); H = Math.round(r.height); if (!W || !H) { W = 0; return false; } const w = Math.round(W * d), h = Math.round(H * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return true; }
   function setView(v) {
     const svg = document.getElementById('plan'); if (svg && svg.pauseAnimations) v === 'house' ? svg.pauseAnimations() : svg.unpauseAnimations();   // what moves on the blueprint costs time even while it is hidden
@@ -1023,8 +1176,8 @@
   // New readings came in. Draw only if the drawing would look different.
   function update() {
     if (!showing() || (!W && !measure())) return;
-    arrange(); { const L = live(); if (round) { if (inside || replay || !S()) endRound(true); else if (!onNow()) nextStop(); } playBtn.hidden = inside || !!replay || !!pick || !!round || !L.ask || !L.active || !L.active() || !S(); weekBtn.hidden = playBtn.hidden; two.previousSibling && (two.previousSibling.hidden = playBtn.hidden); weekBtn.style.bottom = playBtn.style.bottom = foot() + 4 + 'px'; playBtn.style.right = weekBtn.offsetWidth + 22 + 'px'; nowBtn.style.bottom = foot() + 4 + 'px'; nowBtn.style.right = (round ? 14 : weekBtn.offsetWidth + playBtn.offsetWidth + 30) + 'px'; walkBtn.hidden = inside || !!replay || !!pick || !!round || (phone && !!look); decorBtn.hidden = inside || !!replay || !!pick || !!look || !!round; nowBtn.hidden = (playBtn.hidden && !round) || (phone && !!look); nowSay(); if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
-    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e, i) => [(st(e) || {}).state, awakeTv(i)]), Object.keys(PCS).map(answers), vac(), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), Math.round(weather().cloud * 10), weather().rain > 0, weather().snow > 0, look, ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
+    askYard(); arrange(); { const L = live(); if (round) { if (inside || replay || !S()) endRound(true); else if (!onNow()) nextStop(); } playBtn.hidden = inside || !!replay || !!pick || !!round || !L.ask || !L.active || !L.active() || !S(); weekBtn.hidden = playBtn.hidden; two.previousSibling && (two.previousSibling.hidden = playBtn.hidden); weekBtn.style.bottom = playBtn.style.bottom = foot() + 4 + 'px'; playBtn.style.right = weekBtn.offsetWidth + 22 + 'px'; nowBtn.style.bottom = foot() + 4 + 'px'; nowBtn.style.right = (round ? 14 : weekBtn.offsetWidth + playBtn.offsetWidth + 30) + 'px'; walkBtn.hidden = inside || !!replay || !!pick || !!round || (phone && !!look); decorBtn.hidden = inside || !!replay || !!pick || !!look || !!round; nowBtn.hidden = (playBtn.hidden && !round) || (phone && !!look); nowSay(); if (decorBtn.hidden && !decorBox.hidden) { decorBox.hidden = true; decorSay(); } decorBtn.style.bottom = foot() + (playBtn.hidden ? 4 : 54) + 'px'; decorBox.style.bottom = foot() + (playBtn.hidden ? 54 : 104) + 'px'; walkBtn.style.bottom = foot() + 4 + (playBtn.hidden ? 0 : 50) + (decorBtn.hidden ? 0 : 50) + 'px'; }
+    listen(); if (pulses.length) beat(); sayHead(); names(); sayList(); const t = target(), now = JSON.stringify([lampKey(lampsOn()), blowing(), t, doorNow('front'), doorNow('deck'), doorNow('man'), garageNow(), TV.map((e, i) => [(st(e) || {}).state, awakeTv(i)]), Object.keys(PCS).map(answers), vac(), wet().map((d) => d.n), heardStation(), Math.round(sky().d * 20), Math.round(sky().dir[0] * 10), Math.round(weather().cloud * 10), weather().rain > 0, weather().snow > 0, look, stormSay(), carHere(), ORDER.map((id) => { const q = stateOf(id); return q.cls + q.say; }), head.offsetHeight, list.offsetHeight, pick]);
     if (now !== drawn || !view) { drawn = now; go(700); }
   }
   if (window.ResizeObserver) new ResizeObserver(() => { const w = W, h = H; if (showing() && measure() && (w !== W || h !== H)) { view = null; drawn = ''; update(); } }).observe(stage); else window.addEventListener('resize', () => { if (showing() && measure()) { view = null; go(0); } });
@@ -1036,7 +1189,7 @@
     if (!lost || document.hidden) return; const c = make('canvas', 'h3-cv'), g = context(c); if (!g || g.isContextLost()) { clearTimeout(late); sorry('The picture of the house was lost.'); return; }
     const old = cv; old.replaceWith(c); old.width = old.height = 1; cv = c; gl = g; onHand(); if (W) { W = 0; measure(); } anew();
   }
-  function broke(e) { console.warn('house model', e); clearTimeout(late); clearTimeout(lostT); saw('error'); built = false; lost = true; const was = showing(); body.classList.remove('house3d', 'h3-wait'); [nowBtn, walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, weekBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw, row1, sheet, buildBox].forEach((x) => x.remove()); delete window.hccHouse; if (was || wish() === 'house') sorry('Something went wrong while drawing the house.'); }
+  function broke(e) { console.warn('house model', e); clearTimeout(late); clearTimeout(lostT); saw('error'); built = false; lost = true; const was = body.classList.contains('house3d'); body.classList.remove('house3d', 'h3-wait'); [nowBtn, walkBtn, skyBox, cv, head, beatBox, dayBar, playBtn, weekBtn, decorBtn, decorBox, tagBox, strip, lookBox, list, sw, row1, sheet, buildBox].forEach((x) => x.remove()); delete window.hccHouse; if (was || wish() === 'house') sorry('Something went wrong while drawing the house.'); }
   /* ---------- 9. Play the day ----------
      Jeff: "more life to it with more action in it". A whole day in half a minute, from what Home Assistant stored and nothing else:
      a stretch without records goes dark and says so. The sun and the moon are worked out for the moment shown. Cameras are not asked. */
@@ -1259,10 +1412,11 @@
     begin: (r) => { comeBack(); dayNo++; pulses = []; replay = r; body.classList.add('h3-replay'); clearTimeout(speak.t); tagBox.classList.add('quiet'); nowBtn.hidden = weekBtn.hidden = playBtn.hidden = decorBtn.hidden = walkBtn.hidden = true; dayBar.hidden = false; return dayBar; },
     aim: (id, ms, spot) => { aim = id; near = spot || null; sayHead(); names(); go(ms); },
     end: () => { aim = near = null; replay = null; known = null; body.classList.remove('h3-replay'); dayBar.hidden = true; dayBar.setAttribute('aria-label', 'Play the day'); orb.style.right = orb.style.top = ''; paintSky.was = ''; touched = performance.now(); drawn = ''; speak(); update(); } };
-  window.hccHouse = { now: () => round && { k: round.k, at: round.at, aim }, past, update, walk: WK, day: openDay, week: openWeek, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: (replay.ev || []).length, gaps: (replay.gaps || []).length, day: hour(replay.t), week: replay.week && replay.week.map((d) => d.state), done: !!replay.done }, open: openRoom, view: setView, look: showOnly, frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
+  window.hccHouse = { now: () => round && { k: round.k, at: round.at, aim }, past, update, walk: WK, day: openDay, week: openWeek, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: (replay.ev || []).length, gaps: (replay.gaps || []).length, day: hour(replay.t), week: replay.week && replay.week.map((d) => d.state), done: !!replay.done }, open: openRoom, view: setView, look: showOnly, car: () => (carHere() ? [7.4, -20] : null), mower: () => (lotOn() && yard && yard.route && yard.meter != null ? Object.assign({ meter: yard.meter, heard: yard.heard, say: yard.say }, mowerAt(mowClock())) : null),   // both for plan-touch.js: there only with a real reading behind them
+    frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
     rideAt: (s) => onWay(s),
     slowly: (v) => { crawl = !!v; slow = []; },   // for the tests: behave as on a slow machine, or as on a fast one
-    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, crawl, pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), peek: peek && { k: peek.k, say: peek.say }, visits, sunIn: sunIn.map((r) => r.room), life: { flutter, turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
+    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, crawl, slowed, lot: lotK(), pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), peek: peek && { k: peek.k, say: peek.say }, visits, yard: { on: lotOn(), cells: yard ? yard.cells.length : 0, legs: yard && yard.route ? yard.route.legs.length : 0, say: yard ? yard.say : '', at: yard && yard.route ? mowerAt(mowClock()) : null, car: carHere(), storm: stormSay(), flash: bolt }, sunIn: sunIn.map((r) => r.room), life: { flutter, turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
   /* The words above the house can come after the house itself (a notice, a font). Then it is placed once more, once per new height: placing it never
      changes that height, so this cannot go round in circles. */
   let headH = 0;

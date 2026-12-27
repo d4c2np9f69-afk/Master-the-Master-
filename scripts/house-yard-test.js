@@ -1,0 +1,64 @@
+/* The yard of the 3D house: what is taken from the server's answers, without a browser. Every value here is invented.
+   node scripts/house-yard-test.js [--root <copy of the site>] */
+const fs = require('fs'), path = require('path'), i = process.argv.indexOf('--root'), root = i > 0 ? path.resolve(process.argv[i + 1]) : path.join(__dirname, '..');
+const src = fs.readFileSync(path.join(root, 'docs/house-plan/plan-3d.js'), 'utf8').replace(/\r\n/g, '\n'), livesrc = fs.readFileSync(path.join(root, 'docs/house-plan/plan-live.js'), 'utf8').replace(/\r\n/g, '\n');
+let bad = 0, n = 0; const ok = (what, v) => { n++; if (!v) bad++; console.log((v ? 'ok    ' : 'FAIL  ') + what); };
+const names = {}; (src.match(/^ {2}function [A-Za-z0-9_]+/gm) || []).forEach((f) => { names[f] = (names[f] || 0) + 1; });
+ok('no function of the drawing is written twice (the later one would silently win)', !Object.keys(names).some((f) => names[f] > 1));
+const cut = (a, b) => { const p = src.indexOf(a), q = src.indexOf(b, p); return p < 0 || q < 0 ? null : src.slice(p, q); };
+const lot = cut('  const LOT = ', '  const TREES'), yard = cut('  const LAID = ', '  // One soft map'), drive = cut('  function mowerAt', '  function wheel'), car = cut('  const CARS', '  function car()'), storm = cut('  function stormNow', '  const flash');
+if (!lot || !yard || !drive || !car || !storm) { ok('the yard is there', false); console.log(`${n - bad} passed, ${bad} failed`); process.exit(1); }
+const OUT = [[0, 0], [54, 0], [54, 35], [0, 35]], states = {};
+const within = (x, z, p) => { let c = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) if ((p[a][1] > z) !== (p[b][1] > z) && x < (p[b][0] - p[a][0]) * (z - p[a][1]) / (p[b][1] - p[a][1]) + p[a][0]) c = !c; return c; };
+const make = () => new Function('st', 'within', 'P', 'DECK', 'nowMs', 'live', 'S', 'replay', 'inside', 'pick', 'look', 'aim', 'still', lot + yard + drive + car + storm +
+  'return { onPlan, routeOf, learnYard, carHere, stormSay, mowerAt: (y, s) => { yard = y; return mowerAt(s); }, setStorm: (d) => { storm = d && { d, at: Date.now() }; }, LOT, HOP, FAR2 };')((id) => states[id], within, { outline: OUT }, null, () => Date.parse('2031-06-20T18:00:00Z'), () => ({}), () => ({}), null, false, null, '', null, () => false);
+const Y = make(), home = { latitude: 10, longitude: 20 };
+// the way back from plan feet to invented places, found by small steps so the test does not copy the sums
+const at = Y.onPlan(home), o = at(10, 20), du = at(10.0001, 20), dv = at(10, 20.0001), a = [du[0] - o[0], du[1] - o[1]], b = [dv[0] - o[0], dv[1] - o[1]], det = a[0] * b[1] - a[1] * b[0];
+const place = (x, z) => { const X = x - o[0], Z = z - o[1]; return [10 + (X * b[1] - Z * b[0]) / det * 1e-4, 20 + (a[0] * Z - a[1] * X) / det * 1e-4]; };
+ok('100 feet stay 100 feet on the lot', (() => { const p = at(...place(0, 60)), q = at(...place(100, 60)); return Math.abs(Math.hypot(p[0] - q[0], p[1] - q[1]) - 100) < .01; })());
+const row = (z, x0, x1, step) => { const l = []; for (let x = x0; x <= x1; x += step) l.push(place(x, z)); return l; }, long = row(60, 0, 60, 3).concat(row(66, 0, 60, 3)).concat(row(72, 0, 60, 3));
+states['zone.home'] = null; ok('without the place of the house: nothing', Y.learnYard({ mows: [{ date: '2031-05-04T15:00:00Z', hours_mow: 1.5, track: long }], cells: {} }) === null);
+states['zone.home'] = { attributes: home }; ok('signed out (no answer): nothing', Y.learnYard(null) === null);
+const few = Y.learnYard({ mows: [{ date: '2031-05-04T15:00:00Z', hours_mow: 1.5, track: long.slice(0, 39) }], cells: {} }); ok('39 points are too few: no path and no words', few.route === null && few.say === '');
+const mow = { date: '2031-05-04T15:00:00Z', hours_mow: 1.5, track: long }, y1 = Y.learnYard({ mows: [{ date: '2031-06-01T15:00:00Z', hours_mow: 2, track: [] }, mow, { date: '2031-04-01T15:00:00Z', hours_mow: 1, track: long }], cells: { '1000000,2000000': 1 } });
+const flat = (v) => v.replace(/\u00a0/g, ' ');
+ok('the latest mow that has a path is taken', flat(y1.say) === 'Last mow with its path recorded: May 4, 1 h 30 min. About here.');
+ok('a mow of another year says the year', /May 4, 2030, 45 min\./.test(flat(Y.learnYard({ mows: [Object.assign({}, mow, { date: '2030-05-04T15:00:00Z', hours_mow: .75 })], cells: {} }).say)));
+ok('a mow without a length gives none', Y.learnYard({ mows: [Object.assign({}, mow, { hours_mow: null })], cells: {} }).say === 'Last mow with its path recorded: May 4. About here.');
+const legsOk = (r) => r.legs.every((g) => Math.hypot(g.a[0] - g.b[0], g.a[1] - g.b[1]) <= Y.FAR2 + 1e-6);
+const gap = Y.routeOf([[0, 60], [10, 60], [100, 60], [110, 60]]); ok('two points far apart: lifted, no line between them', gap.legs.length === 2 && legsOk(gap) && gap.legs[0].last && gap.legs[1].first);
+const thru = Y.routeOf([[-20, 17], [-10, 17], [-5, -5], [-4, -6], [30, -6], [30, 5], [70, 50], [80, 50]]); ok('a point inside the house is left out and nothing goes through the house', thru.legs.every((g) => { for (let k = 0; k <= 20; k++) if (within(g.a[0] + (g.b[0] - g.a[0]) * k / 20, g.a[1] + (g.b[1] - g.a[1]) * k / 20, OUT)) return false; return true; }) && thru.legs.length === 5);
+ok('points off the lot are left out', Y.routeOf([[0, 60], [500, 60], [9, 60]]) === null);
+const mid = Y.mowerAt({ route: gap }, gap.legs[0].t1 + Y.HOP / 2); ok('in the gap it is up, not on the ground', mid.k < .05); const s1 = Y.mowerAt({ route: gap }, gap.legs[0].t1 - .001); ok('on a line it is down', s1.k === 1 && Math.abs(s1.x - 10) < .1);
+let jump = 0; { let p = null; for (let s = 0; s < y1.route.end; s += 1 / 60) { const q = Y.mowerAt(y1, s); if (p && q.k > .99 && p.k > .99) jump = Math.max(jump, Math.hypot(q.x - p.x, q.z - p.z)); p = q; } } ok('it moves steadily: under half a foot a frame', jump < .5);
+const CAR = 'device_tracker.gle_350_device_tracker', stamp = (min) => new Date(Date.now() - min * 6e4).toLocaleString('sv-SE', { timeZone: 'America/Chicago' }), seen = (state, x) => { states[CAR] = { state, attributes: Object.assign({ timestamp: stamp(10), retrievalstatus: 'VALID' }, x) }; return Y.carHere(); };
+ok('the car: its own fresh word that it is here', seen('home') === true); ok('an old word: not drawn', seen('home', { timestamp: stamp(90) }) === false); ok('no time of its own: not drawn', seen('home', { timestamp: null }) === false);
+ok('not answering: not drawn', seen('unavailable') === false); ok('elsewhere: not drawn', seen('not_home') === false); ok('a reading the car calls invalid: not drawn', seen('home', { retrievalstatus: 'INVALID' }) === false); states[CAR] = null; ok('no such entity: not drawn', Y.carHere() === false);
+ok('no storm answer: no words', Y.stormSay() === ''); Y.setStorm({ ok: true, stale: false, observedBy: [{ mi: 7, ageMin: 12, ltg: true }] }); ok('lightning in words, with its distance and age', Y.stormSay() === 'Lightning reported 7 miles away, 12 min ago');
+Y.setStorm({ ok: true, stale: true, observedBy: [{ mi: 7, ageMin: 12, ltg: true }] }); ok('a stale answer: no words', Y.stormSay() === ''); Y.setStorm({ ok: true, observedBy: [{ mi: 7, ageMin: 90, ltg: true }] }); ok('older than an hour: no words', Y.stormSay() === '');
+// Together with plan-touch.js: a card stands over the house
+{ const clock = cut('  let heldAt', '  function mowerAt'), a = src.indexOf('mower: () => ('), b = src.indexOf(',   // both for plan-touch.js', a); if (!clock || a < 0 || b < 0) ok('the yard knows about an open card', false); else {
+  let now = 1000, rest = false; const T = new Function('performance', 'still', 'yard', 'mowFrom', 'STOPS', clock + 'return { mowRest, mowClock };')({ now: () => now }, () => rest, { route: { end: 100 } }, 0, 3);
+  now = 5000; T.mowRest(true); now = 65000; ok('a card is open: the mower waits where it is', T.mowClock() === 5); T.mowRest(true); now = 66000; T.mowRest(false); now = 67000; ok('the card is closed: it goes on from there', T.mowClock() === 6);
+  const mower = (lotOn, yard) => new Function('lotOn', 'yard', 'mowerAt', 'mowClock', 'return ({' + src.slice(a, b) + '}).mower()')(() => lotOn, yard, () => ({ x: 1, z: 2 }), () => 0);
+  ok('the mower can be touched with a path and a meter reading', (mower(true, { route: gap, meter: 20, say: 'x' }) || {}).meter === 20); ok('without a meter reading: not', mower(true, { route: gap, meter: null }) === null); ok('without a path: not', mower(true, { route: null, meter: 20 }) === null); ok('outside the yard view, or signed out: not', mower(false, { route: gap, meter: 20 }) === null && mower(true, null) === null);
+  ok('no meter in the answer stays no meter', y1.meter === null && Y.learnYard({ mows: [mow], cells: {}, meter: 20, heard: 5 }).meter === 20); } }
+// The first picture is the house on its lawn. The lot, the street and the trees are built afterwards, in small steps (26 Dec 2026: with them the first picture came a quarter later).
+{ const plain = (t) => (t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/ .*/g, ''), first = plain(cut('  function house() {', '\n  }\n')) + plain(cut('  function setup() {', '\n  }\n')) + plain(cut('  function ground0', '\n  }\n')), steps = cut('  let lotBuf', '  const lotNow');
+  ok('the lot is not part of the first picture', first.length > 3000 && !/\blot\(|lotGround|yardTree|TREES|treeDark|lotStep|lotNow/.test(first));
+  if (!steps) ok('the lot has its own steps', false); else { let up = 0, dark = 0; const kinds = new Function('return ' + src.match(/SHAPES = (\[\[.*?\]\])/)[1])(), gl = { createBuffer: () => ({}), bindBuffer() {}, bufferData: (k, n) => { up += n; }, bufferSubData() {} };
+    const L = new Function('gl', 'SHAPES', 'add', 'dark', 'let lost = false, buf = [7], slow = [], slowed = false; const still = () => false, performance = { now: () => 5 }, lotGround = () => add(buf, 6), yardTree = () => add(buf, 9), treeDark = dark, mownUp = () => {};' + steps + 'return { lotStep, buf: () => buf, done: () => lotAt, cuts: () => lotBuf.cuts };')(gl, kinds, (b, n) => { for (let i = 0; i < n * 10; i++) b.push(0); }, () => { dark++; });
+    let turns = 1; while (L.lotStep() && turns < 50) { turns++; if (L.done()) break; } ok('it is built in at least five small steps, and only then it is there', turns >= 5 && turns < 50 && L.done() === 5 && dark === 1); ok('one shape per kind of tree, not one per tree: ' + up + ' bytes here', kinds.length <= 4 && up === (6 + 9 * kinds.length) * 40 && L.cuts().join() === '6,15,24,33'); ok('the drawing in hand is not lost to it', L.buf().join() === '7'); } }
+// Nothing asks where a button stands before the first picture (that laid out the whole blueprint first), and a finger that turns the house is not counted as a slow machine.
+{ const s = src.slice(src.indexOf('  function showOnly(')).split('\n')[0], mk = () => { const asked = []; return { asked, b: { dataset: { look: '' }, setAttribute() {}, getBoundingClientRect: () => { asked.push(1); return { left: 0, width: 1 }; } } }; }, run = (W) => { const q = mk(), box = { get scrollWidth() { q.asked.push(1); return 1; }, clientWidth: 1 }; new Function('endRound', 'LOOKS', 'lookBtn', 'W', 'update', 'lookBox', 'row1', 'let look, drawn;' + s + 'showOnly("")')(() => {}, [['']], [q.b], W, () => {}, box, box); return q.asked.length; };
+  ok('the first picture does not wait for the layout of the page', run(0) === 0 && run(390) > 0);
+  const b = src.slice(src.indexOf('  function beat() {')).split('\n  }\n')[0]; ok('pictures drawn for a finger are no gap of a slow machine', /pace\(95\); \} else last = performance\.now\(\);/.test(b)); }
+const f = livesrc.slice(livesrc.indexOf('    yard: async'), livesrc.indexOf('    storm: async')); (async () => {
+  const run = async (key, reply) => { const asked = []; const g = new Function('live', 'localStorage', 'fetch', 'return ({' + f + '}).yard()'); const v = await g({ on: true }, { getItem: () => key }, async (u, q) => { asked.push([u, q.headers['X-HCC-Ctrl']]); return { ok: true, json: async () => reply(u) }; }); return { v, asked }; };
+  for (const [say, m, want] of [['a number', 20, 20], ['nothing', undefined, null], ['no number', 'x', null]]) { const r = await run('made-up', (u) => (/coverage/.test(u) ? {} : { history: [], meter_hours: m })); ok('the meter from the server, ' + say, r.v.meter === want); }
+  const out = await run('', () => ({})); ok('signed out: the server is not even asked', out.v === null && out.asked.length === 0);
+  const inn = await run('made-up', (u) => (/coverage/.test(u) ? { coverage: { '1,2': 1 } } : { history: [mow] })); ok('signed in: both questions carry the login', inn.asked.length === 2 && inn.asked.every((q) => q[1] === 'made-up') && inn.v.mows.length === 1 && !!inn.v.cells['1,2']);
+  const no = await run('made-up', () => ({ position_hidden: true, history: [mow] })); ok('a login the server refuses: nothing', no.v === null);
+  console.log(`${n - bad} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
+})();

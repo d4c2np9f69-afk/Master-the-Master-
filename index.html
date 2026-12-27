@@ -705,8 +705,8 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
 .sec-hero-guardian .hcc-pic{display:block;width:100%;height:100%}
 /* The four stories sit together: a column on a phone, two by two on the iPad, one row on the wall screen. */
 .fp-days{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 0 18px}.fp-days .fp-day{margin:0}.fp-days>div{display:contents}
-@media(min-width:768px){.fp-days{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1200px){.fp-days{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}}
+@media(min-width:768px){.fp-days{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:768px) and (max-width:1199px){.fp-days #showBtn{grid-column:1/-1}}
+@media(min-width:1200px){.fp-days{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
 .fp-day{display:flex;flex-direction:column;justify-content:center;width:100%;min-height:60px;margin:0 0 18px;padding:10px 16px;border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--text);font:700 16px/1.3 var(--font);text-align:left;cursor:pointer}.fp-day small{font-size:13px;font-weight:500;color:var(--muted)}.fp-day:active{background:var(--card2)}.fp-day:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 /* Today in pictures: the tiles with charts under the photo, and the history behind every number (fpStory, dayStory). */
 .fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
@@ -737,6 +737,23 @@ button.grd-hero-cell:focus-visible::after{outline:2px solid rgba(247,241,231,.9)
 .fs-f{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .fs-f div{padding:10px 12px;border:1px solid var(--border);border-radius:12px;font-size:12px;line-height:1.35;color:var(--muted)}
 .fs-f b{display:block;font-size:19px;line-height:1.25;color:var(--text)}
+/* A thing touched in the 3D house (plan-touch.js): from the bottom on a phone, beside the thing on a wide screen. */
+.tc{--hot:#dd9a0c;outline:0;position:fixed;left:0;right:0;bottom:0;z-index:470;box-sizing:border-box;padding:0 22px calc(env(safe-area-inset-bottom) + 20px);border-radius:28px 28px 0 0;background:var(--card);color:var(--text);box-shadow:0 -10px 50px rgba(0,0,0,.4);transform:translateY(102%);transition:transform .3s cubic-bezier(.2,.85,.2,1),opacity .2s;will-change:transform}
+.tc.beside{right:auto;bottom:auto;width:360px;padding:4px 22px 22px;border-radius:26px;box-shadow:0 18px 60px rgba(0,0,0,.45);opacity:0;transform:translateX(var(--from,0)) scale(.97)}
+.tc.in{opacity:1;transform:none}
+.tc-top{display:flex;align-items:center;gap:12px;height:72px;touch-action:none}.tc-top b{flex:1;font-size:17px;font-weight:600}
+.tc-i{flex:none;width:40px;height:40px;border-radius:50%;background:var(--card2);box-shadow:inset 0 0 0 1px var(--border)}.tc-i svg{display:block;width:22px;height:22px;margin:9px;fill:none;stroke:var(--text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tc.lit .tc-i{background:#ffd166;box-shadow:0 0 24px 3px rgba(255,209,102,.7)}.tc.lit .tc-i svg{stroke:#241a02}
+.tc-x{position:relative;width:44px;height:44px;margin-right:-12px;border:0;border-radius:50%;background:none;cursor:pointer}.tc-x::before,.tc-x::after{content:'';position:absolute;left:14px;top:21px;width:16px;height:2px;border-radius:1px;background:var(--muted);transform:rotate(45deg)}.tc-x::after{transform:rotate(-45deg)}
+.tc-big,.tc .fs-v{font-size:56px;font-weight:700;line-height:1;letter-spacing:-2px}.tc-big.long{font-size:36px;letter-spacing:-1px}.tc-big small,.tc .fs-v small{margin-left:8px;font-size:24px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.tc-sub{margin-top:8px;font-size:16px;color:var(--muted)}.tc-chart{margin-top:20px}.tc-chart .card-title,.tc .fs-f,.tc .fs-r{display:none}.tc-chart.num{margin-top:0}.tc .fs-c{height:160px}.tc .fs-seg{margin:14px 0 12px}
+.tc-bar{position:relative;height:34px;overflow:hidden;border-radius:10px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--border)}.tc-bar i{position:absolute;top:0;bottom:0;background:var(--hot)}.tc-bar .gap,.tc-bar.none{background:repeating-linear-gradient(135deg,var(--border) 0 3px,transparent 3px 8px)}
+.tc-ax{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;font-weight:600;color:var(--muted)}.tc-hours{margin-top:10px;min-height:22px;font-size:15px}
+.tc-go{display:block;width:100%;min-height:54px;margin-top:20px;border:0;border-radius:16px;background:var(--text);color:var(--card);font:600 17px var(--font);cursor:pointer;transition:transform .12s,opacity .2s}.tc-go:active{transform:scale(.98)}.tc-go:disabled{opacity:.6;cursor:default}
+.tc-step{display:flex;align-items:center;justify-content:space-between;margin-top:18px}.tc-step span{text-align:center;font-size:20px;font-weight:600}.tc-step small{display:block;font-size:14px;font-weight:400;color:var(--muted)}.tc-step button{width:64px;height:54px;border:0;border-radius:16px;background:var(--text);color:var(--card);font:500 28px/1 var(--font);cursor:pointer}
+.tc-pick{margin-top:20px}.tc-pick+.tc-go{margin-top:10px}.tc-big{font-variant-numeric:tabular-nums}.tc-no{margin:12px 0 0;font-size:15px;font-weight:600}.tc button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(max-width:699px){.tc .fs-c{height:120px}.tc-top{height:64px}.tc-top::before{content:'';position:absolute;left:50%;top:8px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--border)}}
+@media(prefers-reduced-motion:reduce){.tc{transition:none}}
 .fs-r{margin:0 0 14px;font-size:14px;line-height:1.45;color:var(--text)}
 .ds-nav{display:flex;align-items:center;gap:8px;margin:-4px 0 10px}.ds-nav b{flex:1;text-align:center;font-size:16px}
 .ds-nav button{min-width:48px;min-height:44px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:22px;line-height:1;cursor:pointer}.ds-nav button:disabled{opacity:.35}
@@ -2847,6 +2864,7 @@ html.light .wx-notif-btn.denied{color:var(--bad)}
     <div id="weekSlot"></div>
     <button type="button" class="fp-day" id="yearBtn" onclick="yearOpen()"><span>The year at 301</span><small>Twelve months of power, water, gas, weather, mowing and miles, as far back as each was recorded</small></button>
     <div id="billsSlot"></div>
+    <div id="showSlot"></div>
     </div>
 
     <!-- .tv-2col / .tv-col: two columns at 1200px and up, invisible to phones (left column first, so the
@@ -9727,7 +9745,7 @@ function picsNow(){ document.querySelectorAll('img[data-src]').forEach(function(
 window.addEventListener('scroll', picsNow, { once: true, passive: true });
 setTimeout(picsNow, 8000);
 // The nine cells first: the same single request loadIrrigation() has just made. The check at 0.8 s used to come before it.
-setTimeout(function(){ weekSlot(true); billsSlot(true); grdLastShow(); loadGuardian(); }, 0);
+setTimeout(function(){ weekSlot(true); billsSlot(true); showSlot(true); gfanWait(); grdLastShow(); loadGuardian(); }, 0);
 // 🔴 IRRIGATION MUST POLL. It was the ONLY live card in the app that never refreshed —
 // weather and alerts both run on 5-minute intervals, irrigation ran exactly once at boot
 // and then froze. But irrigation is the one card whose state changes with nobody touching
@@ -14722,6 +14740,19 @@ function weekGo(){
   e.onload = function(){ weekGo.busy = false; weekOpen(); }; e.onerror = function(){ weekGo.busy = false; e.remove(); say.textContent = 'It did not load just now. Touch it again.'; };
   document.head.appendChild(e);
 }
+// "The show" is js/show.js, the same way (scripts/show-test.js).
+function showSlot(on){
+  var box = fpEl('showSlot'); on = on && !!getHaToken(); if (!box || on === !!box.firstChild) return;
+  box.innerHTML = on ? '<button type="button" class="fp-day" id="showBtn" onclick="showGo()"><span>The show</span><small>Full screen, by itself: the 3D house, the weather, the year and your own pictures</small></button>' : '';
+}
+function showGo(){
+  if (!getHaToken() || !getCtrlToken()) { famAsk(FAM_TITLE, '', showGo); return; }
+  if (typeof showOpen === 'function') { showOpen(); return; }
+  if (showGo.busy) return; showGo.busy = true;
+  var e = document.createElement('script'), say = fpEl('showBtn').querySelector('small'); e.src = './js/show.js?v=ff8bfe2077';
+  e.onload = function(){ showGo.busy = false; showOpen(); }; e.onerror = function(){ showGo.busy = false; e.remove(); say.textContent = 'It did not load just now. Touch it again.'; };
+  document.head.appendChild(e);
+}
 // "What will the bills be?" is js/bills.js, the same way (scripts/bills-page-test.js).
 function billsSlot(on){
   var box = fpEl('billsSlot'); on = on && !!getHaToken(); if (!box || on === !!box.firstChild) return;
@@ -14747,7 +14778,7 @@ function fpTiles(states){
   fpEl('fpCliK').textContent = room && !room.station ? 'Thermostat' : 'Climate';   // whose number it is, where it takes no room: beside the number it made the tile grow on a phone
   fpEl('fpCliS').textContent = [a.temperature != null ? 'Set to ' + Math.round(a.temperature) + '\u00b0' : '', t && /[a-z]/.test(hv) ? hv : ''].filter(Boolean).join(', ');
   fpNew('fpWxV', out == null ? '\u2014' : Math.round(out) + '\u00b0 <small>' + [rain != null ? rain.toFixed(2) + ' in of rain today' : '', quiet ? 'station quiet for over an hour' : WIND_STUCK ? 'wind sensor stuck' : gust != null ? (gust < 1 ? 'calm' : 'gust ' + Math.round(gust) + ' mph') : ''].filter(Boolean).join(', ') + '</small>');
-  weekSlot(true); billsSlot(true);
+  weekSlot(true); billsSlot(true); showSlot(true);
   if (states.length && (!fpTiles.at || Date.now() - fpTiles.at > 300000)) { fpTiles.at = Date.now(); fpCharts(); }
 }
 // The small pictures: Home Assistant's own hourly statistics, read once per five minutes.
@@ -14864,11 +14895,13 @@ var FS_R = { day: ['Day', 24, 'hour', '24 hours'], week: ['Week', 168, 'hour', '
 function fsYm(t){ return localDay(t).slice(0, 7); }
 function fpStory(k, range){
   var m = FS[k]; range = range || 'day'; if (!m) return;
-  var fresh = fpStory.k !== k || !fpEl('fsC') || !fpEl('grdModal').classList.contains('show'); fpStory.k = k; fpStory.r = range;
-  if (fresh) grdShow(escHtml(m.t), '<div class="fs-v" id="fsV">\u2014</div><div class="fs-t" id="fsT">Reading the history\u2026</div>'
+  var host = fpStory.host && document.body.contains(fpStory.host) ? fpStory.host : null;   // a card opened from the 3D house has its own place for the chart (plan-touch.js)
+  var fresh = fpStory.k !== k || !fpEl('fsC') || (host ? !host.contains(fpEl('fsC')) : !fpEl('grdModal').classList.contains('show')); fpStory.k = k; fpStory.r = range;
+  var put = function(title, html){ if (!host) return grdShow(title, html); fpEl('grdModalBody').innerHTML = ''; host.innerHTML = '<div class="card-title">' + title + '</div>' + html; if (host.fsWas) host.scrollIntoView({ block: 'nearest' }); host.fsWas = 1; };
+  if (fresh) put(escHtml(m.t), '<div class="fs-v" id="fsV">\u2014</div><div class="fs-t" id="fsT">Reading the history\u2026</div>'
     + '<div class="fs-seg" id="fsSeg">' + Object.keys(FS_R).map(function(r){ return '<button type="button" data-r="' + r + '" onclick="fpStory(\'' + k + '\',\'' + r + '\')">' + FS_R[r][0] + '</button>'; }).join('') + '</div>'
     + '<svg class="fs-c" id="fsC" tabindex="0" role="img" aria-label="' + escHtml(m.t) + ' over time. Left and right arrows read single points."></svg><div class="fs-f" id="fsF"></div><p class="fs-r" id="fsR"></p>'
-    + (m.card ? '<button type="button" class="btn-full btn-gray" onclick="grdClose();homeJump(\'' + m.card + '\')">' + m.go + '</button>' : ''));
+    + (m.card && !host ? '<button type="button" class="btn-full btn-gray" onclick="grdClose();homeJump(\'' + m.card + '\')">' + m.go + '</button>' : ''));
   document.querySelectorAll('#fsSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-r') === range); });
   var R = FS_R[range], per = m.bars && range !== 'day' ? 'day' : R[2];
   var back = R[1] + (m.bars ? (per === 'day' ? 24 : 1) : 0), from = Date.now() - back * 3600000, ever = fpStats(m.id, 87600, 'day');   // ten years: the record looks at every day that is stored
@@ -14928,6 +14961,8 @@ function fsMonths(days, gaps){
 }
 // The reading of this moment, the same one the photo shows: only if the house answered in the last ten minutes.
 function fsNow(m){
+  var own = !m.bars && fpStory.host && fpStory.now ? fpStory.now(m.id) : null;   // the 3D house reads the devices itself: its reading is the newest one
+  if (own) { var ov = parseFloat(own.state), oc = /^sensor\.gle_350_/.test(m.id), ot = oc ? carTs(own) : Date.parse(own.last_reported || own.last_updated); if (ot && !(oc && carNoData(own)) && ov >= m.ok[0] && ov <= m.ok[1]) return Date.now() - ot < 1200000 ? { t: new Date(ot), v: ov, now: 1 } : { t: new Date(ot), v: ov, as: 'last reading ' + hccWhen(ot) }; }
   if (m.bars || !window._grdReadAt || Date.now() - window._grdReadAt > 600000) return null;
   var s = (window._grdStates || []).filter(function(x){ return x.entity_id === m.id; })[0], v = s && !hccNoData(s) ? parseFloat(s.state) : NaN;
   if (!(v >= m.ok[0] && v <= m.ok[1])) return null;
@@ -14948,7 +14983,7 @@ function fsDraw(m, d, all, range, per, bad, gaps){
   // What was used while nothing was read belongs to no hour or day, but it is in the total.
   gaps = (gaps || []).filter(function(p){ return p.v >= 0 && p.v <= m.ok[1] * p.n && p.from >= d[0].t; });
   var days = d, dn = n, months = m.bars && range === 'year'; if (months) { d = fsMonths(days, gaps); n = d.length; }
-  var w = svg.clientWidth || 340, h = 230, band = !m.bars && !m.f && per === 'day', top = 12, base = h - 22, right = 40;
+  var w = svg.clientWidth || 340, h = svg.clientHeight || 230, band = !m.bars && !m.f && per === 'day', top = 12, base = h - 22, right = 40;
   var los = d.map(function(p){ return band && p.lo != null ? p.lo : p.v; }), his = d.map(function(p){ return band && p.hi != null ? p.hi : p.v; });
   var lo = m.bars ? 0 : Math.min.apply(null, los), hi = Math.max.apply(null, his), lo0 = lo, hi0 = hi, span = hi - lo || 1; if (!m.bars) { lo -= span * .06; hi += span * .06; span = hi - lo; } else hi = hi || 1, span = hi;
   var step = (w - right) / (m.bars ? n : n - 1), X = function(i){ return m.bars ? (i + .5) * step : i * step; }, Y = function(v){ return top + (hi - v) / span * (base - top); }, html = '';
@@ -14961,7 +14996,7 @@ function fsDraw(m, d, all, range, per, bad, gaps){
   svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.innerHTML = html;
   var blind = gaps.reduce(function(a, p){ return a + p.n; }, 0), blindSay = blind ? ', ' + blind + (per === 'hour' ? ' hour' : ' day') + (blind === 1 ? '' : 's') + ' not read one by one' : '', each = days.reduce(function(a, p){ return a + p.v; }, 0) / dn;
   var sum = gaps.concat(days).reduce(function(a, p){ return a + p.v; }, 0), top0 = m.bars ? his : d.map(function(p){ return p.hi != null ? p.hi : p.v; }), low0 = m.bars || m.f ? los : d.map(function(p){ return p.lo != null ? p.lo : p.v; }), iHi = top0.indexOf(Math.max.apply(null, top0)), iLo = low0.indexOf(Math.min.apply(null, low0));
-  var rest = function(){ var p = live || d[n - 1]; fpEl('fsV').innerHTML = (m.bars ? num(sum) : num(p.v)) + (m.u === '\u00b0' ? m.u : '<small>' + m.u + '</small>'); fpEl('fsT').textContent = m.bars ? ({ day: n + blind >= 23 ? 'in the last 24 hours' : 'in ' + (n + blind) + ' hours, read through ' + fsWhen(new Date(+d[n - 1].t + 3600000), 'hour').replace(', today', ''), }[range] || 'since ' + short(d[0].t)) + blindSay : live ? live.as || 'now, ' + live.t.toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) : (m.f ? (m.u === ' mph' ? 'strongest in the last ' : 'highest in the last ') : 'average of the last ') + (per === 'hour' ? 'hour' : 'day'); fpEl('fsCur').innerHTML = m.bars ? '' : dot(n - 1); };
+  var rest = function(){ var p = live || d[n - 1]; fpEl('fsV').innerHTML = (m.bars ? num(sum) : num(p.v)) + (m.u === '\u00b0' ? m.u : '<small>' + m.u + '</small>'); fpEl('fsT').textContent = m.bars ? ({ day: n + blind >= 23 ? 'in the last 24 hours' : 'in ' + (n + blind) + ' hours, read through ' + fsWhen(new Date(+d[n - 1].t + 3600000), 'hour').replace(', today', ''), }[range] || 'since ' + short(d[0].t)) + blindSay : live ? live.as || 'now, ' + live.t.toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) : !m.f && fpStory.host ? 'not answering now, last stored: ' + fsWhen(d[n - 1].t, per) : (m.f ? (m.u === ' mph' ? 'strongest in the last ' : 'highest in the last ') : 'average of the last ') + (per === 'hour' ? 'hour' : 'day'); fpEl('fsCur').innerHTML = m.bars ? '' : dot(n - 1); };
   var dot = function(i){ return '<circle cx="' + X(i) + '" cy="' + Y(d[i].v) + '" r="5" fill="' + m.c + '" stroke="var(--card)" stroke-width="2"/>'; }, at = n - 1;
   var show = function(i){ at = i = Math.max(0, Math.min(n - 1, i)); var p = d[i]; fpEl('fsV').innerHTML = num(p.v) + (m.u === '\u00b0' ? m.u : '<small>' + m.u + '</small>'); fpEl('fsT').textContent = (p.now ? 'now' : months ? p.say : fsWhen(p.t, per, true)) + (band && p.hi != null ? ' \u00b7 ' + num(p.lo) + ' to ' + num(p.hi) + m.u : ''); fpEl('fsCur').innerHTML = '<path d="M' + X(i) + ' ' + top + 'V' + base + '" stroke="var(--text)" stroke-width="1"/>' + dot(i); };
   var move = function(e){ var b = svg.getBoundingClientRect(); show(Math.round((e.clientX - b.left) / b.width * w / step - (m.bars ? .5 : 0))); };
@@ -16392,7 +16427,7 @@ function garageToggle(action){
 // plug off (and tries again if it does not listen), and turning it off by hand clears the timer.
 var GFAN = 'switch.mini_smart_socket11_2_socket_1', GFAN_T = 'timer.garage_fan';
 function gfanSay(sw, tm, now){   // [big words, small words, which button is lit, is it on]
-  if (hccNoData(sw)) return ['Not answering', 'The plug does not answer right now', null, false];
+  if (hccNoData(sw)) return ['Not answering', 'check the plug', null, false];
   if (sw.state !== 'on') return ['Off', '', null, false];
   var end = tm && tm.state === 'active' ? Date.parse((tm.attributes || {}).finishes_at) : NaN, left = Math.round((end - now) / 1000);
   if (!isFinite(left)) return ['On', 'until you turn it off', 0, true];
@@ -16404,16 +16439,21 @@ function gfanSay(sw, tm, now){   // [big words, small words, which button is lit
 // answer is "Not answering", never a card that is gone (Jeff 2026-12-26: "The garage fan/ionizer timer is not showing up").
 function gfanEach(f){ [].forEach.call(document.querySelectorAll('[data-gfan]'), f); }
 function gfanShow(on){ gfanEach(function(c){ c.style.display = on ? '' : 'none'; }); var go = fpEl('gfanGo'); if (go) go.style.display = on ? '' : 'none'; }
+// Before the house has answered the card stands in its place already, so nothing below it moves (scripts/still-page-test.js).
+function gfanWait(){ if (getHaToken() && !gfanDraw.sw) { gfanBuild(); gfanShow(true); gfanTick(); } }
+function gfanBuild(){
+  gfanEach(function(c){ var x = c.querySelector('.gfan-in'); if (!x.firstChild) x.innerHTML = '<div class="gfan-now"><b></b><span></span></div><div class="gfan-b">'
+    + [[10, 10, 'min'], [15, 15, 'min'], [30, 30, 'min'], [0, 'On', 'no end']].map(function(m){ return '<button type="button" onclick="gfanRun(' + m[0] + ')">' + m[1] + '<small>' + m[2] + '</small></button>'; }).join('')
+    + '</div><button type="button" class="btn-full btn-gray gfan-off" onclick="gfanRun(-1)">Turn off now</button>'; });
+}
 function gfanDraw(states){
   var by = function(id){ return states.filter(function(s){ return s.entity_id === id; })[0]; };
   gfanDraw.sw = by(GFAN) || { entity_id: GFAN, state: 'unavailable', attributes: {} }; gfanDraw.tm = by(GFAN_T);
-  gfanEach(function(c){ var x = c.querySelector('.gfan-in'); if (!x.firstChild) x.innerHTML = '<div class="gfan-now"><b></b><span></span></div><div class="gfan-b">'
-    + [[10, 10, 'min'], [15, 15, 'min'], [30, 30, 'min'], [0, 'On', 'no end']].map(function(m){ return '<button type="button" onclick="gfanRun(' + m[0] + ')">' + m[1] + '<small>' + m[2] + '</small></button>'; }).join('')
-    + '</div><button type="button" class="btn-full btn-gray gfan-off" onclick="gfanRun(-1)">Turn off now</button>'; hccLiveBadge(c.querySelector('.irr-conn'), [gfanDraw.sw]); });
+  gfanBuild(); gfanEach(function(c){ hccLiveBadge(c.querySelector('.irr-conn'), [gfanDraw.sw]); });
   gfanShow(true); gfanTick();
 }
 function gfanTick(){
-  clearTimeout(gfanTick.t); var sw = gfanDraw.sw, tm = gfanDraw.tm, q = gfanSay(sw, tm, Date.now()), lost = hccNoData(sw), busy = gfanRun.busy;
+  clearTimeout(gfanTick.t); var sw = gfanDraw.sw, tm = gfanDraw.tm, q = sw ? gfanSay(sw, tm, Date.now()) : ['Checking\u2026', '', null, false], lost = !sw || hccNoData(sw), busy = gfanRun.busy;
   if (busy) q = [busy, '', null, q[3]];
   fpEl('gfanLine').textContent = q[2] ? 'On, ' + q[0] + ' left' : q[0];
   gfanEach(function(c){
