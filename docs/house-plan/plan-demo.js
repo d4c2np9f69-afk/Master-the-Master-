@@ -141,6 +141,16 @@ window.HCC_PLAN_DEMO = {
 "last_changed":"2026-10-08T21:38:38.413901+00:00",
 "last_updated":"2026-10-08T21:38:38.413901+00:00"
 },
+"binary_sensor.garage_door_down_contact":{
+"entity_id":"binary_sensor.garage_door_down_contact",
+"state":"off",
+"attributes":{
+"device_class":"door",
+"friendly_name":"Garage Door Down"
+},
+"last_changed":"2026-10-08T21:34:42.284628+00:00",
+"last_updated":"2026-10-08T21:34:42.284628+00:00"
+},
 "cover.garage_door":{
 "entity_id":"cover.garage_door",
 "state":"closed",

@@ -516,7 +516,7 @@
     return (zone.m + Math.floor((ms - q * 9e5) / 6e4)) % 1440;
   }
   function clockwork(t) {
-    const d = byNo(79); if (!d) { hands = null; return; } const m = houseMinute(), sw = alive() ? (inside ? .09 : .15) * Math.sin(t * Math.PI) : 0, x = d.x - .6;
+    const d = byNo(79); if (!d) { hands = null; return; } const m = houseMinute(), sw = alive() && !(res(79) && res(79).lvl !== 'ok') ? (inside ? .09 : .15) * Math.sin(t * Math.PI) : 0, x = d.x - .6;
     const hand = (y, a, r0, r1, w, back, col, mt) => { const c = Math.cos(a), n = Math.sin(a), p = (r, s) => [x - back, y + r * c - s * n, d.y + r * n + s * c]; quad(p(r0, -w), p(r0, w), p(r1, w * .6), p(r1, -w * .6), [-1, 0, 0], rgb(col), mt); };
     const dial = clockY(DIAL), top = clockY(2.8), low = top - clockY(1.5);
     hand(dial, m % 720 / 720 * 6.2832, -.05, .23, .03, .004, '#1c1512', PLAIN); hand(dial, m % 60 / 60 * 6.2832, -.07, .35, .02, .008, '#1c1512', PLAIN);
@@ -541,13 +541,15 @@
   // clouds come from the forecast for this hour. The wind is our own station's while its cups turn: under 1.5 mph they may be stuck
   // (index.html, "IS THE WIND SENSOR STILL TURNING?") and the forecast speaks. The words say which.
   const WIND_CREEP = 1.5, heardOf = (e) => (e ? nowMs() - Date.parse(e.last_reported || e.last_updated) : NaN);
+  // The station sends its temperature every minute or so, its rain only when that changes: the silence of the first tells the age of both.
+  const mutePws = (min) => !replay && heardOf(st('sensor.my_weather_station_temperature')) > min * 6e4;
   function ownWind() {
     const id = 'sensor.my_weather_station_wind_', e = st(id + 'speed'), v = num(id + 'speed'), b = num(id + 'direction'), g = num(id + 'gust'); if (replay || v === null || b === null || v < WIND_CREEP || !(heardOf(e) < 12e5)) return null;
     const u = (e.attributes || {}).unit_of_measurement || 'mph', k = /km/.test(u) ? .621 : /m\/s/.test(u) ? 2.237 : 1; return { wind: v * k, from: b, gust: Math.max(v, g || 0) * k };
   }
   const num = (id) => { const e = st(id), v = e ? parseFloat(e.state) : NaN; return isNaN(v) ? null : v; };
   function weather() {
-    const f = st('weather.forecast_home'), a = (f && f.attributes) || {}, w = f && !/^(unavailable|unknown)$/.test(f.state) ? f.state : '', out = num('sensor.my_weather_station_temperature'), rain = num('sensor.my_weather_station_precipitation_intensity') || 0;
+    const f = st('weather.forecast_home'), a = (f && f.attributes) || {}, w = f && !/^(unavailable|unknown)$/.test(f.state) ? f.state : '', out = num('sensor.my_weather_station_temperature'), rain = mutePws(20) ? 0 : num('sensor.my_weather_station_precipitation_intensity') || 0;
     const own = ownWind(), kmh = /km/.test(a.wind_speed_unit || '') ? .621 : 1, CLOUD = { cloudy: 1, partlycloudy: .45, rainy: 1, pouring: 1, snowy: 1, 'snowy-rainy': 1, fog: 1, 'lightning-rainy': 1, lightning: .9 };
     return { word: w, rain: rain > 0 ? Math.min(1, .35 + rain) : 0, snow: !rain && /^snowy/.test(w) && out !== null && out <= 36 ? .7 : 0, own: !!own, gust: own ? own.gust : null, wind: own ? own.wind : w && a.wind_speed != null ? a.wind_speed * kmh : null, from: own ? own.from : w && a.wind_bearing != null && !isNaN(+a.wind_bearing) ? +a.wind_bearing : null, cloud: !w ? 0 : a.cloud_coverage != null ? a.cloud_coverage / 100 : CLOUD[w] || 0 };
   }
@@ -977,7 +979,7 @@
     if (look === 'lamps') { const L = d.map((q) => CANS[q.n] || LAMPS[q.n]).filter(Boolean), on = L.filter(isOn); return !L.length ? null : on.length ? { cls: 'lit', rank: 4, say: on.length > 1 ? on.length + ' on' : 'on' + level(on[0]) } : L.some((e) => dead(st(e))) ? gone : { cls: 'off', rank: 1, say: 'off' }; }
     if (look === 'doors') { const k = { foyer: 'front', living: 'deck', garage: 'man' }[id]; if (!k) return null; const v = [doorNow(k)].concat(id === 'garage' ? [garageNow()] : []); return v.some((x) => x) ? { cls: 'open', rank: 4, say: v.indexOf(.5) >= 0 ? 'moving' : 'open' } : v.indexOf(null) >= 0 ? gone : { cls: 'fine', rank: 1, say: 'closed' }; }
     if (look === 'water') { const L = d.filter((q) => q.cat === 'LEA').map((q) => res(q.n)), pump = st('switch.hot_water_heater_socket_1'); if (id === 'garage') return dead(pump) ? gone : { cls: pump.state === 'on' ? 'heat' : 'off', rank: 1, say: 'hot water pump ' + pump.state };
-      return !L.length ? null : L.some((r) => r && r.lvl === 'alarm') ? { cls: 'alarm', rank: 5, say: 'water' } : L.some((r) => !r || !r.lvl || r.lvl === 'down') ? gone : { cls: 'fine', rank: 1, say: 'dry' }; }
+      return !L.length ? null : L.some((r) => r && r.lvl === 'alarm') ? { cls: 'alarm', rank: 5, say: 'water' } : L.some((r) => !r || !/^(ok|warn)$/.test(r.lvl)) ? gone : { cls: 'fine', rank: 1, say: 'dry' }; }
     if (look === 'heat') { const c = st('climate.hcc_thermostat'), a = (c && c.attributes) || {}, run = c && { heating: 'heat', cooling: 'cool' }[a.hvac_action], t = id === 'master' && bedTemp(), o = id === 'out' && temp('sensor.my_weather_station_temperature');
       if (id === 'garage' || id === 'porch') return null; if (id === 'out') return o ? { cls: '', rank: 1, say: o } : gone; if (t) return { cls: run || 'fine', rank: 4, say: t };
       if (id === 'hall') return dead(c) ? gone : { cls: run || 'fine', rank: 4, say: c.state === 'off' ? 'thermostat off' : 'set to ' + Math.round(a.temperature) + '°' }; return id === 'master' ? gone : run ? { cls: run, rank: 0, say: '' } : null; }
@@ -1039,7 +1041,7 @@
     return /^[A-Z]{2}/.test(w) ? w : w.charAt(0).toLowerCase() + w.slice(1);
   }
   const item = (n) => (live().item ? live().item(n) : null);   // what needs you or is worth a look: the app's own list, through plan-live.js
-  const temp = (id) => { const e = st(id), v = e ? parseFloat(e.state) : NaN; return isFinite(v) ? Math.round(v) + '°' : null; };
+  const temp = (id) => { const e = st(id), v = e && !(/my_weather_station/.test(id) && !replay && heardOf(e) > 36e5) ? parseFloat(e.state) : NaN; return isFinite(v) ? Math.round(v) + '°' : null; };
   function running() {   // what the house is doing right now, in one line: only what it reports itself
     const out = [], c = st('climate.hcc_thermostat'), a = (c && c.attributes) || {}, on = c && /^(heat|cool)$/.test(c.state), hot = st('switch.hot_water_heater_socket_1');
     if (on && isFinite(parseFloat(a.temperature))) out.push((c.state === 'heat' ? 'Heat' : 'Cooling') + ' set to ' + Math.round(a.temperature) + '°' + (/^(heating|cooling)$/.test(a.hvac_action) ? ', running now' : ''));
@@ -1381,7 +1383,7 @@
     const tvOn = tvs.map((x, j) => ((st(TV[j]) || {}).state === 'playing' ? placeAt(x.rect[0] - 1, x.rect[1] + x.rect[3] / 2) : '')); if (lit.length) add('lamps', lit.find((id) => tvOn.indexOf(id) < 0) || lit[0], 'The lights are on in ' + (lit.length > 4 ? lit.length + ' rooms' : and(lit.map(the))) + '.');
     tvs.forEach((x, j) => { const e = st(TV[j]), id = placeAt(x.rect[0] - 1, x.rect[1] + x.rect[3] / 2); if (e && e.state === 'playing' && NAMES[id]) add('tv' + j, id, 'The TV in ' + the(id) + ' is playing.'); });
     { const s = sunshine(), l = s ? sunRays(s).slice().sort((a, b) => b.half - a.half) : [], ids = l.map((r) => r.room).filter((id, i, a) => a.indexOf(id) === i); if (l.length) add('sunin', l[0].room, 'The sun shines on the windows of ' + (ids.length > 3 ? ids.length + ' rooms' : and(ids.map(the))) + ', by our own station.'); }
-    if (vac() === 'ride') add('vac', 'kitchen', 'Sharky is cleaning the floor.');
+    if (vac() === 'ride') add('vac', 'kitchen', 'Sharky is cleaning the floor. The path shown is drawn, not reported.');
     const pws = byNo(PWS), mast = pws ? [pws.x, pws.y] : null; if (w.rain && heardStation()) add('rain', 'out', 'It is raining, by our own gauge.', mast); if (w.own && Math.round(w.wind) > 0) add('wind', 'out', 'The wind blows ' + Math.round(w.wind) + ' mph, by our own station.', mast);
     if (isOn('switch.mini_smart_socket11_2_socket_1')) add('fan', 'garage', 'The garage fan is on.'); if (isOn('switch.hot_water_heater_socket_1')) add('pump', 'garage', 'The hot water pump is on.');
     const list = need.slice(0, 2); if (!out.length && (act === 'idle' || (c && c.state === 'off'))) add('calm', null, (c.state === 'off' ? 'Heating and cooling are off.' : c.state === 'cool' ? 'The air conditioning is resting.' : 'The heat is resting.') + (i ? ' ' + i + '.' : ''));
@@ -1416,7 +1418,7 @@
     frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
     rideAt: (s) => onWay(s),
     slowly: (v) => { crawl = !!v; slow = []; },   // for the tests: behave as on a slow machine, or as on a fast one
-    state: () => ({ pick, look, swing: Object.assign({}, swing), lit, beats, crawl, slowed, lot: lotK(), pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), peek: peek && { k: peek.k, say: peek.say }, visits, yard: { on: lotOn(), cells: yard ? yard.cells.length : 0, legs: yard && yard.route ? yard.route.legs.length : 0, say: yard ? yard.say : '', at: yard && yard.route ? mowerAt(mowClock()) : null, car: carHere(), storm: stormSay(), flash: bolt }, sunIn: sunIn.map((r) => r.room), life: { flutter, turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
+    state: () => ({ key: drawn, pick, look, swing: Object.assign({}, swing), lit, beats, crawl, slowed, lot: lotK(), pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), peek: peek && { k: peek.k, say: peek.say }, visits, yard: { on: lotOn(), cells: yard ? yard.cells.length : 0, legs: yard && yard.route ? yard.route.legs.length : 0, say: yard ? yard.say : '', at: yard && yard.route ? mowerAt(mowClock()) : null, car: carHere(), storm: stormSay(), flash: bolt }, sunIn: sunIn.map((r) => r.room), life: { flutter, turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };
   /* The words above the house can come after the house itself (a notice, a font). Then it is placed once more, once per new height: placing it never
      changes that height, so this cannot go round in circles. */
   let headH = 0;

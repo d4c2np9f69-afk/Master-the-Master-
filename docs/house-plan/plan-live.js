@@ -77,9 +77,9 @@
     46: { e: ['switch.z4_back_right'], timer: true },
     47: { e: ['switch.z5_right_side_drive'], timer: true },
     48: { e: ['switch.garden'], timer: true },
-    50: { e: ['media_player.jeffrey_s_fire_tv'] },
-    51: { e: ['media_player.bedroom_apple_tv'] },
-    54: { e: ['media_player.living_room_echo_dot'] },
+    50: { e: ['media_player.fire_tv_viewing_room'], offOk: true },
+    51: { e: ['media_player.bedroom_apple_tv'], sameOff: 'Off and unplugged look the same from here' },
+    54: { e: ['media_player.living_room_echo_dot'], same: 'This is Alexa’s last word. On and unplugged look the same from here' },
     62: { e: ['vacuum.sharky'], pct: 'sensor.sharky_battery' },
     64: { fresh: 'sensor.water_meter_last_seen' },
     65: { fresh: 'sensor.gas_meter_last_seen' },
@@ -145,6 +145,20 @@
     return cap(s);
   }
 
+  /* A STATE IS ONLY WORTH WHAT CARRIED IT (2026-12-26). Home Assistant keeps the last word of a device whose road is cut: the Zigbee hub,
+     the internet link of the cloud plugs, the contact the garage door is worked out from. Then the record is marked quiet, its "closed",
+     "dry", "on" becomes unknown, and only an open door or a wet floor stays. Everything on the map reads the result of this. */
+  const CLOUD = ['switch.bed_lamp_socket_1', 'switch.smart_socket_2_socket_1', 'switch.mini_smart_socket11_2_socket_1', 'switch.hot_water_heater_socket_1', 'vacuum.sharky'];
+  function heardOnly(raw) {
+    const S = Object.assign({}, raw), cut = id => !!raw[id] && raw[id].state !== 'on';
+    const mute = (id, why) => { const e = raw[id]; if (!e || e.state === 'unavailable' || e.state === 'unknown') return; const keep = e.state === 'on' && /_(contact|water_leak)$/.test(id); S[id] = Object.assign({}, e, { quiet: why, last: e.state, state: keep ? 'on' : 'unknown' }); };
+    if (cut('binary_sensor.zigbee2mqtt_bridge_connection_state')) Object.values(MAP).forEach(m => { if (m.lqi) m.e.forEach(id => mute(id, 'the Zigbee hub is not answering')); });
+    if (cut('binary_sensor.remote_ui')) CLOUD.forEach(id => mute(id, 'the internet link is down'));
+    const g = raw['cover.garage_door'];
+    if (g) { const c = window.hccNeeds.garage(Object.values(S)).cover; if (c && c.entity_id === g.entity_id && c.state !== g.state) S[g.entity_id] = c.state === 'unknown' ? Object.assign({}, c, { quiet: 'the sensor on the door is not answering', last: g.state }) : c; }
+    return S;
+  }
+
   const RANK = { ok: 0, off: 1, unknown: 2, warn: 3, down: 4, alarm: 5 };
   function judge(n) {
     const m = MAP[n]; if (!m) return null;
@@ -166,11 +180,13 @@
     (m.e || []).forEach(id => {
       const st = S[id];
       if (!st) { bump('down'); lines.push(id + ' - not found in Home Assistant'); return; }
-      if (st.state === 'unavailable' && m.unavOff) { bump('off'); lines.push(fname(st, id) + ' - unavailable since ' + ago(Date.now() - Date.parse(st.last_changed)) + '. ' + m.unavOff); return; }
-      if (st.state === 'unavailable') { bump('down'); lines.push(fname(st, id) + ' - unavailable since ' + ago(Date.now() - Date.parse(st.last_changed))); return; }
+      if (st.state === 'unavailable' && m.unavOff) { bump('off'); lines.push(fname(st, id) + ' - unavailable for at least ' + ago(Date.now() - Date.parse(st.last_changed)).replace(' ago', '').replace('just now', 'a moment') + '. ' + m.unavOff); return; }
+      if (st.state === 'unavailable') { bump('down'); lines.push(fname(st, id) + ' - unavailable for at least ' + ago(Date.now() - Date.parse(st.last_changed)).replace(' ago', '').replace('just now', 'a moment')); return; }
+      if (st.quiet) { bump('unknown'); lines.push((many ? fname(st, id) + ': ' : '') + 'Not known: ' + st.quiet + '. Last known: ' + words(id, { state: st.last })); return; }
       if (st.state === 'unknown') { bump('warn'); lines.push(fname(st, id) + ' - state unknown'); return; }
       if (many && !m.say) lines.push(fname(st, id) + ': ' + words(id, st));
       else if (!many) lines.push(m.say && m.say[st.state] ? m.say[st.state] : words(id, st));
+      if (m.same || (m.sameOff && st.state === 'off')) { bump('unknown'); lines.push(m.same || m.sameOff); }
       if (m.offBad && st.state === 'off') bump('down');
       if (m.offOk && st.state === 'off') bump('off');
       if (m.warnStates && m.warnStates.indexOf(st.state) >= 0) bump('warn');
@@ -181,6 +197,7 @@
     if (m.bat && [m.bat, m.bat.replace(/_battery_low$/, '_battery_really_low')].some(id => S[id] && S[id].state === 'on')) { bump('warn');   // the sensor's own flag, or our seven-day low
       lines.push('Battery LOW'); }
     if (m.pct && S[m.pct] && S[m.pct].state !== '' && !isNaN(+S[m.pct].state)) { const p = +S[m.pct].state; lines.push('Battery ' + Math.round(p) + '%'); if (p < 15) bump('warn'); }
+    if (m.bat && lvl === 'ok') lines.push('A sensor gone silent is marked here within about 25 hours');
     if (m.lqi && S[m.lqi] && !isNaN(+S[m.lqi].state)) lines.push('Zigbee signal (LQI) ' + S[m.lqi].state);
     if (m.master && S[m.master]) { lines.push('A/C master switch: ' + (S[m.master].state === 'on' ? 'ON' : 'OFF')); if (S[m.master].state === 'off' && lvl === 'ok') bump('off'); }
     if (m.fresh) {
@@ -191,6 +208,10 @@
         lines.push('Last meter read ' + ago(age));
         if (age > 24 * 3600000) bump('down'); else if (age > 6 * 3600000) bump('warn');
       }
+    }
+    if (m.beats && lvl === 'ok') {   // the clock on the Beast says so itself every 5 minutes
+      const b = S[m.beats], t = b && b.attributes && b.attributes.timestamp ? b.attributes.timestamp * 1000 : NaN;
+      if (isNaN(t)) { bump('warn'); lines.push('No sign of life from the clock'); } else if (Date.now() - t > 15 * 60000) { bump('warn'); lines.push('No new sign of life; last one ' + ago(Date.now() - t)); }
     }
     if (m.beat) {
       const b = S[m.beat], t = b ? Date.parse(b.state) : NaN;
@@ -219,12 +240,14 @@
     const S = live.states, lines = []; let lvl = 'ok';
     const bump = l => { if (RANK[l] > RANK[lvl]) lvl = l; };
     const ids = Object.keys(S).filter(id => id.split('.')[1].indexOf(p + '_') === 0);
-    const v = suf => { const id = ids.find(i => i.slice(-suf.length - 1) === '_' + suf); return id ? S[id].state : null; };
+    const v = suf => { const e = S['binary_sensor.' + p + '_' + suf] || S['sensor.' + p + '_' + suf]; return e ? e.state : null; };   // the exact name: 'lost' once found '..._contact_lost'
     if (!ids.length) return { lvl: 'down', lines: ['The detector is not in Home Assistant'] };
     if (ids.every(id => S[id].state === 'unavailable' || S[id].state === 'unknown')) return { lvl: 'down', lines: ['Every reading from the detector is unavailable'] };
     if (v('smoke_alarm') === 'on') { bump('alarm'); lines.push('SMOKE DETECTED'); }
     if (v('co_alarm') === 'on') { bump('alarm'); lines.push('CARBON MONOXIDE DETECTED'); }
     if (v('online') === 'off' || v('lost') === 'on') { bump('down'); lines.push('Kidde cloud says the detector is offline'); }
+    // Clear is a reading, not the absence of an alarm: each of the two must say so itself.
+    [['smoke_alarm', 'Smoke'], ['co_alarm', 'CO']].forEach(([k, nm]) => { if (!/^(on|off)$/.test(v(k) || '')) { bump('down'); lines.push('No reading from the ' + nm + ' alarm: unavailable'); } });
     if (lvl === 'ok') lines.push('Smoke clear · CO clear');
     ids.filter(id => /_fault$/.test(id) && S[id].state === 'on').forEach(id => { bump('warn'); lines.push('FAULT: ' + fname(S[id], id)); });
     const co = v('co_ppm'), sl = v('smoke_level'), sig = v('signal_strength'), seen = Date.parse(v('last_seen') || '');
@@ -242,7 +265,7 @@
   const idsOf = m => [].concat(m.e || [], m.bat || [], m.leak || [], m.fresh || [], m.beat || [], m.board || []);
   function needs() {
     if (!live.states) return null;
-    const L = Object.values(live.states), P = app(), w = live.warn || {}, A = P ? P.fdAsk(L) : window.hccNeeds.ask(L, w.alerts, w.ok), all = [].concat(A.red, A.needs, A.look);
+    const L = Object.values(live.raw || live.states), P = app(), w = live.warn || {}, A = P ? P.fdAsk(L) : window.hccNeeds.ask(L, w.alerts, w.ok), all = [].concat(A.red, A.needs, A.look);
     const plan = window.PLAN.devices, on = n => plan.some(d => d.n === n);
     all.forEach(x => { x.n = +Object.keys(MAP).find(n => on(+n) && (idsOf(MAP[n]).some(i => x.ids.indexOf(i) >= 0) || (MAP[n].smoke && x.go === 'smokeCard'))) || 0; });
     A.red.forEach(x => { x.k = 'red'; }); A.needs.forEach(x => { x.k = 'needs'; }); A.look.forEach(x => { x.k = 'look'; });
@@ -265,18 +288,21 @@
     return { lvl, lines };
   }
 
+  // A connection that hangs would leave the last picture standing as now. After 25 seconds it counts as no answer.
+  async function getJson(url, o) {
+    const c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(() => c.abort(), 25000);
+    try { const r = await fetch(url, Object.assign({ cache: 'no-store' }, o, c ? { signal: c.signal } : {})); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { if (t) clearTimeout(t); }
+  }
   async function poll() {
     if (document.hidden) return;
     try {
       const hdr = { Authorization: 'Bearer ' + token }; if (base) hdr['X-HA-Base'] = base;
-      const r = await fetch('/api/ha?path=' + encodeURIComponent('/api/states'), { headers: hdr, cache: 'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const arr = await r.json(); if (!arr.length) throw new Error('empty answer'); const S = {};   // still starting: nothing in it is "well"
+      const arr = await getJson('/api/ha?path=' + encodeURIComponent('/api/states'), { headers: hdr }); if (!arr.length) throw new Error('empty answer'); const S = {};   // still starting: nothing in it is "well"
       arr.forEach(s => { S[s.entity_id] = s; });
-      live.states = S; live.err = '';
+      live.raw = S; live.states = heardOnly(S); live.err = '';
     } catch (e) { live.err = (e && e.message) || 'no answer'; live.states = null; }
-    try { const r = await fetch('/api/hours', { cache: 'no-store' }); if (r.ok) live.mower = await r.json(); } catch (e) { /* mower stays as last known */ }
-    if (!app() && !(live.warn && live.warn.ok && Date.now() - live.warn.at < 300000)) try { const d = await (await fetch('/api/alerts', { cache: 'no-store' })).json(); live.warn = d.ok ? { alerts: d.alerts || [], ok: true, at: Date.now() } : { alerts: (live.warn || {}).alerts, ok: d.ok }; } catch (e) { live.warn = { alerts: (live.warn || {}).alerts, ok: false }; }
+    try { live.mower = await getJson('/api/hours'); } catch (e) { /* mower stays as last known */ }
+    if (!app() && !(live.warn && live.warn.ok && Date.now() - live.warn.at < 300000)) try { const d = await getJson('/api/alerts'); live.warn = d.ok ? { alerts: d.alerts || [], ok: true, at: Date.now() } : { alerts: (live.warn || {}).alerts, ok: d.ok }; } catch (e) { live.warn = { alerts: (live.warn || {}).alerts, ok: false }; }
     live.when = new Date();
     live.res = {}; Object.keys(MAP).forEach(n => { live.res[n] = judge(+n); });
     live.needs = needs();
@@ -308,6 +334,7 @@
     if (!isFinite(v)) return null;
     return dp == null ? v : +v.toFixed(dp);
   }
+  const known = (v) => !/^(unknown|unavailable)$/.test(v);
   function stt(id) { const s = live.states && live.states[id]; return s ? s.state : null; }
 
   function paintCluster() {
@@ -353,8 +380,8 @@
       out == null ? '' : out >= 90 ? 'hot' : out <= 40 ? 'cold' : '', 'Jeff’s own weather station' + (qOut > 60 ? ' - NO NEW READING FOR ' + qOut + ' MIN' : ''));
     T('Alarm', alarm ? (alarm === 'armed_away' ? 'ARMED' : alarm === 'armed_home' ? 'HOME' : alarm === 'disarmed' ? 'OFF' : String(alarm).toUpperCase()) : '--',
       '', alarm == null ? 'idle' : /^armed/.test(alarm) ? 'ok' : 'warn', '', 'Blink system arm state');
-    T('Garage', garage ? String(garage).toUpperCase() : '--', '',
-      garage == null ? 'idle' : garage === 'closed' ? 'ok' : 'warn', garage && garage !== 'closed' ? 'alarmed' : '',
+    T('Garage', garage && known(garage) ? String(garage).toUpperCase() : '--', '',
+      !garage || !known(garage) ? 'idle' : garage === 'closed' ? 'ok' : 'warn', garage && known(garage) && garage !== 'closed' ? 'alarmed' : '',
       'Open in daytime heat is CORRECT by Jeff’s rule; still open after 10 PM is a real finding');
     T('Last water use', flow == null ? '--' : flow.toFixed(2), 'gpm', flow == null ? 'idle' : flow > 2 ? 'warn' : 'ok', '',
       'The meter sends a new number once an hour: this is the average of the hour in which water last ran');
@@ -503,7 +530,7 @@
       text((X(g[0]) + X(g[2])) / 2, (Y(g[1]) + Y(g[3])) / 2 - 12, 'OPEN · ' + dur(mins(e.last_changed)), { 'font-size': 7.5, fill: '#ffd27a', 'paint-order': 'stroke', stroke: '#1b1206', 'stroke-width': 2.4 }, top);
     });
     { const e = st('cover.garage_door'), gd = P.bigDoors.find(z => z.id === 'garage-door');
-      if (e && gd && e.state !== 'closed') {
+      if (e && gd && /^open|closing/.test(e.state)) {   // not known is not open
         const s = gd.seg, moving = e.state === 'opening' || e.state === 'closing';
         mk('line', { x1: X(s[0]), y1: Y(s[1]), x2: X(s[2]), y2: Y(s[3]), stroke: '#ffb31a', 'stroke-width': 10, 'stroke-linecap': 'round', opacity: .85, class: moving ? 'door-open fast' : 'door-open' }, top);
         text((X(s[0]) + X(s[2])) / 2, Y(s[1]) - 14, 'GARAGE DOOR ' + (moving ? e.state.toUpperCase() + '…' : 'OPEN · ' + dur(mins(e.last_changed))), { 'font-size': 8, fill: '#ffd27a', 'paint-order': 'stroke', stroke: '#1b1206', 'stroke-width': 2.4 }, top);
@@ -589,10 +616,11 @@
     // 8. WEATHER at the mast + inside temperature at the bed + rain over everything
     { const t = st('sensor.my_weather_station_temperature'), hu = st('sensor.my_weather_station_humidity'), ws = st('sensor.my_weather_station_wind_speed'), wd = st('sensor.my_weather_station_wind_direction');
       const mast = P.yard.find(y => y.kind === 'mast');
-      if (t && mast && !isNaN(+t.state)) {
+      const old = (min) => !!t && Date.now() - Date.parse(t.last_reported || t.last_updated) > min * 6e4;   // rain and wind are sent only when they change: the temperature tells whether the station still talks
+      if (t && mast && !isNaN(+t.state) && !old(60)) {
         const r = mast.rect, x = X(r[0] + r[2] / 2), y = Y(r[1] + r[3]) + 16;
         text(x, y, `${(+t.state).toFixed(1)}°F outside · ${hu ? hu.state + '% hum' : ''}`, { 'font-size': 8.5, fill: '#e8f3ff', 'paint-order': 'stroke', stroke: '#0b1420', 'stroke-width': 2.6 }, top);
-        if (ws && wd && !isNaN(+wd.state)) {
+        if (ws && wd && !isNaN(+wd.state) && !old(20)) {
           const spd = +ws.state, g = mk('g', { transform: `translate(${x} ${y + 16}) rotate(${(+wd.state + 180) % 360})` }, top);
           mk('path', { d: 'M0,-9 L5,3 L0,0 L-5,3 Z', fill: spd > 0 ? '#9fe9ff' : '#6f7d8c' }, g);
           text(x + 16, y + 19, spd > 0 ? `${spd} mph` : 'calm', { 'font-size': 7, fill: '#bcd3e6', 'text-anchor': 'start' }, top);
@@ -601,7 +629,7 @@
       const it = st('sensor.my_weather_station_inside_temperature'), d = dev(21);
       if (it && d && !isNaN(+it.state)) text(X(d.x), Y(d.y) + 26, `${(+it.state).toFixed(1)}°F inside`, { 'font-size': 7, fill: '#ffe2a0', 'paint-order': 'stroke', stroke: '#1b1206', 'stroke-width': 2.2 }, top);
       const pr = st('sensor.my_weather_station_precipitation_intensity');
-      if (rain) rain.hidden = !(pr && +pr.state > 0);
+      if (rain) rain.hidden = !(pr && +pr.state > 0) || old(20);
     }
 
     // 9. THE MERCEDES — parked in the driveway when it is home

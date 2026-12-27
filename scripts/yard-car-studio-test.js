@@ -33,7 +33,7 @@ function states(o) {
     M('binary_sensor.gle_350_windows_closed', o.window === 2 ? 'on' : 'off', o.windowAge),
     M('binary_sensor.gle_350_engine_light_warning', 'off', 1, o.noEngine ? 'NOT_RECEIVED' : 'VALID'),
     ...['low_brake_fluid_warning', 'low_coolant_level_warning', 'tire_warning', 'low_wash_water_warning'].map((k) => M('binary_sensor.gle_350_' + k, 'off', warn)),
-    E('cover.garage_door', 'closed', { device_class: 'garage', friendly_name: 'Garage Door' }),
+    E('binary_sensor.garage_door_down_contact', 'off'), E('cover.garage_door', 'closed', { device_class: 'garage', friendly_name: 'Garage Door' }),
     E('binary_sensor.garage_man_door_contact', 'on', { device_class: 'door', friendly_name: 'Garage  Man Door Door' }),
     E('binary_sensor.garage_motion', 'off', { device_class: 'motion', friendly_name: 'Garage Motion' }),
     E('binary_sensor.garage_man_door_battery_low', 'off', { device_class: 'battery', friendly_name: 'Garage Man Door Battery Low' }),

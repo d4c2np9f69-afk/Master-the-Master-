@@ -14,8 +14,9 @@ let pass = 0, fails = 0; const must = (n, ok, got) => { if (ok) { pass++; consol
   const browser = await chromium.launch(), errs = [], sent = []; let S, at0, start, past = [];
   const now = () => start + Date.now() - at0, row = (id, state, attributes, t) => { t = new Date(t).toISOString(); return { entity_id: id, state, attributes: attributes || {}, last_changed: t, last_updated: t, last_reported: t }; };
   const set = (id, state, attributes) => { if (state === null) delete S[id]; else S[id] = row(id, state, attributes, now()); };
+  const alive = (min) => { set('input_boolean.grandfather_clock', 'on'); set('input_datetime.grandfather_clock_heartbeat', 'x', { timestamp: (now() - min * 6e4) / 1000 }); };
   async function open(clock, o) {
-    start = clock; at0 = Date.now(); S = {}; set('sun.sun', 'above_horizon', { elevation: 35, azimuth: 200 }); set('zone.home', 'zoning', { latitude: 40, longitude: -90 }); set(CLIMATE, 'heat', { temperature: 60, hvac_action: 'idle' });
+    start = clock; at0 = Date.now(); S = {}; set('sun.sun', 'above_horizon', { elevation: 35, azimuth: 200 }); set('zone.home', 'zoning', { latitude: 40, longitude: -90 }); alive(3); set(CLIMATE, 'heat', { temperature: 60, hvac_action: 'idle' });
     const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, timezoneId: 'Asia/Tokyo' }, o || {}));
     await ctx.route('**/*', (rt) => {
       const rq = rt.request(), u = new URL(rq.url()), json = (v) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(v) }); if (rq.method() !== 'GET') { sent.push(u.pathname); return rt.abort(); } if (u.hostname !== '127.0.0.1') return rt.abort();
@@ -37,6 +38,7 @@ let pass = 0, fails = 0; const must = (n, ok, got) => { if (ok) { pass++; consol
     must('set to heat but idle: no flame', q.burner === false, q);
     q = await say(pg, { [CLIMATE]: ['heat', { temperature: 60, hvac_action: 'heating' }] }); must('the thermostat says heating: it burns', q.burner === true && q.air === 'heat', q);
     must('while pictures run the pendulum swings', (await swings(pg)) > .1, await get(pg));
+    alive(40); await say(pg, {}); must('the clock gave no sign of life for 40 minutes: its pendulum hangs still, the air still blows', (await swings(pg)) === 0, await get(pg)); alive(3);
     q = await say(pg, { [CLIMATE]: ['heat', { temperature: 60, hvac_action: 'fan' }] }); must('only the fan runs: no flame', q.burner === false && q.air === 'fan', q);
     q = await say(pg, { [CLIMATE]: ['heat', { temperature: 60 }], 'sensor.hcc_thermostat_heating': '1' }); must('the thermostat does not say what it does: no flame', q.burner === false, q);
     q = await say(pg, { [CLIMATE]: ['unavailable', { hvac_action: 'heating' }], 'sensor.hcc_thermostat_heating': null }); must('the thermostat does not answer: no flame', q.burner === false, q);

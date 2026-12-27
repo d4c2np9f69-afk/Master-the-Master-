@@ -22,7 +22,7 @@ const house = (o) => [
   E('switch.ac_relay', 'on', { device_class: 'outlet' }),
   E('binary_sensor.back_deck_door_contact', 'off', { device_class: 'door', friendly_name: 'Back Deck Door Contact' }), E('binary_sensor.garage_man_door_contact', 'off', { device_class: 'door', friendly_name: 'Garage Man Door' }),
   E('binary_sensor.front_door_contact', o.open ? 'on' : 'off', { device_class: 'door', friendly_name: 'Front Door Contact' }),
-  E('cover.garage_door', 'closed', { friendly_name: 'Garage Door' }),
+  E('binary_sensor.garage_door_down_contact', 'off'), E('cover.garage_door', 'closed', { friendly_name: 'Garage Door' }),
 ];
 let fails = 0;
 const must = (name, ok, got) => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '   got: ' + JSON.stringify(got))); if (!ok) fails++; };

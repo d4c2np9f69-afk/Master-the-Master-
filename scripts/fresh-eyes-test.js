@@ -15,7 +15,7 @@ const M = (id, state, h) => E('sensor.gle_350_' + id, state, { timestamp: ct(h),
 const states = (oneTire) => [
   E('climate.hcc_thermostat', 'heat', { current_temperature: 70, temperature: 70, hvac_action: 'idle' }), E('sensor.my_weather_station_temperature', 50),
   M('odometer', 1000, 1), M('fuel_level', 50, 80), ...['front_left', 'front_right', 'rear_left'].map((k) => M('tire_pressure_' + k, 30, 80)), M('tire_pressure_rear_right', 30, oneTire),
-  E('cover.garage_door', 'closed', { device_class: 'garage', friendly_name: 'Garage Door' }),
+  E('binary_sensor.garage_door_down_contact', 'off'), E('cover.garage_door', 'closed', { device_class: 'garage', friendly_name: 'Garage Door' }),
   E('binary_sensor.garage_door_down', 'off', { device_class: 'door', friendly_name: 'Garage Door Down Door' })];
 let fails = 0; const must = (n, ok, got) => { if (!ok) fails++; console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '   got: ' + JSON.stringify(got))); };
 (async () => {

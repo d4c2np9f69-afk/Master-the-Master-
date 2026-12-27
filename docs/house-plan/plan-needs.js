@@ -75,6 +75,8 @@ function houseNeeds(states, warned, warnedOk){
   if (emBad) add('look', 'Electric meter', emBad, 'utilElectric', [em.id]);
   s = by['sensor.my_weather_station_temperature'];
   if (s && hccNoData(s)) add('look', 'Weather station', mute(s), '', [s.entity_id]); else if (s && now - Date.parse(s.last_reported || s.last_updated) > 3600000) add('look', 'Weather station', 'no new reading for ' + span(now - Date.parse(s.last_reported || s.last_updated)), '', [s.entity_id]);
+  s = by['input_boolean.grandfather_clock'];   // switched on is not alive: the clock's own program says so every 5 minutes
+  if (s && s.state === 'on') { var beat = ((by['input_datetime.grandfather_clock_heartbeat'] || {}).attributes || {}).timestamp * 1000; if (!(now - beat <= 900000)) add('look', 'Grandfather clock', beat ? 'no sign of life for ' + span(now - beat) : 'no sign of life', '', [s.entity_id]); }
   if (by[INV_SERVER] && by[INV_SERVER].state === 'on') {
     s = by['sensor.hcc_studio_studio_driver_heartbeat']; if (s && !(now - Date.parse(s.state) <= 720000)) add('look', 'Studio driver', isNaN(Date.parse(s.state)) ? mute(s) : 'last ran ' + span(now - Date.parse(s.state)) + ' ago', '', [s.entity_id]);
     s = by['sensor.hcc_studio_lab_ready'];
@@ -93,7 +95,7 @@ function houseNeeds(states, warned, warnedOk){
     'Smoke alarm check-in time': 'sensor.smoke_and_co2_last_seen', 'Spare contact': 'binary_sensor.spare_contact_1_contact', 'The Beast': 'binary_sensor.hcc_machines_beast_online', 'Home Assistant cloud link': 'binary_sensor.remote_ui',
     'Front doorbell camera': 'binary_sensor.301_front_doorbell_motion', 'Driveway camera': 'binary_sensor.301_driveway_motion', 'Front right camera': 'binary_sensor.front_right_motion', 'Back left camera': 'binary_sensor.back_left_motion', 'Backyard camera': 'binary_sensor.301_backyard_motion', 'Garage camera': 'binary_sensor.garage_motion',
     'Bedroom cans': 'light.bedroom_cans', 'Kitchen and dining cans': 'light.kitchen_dining_room_cans', 'Living room cans': 'light.livingroom_cans', 'Master bath cans': 'switch.masterbath_cans', 'Jeff\u2019s bed lamp': 'switch.bed_lamp_socket_1', 'Angela\u2019s bed lamp': 'switch.smart_socket_2_socket_1',
-    'Garage fan plug': 'switch.mini_smart_socket11_2_socket_1', 'Hot water pump': 'switch.hot_water_heater_socket_1', 'Garage repeater plug': 'light.garage_repeater', 'Floating repeater plug': 'light.floating_repeater', 'Fire TV': 'media_player.jeffrey_s_fire_tv', 'Apple TV': 'media_player.bedroom_apple_tv',
+    'Garage fan plug': 'switch.mini_smart_socket11_2_socket_1', 'Hot water pump': 'switch.hot_water_heater_socket_1', 'Garage repeater plug': 'light.garage_repeater', 'Floating repeater plug': 'light.floating_repeater', 'Fire TV': 'media_player.fire_tv_viewing_room', 'Apple TV': 'media_player.bedroom_apple_tv',
     'Living room Echo Dot': 'media_player.living_room_echo_dot', 'Sharky': 'vacuum.sharky', 'Weather station': 'sensor.my_weather_station_temperature', 'Grandfather clock': 'input_boolean.grandfather_clock', 'Garage laptop watch': 'binary_sensor.hcc_machines_garage_laptop_online', 'KitchenPC watch': 'binary_sensor.hcc_machines_kitchenpc_online',
     'Garage PC': 'media_player.garagepc', 'Printer': 'sensor.hp_officejet_4650_series', 'Watering timer': 'switch.z1_front_right switch.z2_front_left switch.z3_back_left switch.z4_back_right switch.z5_right_side_drive switch.garden' };
   HAS['Acer laptop watch'] = INV_SERVER;
@@ -261,7 +263,7 @@ function garagePick(states){
   var sw = garagePickOne(states, 'switch.', garageOpenerId());
   var sensor = garagePickOne(states, 'binary_sensor.', garagePositionId());
   // The cover is worked out from the contact on the door. With the contact silent its "closed" is a memory, not a reading.
-  if (cover && cover.state === 'closed' && sensor && hccNoData(sensor)) cover = Object.assign({}, cover, { state: 'unknown', last_changed: sensor.last_changed, by: sensor.entity_id });
+  if (cover && cover.state === 'closed' && hccNoData(sensor)) cover = Object.assign({}, cover, { state: 'unknown' }, sensor ? { last_changed: sensor.last_changed, by: sensor.entity_id } : {});
   // The contact is the one on the door: it says open, so open it is, whatever the cover still says.
   else if (cover && cover.state === 'closed' && sensor && garageSensorIsOpen(sensor)) cover = Object.assign({}, cover, { state: 'open', last_changed: sensor.last_changed, by: sensor.entity_id });
   return { cover: cover, sw: sw, sensor: sensor };
@@ -310,6 +312,6 @@ function escHtml(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 function fpHour(t){ var h = houseParts(t).h; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
-window.hccNeeds = { ask: houseNeeds, inside: houseInside, timer: irrTimer, mowerOut: !!MOWER_OUT_OF_SERVICE };
+window.hccNeeds = { ask: houseNeeds, inside: houseInside, timer: irrTimer, garage: garagePick, mowerOut: !!MOWER_OUT_OF_SERVICE };
 Object.assign(window, { houseParts: houseParts, houseAt: houseAt, escHtml: escHtml, fpHour: fpHour });
 })();

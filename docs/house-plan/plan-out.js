@@ -52,7 +52,7 @@
       const rows = {}; (h || []).forEach((l) => { if (l.length) rows[l[0].entity_id] = l.map((x) => { x.attributes = x.attributes || {}; return x; }); });
       const all = changes(rows, a, z, prev.bad, is); if (!all.length) return;
       const lanes = {}, R = {}; Object.keys(rows).forEach((id) => { lanes[id] = rows[id].map((x) => [Math.max(a, A.stamp(x)), x]).sort((p, q) => p[0] - q[0]); });
-      const deg = (e) => { const v = e ? parseFloat(e.state) : NaN; return isFinite(v) ? Math.round(v) + '°' : ''; }, then = deg((rows[OUT] || [])[0]), now = deg((live().states() || {})[OUT]);
+      const deg = (e) => { const v = e ? parseFloat(e.state) : NaN; return isFinite(v) ? Math.round(v) + '°' : ''; }, then = deg((rows[OUT] || [])[0]), nowE = (live().states() || {})[OUT], now = nowE && z - Date.parse(nowE.last_reported || nowE.last_updated) > 36e5 ? '' : deg(nowE);
       const t = { stops: all.slice(0, MOST), more: all.length - Math.min(MOST, all.length), i: -1, R, lanes, home, back: 0, a, z, t: a, gaps: [], ev: [], air: [], head,
         since: (a > prev.t ? 'In the last seven days' : 'Since you last looked, ' + when(a)) + (then && now && then !== now ? ' · outside ' + then + ' then, ' + now + ' now' : '') };
       const is2 = () => t.stop && t.stop.now;   // a device that is in trouble now: the readings of now, not a record

@@ -13,7 +13,7 @@ const NEEDS_FILE = path.join(DIR, 'plan-needs.js');
 function needs() {
   const { takeFrom } = require('./lib/page-functions'), take = takeFrom(path.join(__dirname, '..'));
   return '// MADE from index.html by scripts/house-plan-pack.js: what needs you, and what is worth a look. Do not edit: change houseNeeds() in\n// index.html, then  node scripts/asset-version-gate-test.js --record\n(function () {\n'
-    + NEEDS.map((n) => take('var ' + n + ' ')).concat(RULE.map((n) => take('function ' + n + '('))).join('\n') + '\nwindow.hccNeeds = { ask: houseNeeds, inside: houseInside, timer: irrTimer, mowerOut: !!MOWER_OUT_OF_SERVICE };\nObject.assign(window, { houseParts: houseParts, houseAt: houseAt, escHtml: escHtml, fpHour: fpHour });\n})();\n';
+    + NEEDS.map((n) => take('var ' + n + ' ')).concat(RULE.map((n) => take('function ' + n + '('))).join('\n') + '\nwindow.hccNeeds = { ask: houseNeeds, inside: houseInside, timer: irrTimer, garage: garagePick, mowerOut: !!MOWER_OUT_OF_SERVICE };\nObject.assign(window, { houseParts: houseParts, houseAt: houseAt, escHtml: escHtml, fpHour: fpHour });\n})();\n';
 }
 const needsFresh = () => fs.existsSync(NEEDS_FILE) && fs.readFileSync(NEEDS_FILE, 'utf8').replace(/\r\n/g, '\n') === needs();
 const writeNeeds = () => fs.writeFileSync(NEEDS_FILE, needs());

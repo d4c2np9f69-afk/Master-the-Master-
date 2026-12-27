@@ -16,7 +16,7 @@ const HOUSE = [
   E('person.a', 'home'), E('binary_sensor.hall_smoke_alarm', 'off', { device_class: 'smoke', friendly_name: 'Hall Smoke Alarm' }),
   E('binary_sensor.back_deck_door_contact', 'off', { device_class: 'door', friendly_name: 'Back Deck Door Contact' }), E('binary_sensor.garage_man_door_contact', 'off', { device_class: 'door', friendly_name: 'Garage Man Door' }),
   E('binary_sensor.front_door_contact', 'off', { device_class: 'door', friendly_name: 'Front Door Contact' }),
-  E('cover.garage_door', 'closed', { friendly_name: 'Garage Door' }),
+  E('binary_sensor.garage_door_down_contact', 'off'), E('cover.garage_door', 'closed', { friendly_name: 'Garage Door' }),
   E('sensor.water_gallons', '1200'), E('sensor.gas_ccf', '300'), E('sensor.electric_now', '1.2'),
   E('input_boolean.grandfather_clock', 'on'), E('input_boolean.grandfather_clock_quarter_chimes', 'on'),
 ];

@@ -21,7 +21,7 @@ let pass = 0, fails = 0; const must = (n, ok, got) => { if (ok) { pass++; consol
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] }), sent = [], errs = [], asked = [];
   let past = [], BAD = [];
-  const live = () => [row('zone.home', '0', now, { latitude: 0, longitude: -30 }), row('sun.sun', 'above_horizon', now, { elevation: 30, azimuth: 180 }), row(DOOR, 'off', now), row(DECK, 'off', now), row('binary_sensor.garage_man_door_contact', 'off', now), row('cover.garage_door', 'closed', now), row(LEAK, 'off', now), row(AIR, 'heat', now, heat('idle')), row(OUT, '33', now), row('sensor.my_weather_station_inside_temperature', '70', now), row(RAIN, '0', now)];
+  const live = () => [row('zone.home', '0', now, { latitude: 0, longitude: -30 }), row('sun.sun', 'above_horizon', now, { elevation: 30, azimuth: 180 }), row(DOOR, 'off', now), row(DECK, 'off', now), row('binary_sensor.garage_man_door_contact', 'off', now), row('binary_sensor.garage_door_down_contact', 'off', now), row('cover.garage_door', 'closed', now), row(LEAK, 'off', now), row(AIR, 'heat', now, heat('idle')), row(OUT, '33', now), row('sensor.my_weather_station_inside_temperature', '70', now), row(RAIN, '0', now)];
   // seen: hours since the last visit (null: never here). o.guest: no login. o.still: reduced motion.
   async function open(seen, o) {
     o = o || {}; asked.length = 0; const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 720 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: o.still ? 'reduce' : 'no-preference' });
