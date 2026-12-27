@@ -33,9 +33,10 @@ function house(o, at) {
   return [
     ...['Hall', 'Kitchen'].map((r) => T(`binary_sensor.test_${r}_smoke_alarm`.toLowerCase(), o.smoke === 'gone' ? 'unavailable' : o.smoke === r ? 'on' : 'off', { device_class: 'smoke', friendly_name: r + ' Smoke' })),
     T('binary_sensor.test_sink_leak', o.leak ? 'on' : 'off', { device_class: 'moisture', friendly_name: 'Test Sink Leak' }),
-    ...['Front', 'Back'].map((r) => T(`binary_sensor.test_${r}_door`.toLowerCase(), o.lostdoor && r === 'Back' ? 'unavailable' : o.open === r ? 'on' : 'off', { device_class: 'door', friendly_name: r + ' Door' })),
+    T('binary_sensor.garage_man_door_contact', 'off', { device_class: 'door', friendly_name: 'Garage Man Door' }),
+    ...['Front', 'Back'].map((r) => T(r === 'Front' ? 'binary_sensor.front_door_contact' : 'binary_sensor.back_deck_door_contact', o.lostdoor && r === 'Back' ? 'unavailable' : o.open === r ? 'on' : 'off', { device_class: 'door', friendly_name: r + ' Door' })),
     T('light.test_lamp', 'on', { friendly_name: 'Lamp' }), T('light.test_desk', 'off', { friendly_name: 'Desk' }),
-    T('cover.test_garage_door', o.garage || 'closed', { device_class: 'garage', friendly_name: 'Garage Door' }),
+    T('cover.test_garage_door', o.garage || 'closed', { device_class: 'garage', friendly_name: 'Garage Door' }), T('binary_sensor.garage_door_down_contact', o.garage === 'open' ? 'on' : 'off', { device_class: 'garage_door', friendly_name: 'Garage Door Down' }),   // the contact carries the state of the cover; without it the app says "not answering" (since v207)
     T('climate.hcc_thermostat', o.mode || 'heat', { friendly_name: 'Thermostat', current_temperature: 66, temperature: 65, hvac_action: 'idle' }),
     T('vacuum.test_robot', 'docked', { friendly_name: 'Robot' }),
     T('sensor.water_flow', '1.5', { unit_of_measurement: 'gal/min' }),
@@ -73,6 +74,7 @@ async function open(browser, o = {}, size = [390, 844]) {
     const p = u.searchParams.get('path') || '', states = house(api.o, new Date(new Date(at) - 60000).toISOString());
     if (p === '/api/') return json({ message: 'API running.' });
     if (p === '/api/states') return json(states);
+    if (o.meter && /binary_sensor\.test_sink_leak/.test(p)) return json([[{ entity_id: 'binary_sensor.test_sink_leak', state: 'off', last_changed: '2026-06-09T17:00:00Z' }, { state: 'on', last_changed: '2026-06-10T16:11:00Z' }]]);   // since v209 the time it got wet comes from the recorder, not from last_changed
     if (o.meter && p.startsWith('/api/history/period/')) return json([o.meter.gal.map((g) => ({ entity_id: 'sensor.water_gallons', state: String(g) })), o.meter.seen.map((t) => ({ entity_id: 'sensor.water_meter_last_seen', state: t }))]);
     const one = states.find((s) => p === '/api/states/' + s.entity_id);
     return one ? json(one) : json([], p.startsWith('/api/states/') ? 404 : 200);
@@ -177,7 +179,7 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
       if (size[0] !== 390) { check(`${at}: no page errors`, errs.length === 0, errs); await ctx.close(); continue; }
 
       const num = await pg.evaluate(() => Object.fromEntries(['water', 'hvac', 'doors'].map((k) => [k, (document.getElementById('fdn-' + k) || {}).textContent])));
-      check('the number behind the word', !num.water && num.hvac === '69° inside' && num.doors === '2 watched', num);
+      check('the number behind the word', !num.water && num.hvac === '69° inside' && num.doors === '3 watched', num);
       const out = await words(pg); check('the temperature from the station on the pole', out.out === '47°', out);
       const screens = await pg.evaluate(() => document.documentElement.scrollHeight / innerHeight);
       check('the page is a third of what it was: under five screens', screens < 5, screens);
@@ -267,7 +269,7 @@ const opened = (pg) => pg.evaluate(() => { const o = document.getElementById('sh
       const { ctx, pg, errs } = await open(browser, { stats: true }, size); await pg.waitForTimeout(1200); const t = await tiles(pg);
       check(`${at}: climate says inside, the setting, and draws two lines`, t.Cli[0] === '69\u00b0' && /^Set to 65\u00b0/.test(t.Cli[1]) && t.Cli[2] === 2, t.Cli);
       check(`${at}: electric, water and gas with today's number and their bars`, /kWh today$/.test(t.Ele[0]) && t.Ele[2] > 10 && t.Wat[0] === '120 gal today' && t.Wat[1] === '120 gal yesterday' && t.Gas[0] === '0.25 ccf today' && t.Gas[2] > 6, t);
-      check(`${at}: the station with its barometer`, /^47\u00b0/.test(t.Wx[0]) && /^Barometer 2\d\.\d\d, rising/.test(t.Wx[1]) && t.Wx[2] > 0, t.Wx);
+      check(`${at}: the station with its barometer`, /^47\u00b0/.test(t.Wx[0]) && /^Barometer 2\d\.\d\d on average from 12 PM to 1 PM, rising since /.test(t.Wx[1]) && t.Wx[2] > 0, t.Wx);
       const fit = await pg.evaluate(() => [...document.querySelectorAll('.fp-tile,.fp-day')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.offsetHeight < 44).length + (document.documentElement.scrollWidth > innerWidth ? 100 : 0)); check(`${at}: nothing cut off, nothing sideways`, fit === 0, fit);
       await pg.locator('#fpGrid').scrollIntoViewIfNeeded(); await shot(pg, 'charts-' + size[0]);
       await pg.click('#fpWatV'); await pg.waitForTimeout(500); let h = await pg.evaluate(() => [document.getElementById('grdModal').innerText, document.querySelectorAll('#fsC path').length]); check(`${at}: touching water opens its history`, /Water/i.test(h[0]) && /24 hours/.test(h[0]) && h[1] > 3, h);

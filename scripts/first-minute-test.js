@@ -13,8 +13,8 @@ let bad = 0, good = 0;
 const check = (what, ok, got) => { ok ? good++ : bad++; console.log((ok ? '  ok   ' : '  FAIL ') + what + (ok ? '' : '   got: ' + JSON.stringify(got))); };
 const T = (id, state, attributes = {}) => { const t = new Date(Date.now() - 6e6).toISOString(), n = new Date().toISOString(); return { entity_id: id, state, attributes, last_changed: t, last_updated: n, last_reported: n }; };
 const HOUSE = () => [T('binary_sensor.test_hall_smoke_alarm', 'off', { device_class: 'smoke', friendly_name: 'Hall Smoke' }),
-  T('binary_sensor.test_front_door', 'off', { device_class: 'door', friendly_name: 'Front Door' }), T('binary_sensor.test_sink_leak', 'off', { device_class: 'moisture', friendly_name: 'Test Sink Leak' }),
-  T('cover.test_garage_door', 'closed', { device_class: 'garage', friendly_name: 'Garage Door' }), T('light.test_lamp', 'off', { friendly_name: 'Lamp' }),
+  T('binary_sensor.front_door_contact', 'off', { device_class: 'door', friendly_name: 'Front Door' }), T('binary_sensor.back_deck_door_contact', 'off', { device_class: 'door', friendly_name: 'Back Deck Door' }), T('binary_sensor.garage_man_door_contact', 'off', { device_class: 'door', friendly_name: 'Garage Man Door' }), T('binary_sensor.test_sink_leak', 'off', { device_class: 'moisture', friendly_name: 'Test Sink Leak' }),
+  T('cover.test_garage_door', 'closed', { device_class: 'garage', friendly_name: 'Garage Door' }), T('binary_sensor.garage_door_down_contact', 'off', { device_class: 'garage_door', friendly_name: 'Garage Door Down' }), T('light.test_lamp', 'off', { friendly_name: 'Lamp' }),
   T('climate.hcc_thermostat', 'heat', { friendly_name: 'Thermostat', current_temperature: 60, temperature: 70, hvac_action: 'heating', hvac_modes: ['off', 'heat', 'cool'] }),
   T('person.test_one', 'home', { friendly_name: 'Person One' }), T('person.test_two', 'not_home', { friendly_name: 'Person Two' })];
 

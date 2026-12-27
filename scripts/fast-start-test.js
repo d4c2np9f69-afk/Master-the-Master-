@@ -27,8 +27,8 @@ const T = (entity_id, state, attributes) => ({ entity_id, state, attributes: att
 const HOUSE = [
   T('binary_sensor.test_hall_smoke_alarm', 'off', { device_class: 'smoke', friendly_name: 'Hall Smoke' }),
   T('binary_sensor.test_sink_leak', 'off', { device_class: 'moisture', friendly_name: 'Test Sink Leak' }),
-  T('binary_sensor.test_front_door', 'off', { device_class: 'door', friendly_name: 'Front Door' }),
-  T('cover.test_garage_door', 'closed', { device_class: 'garage', friendly_name: 'Garage Door' }),
+  T('binary_sensor.front_door_contact', 'off', { device_class: 'door', friendly_name: 'Front Door' }), T('binary_sensor.back_deck_door_contact', 'off', { device_class: 'door', friendly_name: 'Back Deck Door' }), T('binary_sensor.garage_man_door_contact', 'off', { device_class: 'door', friendly_name: 'Garage Man Door' }),
+  T('cover.test_garage_door', 'closed', { device_class: 'garage', friendly_name: 'Garage Door' }), T('binary_sensor.garage_door_down_contact', 'off', { device_class: 'garage_door', friendly_name: 'Garage Door Down' }),   // the contact carries the state of the cover; without it the app says "not answering" (since v207)
   T('climate.hcc_thermostat', 'heat', { friendly_name: 'Thermostat', current_temperature: 66, hvac_action: 'idle' }),
   T('person.test', 'home', { friendly_name: 'Test' }),
 ];

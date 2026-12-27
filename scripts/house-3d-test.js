@@ -322,7 +322,7 @@ const must = (n, ok, got) => { if (ok) { pass++; console.log('PASS ' + n); } els
     await pg.locator('.h3-switch button', { hasText: 'House' }).click(); await pg.waitForFunction(() => /inside/.test(document.querySelector('.h3-now').textContent)); await settle(pg);
 
     // 9. The house stops answering.
-    await say(pg, { 'binary_sensor.front_door_contact': 'on' }); answers = false; await say(pg, {}); a = await look(pg); await shot(pg, 'phone-not-answering');
+    await say(pg, { 'binary_sensor.front_door_contact': 'on' }); answers = false; await say(pg, {}); await pg.waitForFunction(() => /not answering/.test(document.querySelector('.h3-now').textContent), null, { timeout: 15000 }).catch(() => 0); await settle(pg); a = await look(pg); await shot(pg, 'phone-not-answering');
     must('no answer: it says so, and that nothing on the drawing is live', a.now === 'The house is not answering.' && /nothing on it is live/.test(a.need), a);
     must('no answer: no lamp, no open door and no "dry" left standing', (await lightAt(pg, 36, 22))[0] === 0 && Object.values(a.swing).every((v) => v === 0) && !Object.values(a.chips).some((x) => /, (dry|lamp on|door|water)/.test(x)), a);
     answers = true; await say(pg, {}); a = await look(pg); must('it answers again: the open front door is back', a.swing.front === 1 && /inside/.test(a.now), a);

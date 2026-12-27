@@ -62,12 +62,16 @@ const gates = fs.readdirSync(DIR)
 const JOBS = Math.max(1, parseInt((process.argv.find((a) => a.startsWith('--jobs=')) || '--jobs=4').slice(7), 10) || 1);
 const FIRST = ['walk-inside-test.js', 'house-3d-test.js', 'front-door-test.js', 'hafetch-token-guard-test.js', 'long-pages-test.js',
   'home-first-screen-test.js', 'week-page-test.js', 'guardian-buttons-test.js'];   // the slowest, so the end is not one long wait
-const ALONE = /performance\.now|\.frames\b|requestAnimationFrame|PerformanceObserver|setCPUThrottlingRate/;
+const ALONE = /performance\.now|\.frames\b|requestAnimationFrame|PerformanceObserver|setCPUThrottlingRate|house-3d-life-test\.js|house-card-test\.js|real-change-time-test\.js/;   // the three named ones wait for the house to be drawn within a set time
+// The layout of the house takes longer than one test may at all sizes together (2026-12-27): one start for each size, nothing left out.
+const SPLIT = { 'house-3d-layout-test.js': [.../^const SIZES = .*$/m.exec(fs.readFileSync(path.join(DIR, 'house-3d-layout-test.js'), 'utf8'))[0].matchAll(/\['([^']+)'/g)].map((m) => m[1]) };
 const results = [];
 let failed = 0;
 
-function start(g) {
+function start(name) {
+  const [g, size] = name.split(' @ ');
   const argv = [path.join(DIR, g)];
+  if (size) argv.push('--only', size);
   if (ARG_GATES.has(g)) argv.push(statesArg);
   return new Promise((done) => {
     const t0 = Date.now(), kid = spawn(process.execPath, argv, { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -99,7 +103,7 @@ const todo = [], alone = [], t0 = Date.now();
 for (const g of gates) {
   if (LIVE_GATES.has(g) && !LIVE) results.push({ gate: g, code: null, note: 'skipped (needs --live)' });
   else if (ARG_GATES.has(g) && !statesArg) results.push({ gate: g, code: null, note: 'skipped (needs --states=<file>)' });
-  else (JOBS === 1 || LIVE_GATES.has(g) || ALONE.test(fs.readFileSync(path.join(DIR, g), 'utf8')) ? alone : todo).push(g);
+  else (JOBS === 1 || LIVE_GATES.has(g) || ALONE.test(fs.readFileSync(path.join(DIR, g), 'utf8')) ? alone : todo).push(...(SPLIT[g] || ['']).map((s) => (s ? g + ' @ ' + s : g)));
 }
 const rank = (g) => (FIRST.indexOf(g) + 1) || 99;
 todo.sort((a, b) => rank(a) - rank(b));

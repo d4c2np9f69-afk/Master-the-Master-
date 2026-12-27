@@ -21,6 +21,7 @@ const STATES = [
   E('binary_sensor.hcc_machines_acer_laptop_online', 'on'),
   E('binary_sensor.remote_ui', 'on'),
   E('light.livingroom_cans', 'on', { brightness: 200 }),
+  E('climate.hcc_thermostat', 'heat', { hvac_action: 'heating', current_temperature: 66, temperature: 68 }),   // the air in the ducts is the only SVG motion left: no packets run along the network lines since v208, no reading says they do
   E('sensor.my_weather_station_inside_temperature', '70', { unit_of_measurement: '°F' }),
   E('sensor.my_weather_station_temperature', '48', { unit_of_measurement: '°F' }),
 ];
@@ -71,7 +72,7 @@ const COUNT = () => {
     must('61 s untouched: page is marked still', b.still, b);
     must('61 s untouched: NO decorative animation is running (this is the CPU fix)', b.decoAll > 0 && b.decoRun === 0, b);
     must('61 s untouched: the DOWN lamp still blinks (alerts never freeze)', b.alertRun > 0 && b.alertRun === b.alertAll, b);
-    must('fresh page: the SVG mesh packets are running (SMIL <animateMotion>)', a.smil > 0 && !a.smilPaused, a);
+    must('fresh page: the SVG motion is running (air in the ducts, SMIL <animateMotion>)', a.smil > 0 && !a.smilPaused, a);
     const svgT = () => pg.evaluate(() => document.getElementById('plan').getCurrentTime());
     const t1 = await svgT(); await pg.waitForTimeout(400); const t2 = await svgT();
     must('61 s untouched: the SVG clock is STOPPED - CSS cannot pause SMIL; with it running the Acer tab sat at 59 % (12-18 8:5x)', b.smilPaused && t2 === t1, { smilPaused: b.smilPaused, t1, t2 });
