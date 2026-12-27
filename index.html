@@ -1659,6 +1659,13 @@ html.light #kioskExit{background:rgba(255,255,255,.8)}
   font-size:12px;color:var(--text);background:rgba(0,0,0,.75);border:1px solid var(--border);
   border-radius:8px;padding:8px 12px}
 html.light #kioskHint{background:rgba(255,255,255,.9)}
+/* The 3D house as the standing screen (?kiosk=1&map=1): it alone, edge to edge, a little larger than the glass so the drift never shows an edge. */
+html.kiosk-map .sec-nav,html.kiosk-map #clockBar,html.kiosk-map #topBtn,html.kiosk-map #lineNote{display:none!important}
+html.kiosk-map{overflow:hidden} html.kiosk-map body{width:calc(100vw + 6px);height:calc(100vh + 6px);min-height:0;max-width:none;margin:0;overflow:hidden}
+html.kiosk-map #section-hmap{position:absolute;left:0;top:0;width:calc(100vw + 6px);height:calc(100vh + 6px);margin:0;padding:0;z-index:5}
+html.kiosk-map #hmapFrame{width:100%!important;height:100%!important;border:0;border-radius:0}
+#kioskApp{display:none;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--border);background:rgba(0,0,0,.6);color:#fff;font:600 15px var(--font,inherit);cursor:pointer}
+html.kiosk-screen #kioskApp{display:block} html.kiosk-map #kioskPill,html.kiosk-map #kioskBar{display:none}
 
 /* ── Smart Watering (2026-08-20) ─────────────────────────────────────────── */
 .sw-verdict{font-size:26px;font-weight:800;line-height:1.1;margin-bottom:4px}
@@ -11331,7 +11338,8 @@ function hmapLoad() {
     if (hmapThere()) { clearInterval(HMAP_LOOK); HMAP_LOOK = 0; box.hidden = true; } else if (Date.now() - t0 > 10000) silent();
   }, 200);
   f.onload = function(){ if (hmapThere()) box.hidden = true; else { clearInterval(HMAP_LOOK); HMAP_LOOK = 0; silent(); } };
-  f.setAttribute('src', '/docs/house-plan/?embed=1');
+  var url = '/docs/house-plan/?embed=1' + (/[?&]kiosk=1(&.*)?&map=1/.test(location.search) ? '&screen=1' : '');
+  if (f.getAttribute('src')) f.contentWindow.location.replace(url); else f.setAttribute('src', url);   // asked again: no new page in the history, or the X of the kitchen screen could not close
 }
 // The small page waits with a button: go on by itself when this device is let in by now.
 function hmapAgain() { try { var w = document.getElementById('hmapFrame').contentWindow; if (w.hccGate) w.hccGate(); } catch (e) {} }
@@ -11627,6 +11635,9 @@ setTimeout(function placeBack() {
     }catch(e){ return false; }
   }
   if(!kioskWanted()) return;
+  // &map=1 (Jeff, 2026-12-27: "I want to have the 3d map the permanent screen on that computer"): the 3D house stands on the screen. The map page
+  // turns itself (plan-3d.js, "The standing screen"). "Open the app" leads to every other page; left alone, the house comes back.
+  var MAP = /(^|[?&])map=1(&|$)/.test(location.search), inApp = false;
 
   // Seconds per section. Defaults to Jeff's "every 1 min or so"; `&rot=N` overrides it,
   // which is both a real knob (slower on the wall panel, faster on a desk) and the only
@@ -11638,7 +11649,7 @@ setTimeout(function placeBack() {
     return Math.min(3600, n);
   }
   var ROTATE_MS = rotSeconds() * 1000;
-  var RESUME_MS = Math.round(ROTATE_MS * 1.5);   // 90 s at the 60 s default
+  var RESUME_MS = Math.round(ROTATE_MS * (MAP ? 5 : 1.5));   // 90 s at the 60 s default; in the app from the map: five minutes, time to read
 
   var idx = 0, timer = null, paused = false, pauseTimer = null, tick = null;
   var wakeLock = null, driftStep = 0;
@@ -11692,8 +11703,33 @@ setTimeout(function placeBack() {
     try{ window.scrollTo({top:0}); }catch(e){ window.scrollTo(0,0); }
   }
 
+  // The house alone on the glass, or the whole app.
+  function mapScreen(on){
+    inApp = !on; document.documentElement.classList.toggle('kiosk-map', on);
+    var b = document.getElementById('kioskApp'); if(b) b.textContent = on ? 'Open the app' : 'Back to the house';
+    yearClose(); if (typeof weekClose === 'function') weekClose(); if (typeof billsClose === 'function') billsClose();
+    if(on) houseGo(); else { hccSection('home', document.getElementById('snav-home')); nudge(); }
+    try{ window.scrollTo(0,0); }catch(e){}
+  }
+  // This page is never hidden, so it would never hear of a new version, and it stands for weeks. It asks every half hour, and starts afresh each night,
+  // but only when the site answers: a reload without a network would leave it dark until the next night. And a house that did not come (no network, a power cut) is asked for again every minute.
+  function mapCare(){
+    var day = localDay(new Date()), bad = 0, wait = 1;
+    setInterval(function(){ try{ navigator.serviceWorker.getRegistration().then(function(g){ if(g) g.update(); }).catch(function(){}); }catch(e){} }, 18e5);
+    setInterval(function(){ if(localDay() === day || houseParts().h < 4 || inApp) return; fetch('/service-worker.js', {cache:'no-store'}).then(function(r){ if(r.ok && !inApp) location.reload(); }).catch(function(){}); }, 6e5);
+    setInterval(function(){
+      if(inApp) return; if(!hmapThere()) return hmapLoad();
+      try{
+        var w = document.getElementById('hmapFrame').contentWindow, d = w.document, go = d.getElementById('go'); if(go && !go.hidden && go.textContent === 'TRY AGAIN') return hmapAgain();
+        bad = d.getElementById('plan') && (!w.hccHouse || !w.hccLive || d.querySelector('.h3-sorry')) && w.hccHouseSaw !== 'nogl' ? bad + 1 : 0; if(d.getElementById('plan') && !bad) wait = 1;
+        if(bad > wait){ bad = 0; wait = Math.min(30, wait * 2); hmapLoad(); }   // the page came, the house in it did not, or its picture was lost: once more, and each time a little later
+      }catch(e){}
+    }, 6e4);
+  }
+
   function startRotation(){
     stopRotation();
+    if(MAP){ if(inApp) mapScreen(true); timer = setInterval(drift, ROTATE_MS); return; }
     var due = Date.now() + ROTATE_MS;
     timer = setInterval(function(){ go(idx + 1); due = Date.now() + ROTATE_MS; }, ROTATE_MS);
     tick = setInterval(function(){
@@ -11719,6 +11755,7 @@ setTimeout(function placeBack() {
   // Any real interaction hands control to Jeff. Rotation resumes only after he has left
   // it alone for RESUME_MS — so it can never snatch the page away while he is reading.
   function nudge(){
+    if(MAP && !inApp) return;   // on the map a touch belongs to the map: it holds still by itself
     if(!paused) setPaused(true);
     if(pauseTimer) clearTimeout(pauseTimer);
     pauseTimer = setTimeout(function(){ setPaused(false); }, RESUME_MS);
@@ -11756,6 +11793,7 @@ setTimeout(function placeBack() {
       '<div id="kioskBar"><div id="kioskProgress"></div></div>' +
       '<div id="kioskChrome">' +
         '<span id="kioskPill">AUTO-ROTATING</span>' +
+        (MAP ? '<button id="kioskApp" type="button">Open the app</button>' : '') +
         '<button id="kioskExit" type="button" title="Close and go back to the computer" ' +
           'aria-label="Exit dashboard">&#10005;</button>' +
       '</div>' +
@@ -11764,10 +11802,11 @@ setTimeout(function placeBack() {
     document.getElementById('kioskExit').addEventListener('click', function(e){
       e.stopPropagation(); window.hccKioskExit();
     });
+    if(MAP) document.getElementById('kioskApp').addEventListener('click', function(e){ e.stopPropagation(); if(inApp) setPaused(false); else mapScreen(false); });
     // The exit button must never be treated as "Jeff is browsing".
     ['mousemove','mousedown','keydown','touchstart','wheel'].forEach(function(ev){
       document.addEventListener(ev, function(e){
-        if(e.target && e.target.id === 'kioskExit') return;
+        if(e.target && /^kiosk(Exit|App)$/.test(e.target.id)) return;
         nudge();
       }, {passive:true});
     });
@@ -11783,7 +11822,7 @@ setTimeout(function placeBack() {
     var sp = document.getElementById('splashScreen'); if(sp) sp.style.display = 'none';
     build();
     acquireWakeLock();
-    go(0);
+    if(MAP){ document.documentElement.classList.add('kiosk-screen'); mapScreen(true); mapCare(); } else go(0);
     startRotation();
   }
 
@@ -14206,17 +14245,6 @@ function hccSmokeFaults(states, base){
     return s.entity_id.indexOf(pre) === 0 && s.attributes && s.attributes.device_class === 'problem';
   });
 }
-// Home Assistant gives everything a new "changed" time when it starts, and so does a hub that comes back. "Closed 3d" would
-// then be the age of the restart. Only a change of its own is worth a time: not within ten minutes of the oldest one, and
-// not together with three other sensors in the same two seconds.
-function hccChangedForReal(states, d){
-  var t = Date.parse(d.last_changed), first = Infinity, same = 0;
-  states.forEach(function(s){
-    var u = Date.parse(s.last_changed); if (u < first) first = u;
-    if (s !== d && s.entity_id.indexOf('binary_sensor.') === 0 && Math.abs(u - t) < 2000) same++;
-  });
-  return t - first > 600000 && same < 3;
-}
 // Smoke & CO card. Same shape as Doors & Contacts, and for the same reason Jeff gave there:
 // a chip can only show a count or a word, and in a fire he needs to know WHICH alarm.
 function renderSmokeCard(states){
@@ -14350,16 +14378,6 @@ function renderSmokeCard(states){
       batTxt = ' <span style="font-size:11px;color:' + (lowB ? 'var(--bad)' : 'var(--muted)') + '">'
              + (lowB ? '&#9888;&#65039; ' : '') + bat.state + '%</span>';
     }
-    var since = '';
-    if (d.last_changed && hccChangedForReal(states, d)){
-      try {
-        var mins = Math.round((Date.now() - new Date(d.last_changed).getTime()) / 60000);
-        since = mins < 1 ? 'just now'
-              : mins < 60 ? mins + 'm'
-              : mins < 1440 ? Math.round(mins / 60) + 'h'
-              : Math.round(mins / 1440) + 'd';
-      } catch(e){ since = ''; }
-    }
     // Jeff, 2026-10-19: "off looks like it's not on and not monitored". It read as the SENSOR
     // being switched off rather than as "nothing detected". "Clear" is a status; "Off" is a
     // power state. And when the data is stale the honest word is the past tense — the detector
@@ -14367,10 +14385,10 @@ function renderSmokeCard(states){
     rows += '<li><span class="sk">' + nm + kind + batTxt + '</span>'
           + '<span class="sv"><span class="' + (on ? 's-bad' : (hccNoData(d) || offline || noCheckIn ? 's-warn' : 's-ok')) + '">'
           + (on ? (co ? 'CO ALARM' : 'SMOKE ALARM') : hccNoData(d) ? 'No data' : (offline || noCheckIn ? 'Was clear' : 'Clear')) + '</span>'
-          + (since ? ' <span style="font-size:11px;color:var(--muted)">' + since + '</span>' : '')
+          + ' <span data-since="' + d.entity_id + '" style="font-size:11px;color:var(--muted)"></span>'
           + '</span></li>';
   });
-  if (list){ list.innerHTML = rows; list.style.display = ''; }
+  if (list){ list.innerHTML = rows; list.style.display = ''; hccSinceRows(list, det); }
 
   // ── EVERY OTHER READING THE UNIT PUBLISHES (Jeff, 2026-10-19) ───────────────────────────────
   // Nothing below is allowed to contain the word ALARM while the house is clear -- the fire-chip
@@ -14561,22 +14579,12 @@ function renderDoorsCard(states){
       batTxt = ' <span style="font-size:11px;color:' + (lowFlag ? 'var(--bad)' : 'var(--muted)') + '">'
              + (lowFlag ? '&#9888;&#65039; ' : '') + bat.state + '%</span>';
     }
-    var since = '';
-    if (d.last_changed && hccChangedForReal(states, d)){
-      try {
-        var mins = Math.round((Date.now() - new Date(d.last_changed).getTime()) / 60000);
-        since = mins < 1 ? 'just now'
-              : mins < 60 ? mins + 'm'
-              : mins < 1440 ? Math.round(mins / 60) + 'h'
-              : Math.round(mins / 1440) + 'd';
-      } catch(e){ since = ''; }
-    }
     rows += '<li><span class="sk">' + nm + batTxt + '</span>'
           + '<span class="sv"><span class="' + ((open || hccNoData(d)) ? 's-warn' : 's-ok') + '">' + (open ? 'OPEN' : hccNoData(d) ? 'NO DATA' : 'Closed') + '</span>'
-          + (since ? ' <span style="font-size:11px;color:var(--muted)">' + since + '</span>' : '')
+          + ' <span data-since="' + d.entity_id + '" style="font-size:11px;color:var(--muted)"></span>'
           + '</span></li>';
   });
-  if (list){ list.innerHTML = rows; list.style.display = ''; }
+  if (list){ list.innerHTML = rows; list.style.display = ''; hccSinceRows(list, doors); }
   if (note) note.innerHTML = openN
     ? '<b>' + openN + ' open</b> of ' + doors.length + ' &middot; live from Beehive'
     : (nrN ? nrN + ' of ' + (doors.length + gone) + ' not reporting' : ask.starting ? 'Starting up: not every door has answered yet' : 'All ' + doors.length + ' closed (locks not monitored)') + ' &middot; live from Beehive';   // 12-10: was "secure" - no house locks exist
@@ -14812,19 +14820,26 @@ var fpDrawn = {};
 // Every chart is drawn at the size it has on this screen, so the words in it are 11 px on a phone and on the TV alike.
 function fpSize(svg, again){ fpDrawn[svg] = again; var e = fpEl(svg), w = e.clientWidth || 150, h = e.clientHeight || 62; e.setAttribute('viewBox', '0 0 ' + w + ' ' + h); return [w, h]; }
 function fpWatch(){ if (fpWatch.on || !window.ResizeObserver) return; fpWatch.on = new ResizeObserver(function(){ clearTimeout(fpWatch.t); fpWatch.t = setTimeout(function(){ Object.keys(fpDrawn).forEach(function(k){ if (fpEl(k).clientWidth) fpDrawn[k](); }); }, 120); }); fpWatch.on.observe(fpEl('fpGrid')); }
+// Drawn over time, not over the count of readings: hours without a reading are a hole, and a sensor that stopped ends where it stopped.
 function fpLines(svg, sets){
   var z = fpSize(svg, function(){ fpLines(svg, sets); }), w = z[0], h = z[1];
-  var all = [].concat.apply([], sets.map(function(s){ return s.v.map(function(p){ return p.v; }); })); if (all.length < 4) return;
+  var all = [].concat.apply([], sets.map(function(s){ return s.v.map(function(p){ return p.v; }); })); if (all.length < 4) { fpEl(svg).innerHTML = ''; return; }   // too little to draw: no old line stays either
   var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = 14, span = (hi - lo) || 1, base = h - 13;
-  var X = function(i, n){ return i / (n - 1) * (w - (sets[0].n ? 34 : 6)); }, Y = function(v){ return pad + (hi - v) / span * (base - pad - 4); }, html = '';
+  var from = Math.min.apply(null, sets.map(function(s){ return +s.v[0].t; })), to = Math.max.apply(null, sets.map(function(s){ return +s.v[s.v.length - 1].t; })), end = w - (sets[0].n ? 34 : 6);
+  if (Date.now() - to > 9000000) to = Date.now();   // the last full hour is up to two hours old; older than that the line stops before "now"
+  var X = function(t){ return (t - from) / ((to - from) || 1) * end; }, Y = function(v){ return pad + (hi - v) / span * (base - pad - 4); }, html = '';
   sets.forEach(function(s){
-    var pts = s.v.map(function(p, i){ return X(i, s.v.length).toFixed(1) + ' ' + Y(p.v).toFixed(1); }), last = s.v[s.v.length - 1];
-    if (sets.length === 1) html += '<path d="M' + pts.join('L') + 'L' + X(1, 2) + ' ' + base + 'L0 ' + base + 'Z" fill="' + s.c + '" opacity=".1"/>';
-    html += '<path d="M' + pts.join('L') + '" fill="none" stroke="' + s.c + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
-      + '<circle cx="' + X(1, 2) + '" cy="' + Y(last.v).toFixed(1) + '" r="4" fill="' + s.c + '" stroke="var(--card)" stroke-width="2"/>'
-      + '<text x="' + (X(1, 2) + 8) + '" y="' + (Y(last.v) + 4).toFixed(1) + '">' + s.n + '</text>';
+    var last = s.v[s.v.length - 1], runs = [], x = X(last.t).toFixed(1), y = Y(last.v);
+    s.v.forEach(function(p, i){ if (!i || p.t - s.v[i - 1].t > 5400000) runs.push([]); runs[runs.length - 1].push(p); });
+    runs.forEach(function(g){
+      var line = 'M' + g.map(function(p){ return X(p.t).toFixed(1) + ' ' + Y(p.v).toFixed(1); }).join('L');
+      if (sets.length === 1) html += '<path d="' + line + 'L' + X(g[g.length - 1].t).toFixed(1) + ' ' + base + 'L' + X(g[0].t).toFixed(1) + ' ' + base + 'Z" fill="' + s.c + '" opacity=".1"/>';
+      html += '<path d="' + line + '" fill="none" stroke="' + s.c + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    });
+    html += '<circle cx="' + x + '" cy="' + y.toFixed(1) + '" r="4" fill="' + s.c + '" stroke="var(--card)" stroke-width="2"/>'
+      + '<text x="' + (+x + 8) + '" y="' + (y + 4).toFixed(1) + '">' + s.n + '</text>';
   });
-  html += '<text x="0" y="' + h + '">' + fpHourDay(sets[0].v[0].t) + '</text><text x="' + X(1, 2) + '" y="' + h + '" text-anchor="end">now</text>';
+  html += '<text x="0" y="' + h + '">' + fpHourDay(new Date(from)) + '</text><text x="' + end + '" y="' + h + '" text-anchor="end">now</text>';
   fpEl(svg).innerHTML = html;
 }
 function fpBars(svg, list, color, first, last){
@@ -14836,8 +14851,9 @@ function fpBars(svg, list, color, first, last){
 }
 // Which way the barometer goes now is the change in the last 3 hours, the same number and limit as in WEATHER. Since when is said
 // only if it has climbed from the day's low all the way, not after a peak it is already coming down from.
-function fpBaro(a, end, ch3){
-  var old = a.filter(function(p){ return Date.now() - p.t > 9000000; }).pop(), ch = ch3 != null ? ch3 : old ? end - old.v : 0;
+// Nothing known from three hours before: no word about it.
+function fpBaro(a, end, ch3, at){
+  var old = a.filter(function(p){ var h = (at - p.t) / 3600000; return h > 2.5 && h < 4.5; }).pop(), ch = ch3 != null ? ch3 : old ? end - old.v : null; if (ch == null) return '';
   if (Math.abs(ch) < .02) return 'steady'; if (ch < 0) return 'falling';
   var lo = a.reduce(function(m, p){ return p.v < m.v ? p : m; }), top = Math.max.apply(null, a.slice(a.indexOf(lo)).map(function(p){ return p.v; }));
   return 'rising' + (end - lo.v > .06 && top - end < .03 ? ' since ' + fpHourDay(lo.t) + ' (low ' + lo.v.toFixed(2) + ')' : '');
@@ -14845,10 +14861,13 @@ function fpBaro(a, end, ch3){
 function fpCharts(){
   fpWatch();
   var W = 'sensor.my_weather_station_', mean = function(l){ return l.filter(function(x){ return x.mean != null; }).map(function(x){ return { t: new Date(x.start), v: x.mean }; }); };
-  Promise.all([fpStats(W + 'inside_temperature', 24), fpStats(W + 'temperature', 24)]).then(function(r){ var a = mean(r[0]), b = mean(r[1]); if (a.length && b.length) fpLines('fpCliC', [{ n: 'in', c: 'var(--ch-warm)', v: a }, { n: 'out', c: 'var(--ch-cool)', v: b }]); });
-  fpStats(W + 'relative_pressure', 24).then(function(r){ var a = mean(r); if (a.length < 4) return; fpLines('fpWxC', [{ n: '', c: 'var(--ch-cool)', v: a }]);
-    var now = window._fpBar != null, last = a[a.length - 1], end = now ? window._fpBar : last.v;   // no reading now: the last full hour, and it says which
-    fpEl('fpWxS').textContent = 'Barometer ' + end.toFixed(2) + (now ? '' : ' on average from ' + fpHour(last.t) + ' to ' + fpHourDay(new Date(+last.t + 3600000))) + ', ' + fpBaro(a, end, now ? window._fpBar3 : a.length > 3 ? end - a[a.length - 4].v : 0); });
+  Promise.all([fpStats(W + 'inside_temperature', 24), fpStats(W + 'temperature', 24)]).then(function(r){ var a = mean(r[0]), b = mean(r[1]); fpLines('fpCliC', [{ n: 'in', c: 'var(--ch-warm)', v: a }, { n: 'out', c: 'var(--ch-cool)', v: b }].filter(function(s){ return s.v.length; })); });   // one of the two without readings: the other is drawn all the same
+  fpStats(W + 'relative_pressure', 24).then(function(r){
+    var a = mean(r), now = window._fpBar != null, last = a[a.length - 1]; fpLines('fpWxC', a.length ? [{ n: '', c: 'var(--ch-cool)', v: a }] : []);
+    if (!now && !last) { fpEl('fpWxS').textContent = 'Barometer: no reading'; return; }
+    var end = now ? window._fpBar : last.v, way = a.length ? fpBaro(a, end, now ? window._fpBar3 : null, now ? Date.now() : +last.t) : '';   // no reading now: the last full hour, and it says which
+    fpEl('fpWxS').textContent = 'Barometer ' + end.toFixed(2) + (now ? '' : ' on average from ' + fpHour(last.t) + ' to ' + fpHourDay(new Date(+last.t + 3600000))) + (way ? ', ' + way : '');
+  });
   fpStats('smarthub:smarthub_energy_sensor_4501007001_16290', 50).then(function(r){ var d = fpDiff(r), gaps = d.gaps, key = localDay(new Date()), today = d.filter(function(p){ return localDay(p.t) === key; });
     while (d.length && !d[d.length - 1].v) d.pop();
     var end = d.length ? d[d.length - 1].t : null; if (!end) return;
@@ -15873,14 +15892,32 @@ function hccChanged(rows, now){
   for (var i = rows.length - 1; i >= 0; i--) { var s = rows[i].state || ''; if (s === now) { at = Date.parse(rows[i].last_changed || rows[i].last_updated) || 0; sure = true; } else if (none.test(s)) sure = false; else return sure ? at : 0; }
   return 0;
 }
-// The answer that is there, 0 while there is none; asked once for each state (after no answer again in five minutes), then() with the answer.
-function hccSince(e, then){
-  if (hccNoData(e)) return 0; var K = hccSince.known = hccSince.known || {}, k = K[e.entity_id]; if (k && k.s === e.state && k.c === e.last_changed && !(k.failed && Date.now() - k.failed > 300000)) return k.at;
-  k = K[e.entity_id] = { s: e.state, c: e.last_changed, at: 0 };   // a new last_changed: it may have changed there and back while nobody looked
-  haFetch('/api/history/period/' + new Date(Date.now() - 864000000).toISOString() + '?end_time=' + encodeURIComponent(new Date().toISOString()) + '&filter_entity_id=' + e.entity_id + '&minimal_response&no_attributes', { signal: AbortSignal.timeout(25000) })
-    .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(h){ if (K[e.entity_id] !== k) return; var rows = (h && h[0]) || []; if (rows.length && rows[rows.length - 1].state !== k.s) rows = rows.concat({ state: k.s, last_changed: e.last_changed }); k.at = hccChanged(rows, k.s); then(k.at); })
-    .catch(function(){ k.failed = Date.now(); });
-  return 0;
+// Asks the recorder once for each state (after no answer again in five minutes), all of them in one request; then(e, at) for each
+// answer. What is known already is in hccSinceAt(e), 0 while there is nothing.
+function hccSinceAt(e){ var k = (hccSince.known || {})[e.entity_id]; return k && !hccNoData(e) && k.s === e.state && k.c === e.last_changed ? k.at : 0; }
+function hccSinceAsk(list, then){
+  var K = hccSince.known = hccSince.known || {}, ask = list.filter(function(e){ var k = K[e.entity_id]; return !hccNoData(e) && !(k && k.s === e.state && k.c === e.last_changed && !(k.failed && Date.now() - k.failed > 300000)); });
+  if (!ask.length) return;
+  var mine = ask.map(function(e){ return K[e.entity_id] = { s: e.state, c: e.last_changed, at: 0 }; });   // a new last_changed: it may have changed there and back while nobody looked
+  haFetch('/api/history/period/' + new Date(Date.now() - 864000000).toISOString() + '?end_time=' + encodeURIComponent(new Date().toISOString()) + '&filter_entity_id=' + ask.map(function(e){ return e.entity_id; }).join(',') + '&minimal_response&no_attributes', { signal: AbortSignal.timeout(25000) })
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(h){
+      ask.forEach(function(e, i){
+        var k = mine[i]; if (K[e.entity_id] !== k) return;
+        var rows = (h || []).filter(function(x){ return x && x[0] && (x[0].entity_id === e.entity_id || (ask.length === 1 && !x[0].entity_id)); })[0] || [];
+        if (rows.length && rows[rows.length - 1].state !== k.s) rows = rows.concat({ state: k.s, last_changed: e.last_changed });
+        k.at = hccChanged(rows, k.s); then(e, k.at);
+      });
+    }).catch(function(){ mine.forEach(function(k){ k.failed = Date.now(); }); });
+}
+function hccSince(e, then){ hccSinceAsk([e], function(e, at){ then(at); }); return hccSinceAt(e); }
+// The time in each row of a list ("5m", "3d"), for the door and smoke cards. The answer goes into the row's time only, never into its state.
+function hccSinceRows(list, devices){
+  var put = function(e, at){
+    var m = Math.round((Date.now() - at) / 60000), el = list.querySelector('[data-since="' + e.entity_id + '"]');
+    if (el) el.textContent = !at ? '' : m < 1 ? 'just now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd';
+  };
+  devices.forEach(function(e){ put(e, hccSinceAt(e)); });
+  if (list.getClientRects && list.getClientRects().length) hccSinceAsk(devices, put);   // asks only for a card that is on screen
 }
 function hccSinceSay(el, e, word){   // asks only for a card that is on screen
   var id = el.hccSince = e ? [e.entity_id, e.state, e.last_changed].join(' ') : '', put = function(at){ if (el.hccSince === id) el.textContent = at ? word + hccWhen(at) : ''; };
@@ -15932,6 +15969,10 @@ function hccQuietThings(states){
       /^sensor\.home_lightning_/.test(id) ||                        // no strike yet
       /^media_player\.(garagepc|dellmasterbed)$/.test(id) || /alexa_app_for_pc$/.test(id) ||   // computers that are off, app names
       id === 'binary_sensor.gle_350_engine_state' ||                // the car service that ended
+      // The front doorbell has never sent these two: not one stored value in the six months its neighbors have. 'unknown' is all there is,
+      // so it is no reading that went blank. 'unavailable' is something else and is still told.
+      (s.state === 'unknown' && /_301_front_doorbell_(temperature|wi_fi_signal_strength)$/.test(id)) ||
+      /^(switch|select)\..*(echo|fire_tv).*_bluetooth(_source)?$/.test(id) ||   // Alexa's Bluetooth choice: a setting, no device, and a speaker group has none (27 Dec 2026)
       id.indexOf('sensor.hp_officejet') === 0 ||                    // a printer that is switched off
       (/\.hcc_studio_/.test(id) && acer && acer.state === 'off') || // the studio computer is off
       (/^sensor\.hcc_mower_/.test(id) && !!MOWER_OUT_OF_SERVICE);   // the mower is out of service

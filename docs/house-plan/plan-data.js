@@ -30,11 +30,14 @@ window.PLAN = (function () {
     //  · EAST end: the "You are loved" door = Angela's closet, which runs south to butt the dining room
     //  · the bedroom door is on the bedroom's south wall a few feet from the foyer corner
     // Sizes fitted to the 15 x 8 band between bedroom and laundry - NOT measured.
-    { id: 'mbath', name: 'MASTER BATH', sub: '', rect: [H(3.8), 11, 7.62, 8], kind: 'bath', floor: 'tile', label: [H(7.6), 15.0] },
+    { id: 'mbath', name: 'MASTER BATH', sub: '', kind: 'bath', floor: 'tile', label: [H(7.6), 15.0],
+      // The east end as Jeff's photo of 27 Dec 2026 shows it from the bedroom door: a door in the left wall, a short piece of wall with a switch, the closet
+      // door in a wall that stands at an angle, a niche with the jewelry cabinet, then the tub. There is no wall between door and bath. Read off the photo, not measured.
+      poly: [[H(3.8), 11], [H(15), 11], [H(15), 14], [H(12.4), 16.6], [H(12.4), 17.4], [H(10.6), 17.4], [H(10.6), 19], [H(3.8), 19]] },
     { id: 'mwc', name: 'TOILET', sub: '', rect: [H(3.8), 11, 3.0, 3.4], kind: 'bath', small: true, floor: 'tile', inferred: true },
     { id: 'jclo', name: 'JEFF’S', sub: 'closet', rect: [H(0), 11, 3.8, 11], kind: 'clo', floor: 'carpet', inferred: true, label: [H(1.9), 16.0] },
-    { id: 'mvest', name: 'entry', sub: '', rect: [H(11.42), 11, 3.58, 2.6], kind: 'bath', small: true, floor: 'tile', inferred: true },
-    { id: 'aclo', name: 'ANGELA’S', sub: 'closet', rect: [H(11.42), 13.6, 3.58, 8.4], kind: 'clo', floor: 'carpet', inferred: true, label: [H(13.2), 17.8] },
+    { id: 'aclo', name: 'ANGELA’S', sub: 'closet', kind: 'clo', floor: 'carpet', inferred: true, label: [H(13.6), 18.2],
+      poly: [[H(15), 14], [H(15), 20], [H(12.1), 20], [H(12.1), 22], [H(11.42), 22], [H(11.42), 19], [H(10.6), 19], [H(10.6), 17.4], [H(12.4), 17.4], [H(12.4), 16.6]] },
     // PANTRY + LAUNDRY = ONE room (Jeff's photos 25 Sep 15:44): double doors off the dining area, shelves on three
     // walls, dryer left, washer right; its back (north) wall butts the master-bath tub. Drawn the bath's width.
     { id: 'laundry', name: 'PANTRY · LAUNDRY', sub: '', rect: [H(3.8), 19, 7.62, 3], kind: 'util', floor: 'tile', label: [H(7.6), 21.4] },
@@ -70,7 +73,9 @@ window.PLAN = (function () {
     { id: 'egap1', name: 'UNMEASURED', sub: '3 ft', rect: [H(35.17), 3.5, 4.25, 3.0], kind: 'clo', small: true, inferred: true },
     { id: 'gbath', name: 'GUEST BATH', sub: "8½ deep · from the 26'6\" chain", rect: [H(35.17), 6.5, 4.25, 8.5], kind: 'bath', floor: 'tile', label: [H(37.3), 10.2] },
     { id: 'kitchen', name: 'KITCHEN · DINING', sub: '16 × 13', kind: 'kitchen', floor: 'hardwood',
-      poly: [[H(0), 22], [H(16), 22], [H(16), ED], [H(KB), ED], [H(KB), ED + KJ], [H(0), ED + KJ]], label: [H(9.6), 27.2] },
+      // Dining side, from Jeff's photos of 24 and 27 Dec 2026: the wall with the big picture stands back behind the wall with the pantry doors, and the half wall
+      // goes on straight from the living room's full wall. How far back is read off the photos, not measured.
+      poly: [[H(0), 22], [H(12.1), 22], [H(12.1), 20], [H(15), 20], [H(15), ED], [H(KB), ED], [H(KB), ED + KJ], [H(0), ED + KJ]], label: [H(9.6), 27.2] },
     { id: 'hall', name: 'HALLWAY', sub: 'open to the living room · dead-ends at the guest bath', rect: [H(15), 11, 20.17, 4], kind: 'hall', floor: 'carpet', label: [H(20.4), 12.05] },
     // The laser reads 14 x 17 and this rect is 14.42 x 14.25, which LOOKS 2.75 ft short and is not.
     // The hallway's south edge is DASHED on the 12:44 markup, annotated "open to living room" - the
@@ -94,7 +99,11 @@ window.PLAN = (function () {
   ];
   // the kitchen / living half wall: a real wall, about 42 in high, white cap (photo 22 Sep).
   // It stops short of the deck side: the way between the two rooms is along the back wall (photo; the length is read off it, not measured).
-  const halfWalls = [ { seg: [H(16), 22, H(16), 26.5], label: 'half wall' } ];
+  const halfWalls = [ { seg: [H(15), 20, H(15), 26.5], label: 'half wall' } ];
+  // the end of the tub: a short wall that stands free beside the jewelry cabinet (photo 27 Dec 2026)
+  const stubWalls = [ { seg: [H(10.6), 16.4, H(10.6), 17.4] } ];
+  // Doors that are seen but never walked through here. The one beside the bedroom door: where it leads is not known, so it has no name.
+  const shutDoors = [ { id: 'bath-side', seg: [H(15), 11.45, H(15), 13.45], face: -1 } ];
 
   // doors: hinge point, swing end, arc sweep, and the wall gap
   const doors = [
@@ -104,10 +113,9 @@ window.PLAN = (function () {
     { id: 'gbath', a: [H(35.17), 14.6], b: [H(35.17), 12.2], r: 2.4, sweep: 1, gap: [H(35.17), 12.1, H(35.17), 14.7] },
     { id: 'master', a: [H(19.67), 8.6], b: [H(19.67), 11], r: 2.4, sweep: 1, gap: [H(19.67), 8.7, H(19.67), 10.9] },
     { id: 'mbath', a: [H(12.2), 11], b: [H(14.4), 11], r: 2.2, sweep: 0, gap: [H(12.3), 11, H(14.3), 11] },   // bedroom -> tile entry
-    { id: 'mbath2', a: [H(11.42), 13.3], b: [H(11.42), 11.3], r: 2.0, sweep: 0, gap: [H(11.42), 11.2, H(11.42), 13.4] },   // entry -> bath (photo 1, far-wall left door)
     { id: 'mwc', a: [H(4.2), 14.4], b: [H(6.4), 14.4], r: 2.2, sweep: 1, gap: [H(4.3), 14.4, H(6.3), 14.4] },   // toilet closet
-    { id: 'jclo', a: [H(3.8), 18.6], b: [H(3.8), 16.4], r: 2.2, sweep: 0, gap: [H(3.8), 16.3, H(3.8), 18.7] },   // Jeff's closet
-    { id: 'aclo', a: [H(11.42), 14.6], b: [H(11.42), 16.8], r: 2.2, sweep: 1, gap: [H(11.42), 14.5, H(11.42), 16.9] },   // "You are loved" = Angela's closet
+    { id: 'jclo', a: [H(3.8), 16.4], b: [H(3.8), 14.6], r: 1.8, sweep: 0, gap: [H(3.8), 14.55, H(3.8), 16.45] },   // Jeff's closet
+    { id: 'aclo', a: [H(14.4), 14.6], b: [H(12.99), 16.01], r: 2.0, sweep: 1, gap: [H(14.45), 14.55, H(12.94), 16.06] },   // "You are loved" = Angela's closet
     { id: 'laundry', a: [H(5.8), 22], b: [H(7.7), 22], r: 1.9, sweep: 0, gap: [H(5.8), 22, H(9.6), 22] },   // double doors, left leaf
     { id: 'laundry2', a: [H(9.6), 22], b: [H(7.7), 22], r: 1.9, sweep: 1, gap: [H(5.8), 22, H(9.6), 22] },   // right leaf
     { id: 'garage-house', a: [H(0), 22.4], b: [H(0), 24.8], r: 2.4, sweep: 0, gap: [H(0), 22.5, H(0), 24.7] },
@@ -116,7 +124,8 @@ window.PLAN = (function () {
   ];
   const bigDoors = [
     { id: 'garage-door', seg: [2.8, SB, 11.8, SB], kind: 'overhead', label: 'GARAGE DOOR' },
-    { id: 'kitchen-deck', seg: [H(11), ED, H(14), ED], kind: 'slider', label: 'deck door' },
+    // Jeff's photos of 27 Dec 2026: no sliding door here but a bay of three windows between the dining table and the deck door. Its size is read off the photo, not measured.
+    { id: 'bay', seg: [H(8.9), ED, H(15.6), ED], kind: 'bay', out: 2.4, side: 1.9, back: .35, label: 'bay window' },
   ];
 
   const windows = [
@@ -147,7 +156,8 @@ window.PLAN = (function () {
     { kind: 'toilet', at: [H(36.3), 8.6] },
     { kind: 'sink', at: [H(38.6), 12.6] },
     { kind: 'counter', rect: [H(6.9), 11.1, 4.4, 2.0] }, { kind: 'sink', at: [H(8.0), 12.0] }, { kind: 'sink', at: [H(10.2), 12.0] },   // double vanity, north wall
-    { kind: 'tub', rect: [H(5.2), 16.5, 5.0, 2.4] },   // tub / shower on the SOUTH wall, butting the laundry
+    { kind: 'rect', rect: [H(10.95), 16.3, 1.3, 1.05], label: '' },   // jewelry cabinet in its niche
+    { kind: 'tub', rect: [H(5.35), 16.5, 5.0, 2.4] },   // tub / shower on the SOUTH wall, butting the laundry
     { kind: 'toilet', at: [H(5.3), 12.4] },
     { kind: 'appliance', rect: [H(4.0), 19.3, 2.4, 2.4], label: 'dryer' }, { kind: 'appliance', rect: [H(8.8), 19.3, 2.4, 2.4], label: 'washer' },
     { kind: 'appliance', rect: [H(0.2), 25.3, 2.8, 3.0], label: 'fridge' },
@@ -155,7 +165,15 @@ window.PLAN = (function () {
     { kind: 'counter', rect: [H(0.2), 32.8, 7.3, 2.0] },
     { kind: 'sink', at: [H(2.5), 33.8] },
     { kind: 'rect', rect: [H(4.6), 27.8, 2.0, 5.0], label: 'bar', vertical: true },
-    { kind: 'table', rect: [H(11.3), 23.2, 3.8, 3.6], label: 'dining', round: true },
+    // LIVING ROOM, corrected 27 Dec 2026 from Jeff's photos: the sofa stands with its back along the half wall and the full wall, the glass end table fills the
+    // rest up to the free end. Nothing stands past that end: it is the way into the dining room.
+    { kind: 'sofa', rect: [H(15.25), 18.6, 3.1, 5.9], label: 'sofa', vertical: true },
+    { kind: 'rect', rect: [H(15.35), 24.65, 1.75, 1.65], label: '' },   // glass end table with a lamp
+    { kind: 'rect', rect: [H(15.35), 16.9, 1.5, 1.5], label: '' },   // lamp table at the far end
+    { kind: 'rect', rect: [H(21.2), 19.6, 2.6, 3.8], label: 'coffee table', vertical: true },
+    { kind: 'rect', rect: [H(22.85), 25.6, 3.5, 3.0], label: 'armchair' },
+    { kind: 'rect', rect: [H(23.4), 23.4, 2.5, 1.8], label: 'ottoman' },
+    { kind: 'table', rect: [H(10.1), 23.1, 3.8, 3.6], label: 'dining', round: true },
     // The fireplace under the TV, from Jeff's photo of 24 Dec 2026: raised brick hearth, white surround, black firebox.
     { kind: 'hearth', rect: [H(27.9), 15.8, 1.52, 5.4], label: 'fireplace', vertical: true },
     { kind: 'tv', rect: [H(29.1), 16.5, 0.3, 4.0], label: 'TV', over: true },
@@ -236,7 +254,7 @@ window.PLAN = (function () {
     D(20, 'Garage light · YM2108T', 'LIT', 5.7, 19.1),
     D(21, 'Jeff’s bed lamp', 'PLG', H(0.9), 1.1),
     D(22, 'Angela’s bed lamp', 'PLG', H(0.9), 9.9),
-    D(23, 'Garage fan plug', 'PLG', 1.6, 13.4),
+    D(23, 'Garage fan plug', 'PLG', 13.9, 28.2, 'fan and ionizer on the new vent box beside the water heater (photo 27 Dec 2026)'),
     D(24, 'Hot water pump', 'PLG', 11.0, 31.5, 'at the water heater'),
     D(25, 'Front door contact', 'CON', H(22.4), 4.5),
     D(26, 'Back deck door contact', 'CON', H(20.2), 28.4),
@@ -266,7 +284,7 @@ window.PLAN = (function () {
     D(51, 'Apple TV', 'MED', H(18.3), 5.7),
     D(52, 'Master bedroom TV (Vizio)', 'MED', H(18.3), 4.3),
     D(53, 'Garage TV (24in Toshiba)', 'MED', 5.8, 33.6, 'above the workbench · studio screen on the Acer HDMI (reads TSB / TOSHIBA-TV, 11-14)'),
-    D(54, 'Living room Echo Dot', 'MED', H(16.2), 22.8, 'on the half wall'),
+    D(54, 'Living room Echo Dot', 'MED', H(15.1), 20.5, 'on the half wall, at the end where the full wall begins (photo 27 Dec 2026)'),
     D(55, 'Master bedroom Echo Dot', 'MED', H(1.4), 1.6, 'Alexa serial G6G1 (media_player.all_devices_echo_dot). Jeff 15 Dec 2026 10:08: heard the test announcement for this Dot in the master bedroom. Its address (.82 or .161) is not yet proven.'),
     D(56, 'Vizio sound bar', 'MED', H(18.3), 7.1, 'Jeff 15 Dec 2026: in use, master bedroom. Not on the router 12-14.'),
     D(57, 'Washer', 'APP', H(9.2), 20.5),
@@ -300,7 +318,7 @@ window.PLAN = (function () {
     // from Jeff's markup like every other dot on this plan. Drag them in edit mode and they stick.
     D(81, 'Acer laptop (JeffsLapTop) - studio brain', 'NET', 8.6, 33.1, 'Acer Aspire E5-576 · MOVED to the garage bench 11-13/14: runs the HCC Studio Driver, OBS, Kiyo, Dell + Toshiba. Wired on the USB gigabit adapter. Spot on the bench provisional - drag it'),
     D(82, 'Lenovo laptop (GarageLaptop)', 'NET', 4.0, 29.8, 'Lenovo B570 on Ubuntu · position provisional - drag it'),
-    D(83, 'KitchenPC', 'NET', H(6.5), 31.5, 'position provisional - drag it'),
+    D(83, 'KitchenPC', 'NET', H(10.85), 22.5, 'on an arm on the wall right of the pantry doors, above the switches (Jeff 24 Sep and photo 27 Dec 2026)'),
     // 84-85 added 7 Oct 2026 (Jeff): Angela's two work computers, BOTH IN THE OFFICE.
     // One is hardwired again off the new 8-port switch, the other is on Wi-Fi. Positions are
     // inside the office rect but PROVISIONAL - Jeff has not said which desk each sits at.
@@ -449,7 +467,7 @@ window.PLAN = (function () {
       // water heater is". Was drawn north to the garage FRONT (reg 13.5, 11.3). Now: saddle tap on
       // the side of the 12" trunk, run SOUTH in the crawl space, west through the brick at the back of
       // the garage, register on the wall beside the water heater (WH at 12.4, 30.6).
-      { id: 'garage', room: 'Garage', size: 7, status: 'new', reg: [13.5, 29.2], side: true, tapX: H(4.6), viaY: 29.2, note: 'saddle tap on the SIDE of the 12" trunk · south in the crawl space · through the brick by the water heater · up the garage wall · damper at the register' },
+      { id: 'garage', room: 'Garage', size: 7, status: 'new', reg: [13.6, 28.2], side: true, tapX: H(4.6), viaY: 28.2, note: 'saddle tap on the SIDE of the 12" trunk · south in the crawl space · through the brick by the water heater · up the garage wall · damper at the register' },
     ],
     wire: { from: [H(40.2), 12.6], to: [H(25.9), 11.6] },
     scope: [
@@ -480,5 +498,5 @@ window.PLAN = (function () {
     scaleNote: 'Shell from the Bosch GLM 20 laser walk of 22 Sep 2026 · rooms from the laser + every photo · 1 ft grid',
   };
 
-  return { G, SB, HW, ED, KJ, KB, H, outline, rooms, dashedWalls, halfWalls, doors, bigDoors, windows, fixtures, yard, cats, devices, unplaced, cans, duct, exterior, meta };
+  return { G, SB, HW, ED, KJ, KB, H, outline, rooms, dashedWalls, halfWalls, stubWalls, shutDoors, doors, bigDoors, windows, fixtures, yard, cats, devices, unplaced, cans, duct, exterior, meta };
 })();

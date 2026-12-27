@@ -107,6 +107,9 @@
     const mx = (X(d.seg[0]) + X(d.seg[2])) / 2, my = (Y(d.seg[1]) + Y(d.seg[3])) / 2, vert = d.seg[0] === d.seg[2];
     T(vert ? mx - 6 : mx, vert ? my : my - 5, d.label, { size: 6.2, fill: '#5a636d', rot: vert ? -90 : 0 }, L.labels);
   });
+  // a short wall that stands free, and doors nobody walks through on this plan (drawn shut)
+  (P.stubWalls || []).forEach(d => el('line', { x1: X(d.seg[0]), y1: Y(d.seg[1]), x2: X(d.seg[2]), y2: Y(d.seg[3]), stroke: INK, 'stroke-width': 2.2 }, L.walls));
+  (P.shutDoors || []).forEach(d => [['#fff', 8], ['#8a3b2a', 2]].forEach(c => el('line', { x1: X(d.seg[0]), y1: Y(d.seg[1]), x2: X(d.seg[2]), y2: Y(d.seg[3]), stroke: c[0], 'stroke-width': c[1] }, L.walls)));
   // half walls (a real wall, ~42 in high)
   (P.halfWalls || []).forEach(d => {
     el('line', { x1: X(d.seg[0]), y1: Y(d.seg[1]), x2: X(d.seg[2]), y2: Y(d.seg[3]), stroke: INK, 'stroke-width': 5 }, L.walls);
@@ -132,6 +135,11 @@
       el('line', { x1, y1, x2, y2, stroke: '#8a3b2a', 'stroke-width': 2.4 }, L.walls);
       for (let i = 0; i < 5; i++) el('line', { x1: x1 + 4 + i * (x2 - x1 - 8) / 4, y1: y1 - 3, x2: x1 + 4 + i * (x2 - x1 - 8) / 4, y2: y1 + 3, stroke: '#8a3b2a', 'stroke-width': 1 }, L.walls);
       T((x1 + x2) / 2, y1 - 8, d.label, { size: 7, weight: 700, fill: '#8a3b2a', family: 'var(--display)', ls: '.1em' }, L.labels);
+    } else if (d.kind === 'bay') {   // three windows on angled walls, standing out over the deck
+      const q = [[0, 0], [0, d.back], [d.side, d.out], [d.seg[2] - d.seg[0] - d.side, d.out], [d.seg[2] - d.seg[0], d.back], [d.seg[2] - d.seg[0], 0]].map(a => [X(d.seg[0] + a[0]), Y(d.seg[1] + a[1])]);
+      el('polyline', { points: q.map(a => a.join(',')).join(' '), fill: '#fff', stroke: INK, 'stroke-width': 4 }, L.walls);
+      [1, 2, 3].forEach(i => { const a = q[i], b = q[i + 1], at = k => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], m = at(.14), n = at(.86); [['#fff', 5], ['#2f6db5', 1.4]].forEach(c => el('line', { x1: m[0], y1: m[1], x2: n[0], y2: n[1], stroke: c[0], 'stroke-width': c[1] }, L.walls)); });
+      T((x1 + x2) / 2, q[2][1] + 12, d.label, { size: 6, fill: '#2f6db5' }, L.labels);
     } else {
       el('line', { x1, y1: y1 - 2, x2: (x1 + x2) / 2 + 4, y2: y1 - 2, stroke: '#8a3b2a', 'stroke-width': 2 }, L.walls);
       el('line', { x1: (x1 + x2) / 2 - 4, y1: y1 + 2, x2, y2: y1 + 2, stroke: '#8a3b2a', 'stroke-width': 2 }, L.walls);
@@ -443,7 +451,7 @@
     const byFloor = {}; let houseArea = 0, wallTot = 0, ceilTot = 0;
     P.rooms.filter(r => r.id !== 'porch' && r.id !== 'fp' && r.id !== 'fclo' && r.name).forEach(r => {
       let w, h, area, perim;
-      if (r.poly) { area = polyArea(r.poly); perim = polyPerim(r.poly); w = 16; h = 12.83; }
+      if (r.poly) { area = polyArea(r.poly); perim = polyPerim(r.poly); const xs = r.poly.map(p => p[0]), ys = r.poly.map(p => p[1]); w = r.id === 'kitchen' ? 16 : Math.max(...xs) - Math.min(...xs); h = r.id === 'kitchen' ? 12.83 : Math.max(...ys) - Math.min(...ys); }
       else { w = r.rect[2]; h = r.rect[3]; area = w * h; perim = 2 * (w + h); }
       const wall = perim * ceil;
       if (r.id !== 'garage') { houseArea += area; wallTot += wall; ceilTot += area; }

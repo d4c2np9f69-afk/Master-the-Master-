@@ -27,6 +27,8 @@
     { n: 67, k: ['dial', 6], fs: 'temp', name: 'Outside' }
   ];
   T.forEach((t) => { if (t.k === LAMP || t.k === DOOR) { t.line = /^on$/; t.was = t.k === LAMP ? 'On' : 'Open'; } });
+  // While only one kind of thing is shown, only its marks stand there.
+  const VIEW = { lamps: (t) => t.k === LAMP, doors: (t) => t.k === DOOR || t.n === 41, water: (t) => t.n === 64, heat: (t) => t.n === 39 || t.n === 65 || t.n === 67, batteries: () => false };
   const ICON = { bulb: 'M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.6.6-.8 1.3-.8 2h-5.4c0-.7-.2-1.4-.8-2z', door: 'M6 21V3h12v18M4 21h16M14.5 12h.1', garage: 'M3 21V9l9-5 9 5v12M7 21v-9h10v9M7 15h10M7 18h10', dial: 'M10 14.5V5a2 2 0 1 1 4 0v9.500a4 4 0 1 1-4 0z',
     drop: 'M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z', flame: 'M12 3c1 4 5 5.500 5 11a5 5 0 0 1-10 0c0-2 1-3.500 2-4.500 0 2 1 2.500 1.500 2.500C12 9 10.500 6 12 3z', bolt: 'M13 2 5 14h6l-1 8 8-12h-6z',
     fan: 'M10.2 12a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M12 10.2c-2-2.5-1.5-6.700 1.5-7 2.5 0 2.5 4-.3 7.200M13.6 12.900c3.200-.5 6.600 2 5.300 4.700-1.300 2.200-4.700.2-6-3.900M10.400 12.900c-1.200 3-5.100 4.700-6.800 2.200-1.200-2.200 2.300-4 6.600-3.200',
@@ -52,20 +54,24 @@
     if (window.ResizeObserver) new ResizeObserver((l) => { const r = l[l.length - 1].contentRect; bw = r.width; bh = r.height; place(); }).observe(box); else window.addEventListener('resize', () => setTimeout(size, 50));
     size();
   }
+  let want = null;   // a mark that is not in the picture and is asked for all the same: it gets the first pick
   function place() {
     const h = window.hccHouse; if (!h || !box) return;
     const read = Date.now() - told > 1000; if (read) { told = Date.now(); const A = app(); may = !!(A && A.getHaToken()); car = h.car(); }   // where they are: with every picture; what they say, and whether somebody is logged in: once a second is plenty
     const none = !may || !S(); if (box.hidden !== none) box.hidden = none; if (none || !bw || !bh) return;
-    const w = bw, H = bh, used = [], says = [], lot = document.body.classList.contains('h3-lot'), mower = h.mower();   // looking at the whole lot: only what stands outside, the names are not there
+    const w = bw, H = bh, F = h.free() || { first: 60, last: H - 40, right: w, over: [], look: '', plain: true }, used = [], says = [], lot = document.body.classList.contains('h3-lot'), mower = h.mower();   // looking at the whole lot: only what stands outside, the names are not there
     // A name that stays because it has something to say keeps its place; the mark stands beside it. plan-3d.js has measured the names already.
-    if (!lot) for (const q of [...names.children, ...document.querySelectorAll('.h3-forshow')]) { const m = !q.hidden && q.size && /\b(warn|open|alarm|h3-forshow)\b/.test(q.className) && /\(([-\d.]+)px, ?([-\d.]+)px/.exec(q.style.transform); if (m) says.push([m[1] - 18, m[2] - 18, +m[1] + 2 * q.size[0] + 12, +m[2] + 2 * q.size[1] + 14]); }
+    if (!lot) for (const q of [...names.children, ...document.querySelectorAll('.h3-forshow')]) { const m = !q.hidden && q.size && (!F.plain || /\b(warn|open|alarm|h3-forshow)\b/.test(q.className)) && /\(([-\d.]+)px, ?([-\d.]+)px/.exec(q.style.transform); if (m) says.push([m[1] - 18, m[2] - 18, +m[1] + 2 * q.size[0] + 12, +m[2] + 2 * q.size[1] + 14]); }
+    F.over.forEach((q) => says.push([q[0] - 10, q[1] - 14, q[2] + 18, q[3] + 14]));   // nor on a button
     // The mark that was touched last keeps its place too: it has the focus, and a card goes back to it.
-    const mine = now ? now.b : document.activeElement, first = pins.find((p) => p.b === mine); (first ? [first].concat(pins.filter((p) => p !== first)) : pins).forEach((p) => {
+    const mine = now ? now.b : want || document.activeElement, first = pins.find((p) => p.b === mine); (first ? [first].concat(pins.filter((p) => p !== first)) : pins).forEach((p) => {
       const t = p.t, onDrive = t.n === 'car' && car, out = t.n === 'mower' ? mower : onDrive || t.n === 67, d = t.at || (typeof t.n === 'number' && plan(t.n)), xy = t.n === 'mower' ? mower && [mower.x, mower.z] : onDrive || (d && (t.at || [d.x, d.y])), at = xy && (!lot || out) && h.at(xy[0], onDrive ? 7 : t.k[1], xy[1]);
-      if (at) says.forEach((q) => { if (at[0] <= q[0] || at[0] >= q[2] || at[1] <= q[1] || at[1] >= q[3]) return; const to = [[q[0], at[1]], [q[2], at[1]], [at[0], q[1]], [at[0], q[3]]].sort((a, b) => Math.hypot(a[0] - at[0], a[1] - at[1]) - Math.hypot(b[0] - at[0], b[1] - at[1]))[0]; at[0] = to[0]; at[1] = to[1]; });
-      let ok = !!at && at[0] > 16 && at[0] < w - 16 && at[1] > 60 && at[1] < H - 40;
+      const own = at && at.slice(), keep = own && now && p.b === now.b && p.own && Math.hypot(own[0] - p.own[0], own[1] - p.own[1]) < 2; const fits = (x, y) => x > 16 && x < Math.min(w, F.right) - 16 && y > (w >= 700 && x > w * .6 ? 60 : F.first + 6) && y < F.last - 6; if (keep) { at[0] = p.at[0]; at[1] = p.at[1]; } else if (at) { const on = (x, y) => says.find((q) => x > q[0] && x < q[2] && y > q[1] && y < q[3]); if (on(at[0], at[1])) { const to = says.flatMap((q) => [[q[0], at[1]], [q[2], at[1]], [at[0], q[1]], [at[0], q[3]], [q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]]).map((c) => [c[0], c[1], Math.hypot(c[0] - at[0], c[1] - at[1])]).filter((c) => c[2] < 70 && fits(c[0], c[1]) && !on(c[0], c[1]) && !used.some((u) => Math.hypot(u[0] - c[0], u[1] - c[1]) < 34)).sort((a, b) => a[2] - b[2])[0]; if (to) { at[0] = to[0]; at[1] = to[1]; } else at[1] = -99; } }   // beside every name, at the nearest free place; where there is none, it waits until the house is turned or brought nearer
+      let ok = !!at && fits(at[0], at[1]) && (lot || !VIEW[F.look] || VIEW[F.look](t));
       // Two marks a finger could not tell apart: the first one stays, the other shows when the house is turned or brought nearer.
-      if (ok && used.some((u) => Math.hypot(u[0] - at[0], u[1] - at[1]) < 34)) ok = false; if (ok) used.push(at);
+      if (ok && used.some((u) => Math.hypot(u[0] - at[0], u[1] - at[1]) < 34)) ok = false; if (ok && now && now.box && p.b !== now.b && at[0] > now.box[0] - 24 && at[0] < now.box[2] + 24 && at[1] > now.box[1] - 24 && at[1] < now.box[3] + 24) ok = false;   // nor one half under the open card
+      if (ok && now && p.b === now.b && now.under && now.under.some((z) => at[0] > z[0] - 17 && at[0] < z[2] + 17 && at[1] > z[1] - 17 && at[1] < z[3] + 17)) ok = false;   // nor its own, under the headline that gave way to the card
+      if (ok) { used.push(at); p.own = own; p.at = at; }
       if (p.b.hidden === ok) p.b.hidden = !ok; if (!ok) return;
       const to = 'translate(' + (at[0] - 22).toFixed(1) + 'px,' + (at[1] - 22).toFixed(1) + 'px)'; if (p.to !== to) p.b.style.transform = p.to = to; if (!read && p.say) return;
       const e = t.on ? st(t.on) : null, look = t.on ? (dead(e) ? 'mute' : t.line && t.line.test(e.state) ? 'lit' : '') : '', name = about(t); if (p.look !== look) { p.look = look; ['lit', 'mute'].forEach((q) => p.b.classList.toggle(q, q === look)); }
@@ -100,7 +106,7 @@
     return [cap(e.state), '', since];
   }
   function open(t, b) {
-    const A = app(); if (!A) return; if (now) { const same = now.t === t; shut(!same); if (same) return; }
+    const A = app(); if (!A) return; if (now) { const same = now.t === t; shut(!same); if (same) return; }  if (b.hidden) { want = b; place(); want = null; }
     const mk = (tag, cls, to, text) => make(tag, cls, to, text, DOC), side = wide(), card = mk('section', 'tc' + (side ? ' beside' : '')), top = mk('div', 'tc-top', card), disc = mk('span', 'tc-i', top); mk('b', '', top, t.name);
     const x = mk('button', 'tc-x', top), big = mk('div', 'tc-big', card), chart = mk('div', 'tc-chart' + (t.fs ? ' num' : ''), card), step = t.n === 39 && mk('div', 'tc-step', card), pick = t.n === 23 && mk('div', 'gfan-b tc-pick', card), sw = mk('button', 'tc-go', card), no = mk('p', 'tc-no', card), sub = mk('div', 'tc-sub', card); if (!t.fs) card.insertBefore(sub, chart);
     card.id = 'touchCard'; card.tabIndex = -1; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', t.name); disc.appendChild(DOC.importNode(b.firstChild, true)); x.type = sw.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = () => shut(); no.setAttribute('role', 'alert'); sub.setAttribute('aria-live', 'polite');
@@ -123,14 +129,15 @@
     if (t.now && A[t.now]) try { me.st = S(); A[t.now](Object.values(me.st || {})); } catch (e) { console.warn('touch', e); }   // the app's own card reads the states the house already has: its switch is known at once
     me.paint(); DOC.body.appendChild(card);
     if (t.fs) { A.fpStory.host = chart; A.fpStory.now = st; A.fpStory(t.fs, t.r || 'day'); } else if (t.line) strip(A, me, chart);
-    if (side) { const right = px + 40 + 360 < A.innerWidth - 12; card.style.left = Math.max(12, right ? px + 40 : px - 40 - 360) + 'px'; card.style.setProperty('--from', right ? '-20px' : '20px'); me.fit = () => { card.style.top = Math.max(f.top + 12, Math.min(A.innerHeight - card.offsetHeight - 16, py - 70)) + 'px'; }; }
-    else { const top0 = stage().getBoundingClientRect().top; me.fit = () => { const over = py + 44 - (A.innerHeight - card.offsetHeight); stage().style.transform = over > 0 ? 'translateY(-' + Math.round(Math.min(over, Math.max(0, r.top - top0 - 12))) + 'px)' : ''; }; drag(card, top); }
+    const low = () => { const l = [...document.querySelectorAll('.h3-look,.h3-strip')].map((q) => q.getBoundingClientRect()).filter((q) => q.height); return l.length ? f.top + Math.min(...l.map((q) => q.top)) - 10 : A.innerHeight; };   // where the rows of buttons begin
+    if (side) me.fit = () => { const y = beside(A, me, f, px, py, low()), x = me.x, s = stage().getBoundingClientRect(); card.style.left = x + 'px'; card.style.top = y + 'px'; card.style.setProperty('--from', x > px ? '-20px' : '20px'); me.box = [x - f.left - s.left, y - f.top - s.top, x - f.left - s.left + 360, y - f.top - s.top + card.offsetHeight]; place(); };
+    else { const top0 = stage().getBoundingClientRect().top; me.fit = () => { const over = py + 44 - (A.innerHeight - card.offsetHeight); const up = over > 0 ? Math.round(Math.min(over, Math.max(0, r.top - top0 - 12))) : 0; const q = document.querySelector('.h3-head'), red = up > 0 && q.querySelector('.lv-alarm'); document.body.classList.toggle('h3-up', up > 0 && !red); document.body.classList.toggle('h3-red', !!red); q.style.transform = red ? 'translateY(' + (up + 12 - red.offsetTop) + 'px)' : '';   /* the headline goes up with the picture; an alarm stays, at the top */ stage().style.transform = up ? 'translateY(-' + up + 'px)' : ''; const y = A.innerHeight - card.offsetHeight - f.top - top0 + up; me.box = [0, y, A.innerWidth, y + 2000]; place(); }; drag(card, top); }
     me.fit(); card.classList.add('in'); card.focus({ preventScroll: true });
     // What the app must read for its numbers and switches comes after the first picture.
     if (t.load) setTimeout(() => { try { if (now === me && A[t.load]) A[t.load](); } catch (e) { console.warn('touch', e); } }, 80);
     me.timer = setInterval(me.paint, 1000); me.far = (e) => { if (now === me && !card.contains(e.target) && !(e.target.closest && e.target.closest('.h3-pin'))) shut(); };
     me.key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } }; [DOC, document].forEach((d) => { d.addEventListener('pointerdown', me.far, true); d.addEventListener('keydown', me.key, true); });
-    if (window.ResizeObserver) (me.ro = new ResizeObserver(() => { if (now === me) me.fit(); })).observe(card);
+    if (window.ResizeObserver) (me.ro = new ResizeObserver(() => { if (now === me) me.fit(); })).observe(card); (me.mo = new MutationObserver(() => { if (now === me) me.fit(); })).observe(document.querySelector('.h3-head'), { childList: true, subtree: true });   // a new line in the headline: look again
   }
   // The app's own switch, then wait for the house to say that it did it.
   async function press(me, a) {
@@ -152,9 +159,21 @@
     let y0 = 0, y = 0; grip.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; y = 0; card.style.transition = 'none'; }, { passive: true }); grip.addEventListener('touchmove', (e) => { y = Math.max(0, e.touches[0].clientY - y0); if (e.cancelable) e.preventDefault(); card.style.transform = 'translateY(' + y + 'px)'; }, { passive: false });
     const end = () => { card.style.transition = ''; card.style.transform = ''; if (y > 70) shut(); }; grip.addEventListener('touchend', end); grip.addEventListener('touchcancel', end);
   }
+  // A wide screen: the card stands beside the mark, where no line of the headline lies under it. What needs somebody is never hidden and never
+  // under the card: when no place is free, the headline gives way to the side. Without such a line it goes while the card lies on it.
+  function beside(A, me, f, px, py, low) {
+    const q = document.querySelector('.h3-head'), hh = me.card.offsetHeight, max = Math.min(A.innerHeight - hh - 16, low - hh), y0 = Math.max(f.top + 12, Math.min(max, py - 70)), xs = [px + 40, px - 400].filter((x) => x >= 12 && x + 372 < A.innerWidth), give = (l, w) => { q.style.paddingLeft = l; q.style.paddingRight = w; };
+    const lines = () => [...q.children].map((e) => { const o = document.createRange(); o.selectNodeContents(e); const z = (e.matches('button') ? e : o).getBoundingClientRect(); return { l: z.left + f.left, r: z.right + f.left, t: z.top + f.top, b: z.bottom + f.top, need: e.matches('.lv-alarm,.lv-needs,.h3-need:not(.h3-also)') }; }).filter((z) => z.b > z.t);
+    me.under = null; const on = (x, y, l) => l.filter((z) => x < z.r + 6 && x + 360 > z.l - 6 && y < z.b + 6 && y + hh > z.t - 6), put = (x, y, up) => { document.body.classList.toggle('h3-up', !!up); me.x = x; return y; };
+    if (!xs.length) xs.push(12); if (me.x && xs.includes(me.x)) xs.sort((a, b) => (b === me.x) - (a === me.x)); give('', ''); const L = lines(), under = Math.max(0, ...L.map((z) => z.b)) + 10;
+    for (const x of xs) for (const y of [y0, under]) if (y <= Math.max(max, y0) && !on(x, y, L).length) return put(x, y);
+    if (!L.some((z) => z.need)) return put(xs[0], y0, true);
+    for (const x of xs) { const left = x - f.left >= 400; give(left ? '' : x - f.left + 374 + 'px', left ? q.offsetWidth - (x - f.left) + 14 + 'px' : ''); const N = lines(); if (!on(x, y0, N).some((z) => z.need)) { const s = document.querySelector('.h3-head').parentNode.getBoundingClientRect(); me.under = N.map((z) => [z.l - f.left - s.left, z.t - f.top - s.top, z.r - f.left - s.left, z.b - f.top - s.top]); return put(x, y0); } }
+    give('', ''); return put(xs[0], y0);
+  }
   function shut(quick) {
-    const x = now; now = null; if (!x) return; clearInterval(x.timer); if (x.ro) x.ro.disconnect(); [DOC, document].forEach((d) => { d.removeEventListener('pointerdown', x.far, true); d.removeEventListener('keydown', x.key, true); });
-    const A = app(), had = x.card.contains(DOC.activeElement); if (A) A.fpStory.host = null; x.b.classList.remove('held'); document.body.classList.remove('h3-held'); stage().style.transform = ''; if (quick) return x.card.remove();
+    const x = now; now = null; if (!x) return; clearInterval(x.timer); if (x.ro) x.ro.disconnect(); if (x.mo) x.mo.disconnect(); { const q = document.querySelector('.h3-head'); q.style.paddingLeft = q.style.paddingRight = q.style.transform = ''; } [DOC, document].forEach((d) => { d.removeEventListener('pointerdown', x.far, true); d.removeEventListener('keydown', x.key, true); });
+    const A = app(), had = x.card.contains(DOC.activeElement); if (A) A.fpStory.host = null; x.b.classList.remove('held'); document.body.classList.remove('h3-held', 'h3-up', 'h3-red'); stage().style.transform = ''; if (quick) return x.card.remove(); window.hccHouse.measure(); place();   // the headline has its full width again; what stood under the card is back at once
     x.card.removeAttribute('id'); x.card.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id')); x.card.classList.remove('in'); setTimeout(() => x.card.remove(), 320); if (had) { window.focus(); x.b.focus({ preventScroll: true }); }
   }
   window.hccTouch = { open: (n) => { const p = pins.find((q) => q.t.n === n); if (p) open(p.t, p.b); }, shut: () => shut(), place, now: () => now && now.t.n };

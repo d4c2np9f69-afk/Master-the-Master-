@@ -162,6 +162,20 @@ were saved to the session scratchpad before editing. HCC-Scripts is not under gi
 
 ---
 
+## 🧰 2026-12-27: MAINTENANCE SAID "NEEDS YOU", A FALSE ALARM AGAIN. CHECK REPAIRED. FINISHED VERSIONS ONLY FROM NOW ON.
+
+The run updated Core to 2026.12.3, the OS to 19.0.rc1, Matter Server, Alexa Media and Mercedes, and restarted. Its check then failed on
+"6 new" unavailable entities. They came with the Alexa update and had never worked before, so nothing had been lost.
+- `beehive-recovery.py` now fails only on **what worked before and is out or gone**, by name, guards first. It looks again twice, 5 minutes
+  apart, before it says so. New entities are listed, not failed. A missing automation is named. Undo: `beehive-recovery.py.bak-20261227`.
+  Proof: today's lists pass; a made-up lost leak sensor, a missing automation and smoke plus heat out each fail.
+  **Not proven yet:** a real maintenance run with it. The next one is Jan 10.
+- **Update channel is `stable`, on Jeff's word ("Yes, stable updates only.").** It was `beta`. Changing it installed nothing.
+  The OS stays on 19.0.rc1 until a higher finished version exists. **Never run `ha os update` without a version by hand:** it would install
+  the older finished one.
+
+---
+
 ## 🧹 2026-12-12 10:1x — GHOST-ENTITY SWEEP (Jeff's 08-19 hygiene rule). 15 DISABLED, NONE DELETED.
 
 **Measured from `/api/states`:**

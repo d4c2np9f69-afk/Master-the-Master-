@@ -44,8 +44,9 @@ let pass = 0, fails = 0; const must = (n, ok, got) => { if (ok) { pass++; consol
     q = await say(pg, { [CLIMATE]: ['unavailable', { hvac_action: 'heating' }], 'sensor.hcc_thermostat_heating': null }); must('the thermostat does not answer: no flame', q.burner === false, q);
     q = await say(pg, { [CLIMATE]: null }); must('no thermostat: no flame', q.burner === false, q);
     q = await say(pg, { [CLIMATE]: ['cool', { temperature: 75, hvac_action: 'cooling' }] }); must('cooling: no flame', q.burner === false && q.air === 'cool', q);
+    const calm = async () => { for (let i = 0, was = '', same = 0; i < 40 && same < 3; i++) { const q = await get(pg), n = q.drawn - q.ticks + ''; same = n === was ? same + 1 : 0; was = n; await pg.waitForTimeout(500); } };   // a loaded PC needs longer to finish its last pictures; what counts is that it then draws no more
     // At rest: the picture stands, the hands still get to the next minute with one single picture.
-    await say(pg, { [CLIMATE]: ['heat', { temperature: 60, hvac_action: 'heating' }] }); await rest(pg); await pg.waitForTimeout(400); const r0 = await get(pg); await pg.waitForTimeout(1500); const r1 = await get(pg);
+    await say(pg, { [CLIMATE]: ['heat', { temperature: 60, hvac_action: 'heating' }] }); await rest(pg); await calm(); const r0 = await get(pg); await pg.waitForTimeout(1500); const r1 = await get(pg);
     must('the page rests: no more pictures, and the pendulum hangs still', r0.drawn - r0.ticks === r1.drawn - r1.ticks && r1.ticks - r0.ticks <= 1 && r1.swing === 0, [r0, r1]);
     await pg.evaluate(() => { window.ahead = 7 * 6e4; document.dispatchEvent(new Event('visibilitychange')); }); await pg.waitForTimeout(1500); q = await get(pg);
     must('seven minutes later on the resting page the hands are right', isAt(q, 14, 27) || isAt(q, 14, 28), q); await pg.waitForTimeout(1200); { const b = await get(pg); must('and nothing goes on drawing', b.beats === q.beats && b.ticks - q.ticks <= 1, [q, b]); }
@@ -53,7 +54,7 @@ let pass = 0, fails = 0; const must = (n, ok, got) => { if (ok) { pass++; consol
     pg = await open(SUMMER, { timezoneId: 'America/New_York' }); q = await get(pg); must('summer time: 3:20', isAt(q, 15, 20), q);
     // Inside, nothing blowing: the pendulum is no reason to draw.
     await pg.evaluate(() => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Walk inside').click(); }); await pg.waitForTimeout(700); await settle(pg); q = await get(pg); must('inside: the same hands', isAt(q, 15, 20), q);
-    { const a = await get(pg); await pg.waitForTimeout(1500); const b = await get(pg); must('inside with nothing running: the pendulum asks for no picture', b.drawn - b.ticks === a.drawn - a.ticks && b.swing != null, [a, b]); }
+    { await calm(); const a = await get(pg); await pg.waitForTimeout(1500); const b = await get(pg); must('inside with nothing running: the pendulum asks for no picture', b.drawn - b.ticks === a.drawn - a.ticks && b.swing != null, [a, b]); }
     // A past day plays: midnight to midnight, made-up rows.
     { const d = Date.UTC(2031, 6, 15, 5); past = [[row(CLIMATE, 'heat', { temperature: 60, hvac_action: 'idle' }, d), row(CLIMATE, 'heat', { temperature: 60, hvac_action: 'heating' }, d + 6 * 36e5), row(CLIMATE, 'heat', { temperature: 60, hvac_action: 'fan' }, d + 8 * 36e5), row(CLIMATE, 'heat', { temperature: 60, hvac_action: 'idle' }, d + 9 * 36e5)], Array.from({ length: 30 }, (_, i) => row('sensor.my_weather_station_temperature', String(50 + i % 2), {}, d + i * 18e5))]; }
     await pg.context().close(); pg = await open(SUMMER); await pg.evaluate(() => document.querySelector('.h3-play:not(.h3-in2)').click()); await pg.waitForSelector('.h3-past input'); await pg.waitForTimeout(1500);

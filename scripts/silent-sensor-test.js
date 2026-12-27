@@ -131,6 +131,18 @@ const GONE = Object.fromEntries(Object.keys(HOUSE).map((k) => [k, /^(indoor|pres
   o = open({});
   for (const [h, want] of [[5, ''], [7, 'Water,Gas']]) ok('the list of what needs a look at ' + h + ' hours', o.w.houseNeeds(both(at(h * 60)), [], true).look.filter((x) => /quiet for/.test(x.text || x.what || JSON.stringify(x))).map((x) => x.name.split(' ')[0]).join(), want);
 
+  console.log('blank readings on the front page');
+  const cam = (n, st) => ['temperature', 'wi_fi_signal_strength'].map((w) => S('sensor.blink_301_' + n + '_' + w, st)), bell = S('binary_sensor.front_doorbell', 'off'), yard = S('sensor.blink_301_backyard_battery', '80');
+  const quiet = (l) => open({}).w.hccQuietThings(l);
+  ok('what the doorbell never sent is not a reading that went blank', quiet([bell, ...cam('front_doorbell', 'unknown')]).say, '');
+  ok('a Bluetooth choice Alexa offers for a speaker group is no device that fell silent', quiet([bell, { entity_id: 'switch.2nd_all_devices_echo_dot_bluetooth', state: 'unavailable', attributes: { friendly_name: 'Group Bluetooth' } }, { entity_id: 'media_player.living_room_echo_dot', state: 'idle', attributes: {} }]).list.length, 0);
+  ok('the Echo itself is still told', quiet([bell, { entity_id: 'media_player.living_room_echo_dot', state: 'unavailable', attributes: {} }]).list.length, 1);
+  ok('the same two on a camera that does send them are counted', quiet([yard, ...cam('backyard', 'unknown')]).say, '2 blank readings');
+  ok('a doorbell nobody can reach is still told', quiet([bell, ...cam('front_doorbell', 'unavailable')]).things.length, 1);
+  const st = (n, v) => S('sensor.my_weather_station_' + n, v);
+  ok('a rain sensor with no value is counted', quiet([st('temperature', '50'), st('precipitation_intensity', 'unknown')]).say, '1 blank reading');
+  ok('one that sent 0 hours ago, and nothing new since, is not', quiet([st('temperature', '50'), Object.assign(st('precipitation_intensity', '0'), { last_reported: at(600), last_updated: at(600) })]).say, '');
+
   console.log('the studio');
   const lab = (on) => HA([S('sensor.hcc_studio_mode', 'idle'), S('binary_sensor.hcc_machines_acer_laptop_online', on)]);
   o = open(lab('off')); o.w.loadStudio(); await wait();

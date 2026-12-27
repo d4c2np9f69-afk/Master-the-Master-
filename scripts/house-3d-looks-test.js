@@ -36,7 +36,8 @@ let pass = 0, fails = 0; const must = (n, ok, got) => { if (ok) { pass++; consol
     await pg.evaluate(() => window.hccHouse.walk.start()); await pg.waitForTimeout(700); let q;
     q = await at3(pg, [30, 5.3, 9], [20, 7.5, 3], .6, [8, 310, 55, 85]); process.env.V && console.log(q); must('the bedroom ceiling is clean', q.mid > 120 && q.mid - q.dark < 5, q);
     q = await at3(pg, [36, 4, 16.5], [36, 0, 15], .6, [60, 300, 270, 300]); must('no dark line in the living room floor', q.mid > 150 && q.dip < 3, q);
-    q = await at3(pg, [21.5, 5.3, 32], [22.6, 6.8, 32.05], .6, [60, 300, 270, 300]); must('no brick at the head of the kitchen window', q.red < .02, q);
+    // Left of this the bay's own bricks stand outside the window, where they belong.
+    q = await at3(pg, [21.5, 5.3, 32], [22.6, 6.8, 32.05], .6, [180, 300, 150, 300]); must('no brick at the head of the kitchen window', q.red < .02, q);
     must('nothing was sent', !sent.length, sent); must('no error on the page', !errs.length, errs);
   } finally { await browser.close(); }
   console.log(`\n${pass} pass, ${fails} fail`); process.exit(fails ? 1 : 0);

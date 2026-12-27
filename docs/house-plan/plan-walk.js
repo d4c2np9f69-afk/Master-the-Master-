@@ -43,8 +43,9 @@ window.hccWalk = function (K) {
     P.fixtures.filter((f) => f.kind === 'fan' && K.placeAt(f.at[0], f.at[1]) !== 'garage').forEach((f) => { const x = f.at[0], z = f.at[1], t = ceiling(x, z), W = '#2b1c14'; K.cone(x, z, .28, .34, t - .16, t, W); K.cone(x, z, .06, .06, t - .8, t - .1, W); K.cone(x, z, .42, .3, t - 1.12, t - .74, W, 15);
       for (let i = 0; i < 5; i++) K.set(x, z, i * 1.2566 + .3, () => { K.box(.35, t - .98, -.06, .75, t - .94, .06, '#1c1512'); K.box(.7, t - .99, -.27, 2.5, t - .94, .27, '#4a2e1c', 1); }); K.ringOf([[.08, .08, t - 1.5, -.9], [.34, .34, t - 1.36, -.5], [.42, .42, t - 1.14, 0]], x, z, 16, K.rgb('#d9bf86'), 0); });
     // The kitchen above the counter: white cabinets beside the window and the microwave over the range.
-    { const by = (k, t) => P.fixtures.find((f) => f.kind === k && t.test(f.label || '')), r = by('appliance', /range/).rect, zb = P.ED + P.KJ - .25, A = '#f1f0ec', B = '#fbfaf6', w = P.windows.map((q) => K.seg(q.seg)).find((s) => !s.v && s.c > 33);
+    { const by = (k, t) => P.fixtures.find((f) => f.kind === k && t.test(f.label || '')), r = by('appliance', /range/).rect, f = by('appliance', /fridge/).rect, zb = P.ED + P.KJ - .25, A = '#f1f0ec', B = '#fbfaf6', w = P.windows.map((q) => K.seg(q.seg)).find((s) => !s.v && s.c > 33);
       K.cabinet([r[0], r[1] - .1, 1.15, r[3] + .1], 6.1, 7.4, 'e', 2, 1, A, B, { panel: true }); K.box(r[0], 4.7, r[1], r[0] + 1.3, 6.05, r[1] + r[3], '#a9adaf', 15); K.box(r[0] + 1.3, 4.8, r[1] + .1, r[0] + 1.34, 5.95, r[1] + r[3] - .7, '#14181b', 12); K.box(r[0] + 1.34, 4.85, r[1] + r[3] - .66, r[0] + 1.42, 5.9, r[1] + r[3] - .58, '#d5d8d9', 15);
+      K.cabinet([f[0], f[1], 1.15, f[3]], 6.6, 7.4, 'e', 2, 1, A, B, { panel: true });   // over the refrigerator
       if (w) { K.cabinet([r[0], r[1] + r[3] + .05, 1.15, zb - r[1] - r[3] - .1], 4.7, 7.4, 'e', 2, 1, A, B, { panel: true }); K.cabinet([w.b + .35, zb - 1.15, H(7.5) - w.b - .35, 1.15], 4.7, 7.4, 'n', 2, 1, A, B, { panel: true }); } }
   }
   // The recessed lamps, lit as the house reports them. The office cans have no smart switch, so they are only drawn.
@@ -67,15 +68,15 @@ window.hccWalk = function (K) {
     gbath: { at: [50.9, 11.3], see: [[52.2, 5, 2.9], [53.7, 13, 3.4]] },
     guest: { at: [42.2, 9.1], see: [[47.6, 4.6, 3.2], [44.8, .4, 4.8]] },
     master: { at: [28.6, 8.6], see: [[18, 5, 3.4], [33.9, 5, 4.4]] },
-    mbath: { at: [24.6, 14.9], see: [[21.6, 17.4, 3.4], [23.7, 11.2, 3.5]] }
+    mbath: { at: [27.9, 11.7], see: [[27.4, 15.8, 3.9], [24.6, 17, 3.6], [23.2, 11.2, 3.5]] }
   };
   // from, to, the points between, and which of them is the doorway you tap
   const WAYS = [
     ['foyer', 'hall', [[37.1, 11]], 0], ['hall', 'living', [[36.8, 13.4], [35.4, 15]], 1],
-    ['living', 'kitchen', [[34.9, 18.6], [35.1, 26.6], [33.6, 28], [30.83, 28.05], [26, 28.3]], 3],
+    ['living', 'kitchen', [[34.9, 18.6], [35, 26.2], [33.6, 27.9], [29.83, 28.05], [26.6, 28.1], [24.6, 27.9], [23.3, 26.8]], 3],
     ['kitchen', 'laundry', [[22.6, 24.9]], -1], ['kitchen', 'garage', [[21, 24.2], [18, 23.6], [14.83, 23.6], [13.2, 23.2]], 2],
     ['hall', 'office', [[45.6, 13], [47.1, 13.4], [47.13, 15], [47.13, 17]], 2], ['hall', 'gbath', [[47, 13.2], [50, 13.4], [51.3, 12.8]], 1], ['hall', 'guest', [[47.4, 13.1], [48.9, 12.4], [48.9, 11], [48.4, 9.8]], 2],
-    ['foyer', 'master', [[36.2, 9.8], [34.5, 9.8], [32.4, 9.7]], 1], ['master', 'mbath', [[28.1, 11], [28.1, 12.7], [27.2, 13.18], [25.6, 13.2], [24.9, 14.1]], 0]
+    ['foyer', 'master', [[36.2, 9.8], [34.5, 9.8], [32.4, 9.7]], 1], ['master', 'mbath', [[28.1, 11], [28, 12]], 0]
   ];
   const TOUR = ['foyer', 'hall', 'living', 'kitchen', 'laundry', 'garage', 'office', 'gbath', 'guest', 'master', 'mbath'], WHERE = { laundry: 'Pantry and laundry' };
   const link = (a, b) => { const w = WAYS.find((q) => (q[0] === a && q[1] === b) || (q[1] === a && q[0] === b)); return w && { pts: w[0] === a ? w[2] : w[2].slice().reverse(), door: w[3] < 0 ? SPOT.laundry.see[0].slice(0, 2).map((v, i) => (i ? 22 : v)) : w[2][w[3]] }; };
@@ -134,7 +135,7 @@ window.hccWalk = function (K) {
 
   /* ---------- 5. Words: the room, the doorways, the things that report ---------- */
   const box = make('div', 'h3-walk', K.stage), signs = make('div', 'h3-signs', box), info = make('section', 'h3-info', box), bar = make('div', 'h3-wbar', box), show = make('button', 'h3-tour', bar, 'Show me around'), out = make('button', 'h3-out', bar, 'Whole house'); box.hidden = info.hidden = true; show.type = out.type = 'button'; show.onclick = around; out.onclick = leave; info.setAttribute('role', 'status');
-  const HIGH = { LEA: .5, CON: 6.3, LIT: 4.2, PLG: 3.4, HVA: 4.9, MED: 5, OTH: 3, APP: 3.3 }, AT = { 24: 4.6, 79: 7.1, 80: 2.4, 93: 7.4, 41: 7 }, name = (id) => WHERE[id] || K.NAMES[id];
+  const HIGH = { LEA: .5, CON: 6.3, LIT: 4.2, PLG: 3.4, HVA: 4.9, MED: 5, OTH: 3, APP: 3.3 }, AT = { 23: 5.9, 54: 4, 83: 5.1, 24: 4.6, 79: 7.1, 80: 2.4, 93: 7.4, 41: 7 }, name = (id) => WHERE[id] || K.NAMES[id];
   let doors = [], things = [], key = '';
   const lampOf = (d) => K.CANS[d.n] || K.LAMPS[d.n];
   function facts(id) {   // what this room reports, in a few words

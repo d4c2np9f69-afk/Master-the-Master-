@@ -32,7 +32,7 @@
 # 2026-11-02: Firefox to Edge, since Sling names Chrome or Edge. Jeff: "delete it and put a browser on there that will work". GPU off by /etc/opt/edge/policies/managed.
 export DISPLAY="${DISPLAY:-:0}"
 ROT="${1:-60}"
-URL="https://loewenhome.com/?kiosk=1&rot=${ROT}"
+URL="https://loewenhome.com/?kiosk=1&rot=${ROT}&map=1"
 # NOTE: pgrep -f takes an EXTENDED REGEX, so the "?" must be escaped or it means
 # "optional" and the pattern can never match its own window. That bug shipped once.
 MARK='loewenhome\.com/\?kiosk=1'
@@ -45,6 +45,14 @@ MARK='loewenhome\.com/\?kiosk=1'
 # that proved Sling playback on 10-24. SUSPENDED/IDLE means nothing is playing.
 # ---------------------------------------------------------------------------
 if pactl list short sinks 2>/dev/null | grep -q 'RUNNING'; then
+  exit 0
+fi
+
+# 2026-12-27 (Jeff: "I want to have the 3d map the permanent screen on that computer"): the app opens on the
+# standing 3D house (&map=1). An open Sling window means the television is in use, also when it is muted or paused:
+# it is never covered.
+if curl -s --max-time 3 http://127.0.0.1:9222/json 2>/dev/null | grep -q 'watch\.sling\.com' ||
+   wmctrl -l 2>/dev/null | grep -v 'HCC KIOSK\|Home Command Center' | grep -qi 'sling'; then
   exit 0
 fi
 

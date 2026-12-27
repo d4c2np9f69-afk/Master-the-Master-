@@ -163,6 +163,10 @@ function hccQuietThings(states){
       /^sensor\.home_lightning_/.test(id) ||                        // no strike yet
       /^media_player\.(garagepc|dellmasterbed)$/.test(id) || /alexa_app_for_pc$/.test(id) ||   // computers that are off, app names
       id === 'binary_sensor.gle_350_engine_state' ||                // the car service that ended
+      // The front doorbell has never sent these two: not one stored value in the six months its neighbors have. 'unknown' is all there is,
+      // so it is no reading that went blank. 'unavailable' is something else and is still told.
+      (s.state === 'unknown' && /_301_front_doorbell_(temperature|wi_fi_signal_strength)$/.test(id)) ||
+      /^(switch|select)\..*(echo|fire_tv).*_bluetooth(_source)?$/.test(id) ||   // Alexa's Bluetooth choice: a setting, no device, and a speaker group has none (27 Dec 2026)
       id.indexOf('sensor.hp_officejet') === 0 ||                    // a printer that is switched off
       (/\.hcc_studio_/.test(id) && acer && acer.state === 'off') || // the studio computer is off
       (/^sensor\.hcc_mower_/.test(id) && !!MOWER_OUT_OF_SERVICE);   // the mower is out of service
