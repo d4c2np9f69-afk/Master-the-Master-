@@ -22,7 +22,8 @@
   }
   addEventListener('error', function(e){
     var t = e.target;
-    if (t && t.tagName === 'SCRIPT' || e.error instanceof SyntaxError) fail();   // not there, refused, or something else came in its place
+    var from = t && t.tagName === 'SCRIPT' ? t.src : e.error instanceof SyntaxError ? e.filename : '';   // only this page's own scripts: a browser may block the visitor counter that Cloudflare adds, or an extension's script (Edge on strict: the map stood behind "did not load", 2026-12-28)
+    if (/\/docs\/house-plan\//.test(from || '')) fail();   // not there, refused, or something else came in its place
   }, true);
   addEventListener('load', function(e){ if (e.target && e.target.tagName === 'SCRIPT') last = Date.now(); }, true);
   var look = setInterval(function(){ make(); if (!bad && !done && Date.now() - last > MAX) line('The house map is taking too long.', true); }, 500);
@@ -471,8 +472,8 @@
 </main>
 
 <!-- SHOWCASE ONLY. Never used when an HA token is present - see plan-demo.js header. -->
-<script src="plan-demo.js?v=20261228b"></script>
-<script src="plan-data.js?v=20261228b"></script>
+<script src="plan-demo.js?v=20261228c"></script>
+<script src="plan-data.js?v=20261228c"></script>
 <script>
   (function () { const ol = document.getElementById('scope'); window.PLAN.duct.scope.forEach(s => { const li = document.createElement('li'); li.innerHTML = '<b>' + s[0] + ':</b> ' + s[1]; ol.appendChild(li); });
     const lg = document.getElementById('cat-legend'); window.PLAN.cats.forEach(c => { const d = document.createElement('div'); d.innerHTML = '<i style="background:' + c.color + '"></i> ' + c.name; lg.appendChild(d); }); })();
@@ -505,10 +506,10 @@
     });
   })();
 </script>
-<script src="plan-needs.js?v=20261228b"></script>
-<script src="plan-live.js?v=20261228b"></script>
-<script src="plan-app.js?v=20261228b"></script>
-<script src="plan-walk.js?v=20261228b"></script>
-<script src="plan-3d.js?v=20261228b"></script>
-<script src="plan-out.js?v=20261228b"></script>
-<script src="plan-touch.js?v=20261228b"></script>
+<script src="plan-needs.js?v=20261228c"></script>
+<script src="plan-live.js?v=20261228c"></script>
+<script src="plan-app.js?v=20261228c"></script>
+<script src="plan-walk.js?v=20261228c"></script>
+<script src="plan-3d.js?v=20261228c"></script>
+<script src="plan-out.js?v=20261228c"></script>
+<script src="plan-touch.js?v=20261228c"></script>

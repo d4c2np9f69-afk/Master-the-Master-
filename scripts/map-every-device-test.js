@@ -22,7 +22,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'hcc-map-'));
   const pcSecret = sha('pc'), pc = 'd.' + await L.deviceNumber(pcSecret) + '.' + pcSecret; L.PC.hash = sha(pc);
   globalThis.fetch = async (u) => new Response(/\/states$/.test(decodeURIComponent(String((u && u.url) || u))) ? '[]' : '{"message":"API running."}', { status: 200, headers: { 'content-type': 'application/json' } });
   const clock = Date.now.bind(Date); let ahead = 0; Date.now = () => clock() + ahead;   // the site's clock
-  let kv, fault = {}, asked = [];
+  let kv, fault = {}, asked = [], foreign = '';
   const srv = http.createServer((q, r) => { let b = ''; q.on('data', (d) => (b += d)); q.on('end', async () => {
     const u = new URL(q.url, 'http://localhost'), p = decodeURIComponent(u.pathname), f = fault[q.method + ' ' + p]; asked.push(q.method + ' ' + p);
     if (f === 'never') return;
@@ -33,7 +33,8 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'hcc-map-'));
     const request = new Request('http://localhost' + q.url, { method: q.method, headers: q.headers.cookie ? headers : headers, body: q.method === 'POST' ? b : undefined });
     const get = { headers: { get: (n) => (n.toLowerCase() === 'cookie' ? q.headers.cookie || null : request.headers.get(n)) }, method: q.method, url: request.url };   // node's Request drops the cookie
     const a = await (fn.onRequest || fn[q.method === 'POST' ? 'onRequestPost' : 'onRequestGet'])({ request: fn === map ? get : request, params: { path: p.slice(MAP.length).split('/').filter(Boolean) }, env: { HCC_KV: kv, HA_BASE: 'https://x.ui.nabu.casa' }, waitUntil() {} }).catch(() => new Response('{}', { status: 500 }));
-    r.statusCode = a.status; a.headers.forEach((v, k) => r.setHeader(k, v)); r.end(Buffer.from(await a.arrayBuffer())); }); });
+    r.statusCode = a.status; a.headers.forEach((v, k) => { if (!foreign || k !== 'content-length') r.setHeader(k, v); }); let out = Buffer.from(await a.arrayBuffer());
+    if (foreign && p === MAP && a.status === 200) out = Buffer.from(out.toString() + foreign); r.end(out); }); });
   await new Promise((s) => srv.listen(0, 'localhost', s)); const url = 'http://localhost:' + srv.address().port + '/';
   const auth = async (body) => (await api['/api/auth'].onRequestPost({ request: new Request('http://x/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), env: { HCC_KV: kv } })).json();
   const browser = await chromium.launch();
@@ -89,6 +90,11 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'hcc-map-'));
 
     console.log('3. one of the map’s scripts does not come'); await fresh(); await newKey('mine', true);
     for (const [file, f] of [['plan-3d.js', 401], ['plan-live.js', 503], ['plan-data.js', 401], ['plan-app.js', 'app'], ['plan-3d.js', 'never']]) { p = await open(PHONE, key); await guest(p); fault = { ['GET ' + MAP + file]: f }; await hmap(p); await line(p, `${file} ${f === 'app' ? 'is something else' : f === 'never' ? 'never answers' : 'answers ' + f}`, f === 'never' ? /^The house map is taking too long\.$/ : /^A part of the house map did not load\.$/, 'TRY AGAIN', 20000); if (f === 503) await shot(p, 'phone-8-a-part-is-missing'); fault = {}; await press(p); await house(p, 'then it comes, TRY AGAIN: the house'); await p.context().close(); }
+    // Cloudflare puts its visitor counter into every page, and a strict Edge or a blocker refuses it: the whole house stood behind "did not load" (2026-12-28).
+    console.log('4. a script that is not ours is refused'); await fresh(); await newKey('mine', true);
+    foreign = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js"></script>'; p = await open(PHONE, key); await guest(p); let refused = 0; p.on('requestfailed', (q) => { if (/cloudflareinsights/.test(q.url())) refused++; });
+    await hmap(p); await house(p, 'the counter is blocked: the house all the same'); await p.waitForTimeout(1500); { const s = await look(p); must('and it stays (the counter really was refused)', s.house && refused > 0, [s, refused]); }
+    fault = { ['GET ' + MAP + 'plan-3d.js']: 503 }; await p.evaluate(() => document.getElementById('hmapFrame').contentWindow.location.reload()); await line(p, 'one of ours missing as well: still said', /^A part of the house map did not load\.$/, 'TRY AGAIN'); foreign = ''; await p.context().close();
   } finally { await browser.close(); srv.closeAllConnections(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true }); }
   console.log(`\nmap-every-device-test: ${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
 })().catch((e) => { try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} console.log('FAIL ' + (e.stack || e)); process.exit(1); });

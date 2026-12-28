@@ -476,6 +476,14 @@ exact write `docs/FINDINGS_AND_STOPS.md` (#141, Jeff: *"Don't you dare touch tha
 upward and becomes the new floor. If HA ever needs mower telemetry, it is #141's `platform: rest` sensor on `/api/hours`, with Jeff's explicit go.
 Disabling the dead automation is hygiene, and that is Jeff's call. It was left as is.
 
+## 🌀 2026-12-28 — GARAGE FAN + IONIZER: EVERY START GETS A TIMER (Jeff: "when I say run for 10 min or 15min it shuts off after that")
+
+The plug (`switch.mini_smart_socket11_2_socket_1`) can be switched on without HA knowing for how long (Alexa, the plug's own app, its button). Then nothing ended it.
+- `hcc_garage_fan_every_start_timed`: plug on, `timer.garage_fan` not running, no "no end" mark -> 15 minutes at once; if the Echo reports the spoken minutes, those count instead, from the moment it went on. Looks again every minute; still on after its timer ended -> off is sent again.
+- `hcc_garage_fan_no_end_mark` + `input_boolean.garage_fan_no_end`: only the app's button "On" (it sends `timer.cancel`, then `switch.turn_on`) runs without an end, as Jeff asked 12-26; the 10 PM automation still ends it.
+- Proven on the plug 11:06-11:08 AM: outside start -> 15:00 timer in 4 s; the app's pair -> mark, no timer a minute later; a 12 s timer -> mark cleared, plug off at its end. **Not proven: a real voice start with spoken minutes** (only the wording was tested, 9 sentences).
+- Undo: delete the two automations and the helper.
+
 ## 🩹 LOCAL PATCHES LIVING ON THE BEEHIVE (a HACS/add-on update can silently revert these)
 
 🔴 **2026-12-08 7:4x PM — KIDDE UPDATE v2026.12.08.1 IS BLOCKED BY AN HA BUG, NOT BY US.** HACS is now the
