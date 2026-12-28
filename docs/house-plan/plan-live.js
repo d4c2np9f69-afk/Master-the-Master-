@@ -326,17 +326,35 @@
     }); } wanted.push(id); return null;
   }
   const head = () => { const h = { Authorization: 'Bearer ' + token }; if (base) h['X-HA-Base'] = base; return h; };
+  // The first reading inside the app: the app has just asked the same question and shares its answer (twenty seconds at most). Asked twice, a
+  // slow line needed two seconds more until the house stood there. Only the first: after a tap on a light nobody wants an older answer.
+  let first = true;
+  async function shared() {
+    const P = first && app(); first = false; if (!P || !P.haFetch) return null;
+    const r = await P.haFetch('/api/states'), a = r.ok ? await r.json() : null, e = P._haShared && P._haShared['/api/states']; return a && a.length ? { a, at: e && e.at } : null;   // it hangs or breaks: no answer, said at once, not asked a second time
+  }
+  // What the app read in the last half minute, for the first picture; the new reading is asked for at once and takes its place. The bar says
+  // the time it was read, not the time it was shown.
+  function keptByApp() { const P = app(), a = P && P._grdStates, at = P && P._grdReadAt; return a && a.length && Date.now() - at >= 0 && Date.now() - at < 30000 ? { a, at } : null; }
+  function take(arr) { const S = {}; arr.forEach(s => { S[s.entity_id] = s; }); live.raw = S; live.states = heardOnly(S); live.err = ''; }
   async function poll() {
     if (document.hidden) return;
+    const opening = first; let read = 0;
+    const box = getJson('/api/hours').then(h => { live.mower = h; }, () => { /* mower stays as last known */ });
     try {
       const hdr = { Authorization: 'Bearer ' + token }; if (base) hdr['X-HA-Base'] = base;
-      const arr = await getJson('/api/ha?path=' + encodeURIComponent('/api/states'), { headers: hdr }); if (!arr.length) throw new Error('empty answer'); const S = {};   // still starting: nothing in it is "well"
-      arr.forEach(s => { S[s.entity_id] = s; });
-      live.raw = S; live.states = heardOnly(S); live.err = '';
+      const kept = opening && keptByApp(); if (kept) { take(kept.a); show(kept.at); }
+      const got = await shared(); if (got) read = got.at;
+      const arr = got ? got.a : await getJson('/api/ha?path=' + encodeURIComponent('/api/states'), { headers: hdr }); if (!arr.length) throw new Error('empty answer');   // still starting: nothing in it is "well"
+      take(arr);
     } catch (e) { live.err = (e && e.message) || 'no answer'; live.states = null; }
-    try { live.mower = await getJson('/api/hours'); } catch (e) { /* mower stays as last known */ }
+    if (opening) show(read);   // the house first; the mower's box and the warnings a moment later
+    await box;
     if (!app() && !(live.warn && live.warn.ok && Date.now() - live.warn.at < 300000)) try { const d = await getJson('/api/alerts'); live.warn = d.ok ? { alerts: d.alerts || [], ok: true, at: Date.now() } : { alerts: (live.warn || {}).alerts, ok: d.ok }; } catch (e) { live.warn = { alerts: (live.warn || {}).alerts, ok: false }; }
-    live.when = new Date();
+    show(read);
+  }
+  function show(read) {
+    live.when = read ? new Date(read) : new Date();
     live.res = {}; Object.keys(MAP).forEach(n => { live.res[n] = judge(+n); });
     live.needs = needs();
     paintBar();

@@ -11339,7 +11339,18 @@ function hmapLoad() {
   }, 200);
   f.onload = function(){ if (hmapThere()) box.hidden = true; else { clearInterval(HMAP_LOOK); HMAP_LOOK = 0; silent(); } };
   var url = '/docs/house-plan/?embed=1' + (/[?&]kiosk=1(&.*)?&map=1/.test(location.search) ? '&screen=1' : '');
-  if (f.getAttribute('src')) f.contentWindow.location.replace(url); else f.setAttribute('src', url);   // asked again: no new page in the history, or the X of the kitchen screen could not close
+  var open = function(){ if (f.getAttribute('src')) f.contentWindow.location.replace(url); else f.setAttribute('src', url); };   // asked again: no new page in the history, or the X of the kitchen screen could not close
+  if (getHaToken()) haFetch('/api/states').catch(function(){});   // on its way while the page of the map comes: the map takes this answer
+  hmapPass(open);
+}
+// The map is given out only with a pass of ten minutes. Without one its small page came first, fetched the pass and asked again:
+// two trips more on a slow line. So the app fetches it before. Whatever comes of it, the address is opened: the small page still
+// does all of this itself and says what is wrong.
+function hmapPass(then) {
+  var key = getCtrlToken(), gone = false, go = function(){ if (!gone) { gone = true; then(); } };
+  if (!key || Date.now() - (hmapPass.at || 0) < 480000) return go();
+  setTimeout(go, 4000);
+  fetch('/docs/house-plan/', { method: 'POST', headers: { 'X-HCC-Ctrl': key }, credentials: 'same-origin', cache: 'no-store' }).then(function(r){ if (r.ok) hmapPass.at = Date.now(); go(); }, go);
 }
 // The small page waits with a button: go on by itself when this device is let in by now.
 function hmapAgain() { try { var w = document.getElementById('hmapFrame').contentWindow; if (w.hccGate) w.hccGate(); } catch (e) {} }
@@ -11561,7 +11572,7 @@ function warmTabs() {
   document.querySelectorAll('.hcc-section:not(.active)').forEach(function(sec){ [].forEach.call(sec.children, function(c){ list.push([sec, c]); }); });
   (function next(){
     if (!list.length) { warmTabs.done = true; return; }
-    if (document.hidden || Date.now() - warmHand < 1500) { setTimeout(next, 1000); return; }
+    if (document.hidden || Date.now() - warmHand < 1500 || document.getElementById('section-hmap').classList.contains('active')) { setTimeout(next, 1000); return; }   // the house map needs the whole processor to open
     var sec = list[0][0], card = list.shift()[1], was = [[sec, sec.getAttribute('style')]];
     if (!sec.classList.contains('active') && card.parentNode === sec) {
       [].forEach.call(sec.children, function(c){ if (c !== card) { was.push([c, c.getAttribute('style')]); c.style.display = 'none'; } });

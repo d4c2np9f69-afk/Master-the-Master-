@@ -516,6 +516,7 @@
   // Between two fresh ones: the last check-ins once more, one at a time, newest first, and the words say how long ago it was.
   let turnNo = 0, rest = 0; const turnOf = {};
   function again(ms) {
+    if (still()) return;   // nothing moves here, so nothing would take the words away again: "checked in 30 min ago" stood there for good
     if (pulses.some((p) => p.t < ms + 1500 && ms < p.t + BEAT * .6)) { rest = ms; return; } if (ms - rest < (crawl ? 12000 : 300) || pick || look || peek) return;   // a slow machine: now and then instead of all the time
     const L = live(), now = Date.now(), old = !L.heard || !L.active || !L.active() ? [] : devs().filter((d) => !CAMERA[d.n] && hubOf(d)).map((d) => [d, L.heard(d.n)]).filter((q) => q[1] && now - q[1] < 7.2e6).sort((a, b) => (turnOf[a[0].n] || 0) - (turnOf[b[0].n] || 0) || b[1] - a[1]); rest = ms; if (!old.length) return;
     const q = old[0]; turnOf[q[0].n] = ++turnNo; pulses.push({ n: q[0].n, name: short(q[0]), t: ms, at: q[1] }); rest = ms;
@@ -525,7 +526,7 @@
     const L = live(), s = S(); if (!s || !L.heard || !L.active || !L.active()) { known = null; pulses = []; return; }
     if (known && known.of === s) return; const now = Date.now(), t0 = performance.now(), first = !known, was = known || {}, fresh = []; known = { of: s, at: now };
     devs().forEach((d) => { if (CAMERA[d.n]) return; const h = L.heard(d.n); known['n' + d.n] = h; if (h && h > now - 60000 && (first || (was['n' + d.n] && h > was['n' + d.n]))) fresh.push([d, h]); });
-    fresh.sort((a, b) => b[1] - a[1]).slice(0, 12).forEach((f) => pulses.push({ n: f[0].n, name: short(f[0]), t: t0 + (first ? 1500 + Math.random() * 9000 : Math.max(0, 20000 - (now - f[1]))) }));
+    if (!still()) fresh.sort((a, b) => b[1] - a[1]).slice(0, 12).forEach((f) => pulses.push({ n: f[0].n, name: short(f[0]), t: t0 + (first ? 1500 + Math.random() * 9000 : Math.max(0, 20000 - (now - f[1]))) }));
   }
   const hubOf = (d) => byNo(/^(CON|LEA|ZIG)$/.test(d.cat) ? 8 : 3) || byNo(1);
   const unit = P.yard.find((y) => y.kind === 'box' && /A\/C/.test(y.label));
@@ -725,10 +726,13 @@
     const far = lotOn(); for (let i = 0; i < Math.min(n, drops.length); i++) { const d = far ? [31 + (drops[i][0] - 27) * 1.75, 30 + (drops[i][1] - 17) * 2.3, drops[i][2]] : drops[i]; if (far && within(d[0], d[1], P.outline)) continue; const u = (t * (w.rain ? 1.5 : .16) + d[2]) % 1, y = GROUND + 17 * (1 - u), x = d[0] + lx * 7 * u + (w.rain ? 0 : .7 * Math.sin(t * 1.3 + i)), z = d[1] + lz * 7 * u; if (w.rain) { const h = far ? .12 : .05, c = ink('#c3dcf5'), lg = far ? 4 : 2.2; quad([x - h * eyeR[0], y, z - h * eyeR[2]], [x + h * eyeR[0], y, z + h * eyeR[2]], [x + h * eyeR[0] - lx * .9, y + lg, z + h * eyeR[2] - lz * .9], [x - h * eyeR[0] - lx * .9, y + lg, z - h * eyeR[2] - lz * .9], [.32, 0, 0], c, SHINE); if (u > .86) { const q = (u - .86) / .14; pool(x, GROUND + .1, z, .3 + q * 1.1, '#c3dcf5', -.7 * (1 - q)); } } else puff(x, y, z, .24, '#ffffff', .95, MIST); }
   }
   // Where the moon stands over this house right now, from the date and the house's own place in Home Assistant (never written here).
+  // Its age (0 new, .5 full) is how far it stands from the sun: a mean month counted from one new moon was up to ten points of light
+  // off (28 Dec 2026). scripts/moon-sun-test.js holds it, and the sun, against the US Naval Observatory.
+  function age(d, l, M) { const R = Math.PI / 180, sin = Math.sin, D = R * (297.85 + 12.190749 * d), sun = R * (280.46 + .9856474 * d + 1.915 * sin(R * (357.529 + .98560028 * d))); return (((l + R * (1.274 * sin(2 * D - M) + .658 * sin(2 * D)) - sun) / (2 * Math.PI)) % 1 + 1) % 1; }
   function moon() {
     const h = st('zone.home'), a = h && h.attributes; if (!a || a.latitude == null) return null; const R = Math.PI / 180, d = nowMs() / 864e5 - 10957.5, sin = Math.sin, cos = Math.cos, ob = R * 23.4397;
     const M = R * (134.963 + 13.064993 * d), F = R * (93.272 + 13.22935 * d), l = R * (218.316 + 13.176396 * d) + R * 6.289 * sin(M), b = R * 5.128 * sin(F), dec = Math.asin(sin(b) * cos(ob) + cos(b) * sin(ob) * sin(l)), ra = Math.atan2(sin(l) * cos(ob) - Math.tan(b) * sin(ob), cos(l)), ph = R * a.latitude, H1 = R * (280.16 + 360.9856235 * d) + R * a.longitude - ra;
-    return { el: Math.asin(sin(ph) * sin(dec) + cos(ph) * cos(dec) * cos(H1)), az: Math.PI + Math.atan2(sin(H1), cos(H1) * sin(ph) - Math.tan(dec) * cos(ph)), age: (((d - 5.26) / 29.530588861) % 1 + 1) % 1 };
+    return { el: Math.asin(sin(ph) * sin(dec) + cos(ph) * cos(dec) * cos(H1)), az: Math.PI + Math.atan2(sin(H1), cos(H1) * sin(ph) - Math.tan(dec) * cos(ph)), age: age(d, l, M) };
   }
   // The light of the moon on the yard: how much of it is lit, how dark the sky is, how much cloud. Low, new or hidden: none.
   function moonlight(dark, w) {
@@ -857,8 +861,10 @@
     });
     return (reach[key] = m);
   }
-  // Soft shade where a floor meets a wall.
-  function corners() { for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = LX + (i + .5) / Q, z = LZ + (j + .5) / Q; let d = 9; for (let n = 0; n < all.length; n++) { const w = all[n], a = w.v ? z : x, c = w.v ? x : z; d = Math.min(d, Math.hypot(Math.max(0, w.a - a, a - w.b), c - w.c)); } shade[j * GW + i] = 255 * Math.min(1, .45 + .55 * Math.sqrt(Math.min(1, d / 2.2))); }
+  // Soft shade where a floor meets a wall. It reaches 2.2 feet: each wall looks only at the squares that near to it.
+  function corners() { const far = new Float64Array(GW * GH).fill(9), F = 2.2, cell = (v, o, n) => Math.max(0, Math.min(n, Math.floor((v - o) * Q)));
+    all.forEach((w) => { const u0 = w.v ? w.c - F : w.a - F, u1 = w.v ? w.c + F : w.b + F, v0 = w.v ? w.a - F : w.c - F, v1 = w.v ? w.b + F : w.c + F; for (let j = cell(v0, LZ, GH), je = cell(v1 + 1, LZ, GH); j < je; j++) for (let i = cell(u0, LX, GW), ie = cell(u1 + 1, LX, GW); i < ie; i++) { const x = LX + (i + .5) / Q, z = LZ + (j + .5) / Q, a = w.v ? z : x, c = w.v ? x : z, d = Math.hypot(Math.max(0, w.a - a, a - w.b), c - w.c), n = j * GW + i; if (d < far[n]) far[n] = d; } });
+    for (let n = 0; n < GW * GH; n++) shade[n] = 255 * Math.min(1, .45 + .55 * Math.sqrt(Math.min(1, far[n] / F)));
     const R = 1.3, soft2 = new Float32Array(GW * GH).fill(1); feet.forEach((q) => { const dx = q[2] - q[0], dz = q[3] - q[1], l = dx * dx + dz * dz || 1e-6; for (let j = Math.max(0, Math.floor((Math.min(q[1], q[3]) - R - LZ) * Q)); j < GH && LZ + j / Q < Math.max(q[1], q[3]) + R; j++) for (let i = Math.max(0, Math.floor((Math.min(q[0], q[2]) - R - LX) * Q)); i < GW && LX + i / Q < Math.max(q[0], q[2]) + R; i++) { const x = LX + (i + .5) / Q, z = LZ + (j + .5) / Q, k = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / l)), d = Math.hypot(x - q[0] - k * dx, z - q[1] - k * dz), v = .5 + .5 * Math.min(1, d / R), n = j * GW + i; if (v < soft2[n]) soft2[n] = v; } }); for (let n = 0; n < GW * GH; n++) shade[n] *= soft2[n]; }
   let lit = null;
   function lampsOn() {
@@ -935,17 +941,21 @@
   let main, sunMap = null, shadeKey = '', shades = 0, U = {}, vb1, vb2, vb3, vb4, n1 = 0, n2 = 0, tex, lost = false;
   function setup() {
     const sh2 = (p, t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); };
-    const prog = gl.createProgram(), sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(prog, x); };
-    sh(gl.VERTEX_SHADER, VS); sh(gl.FRAGMENT_SHADER, FS); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(prog, i, a)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('link: ' + gl.getProgramInfoLog(prog)); gl.useProgram(prog);
+    const prog = gl.createProgram(), made = [], sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(prog, x); made.push(x); };
+    sh(gl.VERTEX_SHADER, VS); sh(gl.FRAGMENT_SHADER, FS); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(prog, i, a)); gl.linkProgram(prog);
+    // The graphics chip works on the two programs by itself, and asking it anything waits for it. So the house is built first, then it is asked.
+    const p2 = gl.createProgram(); sh2(p2, gl.VERTEX_SHADER, VD); sh2(p2, gl.FRAGMENT_SHADER, FD); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(p2, i, a)); gl.linkProgram(p2);
+    inside = false; walkBuf = null; lotBuf = null; lotTodo = null; lotAt = 0; house();
+    made.forEach((x) => { if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); });
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('link: ' + gl.getProgramInfoLog(prog)); gl.useProgram(prog);
     ['M', 'T', 'G', 'B', 'amb', 'sun', 'dir', 'eye', 'pq', 'wd', 'L', 'D', 'sh', 'wv', 'cl', 'Y', 'yb', 'bz', 'ld', 'to', 'ts', 'tc'].forEach((x) => { U[x] = gl.getUniformLocation(prog, x); });
-    main = prog; if (patient) perStuff(sh2); sunMap = null; shadeKey = ''; { const p2 = gl.createProgram(); [[gl.VERTEX_SHADER, VD], [gl.FRAGMENT_SHADER, FD]].forEach((q) => { const x = gl.createShader(q[0]); gl.shaderSource(x, q[1]); gl.compileShader(x); gl.attachShader(p2, x); }); ['p', 'n', 'c', 'm'].forEach((a, i) => gl.bindAttribLocation(p2, i, a)); gl.linkProgram(p2);
-      const t = gl.createTexture(), f = gl.createFramebuffer(), d = gl.createRenderbuffer(), n = window.innerWidth >= 700 ? 2048 : 1024; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE));
+    main = prog; if (patient) perStuff(sh2); sunMap = null; shadeKey = ''; { const t = gl.createTexture(), f = gl.createFramebuffer(), d = gl.createRenderbuffer(), n = window.innerWidth >= 700 ? 2048 : 1024; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE));
       gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, n, n); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
       if (gl.getProgramParameter(p2, gl.LINK_STATUS) && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) sunMap = { prog: p2, t, f, n, L: gl.getUniformLocation(p2, 'L'), to: gl.getUniformLocation(p2, 'to'), ts: gl.getUniformLocation(p2, 'ts'), tc: gl.getUniformLocation(p2, 'tc') }; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.activeTexture(gl.TEXTURE0); }
     vb1 = gl.createBuffer(); vb2 = gl.createBuffer(); vb3 = gl.createBuffer(); vb4 = gl.createBuffer(); tex = gl.createTexture(); mownTex = gl.createTexture();
     [mownTex, tex].forEach((x) => { gl.bindTexture(gl.TEXTURE_2D, x);
     [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1])); }); mownUp();
-    inside = false; walkBuf = null; lotBuf = null; lotTodo = null; lotAt = 0; house(); n1 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb1); load(vb1, gl.STATIC_DRAW); lit = null;
+    n1 = buf.length / 10; gl.bindBuffer(gl.ARRAY_BUFFER, vb1); load(vb1, gl.STATIC_DRAW); lit = null;
     if (WK.on()) enter(true);
   }
   /* The lot around the lawn, after the first picture: one small piece at a time, so a finger is never held up. lotNow finishes it at once (the Yard,
@@ -1615,7 +1625,7 @@
   window.hccHouse = { now: () => round && { k: round.k, at: round.at, aim }, past, update, walk: WK, day: openDay, week: openWeek, dayAt: (m) => { run(false); seek(replay.a + m * 6e4); }, replay: () => replay && { back: replay.back, t: replay.t, on: replay.on, none: !!replay.none, words: replay.words, ev: (replay.ev || []).length, gaps: (replay.gaps || []).length, day: hour(replay.t), week: replay.week && replay.week.map((d) => d.state), done: !!replay.done }, open: openRoom, view: setView, look: showOnly, car: () => (carHere() ? [7.4, -20] : null), mower: () => (lotOn() && yard && yard.route && yard.meter != null ? Object.assign({ meter: yard.meter, heard: yard.heard, say: yard.say }, mowerAt(mowClock())) : null),   // both for plan-touch.js: there only with a real reading behind them
     frames: 0, place: placeAt, inPlace: (id) => inPlace(id).map((d) => d.n), rooms: () => ORDER.slice(), at: (x, y, z) => { const p = spot(mat, x, y, z); return [(p[0] + 1) / 2 * W, (1 - p[1]) / 2 * H]; },
     rideAt: (s) => onWay(s), feet: () => feet.map((q) => q.slice()), cage: () => CAGE && CAGE.slice(),
-    slowly: (v) => { crawl = !!v; slow = []; },   // for the tests: behave as on a slow machine, or as on a fast one
+    slowly: (v, s) => { crawl = !!v; if (s !== undefined) slowed = !!s; slow = []; },   // for the tests: behave as on a slow machine, or as on a fast one
     measure: () => { if (free && W) tags(); },
     free: () => free && { first: free[0], last: free[1], right: free[2], over: free[3], look, plain: tagBox.classList.contains('quiet') },
     state: () => ({ stand: stand && { i: stand.i, held: !!stand.held, aim }, key: drawn, gray: grayed.slice(), soft: patient, fines, quicks, coarse, pick, look, swing: Object.assign({}, swing), lit, beats, crawl, slowed, lot: lotK(), pulses: pulses.map((p) => p.n), strong, off, dots: tagBox.classList.contains('quiet'), weather: weather(), moving: gliding, wet: wet().map((d) => d.n), day: sky().d, yaw, zoom, air: blowing(), notes: sung, puffs, sharp, shade: { drawn: shades, now: shadeNow }, gusts: streaks, clock: hands && Object.assign({ ticks }, hands), screens: tvs.map((x, i) => awakeTv(i)).concat(Object.keys(PCS).filter((n) => byNo(+n) && answers(n)).map(Number)), sharky, burner: burning() && (!look || look === 'heat'), peek: peek && { k: peek.k, say: peek.say }, visits, yard: { on: lotOn(), striped, cells: yard ? yard.cells.length : 0, legs: yard && yard.route ? yard.route.legs.length : 0, say: yard ? yard.say : '', at: yard && yard.route ? mowerAt(mowClock()) : null, car: carHere(), storm: stormSay(), flash: bolt }, sunIn: sunIn.map((r) => r.room), life: { flutter, turns, shade: shadeOf, moon: moonK, windows: shining, station: heardStation() }, show: { tree: dressed('tree'), fire: dressed('fire') } }), light: (x, z) => { const i = (Math.floor((z - LZ) * Q) * GW + Math.floor((x - LX) * Q)) * 4; return [light[i], light[i + 1], light[i + 2]]; } };

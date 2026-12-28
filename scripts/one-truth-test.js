@@ -31,7 +31,7 @@ const box = () => { const e = { kids: [], style: {}, className: '', dataset: {},
 function app(states, now, warn) {
   const { w, els } = openPage(code, { clock: new Date(now) }), made = [];
   const get = w.document.getElementById; w.document.getElementById = (id) => { const e = get(id); if (id === 'fdNeeds') e.appendChild = (c) => made.push(c); if (/^grd-/.test(id)) e.className = 'hs-neutral'; return e; };
-  w.document.createElement = box; Object.assign(w, { fdHouse: null, fdNums() {}, ALERTS: (warn || {}).list || [], ALERTS_OK: warn ? warn.ok : true, stormShow: () => null, stormKept: () => (warn || {}).list || [], leakMeter: Object.assign(() => {}, { say: '' }) });
+  w.document.createElement = box; Object.assign(w, { haFetch: async () => ({ ok: true, json: async () => states }) /* the map takes its first reading from the app (28 Dec) */, fdHouse: null, fdNums() {}, ALERTS: (warn || {}).list || [], ALERTS_OK: warn ? warn.ok : true, stormShow: () => null, stormKept: () => (warn || {}).list || [], leakMeter: Object.assign(() => {}, { say: '' }) });
   return { w, say() { if (w.fdAsk) w.fdSay(states); else w.fdSay([], []); return { say: els.fdSay.textContent, lines: made.map(text) }; } };
 }
 /** The map: plan-live.js itself, with the house behind /api/ha. parent = the app around it, or nothing. */
