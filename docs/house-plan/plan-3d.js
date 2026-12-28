@@ -1596,7 +1596,7 @@
   const redRoom = (x) => { const d = P.devices.find((q) => q.n === x.n); return d ? PUT[d.n] || placeAt(d.x, d.y) : null; };
   function standNow() {   // each new reading: an alarm is not kept waiting for the next turn, and a sentence never outlives its reading
     if (!stand) return; if (!heard()) { if (peek && !stand.held) { comeBack(); tell(null); } return; }   // no answer is not the end of an alarm: it stays, as "last heard" (sayHead)
-    const all = reds().map((x) => x.text); stand.heard = all; const fresh = all.some((x) => stand.reds.indexOf(x) < 0); if (stand.held) { if (fresh && (replay || round || inside)) { stand.reds = all; clearTimeout(stand.back); stand.back = setTimeout(startStand, 0, true); } return; }   // a day, a round or a walk names no alarm: it ends for one
+    const all = reds().map((x) => x.text); stand.heard = all; const fresh = all.some((x) => stand.reds.indexOf(x) < 0); if (stand.held) { stand.reds = stand.reds.filter((x) => all.indexOf(x) >= 0); if (fresh && (replay || round || inside)) { stand.reds = all; clearTimeout(stand.back); stand.back = setTimeout(startStand, 0, true); } return; }   // a day, a round or a walk names no alarm: it ends for one
     if (all.join('|') !== stand.reds.join('|')) { clearTimeout(stand.t); stand.t = setTimeout(turnStand); return; }
     if (!peek) return; const x = signedIn() && happenings().find((q) => q.k === peek.k); if (!x) { comeBack(); tell(null); } else if (x.say !== peek.say) { peek.say = x.say; tell(null); }
   }
