@@ -156,7 +156,8 @@ const as = (t) => ({ headers: { 'X-HCC-Ctrl': t } });
   console.log('\n-- the house plan --');
   const MAP = '/docs/house-plan/', planFiles = ['index.html', 'plan-3d.js', 'plan-app.js', 'plan-data.js', 'plan-demo.js', 'plan-live.js', 'plan-needs.js', 'plan-walk.js', 'plan-out.js', 'plan-touch.js'];
   const real = Object.fromEntries(planFiles.map((f) => [f, fs.readFileSync(path.join(REPO, 'docs/house-plan', f), 'utf8').replace(/\r\n/g, '\n')]));
-  const inIt = (t) => planFiles.some((f) => t.includes(real[f].slice(900, 1000)));       // any piece of the real thing
+  const whole = { ...real }, scripts = planFiles.filter((f) => /\.js$/.test(f)); require('./house-plan-pack').bare(scripts.map((f) => real[f])).forEach((t, i) => { real[scripts[i]] = t; });   // the site hands the scripts out without their comments
+  const inIt = (t) => planFiles.some((f) => t.includes(real[f].slice(900, 1000)) || t.includes(whole[f].slice(900, 1000)));       // any piece of the real thing
   const ways = [MAP, MAP + '?embed=1', MAP.slice(0, -1), MAP.toUpperCase(), '/' + MAP, '/docs//house-plan/', '/docs/%68ouse-plan/', MAP + '../house-plan/', ...planFiles.concat('served.js', '.asset-version.json').flatMap((f) => [MAP + f, MAP + f + '?v=1', MAP + f + '/', '/' + MAP + f, MAP + '/' + f, MAP + 'x/..%2f' + f])];
   const seen = async (s, list, init) => { const l = []; for (const a of list) { const q = await s.fetch(a, init); if (inIt(await text(q))) l.push(a); } return l; };
   o = await seen(site, ways); check(`signed out: no part of it comes back (${ways.length} addresses)`, o.length === 0, some(o));
@@ -171,7 +172,7 @@ const as = (t) => ({ headers: { 'X-HCC-Ctrl': t } });
   check('and the pass does not hold the login', !!pass1 && !setc.includes(FAMILY) && !setc.includes(Buffer.from(FAMILY).toString('base64')) && !setc.includes(Buffer.from(FAMILY).toString('hex')));
   const withPass = (c) => ({ headers: { Cookie: c } }), short = [];
   for (const f of planFiles) { const q = await site.fetch(MAP + f + '?v=1', withPass('a=b; ' + pass1)); if (q.status !== 200 || (await text(q)) !== real[f] || !/no-store/.test(q.headers.get('cache-control') || '')) short.push(f + ' ' + q.status); }
-  r = await site.fetch(MAP + '?embed=1', withPass(pass1)); check('with the pass the page and all its scripts come, letter for letter', short.length === 0 && (await text(r)) === real['index.html'], some(short));
+  r = await site.fetch(MAP + '?embed=1', withPass(pass1)); check('with the pass the page and all its scripts come, letter for letter (the scripts without their comments)', short.length === 0 && (await text(r)) === real['index.html'], some(short));
   r = await site.fetch(MAP.slice(0, -1) + '?embed=1', withPass(pass1)); check('without the slash it goes to the address with one, and keeps ?embed=1', r.status === 302 && r.headers.get('location') === MAP + '?embed=1', r.headers.get('location'));
   const sign = (t, k) => t + '.' + require('crypto').createHmac('sha256', k).update('house-map ' + t).digest('hex'), nowS = Math.floor(Date.now() / 1000), nm = pass1.split('=')[0];
   check('(a pass made here with the same recipe is taken, so the next ones fail for the right reason)', (await site.fetch(MAP, withPass(nm + '=' + sign(nowS + 60, FAMILY)))).status === 200);
