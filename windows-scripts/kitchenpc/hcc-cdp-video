@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+# hcc-cdp-video [--audible] [--goto URL] [--json]
+#
+#   (no flag)  READ-ONLY. Prints the Sling tab's <video> state and exits 0 if it is AUDIBLY
+#              playing, 1 if it is not, 2 if there is no debuggable Edge / no Sling tab.
+#   --audible  If the video is playing but silent (volume 0 or muted), raise it and unmute.
+#              Prints what it changed. Still exits 0 only if it ends up audibly playing.
+#   --goto URL Navigate the Sling tab with Page.navigate and report the URL it ACTUALLY lands on.
+#              goto() in hcc-fox-news types the url into the address bar with xdotool; on 11-15
+#              10:41 that was asked for .../watch and the page finished on /dashboard/home, so
+#              the navigation itself has to be measurable instead of assumed.
+#
+# WHY THIS EXISTS, 2026-11-15 (#281). hcc-fox-news decided "is it playing?" by looking for an
+# uncorked Edge sink-input in pactl. That instrument cannot see a video whose OWN volume is 0:
+# a silent <video> produces no sink-input at all, so the script read "no sound", reloaded the
+# channel, and found no sound again - 110 times over 43 hours, then 60 more times on 11-15
+# between 06:04 and 08:00 before the new give-up guard disarmed it.
+#
+# MEASURED on the kitchen PC 11-15 10:4x, which is what sent me here:
+#     paused:false  muted:false  volume:0  readyState:4  1280x720
+#     currentTime 1794760490.13 -> 1794760493.12 (advancing over 3 s)
+# The stream had been playing the entire time, silently. Reloading the channel never touched
+# volume, so the retry loop could never have fixed it, and every "no sound" line was true but
+# pointed at the wrong layer.
+#
+# THE LESSON THIS FILE ENCODES: ask the thing itself. PulseAudio answers "is audio reaching the
+# sound server", which is NOT the question "is the player playing audibly". The video element
+# knows both, so it is the instrument.
+#
+# Searched before building (Search-HCC.ps1 "video volume"): nothing in the record, the archive
+# or the repo touches player volume, and no other kitchenpc helper does this.
+#
+# Needs Edge started by hcc-browser (it carries --user-data-dir + --remote-debugging-port).
+import importlib.util, json, sys, time, urllib.request
+
+CLICKER = "/usr/local/bin/hcc-cdp-click"
+
+
+def transport():
+    """Reuse the CDP websocket already proven in hcc-cdp-click rather than add a dependency.
+    Only the transport is executed - the source is truncated before FIND/main() so that
+    importing it can never click anything."""
+    src = open(CLICKER).read().split("\nFIND = ")[0]
+    spec = importlib.util.spec_from_loader("hcc_cdp", loader=None)
+    mod = importlib.util.module_from_spec(spec)
+    exec(compile(src, CLICKER, "exec"), mod.__dict__)
+    return mod
+
+
+STATE = r"""(()=>{const v=document.querySelector('video');
+if(!v)return JSON.stringify({video:false});
+return JSON.stringify({video:true,paused:v.paused,muted:v.muted,volume:v.volume,
+ readyState:v.readyState,currentTime:v.currentTime,w:v.videoWidth,h:v.videoHeight,
+ error:v.error?v.error.code:null,url:location.href});})()"""
+
+# Sling's player reads its own volume from its UI store, so setting v.volume alone can be
+# overwritten on the next render. Dispatching the event the player listens for makes the change
+# stick, and play() covers the case where it is also paused.
+AUDIBLE = r"""(()=>{const v=document.querySelector('video');
+if(!v)return JSON.stringify({video:false});
+const was={muted:v.muted,volume:v.volume,paused:v.paused};
+v.muted=false; v.volume=1;
+v.dispatchEvent(new Event('volumechange'));
+if(v.paused){try{v.play()}catch(e){}}
+return JSON.stringify({video:true,was:was,now:{muted:v.muted,volume:v.volume,paused:v.paused}});})()"""
+
+
+def main():
+    want_audible = "--audible" in sys.argv
+    goto = None
+    if "--goto" in sys.argv:
+        i = sys.argv.index("--goto")
+        if i + 1 >= len(sys.argv):
+            print("--goto needs a url", file=sys.stderr)
+            return 2
+        goto = sys.argv[i + 1]
+    as_json = "--json" in sys.argv
+    mod = transport()
+    try:
+        tabs = json.load(urllib.request.urlopen("http://127.0.0.1:%d/json" % mod.port(), timeout=4))
+    except Exception as e:
+        print("no debuggable Edge on 127.0.0.1:%d (%s)" % (mod.port(), e), file=sys.stderr)
+        return 2
+    pages = [t for t in tabs if t.get("type") == "page" and "sling" in (t.get("url") or "")]
+    if not pages:
+        print("no Sling tab open", file=sys.stderr)
+        return 2
+    try:
+        ws = mod.WS(pages[0]["webSocketDebuggerUrl"])
+        ws.call("Runtime.enable")
+    except Exception as e:
+        print("cannot attach to the Sling tab (%s)" % e, file=sys.stderr)
+        return 2
+
+    if goto:
+        ws.call("Page.enable")
+        ws.call("Page.navigate", {"url": goto})
+        # Sling is a SPA behind a redirect: the first url it reports is not the one it keeps.
+        # Poll until it stops moving rather than sleeping a guessed number of seconds.
+        last, stable = None, 0
+        for _ in range(40):
+            time.sleep(1)
+            u = ws.ev("location.href") or ""
+            if u == last:
+                stable += 1
+                if stable >= 3:
+                    break
+            else:
+                last, stable = u, 0
+        print("asked for : %s" % goto)
+        print("landed on : %s" % last)
+
+    changed = None
+    if want_audible:
+        raw = ws.ev(AUDIBLE)
+        changed = json.loads(raw) if raw else None
+        time.sleep(1)
+
+    a = ws.ev(STATE)
+    if not a:
+        print("the tab did not answer", file=sys.stderr)
+        return 2
+    s = json.loads(a)
+    if not s.get("video"):
+        print("no <video> element on the Sling tab", file=sys.stderr)
+        return 1
+
+    # ADVANCING currentTime is the only honest proof of playback. A paused video can report
+    # readyState 4 forever, and a stalled one keeps its last currentTime.
+    time.sleep(2)
+    b = ws.ev(STATE)
+    t2 = json.loads(b)["currentTime"] if b else s["currentTime"]
+    advanced = (t2 - s["currentTime"]) > 0.2
+
+    audible = (not s["paused"]) and (not s["muted"]) and s["volume"] > 0 and \
+              s["readyState"] >= 3 and advanced
+
+    if as_json:
+        print(json.dumps({"audible": audible, "advanced": advanced, "state": s,
+                          "changed": changed}, sort_keys=True))
+    else:
+        if changed and changed.get("video"):
+            print("raised: muted %s->%s  volume %s->%s  paused %s->%s" % (
+                changed["was"]["muted"], changed["now"]["muted"],
+                changed["was"]["volume"], changed["now"]["volume"],
+                changed["was"]["paused"], changed["now"]["paused"]))
+        print("audible=%s  paused=%s muted=%s volume=%s readyState=%s %sx%s advanced=%s(+%.2fs)" % (
+            audible, s["paused"], s["muted"], s["volume"], s["readyState"],
+            s["w"], s["h"], advanced, t2 - s["currentTime"]))
+    return 0 if audible else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
